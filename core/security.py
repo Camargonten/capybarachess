@@ -191,3 +191,28 @@ def validate_fen(fen_str: str) -> bool:
         return chess.Board(fen_str).is_valid()
     except Exception:
         return False
+
+
+def country_from_accept_language(header: str) -> str:
+    """Região do idioma do aparelho (cabeçalho Accept-Language, ex.: "pt-BR,pt;q=0.9,en;q=0.8" -> "BR").
+
+    Serve de plano B para a bandeira quando o Google não informa o país. Escolhe o idioma de maior prioridade
+    que traga uma região de duas letras.
+    """
+    if not isinstance(header, str):
+        return ''
+    candidates = []
+    for position, part in enumerate(header.split(',')[:12]):
+        tag, _, params = part.strip().partition(';')
+        quality = 1.0
+        if params.strip().lower().startswith('q='):
+            try:
+                quality = float(params.strip()[2:])
+            except ValueError:
+                quality = 0.0
+        match = re.fullmatch(r'[A-Za-z]{2,3}[-_]([A-Za-z]{2})', tag.strip())
+        if match and quality > 0:
+            region = match.group(1).upper()
+            if region not in {'XA', 'XB', 'ZZ', 'UN', 'EU'}:
+                candidates.append((-quality, position, region))
+    return min(candidates)[2] if candidates else ''

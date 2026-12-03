@@ -18,7 +18,7 @@ from core.engine import (
 from core.bot_identity import OFFICIAL_BOT_COUNTRIES, classic_bot_country
 from core.constants import (
     BOT_SEALS, CLASSIC_BONUS_BOTS, CLASSIC_BOT_NUMBER_MAX, CLASSIC_MODES, MISSION_DEFINITIONS,
-    TIME_CONTROLS, DEFAULT_TIME_CONTROL,
+    TIME_CONTROLS, DEFAULT_TIME_CONTROL, SEAL_WINS_REQUIRED,
 )
 from core.rating import (
     settle_pvp_ratings, settle_bot_calibration, settle_bermuda_rating, settle_bermuda_pvp_rating,
@@ -181,7 +181,25 @@ def update_missions_progress(
         )
         if completed:
             newly_completed.append(mission_id)
+            # Registro de onde cada missão foi conquistada (aparece na lista de missões).
+            cursor.execute("INSERT INTO mission_awards (username, mission_id, game_id) VALUES (?, ?, ?)", (username, mission_id, _current_game_id() or None))
     return newly_completed
+
+def award_bot_seal_if_earned(conn, username: str, seal: str) -> bool:
+    """Selo de um bot oficial: só depois de vencê-lo SEAL_WINS_REQUIRED vezes (conta as partidas encerradas no servidor)."""
+    if not seal:
+        return False
+    wins = conn.execute(
+        """SELECT COUNT(*) AS n FROM games
+           WHERE game_type = 'bot' AND bot_seal = ? AND COALESCE(restored, 0) = 0
+             AND status NOT IN ('waiting', 'active', 'pending', 'aborted')
+             AND ((white_user = ? AND winner = 'white') OR (black_user = ? AND winner = 'black'))""",
+        (seal, username, username)
+    ).fetchone()['n']
+    if wins < SEAL_WINS_REQUIRED:
+        return False
+    return conn.execute("INSERT OR IGNORE INTO achievements (username, seal) VALUES (?, ?)", (username, seal)).rowcount == 1
+
 
 def update_bot_missions_for_result(
     conn, game_type: str, white_user: str, black_user: str, bot_rating: int,
@@ -228,8 +246,8 @@ def game_create():
         return jsonify({"error": "Cor inválida."}), 400
     if bot_number is None or not 1 <= bot_number <= CLASSIC_BOT_NUMBER_MAX:
         return jsonify({"error": "Número do bot inválido."}), 400
-    if bot_rating is None or not 500 <= bot_rating <= 3000:
-        return jsonify({"error": "Rating do bot deve estar entre 500 e 3000 Elo."}), 400
+    if bot_rating is None or not 200 <= bot_rating <= 3000:  # bots do modo Bermuda podem cair abaixo de 500
+        return jsonify({"error": "Rating do bot deve estar entre 200 e 3000 Elo."}), 400
     if not isinstance(rated_value, bool):
         return jsonify({"error": "A opção de rating deve ser booleana."}), 400
     rated = int(rated_value)
@@ -722,6 +740,17 @@ FIRST_MOVE_LIMIT_SECONDS = 20
 # sem folga, quem jogava com ~1 s no relógio perdia por latência mesmo tendo lançado o lance a tempo.
 # O tempo é descontado normalmente (nunca fica negativo) e o incremento é somado depois.
 MOVE_LAG_GRACE_SECONDS = 0.5
+# O relógio do servidor também conta a ida e a volta da internet. O app mede quanto tempo a pessoa levou de verdade
+# (client_elapsed_ms) e o servidor devolve a diferença, no máximo 1 s por lance, para não beneficiar quem manipular o aparelho.
+LAG_COMPENSATION_MAX_SECONDS = 1.0
+
+
+def apply_lag_compensation(server_elapsed: float, client_elapsed_ms) -> float:
+    client_elapsed = parse_bounded_integer(client_elapsed_ms, 0, 3_600_000)
+    if client_elapsed is None:
+        return server_elapsed
+    credit = min(max(0.0, server_elapsed - client_elapsed / 1000.0), LAG_COMPENSATION_MAX_SECONDS)
+    return server_elapsed - credit
 
 def clock_expired(remaining: float) -> bool:
     return remaining <= -MOVE_LAG_GRACE_SECONDS
@@ -1270,7 +1299,7 @@ def game_move(game_id):
         board = board_from_game_state(fen, history)
 
         if time_initial > 0 and last_move_time:
-            elapsed = max(0.0, now - float(last_move_time))
+            elapsed = apply_lag_compensation(max(0.0, now - float(last_move_time)), data.get('client_elapsed_ms'))
             if turn == 'w':
                 w_time -= elapsed
                 if clock_expired(w_time):
@@ -1397,8 +1426,8 @@ def game_move(game_id):
                 if earned_coins > 0:
                     conn.execute("UPDATE users SET coins = coins + ? WHERE username = ?", (earned_coins, username))
 
-                if player_won and bot_seal:
-                    conn.execute("INSERT OR IGNORE INTO achievements (username, seal) VALUES (?, ?)", (username, bot_seal))
+                if player_won and bot_seal and not _current_game_is_restored(conn):
+                    award_bot_seal_if_earned(conn, username, bot_seal)
 
                 fide_delta, new_user_rating = update_initial_calibration_result(
                     conn, game_type, white_user, black_user, bot_number,
@@ -1911,8 +1940,8 @@ def bot_move():
     data = request.get_json(silent=True) or {}
     fen = data.get('fen')
     bot_rating = parse_request_integer(data, 'rating', 500)
-    if bot_rating is None or not 500 <= bot_rating <= 3000:
-        return jsonify({"error": "Rating do bot deve estar entre 500 e 3000 Elo."}), 400
+    if bot_rating is None or not 200 <= bot_rating <= 3000:  # bots do modo Bermuda podem cair abaixo de 500
+        return jsonify({"error": "Rating do bot deve estar entre 200 e 3000 Elo."}), 400
     if not validate_fen(fen):
         return jsonify({"error": "Posição FEN inválida."}), 400
     try:

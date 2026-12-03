@@ -11,7 +11,7 @@ from core.config import (
     GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
 )
 from core.db import init_db, get_db, freeze_clocks_after_downtime, start_heartbeat_thread
-from core.security import apply_security_headers, same_origin_guard
+from core.security import apply_security_headers, country_from_accept_language, same_origin_guard
 from core.constants import (
     BOT_SEALS, SHOP_ITEMS, PROMO_CODES, CLAN_BADGES, CLASSIC_MODES, MISSION_DEFINITIONS
 )
@@ -240,7 +240,8 @@ def create_app():
         email = profile.get("email", "").strip().lower()
         if not google_sub or not email or profile.get("email_verified") is not True:
             return jsonify({"error": "O Google não confirmou um e-mail válido para esta conta."}), 403
-        country_code = google_locale_country_code(profile)
+        # Se o Google não informar a região, usa a do idioma do aparelho (plano B, definida uma única vez).
+        country_code = google_locale_country_code(profile) or country_from_accept_language(request.headers.get('Accept-Language', ''))
 
         with get_db() as conn:
             linked = conn.execute("SELECT username FROM users WHERE google_sub = ?", (google_sub,)).fetchone()

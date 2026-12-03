@@ -182,3 +182,6 @@ MISSION_DEFINITIONS = [
     (40, 'Vença de pretas 8 vezes um bot com rating 2000+', 8, 200, 'Difícil', 'black_wins_2000'),
     # MISSOES_EXTRA_FIM
 ]
+
+# Selo de um bot oficial: exige vencer esse bot esta quantidade de vezes (partidas reais, não restauradas).
+SEAL_WINS_REQUIRED = 3

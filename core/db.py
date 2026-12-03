@@ -52,6 +52,20 @@ def get_db():
     finally:
         conn.close()
 
+def revoke_unearned_seals(conn) -> None:
+    """Selos antigos dados com 1 vitória: mantém só os de quem venceu aquele bot pelo menos 3 vezes (partidas encerradas)."""
+    from core.constants import SEAL_WINS_REQUIRED
+    conn.execute(
+        """DELETE FROM achievements WHERE (
+               SELECT COUNT(*) FROM games g
+               WHERE g.game_type = 'bot' AND g.bot_seal = achievements.seal AND COALESCE(g.restored, 0) = 0
+                 AND g.status NOT IN ('waiting', 'active', 'pending', 'aborted')
+                 AND ((g.white_user = achievements.username AND g.winner = 'white')
+                   OR (g.black_user = achievements.username AND g.winner = 'black'))
+           ) < ?""", (SEAL_WINS_REQUIRED,)
+    )
+
+
 _last_chat_purge = 0.0
 
 
@@ -417,6 +431,19 @@ def init_db():
             ON gift_requests(status, created_at)
         ''')
         cursor.execute('''
+            CREATE TABLE IF NOT EXISTS mission_awards (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL,
+                mission_id INTEGER NOT NULL,
+                game_id TEXT,
+                awarded_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        cursor.execute('''
+            CREATE INDEX IF NOT EXISTS idx_mission_awards_user
+            ON mission_awards(username, mission_id)
+        ''')
+        cursor.execute('''
             CREATE TABLE IF NOT EXISTS game_chat (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 game_id TEXT NOT NULL,
@@ -506,6 +533,7 @@ def init_db():
                 PRIMARY KEY (username, mission_id)
             )
         ''')
+        revoke_unearned_seals(conn)
 
 
 HEARTBEAT_KEY = 'last_heartbeat'

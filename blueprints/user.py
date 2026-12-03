@@ -361,7 +361,7 @@ def delete_account():
             ('achievements', 'username'), ('user_presence', 'username'), ('ranked_queue', 'username'),
             ('club_members', 'username'), ('game_aborts', 'username'), ('classic_profiles', 'username'),
             ('classic_bots', 'username'), ('game_rating_results', 'username'), ('missions', 'username'),
-            ('club_messages', 'sender'), ('club_challenges', 'creator'), ('game_chat', 'sender'),
+            ('club_messages', 'sender'), ('club_challenges', 'creator'), ('game_chat', 'sender'), ('mission_awards', 'username'),
         ):
             conn.execute(f"DELETE FROM {table} WHERE {column} = ?", (username,))
         for table, first, second in (
@@ -392,35 +392,6 @@ def delete_account():
 @rate_limit(max_requests=10, window_seconds=60)
 def calibrate():
     return jsonify({"error": "O rating é calibrado automaticamente ao concluir duas partidas contra os bots oficiais iniciais."}), 410
-
-@user_bp.route('/match_result', methods=['POST'])
-@rate_limit(max_requests=20, window_seconds=60)
-def match_result():
-    data = request.get_json(silent=True) or {}
-    username = session.get('username') or str(data.get('username', '')).strip()
-    seal = str(data.get('seal', '')).strip()
-
-    if not username or data.get('won') is not True or seal not in BOT_SEALS:
-        return jsonify({"error": "Resultado inválido."}), 400
-
-    with get_db() as conn:
-        user = conn.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone()
-        if not user:
-            return jsonify({"error": "Conta não encontrada."}), 404
-
-        cursor = conn.cursor()
-        cursor.execute("INSERT OR IGNORE INTO achievements (username, seal) VALUES (?, ?)", (username, seal))
-        earned_now = cursor.rowcount == 1
-        achievements_rows = conn.execute("SELECT seal FROM achievements WHERE username = ? ORDER BY earned_at", (username,)).fetchall()
-        achievements = [r['seal'] for r in achievements_rows]
-
-    return jsonify({
-        "success": True,
-        "earned_now": earned_now,
-        "seal": seal,
-        "bot": BOT_SEALS[seal],
-        "achievements": achievements
-    })
 
 @user_bp.route('/purchase', methods=['POST'])
 @rate_limit(max_requests=15, window_seconds=60)
@@ -541,6 +512,18 @@ def list_missions():
     with get_db() as conn:
         rows = conn.execute("SELECT mission_id, progress, completed, claimed FROM missions WHERE username = ?", (username,)).fetchall()
         row_dict = {r['mission_id']: dict(r) for r in rows}
+        # Onde cada missão foi conquistada (partida, adversário e resultado), para o jogador poder conferir.
+        earned_notes = {}
+        for award in conn.execute(
+            """SELECT a.mission_id, a.awarded_at, g.white_user, g.black_user, g.winner, g.termination_reason
+               FROM mission_awards a LEFT JOIN games g ON g.id = a.game_id
+               WHERE a.username = ? ORDER BY a.id""", (username,)
+        ).fetchall():
+            if award['white_user']:
+                opponent = award['black_user'] if award['white_user'] == username else award['white_user']
+                side = 'white' if award['white_user'] == username else 'black'
+                outcome = 'vitória' if award['winner'] == side else ('empate' if award['winner'] == 'draw' else 'derrota')
+                earned_notes[award['mission_id']] = f"Conquistada contra {opponent} · {outcome} · {(award['awarded_at'] or '')[:10]}"
 
     return jsonify({"missions": [{
         "id": mission[0], "title": mission[1], "target": mission[2],
@@ -548,6 +531,7 @@ def list_missions():
         "progress": row_dict.get(mission[0], {}).get('progress', 0),
         "completed": row_dict.get(mission[0], {}).get('completed', 0),
         "claimed": row_dict.get(mission[0], {}).get('claimed', 0),
+        "earned_note": earned_notes.get(mission[0], ""),
         "item": _mission_item_info(mission[0])
     } for mission in MISSION_DEFINITIONS]})
 
@@ -715,6 +699,16 @@ def classic_matchmake():
             params += (player_rating,)
         candidates = conn.execute(query, params).fetchall()
 
+    if not candidates:
+        # Elo fora da escala dos bots (muito baixo ou muito alto): joga contra o bot mais próximo em vez de falhar.
+        with get_db() as conn:
+            span = conn.execute("SELECT MIN(rating) AS low, MAX(rating) AS high FROM classic_bots WHERE username = ? AND mode = ?", (username, mode)).fetchone()
+            if span and span['low'] is not None and (player_rating < span['low'] or player_rating > span['high']):
+                candidates = conn.execute(
+                    f"""SELECT bot_number, {col_name} as bname, rating, style FROM classic_bots
+                        WHERE username = ? AND mode = ? ORDER BY ABS(rating - ?), bot_number LIMIT 1""",
+                    (username, mode, player_rating)
+                ).fetchall()
     if not candidates:
         return jsonify({"error": "Nenhum adversário disponível nesta faixa."}), 404
 

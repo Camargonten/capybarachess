@@ -146,11 +146,14 @@
             background: #090d0b;
             border: 1px solid #334155;
             color: #f1f5f9;
-            min-width: 90px;
+            min-width: 120px;
             text-align: center;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
             box-shadow: inset 0 2px 4px rgba(0,0,0,0.6);
-            transition: all 0.2s ease;
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
         }
+        .clock-display .clock-ms { font-size: 0.6em; font-weight: 700; letter-spacing: 0; opacity: 0.8; }
         .clock-display.active-turn {
             background: #14532d;
             border-color: #22c55e;
@@ -907,6 +910,7 @@
                         <span id="profile-country-label" class="block text-xs font-bold text-slate-200">Bandeira do perfil</span>
                         <p id="profile-country-display" class="mt-2 text-sm font-semibold text-amber-200" aria-live="polite"></p>
                         <p id="profile-country-note" class="mt-1 text-[11px] text-slate-400"></p>
+                        <button id="profile-country-detect" onclick="detectProfileCountry()" class="hidden mt-2 min-h-[44px] rounded-lg bg-amber-600 px-4 text-sm font-bold text-white hover:bg-amber-500">Detectar bandeira</button>
                     </div>
                     <div class="flex gap-2 items-end">
                         <label class="flex-1 text-xs text-slate-300" for="profile-name-input">
@@ -1094,7 +1098,7 @@
                 <span class="text-xs text-slate-300">Prévia da capa selecionada</span>
             </div>
 
-            <div id="shop-items" class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-72 overflow-y-auto pr-1"></div>
+            <div id="shop-items" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
         </div>
         </div>
     </div>
@@ -1119,7 +1123,7 @@
                         <span id="match-opp-rating" class="text-xs text-slate-400">1200</span>
                     </div>
                 </div>
-                <div id="clock-opponent" class="clock-display">03:00</div>
+                <div id="clock-opponent" class="clock-display"><span class="clock-main">03:00</span><span class="clock-ms">.000</span></div>
             </div>
 
             <!-- Tabuleiro Central Maximizado -->
@@ -1151,7 +1155,7 @@
                         <span id="match-player-rating" class="text-xs text-slate-400">1200</span>
                     </div>
                 </div>
-                <div id="clock-player" class="clock-display active-turn">03:00</div>
+                <div id="clock-player" class="clock-display active-turn"><span class="clock-main">03:00</span><span class="clock-ms">.000</span></div>
             </div>
 
             <div id="illegal-warning" class="text-amber-400 text-xs font-bold text-center h-4 transition-all"></div>
@@ -2847,6 +2851,7 @@ let clockExpiredShown = false;
             if (notificationPollInterval) clearInterval(notificationPollInterval);
             refreshNotifications();
             refreshMenuBadges();
+            detectProfileCountry(true);
             notificationPollInterval = setInterval(() => { if (document.hidden) return; refreshNotifications(); refreshMenuBadges(); }, 30000);
             startSocialRealtime();
             if (firstLoginInPage) {
@@ -3463,51 +3468,51 @@ let clockExpiredShown = false;
                 pt: {
                     label: 'Bandeira do perfil',
                     refresh: 'Entre novamente com o Google para carregar a região do perfil, se disponível.',
-                    linked: 'O Google não informou uma região de país; seu perfil ficará sem bandeira.',
+                    linked: 'O Google não informou o país. Toque em "Detectar bandeira" para usar a região do idioma do aparelho.',
                     unlinked: 'Vincule uma conta Google para receber automaticamente a bandeira da região do perfil.',
-                    note: 'A bandeira usa a região informada pelo perfil Google, se disponível, e não pode ser editada.'
+                    note: 'A bandeira vem da região do perfil Google ou, se ela não vier, da região do idioma do aparelho. Depois de definida, não pode ser editada.'
                 },
                 en: {
                     label: 'Profile flag',
                     refresh: 'Sign in with Google again to load the profile region, if available.',
-                    linked: 'Google did not provide a country region; your profile will have no flag.',
+                    linked: 'Google did not provide your country. Tap "Detect flag" to use your device language region.',
                     unlinked: 'Link a Google account to automatically get the flag for its profile region.',
-                    note: 'The flag uses the region provided by the Google profile, if available, and cannot be edited.'
+                    note: 'The flag comes from the Google profile region or, if missing, from your device language region. Once set, it cannot be edited.'
                 },
                 es: {
                     label: 'Bandera del perfil',
                     refresh: 'Vuelve a iniciar sesión con Google para cargar la región del perfil, si está disponible.',
-                    linked: 'Google no informó una región de país; tu perfil no tendrá bandera.',
+                    linked: 'Google no informó tu país. Toca "Detectar bandera" para usar la región del idioma del dispositivo.',
                     unlinked: 'Vincula una cuenta de Google para recibir automáticamente la bandera de la región del perfil.',
-                    note: 'La bandera usa la región del perfil de Google, si está disponible, y no se puede editar.'
+                    note: 'La bandera viene de la región del perfil de Google o, si falta, de la región del idioma del dispositivo. Una vez definida, no se puede editar.'
                 },
                 fr: {
                     label: 'Drapeau du profil',
                     refresh: 'Reconnectez-vous avec Google pour charger la région du profil, si elle est disponible.',
-                    linked: 'Google n’a pas fourni de région de pays ; votre profil restera sans drapeau.',
+                    linked: 'Google n’a pas fourni votre pays. Touchez « Détecter le drapeau » pour utiliser la région de la langue de l’appareil.',
                     unlinked: 'Associez un compte Google pour obtenir automatiquement le drapeau de la région du profil.',
-                    note: 'Le drapeau utilise la région du profil Google, si elle est disponible, et ne peut pas être modifié.'
+                    note: 'Le drapeau vient de la région du profil Google ou, à défaut, de la région de la langue de l’appareil. Une fois défini, il ne peut pas être modifié.'
                 },
                 ru: {
                     label: 'Флаг профиля',
                     refresh: 'Войдите через Google ещё раз, чтобы загрузить регион профиля, если он указан.',
-                    linked: 'Google не указал регион страны; в профиле не будет флага.',
+                    linked: 'Google не указал вашу страну. Нажмите «Определить флаг», чтобы использовать регион языка устройства.',
                     unlinked: 'Свяжите аккаунт Google, чтобы автоматически получить флаг региона профиля.',
-                    note: 'Флаг берётся из региона профиля Google, если он указан, и не редактируется.'
+                    note: 'Флаг берётся из региона профиля Google, а если его нет — из региона языка устройства. После установки не редактируется.'
                 },
                 de: {
                     label: 'Profilflagge',
                     refresh: 'Melde dich erneut bei Google an, um die Profilregion zu laden, sofern verfügbar.',
-                    linked: 'Google hat keine Länderregion angegeben; dein Profil bleibt ohne Flagge.',
+                    linked: 'Google hat dein Land nicht angegeben. Tippe auf „Flagge erkennen“, um die Region der Gerätesprache zu nutzen.',
                     unlinked: 'Verknüpfe ein Google-Konto, um automatisch die Flagge der Profilregion zu erhalten.',
-                    note: 'Die Flagge wird, falls verfügbar, aus der Region des Google-Profils übernommen und kann nicht geändert werden.'
+                    note: 'Die Flagge stammt aus der Region des Google-Profils oder, falls diese fehlt, aus der Region der Gerätesprache. Einmal gesetzt, kann sie nicht geändert werden.'
                 },
                 hi: {
                     label: 'प्रोफ़ाइल का झंडा',
                     refresh: 'उपलब्ध होने पर प्रोफ़ाइल क्षेत्र लोड करने के लिए Google में फिर से साइन इन करें।',
-                    linked: 'Google ने देश का क्षेत्र नहीं दिया; आपकी प्रोफ़ाइल पर झंडा नहीं होगा।',
+                    linked: 'Google ने आपका देश नहीं बताया। डिवाइस की भाषा का क्षेत्र इस्तेमाल करने के लिए "झंडा पहचानें" दबाएँ।',
                     unlinked: 'प्रोफ़ाइल क्षेत्र का झंडा अपने-आप पाने के लिए Google खाता लिंक करें।',
-                    note: 'झंडा उपलब्ध होने पर Google प्रोफ़ाइल के क्षेत्र से लिया जाता है और बदला नहीं जा सकता।'
+                    note: 'झंडा Google प्रोफ़ाइल के क्षेत्र से, या न मिलने पर डिवाइस की भाषा के क्षेत्र से लिया जाता है। एक बार तय होने पर बदला नहीं जा सकता।'
                 }
             };
             const messages = copy[currentLanguage] || copy.pt;
@@ -3519,6 +3524,26 @@ let clockExpiredShown = false;
                     ? (userData.country_locked ? messages.linked : messages.refresh)
                     : messages.unlinked);
             note.textContent = messages.note;
+            const detectButton = document.getElementById('profile-country-detect');
+            if (detectButton) detectButton.classList.toggle('hidden', !(userData.google_linked && !userData.country_code));
+        }
+
+        // Google sem país: usa a região do idioma do aparelho (o servidor define uma única vez e depois fixa).
+        function detectProfileCountry(silent = false) {
+            if (!userData.google_linked || userData.country_code) return Promise.resolve();
+            return fetch('/auth/country/detect', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.country_code) {
+                        userData.country_code = data.country_code;
+                        userData.country_locked = true;
+                        updateProfileCountryUI();
+                        if (!silent) uiToast(`${countryFlagEmoji(data.country_code)} Bandeira definida: ${data.country_code}.`, 'ok');
+                    } else if (!silent) {
+                        uiToast(data.message || data.error || 'Não foi possível detectar o país agora.', 'warn');
+                    }
+                })
+                .catch(() => { if (!silent) uiToast('Erro de conexão ao detectar a bandeira.', 'error'); });
         }
 
         function requireGoogleForOnline() {
@@ -4560,7 +4585,7 @@ let clockExpiredShown = false;
                             : mission.completed
                                 ? `<button onclick="claimMission(${mission.id}, this)" class="bg-amber-600 hover:bg-amber-500 px-3 py-1 rounded text-xs font-bold">Resgatar ${mission.reward}</button>`
                                 : `<span class="text-slate-400">${progress}/${mission.target}</span>`;
-                        return `<div class="flex flex-wrap items-center gap-2 border border-slate-700 rounded p-3 text-xs"><span class="min-w-0 flex-1">${escapeHtml(mission.title)}</span><span class="rounded border px-2 py-1 ${difficultyClass}">${escapeHtml(mission.difficulty)}</span><span class="text-amber-300">+${mission.reward} moedas</span>${mission.item ? `<span class="skin-lock ${rarityClasses[mission.item.rarity] || ''}">🎁 ${escapeHtml(mission.item.name)}</span>` : ''}${status}</div>`;
+                        return `<div class="flex flex-wrap items-center gap-2 border border-slate-700 rounded p-3 text-xs"><span class="min-w-0 flex-1">${escapeHtml(mission.title)}${mission.completed && mission.earned_note ? `<span class="mt-0.5 block text-[10px] text-slate-500">${escapeHtml(mission.earned_note)}</span>` : ''}</span><span class="rounded border px-2 py-1 ${difficultyClass}">${escapeHtml(mission.difficulty)}</span><span class="text-amber-300">+${mission.reward} moedas</span>${mission.item ? `<span class="skin-lock ${rarityClasses[mission.item.rarity] || ''}">🎁 ${escapeHtml(mission.item.name)}</span>` : ''}${status}</div>`;
                     }).join('') || '<p class="text-xs text-slate-400">Nenhuma missão disponível.</p>';
                     updateClaimAllButton(data.missions);
                     updateMenuBadges(data.missions);
@@ -4796,6 +4821,11 @@ let clockExpiredShown = false;
 
         function previewShopItem(itemId) {
             selectedShopItem = itemId;
+            // O catálogo agora usa a tela inteira: ao tocar num item, sobe até a prévia/botão de compra se ela saiu da tela.
+            const shopTopCard = document.getElementById('shop-preview-card');
+            if (shopTopCard && shopTopCard.getBoundingClientRect().top < 0) {
+                shopTopCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
             const itemData = shopCatalog.find(([id]) => id === itemId);
             if (!itemData) return;
             const [id, name, price] = itemData;
@@ -5513,7 +5543,7 @@ let clockExpiredShown = false;
                 ? localizeStaticPhrase('Você está acompanhando esta partida em modo somente leitura.')
                 : 'Botão direito: desenha setas. Clique esquerdo vazio: limpa setas.';
 
-            game = new Chess(state.fen);
+            game = instrumentGameClock(new Chess(state.fen));
             if (!spectatorMode) sfxGameStart();
             currentGameHistory = state.history || [];
             currentGameResultTag = '*';
@@ -5575,6 +5605,34 @@ let clockExpiredShown = false;
             }
         }
 
+        // Casas que a peça pode alcançar num premove (ignora o que está no caminho e se a casa tem peça: a posição
+        // ainda vai mudar). Inclui casas com peça PRÓPRIA, que é o caso da recaptura (o adversário vai tomar ali).
+        function premoveTargets(from) {
+            const piece = game.get(from);
+            if (!piece) return [];
+            const file = from.charCodeAt(0) - 97;
+            const rank = Number(from[1]) - 1;
+            const squares = [];
+            const add = (f, r) => { if (f >= 0 && f < 8 && r >= 0 && r < 8) squares.push(String.fromCharCode(97 + f) + (r + 1)); };
+            const ray = (df, dr) => { for (let f = file + df, r = rank + dr; f >= 0 && f < 8 && r >= 0 && r < 8; f += df, r += dr) add(f, r); };
+            if (piece.type === 'n') {
+                [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]].forEach(([df, dr]) => add(file + df, rank + dr));
+            } else if (piece.type === 'k') {
+                for (let df = -1; df <= 1; df++) for (let dr = -1; dr <= 1; dr++) if (df || dr) add(file + df, rank + dr);
+                if (file === 4 && rank === (piece.color === 'w' ? 0 : 7)) { add(6, rank); add(2, rank); } // roque
+            } else if (piece.type === 'p') {
+                const dir = piece.color === 'w' ? 1 : -1;
+                add(file, rank + dir);
+                if (rank === (piece.color === 'w' ? 1 : 6)) add(file, rank + 2 * dir);
+                add(file - 1, rank + dir);
+                add(file + 1, rank + dir);
+            } else {
+                if (piece.type !== 'r') { ray(1, 1); ray(1, -1); ray(-1, 1); ray(-1, -1); }
+                if (piece.type !== 'b') { ray(1, 0); ray(-1, 0); ray(0, 1); ray(0, -1); }
+            }
+            return squares;
+        }
+
         function highlightSquare(sq) {
             clearSelectedSquare();
             selectedSourceSquare = sq;
@@ -5582,6 +5640,12 @@ let clockExpiredShown = false;
             if (b && sq) {
                 const sqEl = b.querySelector(`[data-square="${sq}"]`);
                 if (sqEl) sqEl.classList.add('selected-square');
+                if (!isMyTurnNow()) { // fora da vez: mostra onde dá para agendar o premove
+                    premoveTargets(sq).forEach(square => {
+                        const targetEl = b.querySelector(`[data-square="${square}"]`);
+                        if (targetEl) targetEl.classList.add(game.get(square) ? 'legal-capture-square' : 'legal-move-square');
+                    });
+                }
                 game.moves({ square: sq, verbose: true }).forEach(move => {
                     const targetEl = b.querySelector(`[data-square="${move.to}"]`);
                     if (!targetEl) return;
@@ -5626,6 +5690,14 @@ let clockExpiredShown = false;
                 return;
             }
             if (pieceOnTarget && pieceOnTarget.color === myColor) {
+                // Fora da vez, tocar numa peça minha que a selecionada alcança agenda o premove (recaptura na casa
+                // em que o adversário vai tomar). Para trocar a seleção, toque primeiro na peça selecionada.
+                if (!myTurn && premoveTargets(selectedSourceSquare).includes(targetSquare)) {
+                    const from = selectedSourceSquare;
+                    clearSelectedSquare();
+                    queuePremove(from, targetSquare);
+                    return;
+                }
                 highlightSquare(targetSquare);
                 return;
             }
@@ -5820,7 +5892,7 @@ let clockExpiredShown = false;
             fetch(`/game/${currentGameId}/move`, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ username: userData.username, move: moveUci })
+                body: JSON.stringify({ username: userData.username, move: moveUci, client_elapsed_ms: Math.max(0, Math.round(performance.now() - turnStartedAt)) })
             })
             .then(res => res.json())
             .then(data => {
@@ -5852,7 +5924,7 @@ let clockExpiredShown = false;
                 } else if (!isMyTurnNow()) {
                     startPvpPolling();
                 } else {
-                    setTimeout(executePremove, 120);
+                    setTimeout(executePremove, 16); // premove sai no quadro seguinte, sem atraso artificial
                 }
             })
             .catch(() => {
@@ -5917,7 +5989,7 @@ let clockExpiredShown = false;
                             handleGameOverState(state.winner, state.termination_reason, 0, state.rating_change || 0, state.new_rating, state.missions_completed || []);
                         } else if (isMyTurnNow()) {
                             clearInterval(pvpPollInterval);
-                            setTimeout(executePremove, 120);
+                            setTimeout(executePremove, 16);
                         }
                     })
                     .catch(() => {});
@@ -6109,10 +6181,27 @@ let clockExpiredShown = false;
 
         // Relógio ancorado no tempo real (performance.now): o setInterval do celular atrasa e perdia segundos,
         // então o mostrador desacertava do servidor. Assim ele acompanha o servidor e o incremento entra na hora.
+        // turnStartedAt: quando o aparelho recebeu o início da minha vez (o servidor também conta a internet; veja o lance).
+        let turnStartedAt = performance.now();
         function setClocks(mine, theirs) {
             playerTime = Number(mine);
             opponentTime = Number(theirs);
             clockAnchorAt = performance.now();
+            turnStartedAt = clockAnchorAt;
+        }
+
+        let clockFrameId = null;
+
+        // O relógio de quem estava na vez é acertado no instante exato em que a vez muda (lance, desfazer, sincronizar),
+        // para o tempo parar para quem jogou e começar a correr para o adversário sem sobra nem falta.
+        function instrumentGameClock(chess) {
+            if (!chess || chess.__clockInstrumented) return chess;
+            ['move', 'undo', 'load', 'reset'].forEach(name => {
+                const original = chess[name].bind(chess);
+                chess[name] = (...args) => { try { advanceClocks(); } catch (error) {} return original(...args); };
+            });
+            chess.__clockInstrumented = true;
+            return chess;
         }
 
         function advanceClocks() {
@@ -6128,6 +6217,14 @@ let clockExpiredShown = false;
             clearInterval(timerInterval);
             if (spectatorMode) return;
             clockAnchorAt = performance.now();
+            cancelAnimationFrame(clockFrameId);
+            const drawFrame = () => {
+                if (!matchActive) return;
+                advanceClocks();
+                updateClocks();
+                clockFrameId = requestAnimationFrame(drawFrame);
+            };
+            clockFrameId = requestAnimationFrame(drawFrame);
             timerInterval = setInterval(() => {
                 if (!matchActive) {
                     clearInterval(timerInterval);
@@ -6143,10 +6240,22 @@ let clockExpiredShown = false;
             }, 100);
         }
 
-        function formatTime(secs) {
-            let m = Math.floor(secs / 60);
-            let s = Math.floor(secs % 60);
-            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        // Cronômetro: minutos:segundos e milésimos (sempre arredondado para baixo, como um cronômetro de verdade).
+        function formatClock(seconds) {
+            const totalMs = Math.max(0, Math.floor(seconds * 1000));
+            const minutes = Math.floor(totalMs / 60000);
+            const secs = Math.floor((totalMs % 60000) / 1000);
+            return {
+                main: `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`,
+                ms: `.${String(totalMs % 1000).padStart(3, '0')}`
+            };
+        }
+
+        function paintClock(element, seconds) {
+            const parts = formatClock(seconds);
+            const [mainEl, msEl] = element.children;
+            if (mainEl.textContent !== parts.main) mainEl.textContent = parts.main;
+            if (msEl.textContent !== parts.ms) msEl.textContent = parts.ms;
         }
 
         function updateClocks() {
@@ -6154,10 +6263,8 @@ let clockExpiredShown = false;
             const oppClock = document.getElementById('clock-opponent');
             const myTurn = isMyTurnNow();
 
-            const playerText = formatTime(Math.max(0, Math.ceil(playerTime)));
-            const opponentText = formatTime(Math.max(0, Math.ceil(opponentTime)));
-            if (pClock.innerText !== playerText) pClock.innerText = playerText;
-            if (oppClock.innerText !== opponentText) oppClock.innerText = opponentText;
+            paintClock(pClock, playerTime);
+            paintClock(oppClock, opponentTime);
 
             pClock.classList.toggle('active-turn', myTurn);
             oppClock.classList.toggle('active-turn', !myTurn);

@@ -1,5 +1,5 @@
 """Ritmos de jogo e relógio: lista única (TIME_CONTROLS), incremento, tolerância de rede, bandeira do bot
-e rating dos bots do modo Bermuda.
+rating dos bots do modo Bermuda, selos (3 vitórias) e origem das missões.
 
 Usa partidas PvP e um motor simulado no lugar do Stockfish. Rode contra um banco VAZIO/descartável:
 
@@ -181,6 +181,26 @@ check(data.get('status') == 'active' and 4.0 <= data.get('black_time', 0) <= 5.0
 fake_think[0] = 0.0
 finish(game_id, alice)
 
+# 9b) compensação de internet: o app informa o tempo real do lance e o servidor devolve a diferença (máx. 1 s)
+def charged_for(server_elapsed, client_elapsed_ms):
+    """Quanto o relógio de quem moveu caiu (ritmo 3+0, sem incremento) para um lance que o servidor viu levar `server_elapsed` s."""
+    game_id, white, black = new_game('180,0')
+    set_clock(game_id, 180.0, server_elapsed)
+    payload = {'move': 'e2e4'}
+    if client_elapsed_ms is not None:
+        payload['client_elapsed_ms'] = client_elapsed_ms
+    data = white.post(f'/game/{game_id}/move', json=payload).get_json()
+    finish(game_id, white)
+    return 180.0 - data['white_time']
+
+
+check(abs(charged_for(1.5, None) - 1.5) < 0.1, 'sem informação do app o servidor cobra o tempo inteiro (1,5 s)')
+check(abs(charged_for(1.5, 200) - 0.5) < 0.1, 'premove com 0,2 s reais e 1,5 s de internet paga só 0,5 s (devolve 1 s)')
+check(abs(charged_for(0.9, 100) - 0.1) < 0.1, 'internet de 0,8 s é toda devolvida: paga o 0,1 s real')
+check(abs(charged_for(5.0, 0) - 4.0) < 0.1, 'o crédito nunca passa de 1 s por lance (5 s vira 4 s)')
+check(abs(charged_for(2.0, 2000) - 2.0) < 0.1, 'sem diferença entre servidor e app nada é devolvido')
+check(abs(charged_for(2.0, 'abc') - 2.0) < 0.1 and abs(charged_for(2.0, -5) - 2.0) < 0.1, 'valores inválidos do app são ignorados')
+
 # 10) rating dos bots do modo Bermuda sobe/desce depois da partida (uma única vez por partida)
 ensure_classic_profile('tc_alice')
 with get_db() as conn:
@@ -195,6 +215,58 @@ with get_db() as conn:
 check(after_loss < start, f'bot perde rating ao ser derrotado ({start} -> {after_loss})')
 check(repeated == after_loss, 'a mesma partida não conta duas vezes para o bot')
 check(after_win > after_loss, f'bot ganha rating ao vencer ({after_loss} -> {after_win})')
+
+# 11) selo do bot só com 3 vitórias contra ele (mate do bruxo: o bot de brancas cai no mate do louco) + origem da missão
+def mate_the_bot(bot_number):
+    script = iter(['f2f3', 'g2g4'])
+    game_module.get_bot_move_fide = lambda board, rating, remaining_time=None: (next(script), 1)
+    limiter._requests.clear()
+    created = alice.post('/game/create', json={'mode': 'bot', 'color': 'black', 'time_control': '180,2',
+                                               'bot_number': bot_number, 'bot_rating': 500, 'rated': False}).get_json()
+    alice.post(f"/game/{created['game_id']}/move", json={'move': 'e7e5'})
+    return alice.post(f"/game/{created['game_id']}/move", json={'move': 'd8h4'}).get_json()
+
+
+def has_seal(seal):
+    with get_db() as conn:
+        return conn.execute("SELECT 1 FROM achievements WHERE username = 'tc_alice' AND seal = ?", (seal,)).fetchone() is not None
+
+
+for number in (1, 2, 3):
+    result = mate_the_bot(2)
+    check(result.get('status') == 'checkmate' and result.get('winner') == 'black', f'vitória {number} contra o bot do selo P')
+    check(has_seal('P') == (number == 3), f'selo P {"ainda não" if number < 3 else "agora"} concedido após {number} vitória(s)')
+mission = next(item for item in alice.get('/missions?username=tc_alice').get_json()['missions'] if item['id'] == 20)
+check(mission['completed'] and 'Bot: Pirata' in mission['earned_note'] and 'vitória' in mission['earned_note'],
+      'a lista de missões mostra contra quem e como a missão foi conquistada')
+check(alice.post('/match_result', json={'won': True, 'seal': 'G'}).status_code != 200 and not has_seal('G'),
+      'não existe mais pedido do aparelho que concede selo sem vitória')
+
+# derrota para o bot (xeque-mate dele) não conta como vitória nem dá missão de vitória
+script = iter(['e2e4', 'f1c4', 'd1h5', 'h5f7'])
+game_module.get_bot_move_fide = lambda board, rating, remaining_time=None: (next(script), 1)
+limiter._requests.clear()
+lost = alice.post('/game/create', json={'mode': 'bot', 'color': 'black', 'time_control': '180,2', 'bot_number': 3, 'bot_rating': 500, 'rated': False}).get_json()
+for move in ('e7e5', 'b8c6', 'g8f6'):
+    last = alice.post(f"/game/{lost['game_id']}/move", json={'move': move}).get_json()
+check(last.get('status') == 'checkmate' and last.get('winner') == 'white' and last.get('missions_completed') == [] and not has_seal('M'),
+      'ser vencido por xeque-mate do bot não dá selo nem missão')
+game_module.get_bot_move_fide = fake_bot_move
+
+# 12) Elo muito baixo no modo Bermuda: acha um bot mesmo fora da faixa e aceita bots abaixo de 500
+with get_db() as conn:
+    conn.execute("UPDATE classic_profiles SET rating = 100 WHERE username = 'tc_alice' AND mode = 'blitz'")
+limiter._requests.clear()
+found = alice.post('/classic/matchmake', json={'mode': 'blitz', 'min_offset': -100, 'max_offset': 200})
+check(found.status_code == 200 and found.get_json()['bot']['number'] > 12, 'com Elo 100 e faixa estreita ainda acha o bot mais próximo')
+with get_db() as conn:
+    weak = conn.execute("SELECT bot_number FROM classic_bots WHERE username = 'tc_alice' AND mode = 'blitz' ORDER BY bot_number LIMIT 1").fetchone()['bot_number']
+    conn.execute("UPDATE classic_bots SET rating = 300 WHERE username = 'tc_alice' AND mode = 'blitz' AND bot_number = ?", (weak,))
+limiter._requests.clear()
+weak_game = alice.post('/game/create', json={'mode': 'bot', 'color': 'white', 'time_control': '180,2', 'bot_number': weak,
+                                              'bot_rating': 300, 'rated': False, 'classic_mode': 'blitz'}).get_json()
+check(weak_game.get('success'), 'bot Bermuda com rating abaixo de 500 pode ser enfrentado')
+finish(weak_game.get('game_id'), alice)
 
 print()
 sys.exit(1 if errors else 0)

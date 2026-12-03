@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, request, session, redirect, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 from core.db import IntegrityError, get_db
 from core.config import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_USERS
-from core.security import login_throttle, rate_limit, validate_username
+from core.security import country_from_accept_language, login_throttle, rate_limit, validate_username
 
 auth_bp = Blueprint('auth', __name__)
 DUMMY_PASSWORD_HASH = generate_password_hash(secrets.token_hex(16))
@@ -156,6 +156,28 @@ def auth_me():
         session.clear()
         return jsonify({"authenticated": False}), 401
     return jsonify(payload)
+
+@auth_bp.route('/auth/country/detect', methods=['POST'])
+@rate_limit(max_requests=10, window_seconds=60)
+def detect_country():
+    """Contas com Google sem bandeira: define o país pela região do idioma do aparelho (uma única vez)."""
+    username = session.get('username')
+    if not username:
+        return jsonify({"error": "Entre na sua conta para continuar."}), 401
+    with get_db() as conn:
+        user = conn.execute("SELECT google_sub, country_code FROM users WHERE username = ?", (username,)).fetchone()
+        if not user or not user['google_sub']:
+            return jsonify({"error": "Vincule uma conta Google para receber a bandeira."}), 403
+        if user['country_code']:
+            return jsonify({"country_code": user['country_code'], "detected": False})
+        detected = country_from_accept_language(request.headers.get('Accept-Language', ''))
+        if not detected:
+            return jsonify({"country_code": "", "detected": False,
+                            "message": "O idioma do aparelho não informa a região do país."})
+        conn.execute("UPDATE users SET country_code = ?, country_locked = 1 WHERE username = ? AND country_code = ''",
+                     (detected, username))
+    return jsonify({"country_code": detected, "detected": True})
+
 
 @auth_bp.route('/logout', methods=['POST'])
 def logout():

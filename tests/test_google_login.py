@@ -73,5 +73,28 @@ def broken():
 google.authorize_access_token = broken
 check(app.test_client().get('/auth/google/callback').status_code == 400, 'falha na validação do Google devolve 400')
 
+# 7) Google sem região: a bandeira vem do idioma do aparelho (uma única vez); sem região em nenhum lugar, fica sem bandeira
+from core.security import country_from_accept_language  # noqa: E402
+check(country_from_accept_language('pt-BR,pt;q=0.9,en-US;q=0.8') == 'BR', 'Accept-Language pt-BR vira BR')
+check(country_from_accept_language('en;q=0.9,pt-BR;q=0.8') == 'BR', 'usa o primeiro idioma que traz região')
+check(country_from_accept_language('pt,en;q=0.5') == '' and country_from_accept_language('') == '', 'sem região não inventa bandeira')
+check(country_from_accept_language('es-419,es;q=0.9') == '', 'região numérica (América Latina) não vira bandeira')
+fake_token({"sub": "g-444", "email": "sem-regiao@example.com", "email_verified": True, "name": "Sem Regiao", "locale": "pt"})
+no_region = app.test_client()
+no_region.get('/auth/google/callback', headers={'Accept-Language': 'pt-BR,pt;q=0.9'})
+check(row("SELECT country_code FROM users WHERE google_sub = ?", ('g-444',))['country_code'] == 'BR', 'callback sem região do Google usa a região do idioma do aparelho')
+fake_token({"sub": "g-555", "email": "vazio@example.com", "email_verified": True, "name": "Vazio"})
+empty = app.test_client()
+empty.get('/auth/google/callback', headers={'Accept-Language': 'en'})
+check(row("SELECT country_code FROM users WHERE google_sub = ?", ('g-555',))['country_code'] == '', 'sem região em lugar nenhum a conta fica sem bandeira')
+data = empty.post('/auth/country/detect', headers={'Accept-Language': 'pt-BR'}).get_json()
+check(data.get('country_code') == 'BR' and data.get('detected') is True, 'botão "Detectar bandeira" define o país quando está vazio')
+data = empty.post('/auth/country/detect', headers={'Accept-Language': 'en-US'}).get_json()
+check(data.get('country_code') == 'BR' and data.get('detected') is False, 'depois de definida a bandeira não muda mais')
+password_only = app.test_client()
+password_only.post('/register', json={'username': 'so senha', 'password': 'Teste#1234'})
+check(password_only.post('/auth/country/detect', headers={'Accept-Language': 'pt-BR'}).status_code == 403, 'conta sem Google não recebe bandeira')
+check(app.test_client().post('/auth/country/detect').status_code == 401, 'detectar bandeira exige login')
+
 print()
 sys.exit(1 if errors else 0)

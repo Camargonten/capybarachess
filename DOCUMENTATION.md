@@ -210,6 +210,11 @@ Implementado em `core/security.py` via `InMemoryRateLimiter` thread-safe com jan
 
 Limites conhecidos: o limitador e o bloqueio de login são em memória (zerados ao reiniciar); mensagens de erro do backend estão em português; revisão jurídica (LGPD, termos de uso) deve ser feita por profissional.
 
+- **Bandeira do perfil:** vem da região do perfil Google (`locale`); se o Google não informar, usa a região do idioma do aparelho (`Accept-Language`) uma única vez, no login ou em `POST /auth/country/detect`, e depois fica fixa.
+- **Relógio:** a tela mostra minutos, segundos e milésimos (`formatClock`), desenhada a cada quadro; `instrumentGameClock` acerta o relógio de quem estava na vez no instante exato em que a vez muda (lance, desfazer, sincronizar). O servidor desconta do jogador o tempo desde o lance anterior menos o crédito de internet: o app envia `client_elapsed_ms` (tempo medido no aparelho) e o servidor devolve a diferença, no máximo `LAG_COMPENSATION_MAX_SECONDS` (1 s) por lance.
+- **Selos e missões:** o selo de um bot oficial exige `SEAL_WINS_REQUIRED` (3) vitórias contra ele nas partidas encerradas (`award_bot_seal_if_earned`); selos antigos sem essas vitórias são removidos ao iniciar. Cada missão concluída registra a partida em `mission_awards` e a lista de missões mostra contra quem foi conquistada.
+- **Premove por toque:** fora da vez, tocar numa peça própria que a peça selecionada alcança agenda o lance (recaptura); para trocar a seleção, toque primeiro na peça selecionada.
+
 ## Memória e desempenho (Render grátis, 512 MB)
 - Cada Stockfish ocupa dezenas de MB: `ENGINE_SLOTS` (padrão 2, máximo 4) limita quantos rodam ao mesmo tempo e cada um usa 1 thread e 8 MB de hash.
 - O Gunicorn recicla o processo a cada ~1500 requisições (`--max-requests`), o limitador de requisições e o bloqueio de login apagam entradas antigas a cada minuto/5 minutos, e `MALLOC_ARENA_MAX=2` evita inchaço de memória por thread.
