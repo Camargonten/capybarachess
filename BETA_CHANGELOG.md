@@ -1,4 +1,65 @@
-# Capybara Chess Beta 0.9.0-beta.3
+# Capybara Chess Beta 0.9.0-beta.4
+
+## Botões Atualizar de verdade
+
+- Os 5 botões Atualizar (notificações, ranking, missões, amigos e
+  partidas ao vivo) agora buscam sem cache (`no-store` no navegador e
+  no servidor), esperam todas as sublistas e só mostram sucesso se o
+  servidor responder bem, com o horário da atualização. Erro mostra erro.
+
+## Capas completas no celular
+
+- Capas são arte 3:1 e agora aparecem inteiras (`aspect-ratio: 3/1` +
+  `object-fit: contain`) na grade da loja, na pré-visualização em
+  largura total, no perfil e numa faixa própria no lobby quando
+  equipada. Removidos o fundo duplicado/cortado do preview e do ranking.
+- Desequipar limpa só o slot escolhido (moldura, capa ou skin), não os três.
+
+## Configurações: cada aba no seu lugar
+
+- Perfil, Áudio & BGM, Acessibilidade e Suporte & Conta trocam título e
+  conteúdo de verdade, abrem sempre em Perfil pelo menu, viram grade 2×2
+  no celular e não dependem mais do CDN para esconder seções.
+  "Exibir selo" agora persiste na conta. Selos do Perfil carregam.
+
+## Marca antiga e poluição
+
+- Removida a barra permanente "Capybara v1.0 Demo" do topo de todas as
+  telas. "Preview" virou "Prévia" traduzível.
+
+## 100 imersões animadas novas (traduzidas)
+
+- Pacote com 100 combinações: 10 contextos (lance, captura, xeque,
+  roque, promoção, pré-lance, tempo baixo, vitória, empate, abertura)
+  × 10 efeitos (brilho, onda, rastro, pulso, faíscas, balanço, zoom,
+  anel, maré, flash), cada contexto com sua cor. O nome da imersão
+  aparece na partida nos 7 idiomas (pt/en/es/fr/ru/de/hi), com botão
+  Animações para desligar e respeito a `prefers-reduced-motion`.
+- Modo foco ganhou botão flutuante "Sair do foco" sempre visível.
+  Confete ausente (CDN fora do ar) não quebra mais o pós-jogo.
+
+## Lógica corrigida na auditoria de fluxos
+
+- Slider de força alterado vira "Bot Personalizado" sem selo nem
+  identidade oficial (não dá mais para farmar selo/missão baixando a força).
+- Voltar lance contra bot marca a partida como assistida: sem rating,
+  moedas, missões nem selo. Pedido de voltar lance PvP expira se a
+  partida continuou.
+- Criador de desafio de clube é avisado nas notificações quando aceitam
+  e entra na partida por ali. Chat entre amigos atualiza sozinho.
+- Compra/equipar com trava anti duplo-toque e erro visível.
+
+## Testes de fluxo (login até excluir conta)
+
+- Nova suíte `tests/test_beta4_flows.py`: cadastro, login errado/certo,
+  configurações, perfil, loja (comprar/duplicar/equipar/desequipar por
+  slot), amigos/chat, bot personalizado, takeback assistido, desafio de
+  clube, reset e exclusão de conta. Testes antigos atualizados para cor
+  online sorteada e ritmo Bermuda válido.
+
+---
+
+## Beta 3 (histórico)
 
 ## Correção fatal de regras
 

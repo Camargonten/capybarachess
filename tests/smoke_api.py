@@ -72,7 +72,7 @@ call(alice, 'post', '/missions/claim', json={'mission_id': 1})
 call(alice, 'post', '/missions/claim_all', json={})
 call(alice, 'get', '/notifications', expect=200)
 call(alice, 'get', '/ranking/online', expect=200)
-call(alice, 'get', '/users/search?q=smoke', expect=200)
+call(alice, 'get', '/users/search?query=smoke', expect=200)
 call(alice, 'get', '/players/smoke_bob', expect=200)
 
 # Bermuda e bots
@@ -80,7 +80,7 @@ call(alice, 'get', '/classic/ranking?username=smoke_alice&language=pt&mode=blitz
 mm = call(alice, 'post', '/classic/matchmake', expect=200, json={'mode': 'blitz', 'min_offset': -100, 'max_offset': 200})
 bot = mm.get('bot', {})
 game = call(alice, 'post', '/game/create', 'partida Bermuda', 200, json={
-    'mode': 'bot', 'color': 'white', 'time_control': '600,0', 'bot_number': bot.get('number', 100),
+    'mode': 'bot', 'color': 'white', 'time_control': '180,2', 'bot_number': bot.get('number', 100),
     'bot_rating': bot.get('rating', 800), 'classic_mode': 'blitz', 'language': 'pt'})
 gid = game.get('game_id')
 if gid:

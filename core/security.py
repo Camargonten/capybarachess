@@ -176,6 +176,8 @@ def apply_security_headers(response):
     response.headers['Server'] = 'Capybara'
     if request.is_secure or request.headers.get('X-Forwarded-Proto', '').lower() == 'https':
         response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
+    if not request.path.startswith('/static/'):
+        response.headers['Cache-Control'] = 'no-store'
     if request.path.startswith('/static/'):
         # Assets versionados por query na beta; cache longo acelera muito no celular.
         response.headers.setdefault('Cache-Control', 'public, max-age=604800, immutable')

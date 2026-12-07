@@ -137,6 +137,7 @@ def init_db():
                 skip_animation INTEGER DEFAULT 0,
                 bgm_choice INTEGER DEFAULT 1,
                 confirm_moves INTEGER DEFAULT 0,
+                show_seal INTEGER DEFAULT 0,
                 avatar TEXT DEFAULT '',
                 google_sub TEXT UNIQUE,
                 google_email TEXT,
@@ -164,6 +165,7 @@ def init_db():
             'skip_animation': "INTEGER DEFAULT 0",
             'bgm_choice': "INTEGER DEFAULT 1",
             'confirm_moves': "INTEGER DEFAULT 0",
+            'show_seal': "INTEGER DEFAULT 0",
             'avatar': "TEXT DEFAULT ''",
             'google_sub': "TEXT",
             'google_email': "TEXT",
@@ -396,6 +398,7 @@ def init_db():
             'classic_bot_number': "INTEGER DEFAULT 0",
             'takeback_requested_by': "TEXT",
             'restored': "INTEGER DEFAULT 0",
+            'assisted': "INTEGER DEFAULT 0",
             'draw_offer_count': "INTEGER NOT NULL DEFAULT 0",
             'draw_offer_history_len': "INTEGER NOT NULL DEFAULT -1"
         }.items():

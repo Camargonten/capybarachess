@@ -268,7 +268,7 @@ def profile_settings():
         return jsonify({"error": "Não autenticado."}), 401
 
     updates = {}
-    for field in ('colorblind_mode', 'skip_animation', 'confirm_moves'):
+    for field in ('colorblind_mode', 'skip_animation', 'confirm_moves', 'show_seal'):
         if field in data:
             if not isinstance(data[field], bool):
                 return jsonify({"error": "Configuração inválida."}), 400
@@ -286,7 +286,7 @@ def profile_settings():
         conn.execute(f"UPDATE users SET {assignments} WHERE username = ?",
                      (*updates.values(), username))
         row = conn.execute(
-            "SELECT colorblind_mode, skip_animation, bgm_choice, confirm_moves FROM users WHERE username = ?",
+            "SELECT colorblind_mode, skip_animation, bgm_choice, confirm_moves, show_seal FROM users WHERE username = ?",
             (username,)).fetchone()
     if not row:
         return jsonify({"error": "Conta não encontrada."}), 404
@@ -296,6 +296,7 @@ def profile_settings():
         "skip_animation": bool(row['skip_animation']),
         "bgm_choice": row['bgm_choice'],
         "confirm_moves": bool(row['confirm_moves']),
+        "show_seal": bool(row['show_seal']),
     })
 
 @user_bp.route('/profile/country', methods=['POST'])
@@ -329,8 +330,15 @@ def profile_equip():
         current_piece_skin = user['active_piece_skin'] or ''
 
         if not item_id:
-            conn.execute("UPDATE users SET active_frame = '', active_banner = '', active_piece_skin = '' WHERE username = ?", (username,))
-            return jsonify({"success": True, "active_frame": '', "active_banner": '', "active_piece_skin": ''})
+            slot = str(data.get('slot', '')).strip()
+            columns = {'frame': 'active_frame', 'banner': 'active_banner', 'skin': 'active_piece_skin'}
+            if slot not in columns:
+                return jsonify({"error": "Informe qual item deseja desequipar."}), 400
+            conn.execute(f"UPDATE users SET {columns[slot]} = '' WHERE username = ?", (username,))
+            if slot == 'frame': current_frame = ''
+            elif slot == 'banner': current_banner = ''
+            else: current_piece_skin = ''
+            return jsonify({"success": True, "active_frame": current_frame, "active_banner": current_banner, "active_piece_skin": current_piece_skin})
 
         if item_id not in inventory_items or (item_id not in SHOP_ITEMS and item_id not in MISSION_ITEMS):
             return jsonify({"error": "Você ainda não possui este item."}), 400

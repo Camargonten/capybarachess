@@ -408,6 +408,12 @@ def notifications():
               AND responded_at >= datetime('now', '-1 day')
             ORDER BY responded_at DESC
         """, (username,)).fetchall()
+        club_games = conn.execute("""
+            SELECT cc.game_id, cc.club_id
+            FROM club_challenges cc JOIN games g ON g.id = cc.game_id
+            WHERE cc.creator = ? AND cc.status = 'accepted' AND g.status = 'active'
+            ORDER BY cc.id DESC LIMIT 5
+        """, (username,)).fetchall()
         gifts = conn.execute("""
             SELECT gr.id, gr.sender, u.display_name, gr.item_id, gr.message,
                    gr.item_price, gr.fee, gr.created_at
@@ -429,6 +435,9 @@ def notifications():
         "rematch_updates": [
             {"id": row['id'], "status": row['status'], "game_id": row['new_game_id']}
             for row in rematch_updates
+        ],
+        "club_games": [
+            {"game_id": row['game_id'], "club_id": row['club_id']} for row in club_games
         ],
         "gifts": [
             {

@@ -427,3 +427,95 @@
     }
   });
 })();
+
+/* Beta 4: pacote com 100 imersões animadas (10 contextos x 10 efeitos),
+   nomes traduzidos nos 7 idiomas do jogo, desligável e respeitando
+   prefers-reduced-motion. */
+(function () {
+  'use strict';
+  var CONTEXTS = ['move', 'capture', 'check', 'castle', 'promotion', 'premove', 'lowtime', 'win', 'draw', 'opening'];
+  var EFFECTS = ['glow', 'ripple', 'trail', 'pulse', 'sparkle', 'sway', 'zoom', 'ring', 'wave', 'flash'];
+  var COLORS = { move: '#38bdf8', capture: '#f97316', check: '#ef4444', castle: '#a78bfa', promotion: '#facc15',
+                 premove: '#34d399', lowtime: '#fb7185', win: '#4ade80', draw: '#94a3b8', opening: '#f59e0b' };
+  var WORDS = {
+    pt: { label: 'Imersão', move: 'lance', capture: 'captura', check: 'xeque', castle: 'roque', promotion: 'promoção', premove: 'pré-lance', lowtime: 'tempo baixo', win: 'vitória', draw: 'empate', opening: 'abertura', glow: 'brilho', ripple: 'onda', trail: 'rastro', pulse: 'pulso', sparkle: 'faíscas', sway: 'balanço', zoom: 'zoom', ring: 'anel', wave: 'maré', flash: 'flash' },
+    en: { label: 'Immersion', move: 'move', capture: 'capture', check: 'check', castle: 'castling', promotion: 'promotion', premove: 'premove', lowtime: 'low time', win: 'win', draw: 'draw', opening: 'opening', glow: 'glow', ripple: 'ripple', trail: 'trail', pulse: 'pulse', sparkle: 'sparkles', sway: 'sway', zoom: 'zoom', ring: 'ring', wave: 'wave', flash: 'flash' },
+    es: { label: 'Inmersión', move: 'jugada', capture: 'captura', check: 'jaque', castle: 'enroque', promotion: 'coronación', premove: 'prejugada', lowtime: 'poco tiempo', win: 'victoria', draw: 'empate', opening: 'apertura', glow: 'brillo', ripple: 'onda', trail: 'rastro', pulse: 'pulso', sparkle: 'destellos', sway: 'balanceo', zoom: 'zoom', ring: 'anillo', wave: 'marea', flash: 'destello' },
+    fr: { label: 'Immersion', move: 'coup', capture: 'capture', check: 'échec', castle: 'roque', promotion: 'promotion', premove: 'pré-coup', lowtime: 'temps faible', win: 'victoire', draw: 'nulle', opening: 'ouverture', glow: 'éclat', ripple: 'onde', trail: 'trace', pulse: 'pouls', sparkle: 'étincelles', sway: 'balancement', zoom: 'zoom', ring: 'anneau', wave: 'vague', flash: 'flash' },
+    ru: { label: 'Погружение', move: 'ход', capture: 'взятие', check: 'шах', castle: 'рокировка', promotion: 'превращение', premove: 'предход', lowtime: 'мало времени', win: 'победа', draw: 'ничья', opening: 'дебют', glow: 'свечение', ripple: 'волна', trail: 'след', pulse: 'пульс', sparkle: 'искры', sway: 'качание', zoom: 'зум', ring: 'кольцо', wave: 'прилив', flash: 'вспышка' },
+    de: { label: 'Immersion', move: 'Zug', capture: 'Schlagen', check: 'Schach', castle: 'Rochade', promotion: 'Umwandlung', premove: 'Vorzug', lowtime: 'wenig Zeit', win: 'Sieg', draw: 'Remis', opening: 'Eröffnung', glow: 'Glühen', ripple: 'Welle', trail: 'Spur', pulse: 'Puls', sparkle: 'Funken', sway: 'Schwanken', zoom: 'Zoom', ring: 'Ring', wave: 'Flut', flash: 'Blitz' },
+    hi: { label: 'इमर्शन', move: 'चाल', capture: 'कैप्चर', check: 'शह', castle: 'कैसलिंग', promotion: 'प्रमोशन', premove: 'प्री-मूव', lowtime: 'कम समय', win: 'जीत', draw: 'ड्रॉ', opening: 'ओपनिंग', glow: 'चमक', ripple: 'लहर', trail: 'निशान', pulse: 'धड़कन', sparkle: 'चिंगारी', sway: 'झूलना', zoom: 'ज़ूम', ring: 'घेरा', wave: 'ज्वार', flash: 'फ़्लैश' }
+  };
+  function lang() {
+    try { return WORDS[localStorage.getItem('capybara-language')] ? localStorage.getItem('capybara-language') : 'pt'; }
+    catch (e) { return 'pt'; }
+  }
+  function enabled() {
+    try { return localStorage.getItem('capybara-immersion100') !== 'false'; } catch (e) { return true; }
+  }
+  function reduced() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  var catalog = [];
+  CONTEXTS.forEach(function (context) {
+    EFFECTS.forEach(function (effect) { catalog.push({ context: context, effect: effect }); });
+  });
+  function nameOf(entry) {
+    var words = WORDS[lang()];
+    return words.label + ': ' + words[entry.effect] + ' · ' + words[entry.context];
+  }
+  var lastSignature = '';
+  function play(context, seed) {
+    if (!enabled() || reduced()) return;
+    var effect = EFFECTS[Math.abs(seed) % EFFECTS.length];
+    var board = document.getElementById('board');
+    if (!board) return;
+    board.style.setProperty('--immersion-color', COLORS[context] || '#f59e0b');
+    EFFECTS.forEach(function (name) { board.classList.remove('immersion-fx-' + name); });
+    void board.offsetWidth;
+    board.classList.add('immersion-fx-' + effect);
+    var label = document.getElementById('beta-immersion-name');
+    if (label) label.textContent = '✨ ' + nameOf({ context: context, effect: effect });
+  }
+  function contextOf(state, san) {
+    if (state.over) return /#/.test(san) ? 'win' : 'draw';
+    if (/=/.test(san)) return 'promotion';
+    if (/^O-O/.test(san)) return 'castle';
+    if (/[+#]/.test(san)) return 'check';
+    if (/x/.test(san)) return 'capture';
+    if (state.history.length <= 6) return 'opening';
+    return 'move';
+  }
+  function tick() {
+    var provided = typeof window.__capybaraBetaState === 'function' ? window.__capybaraBetaState() : null;
+    if (!provided || !provided.matchActive) return;
+    var history = provided.history || [];
+    var last = history[history.length - 1];
+    var signature = history.length + ':' + (last ? last.uci : '') + ':' + (provided.playerTime <= 20 ? 'low' : '');
+    if (signature === lastSignature) return;
+    var first = !lastSignature;
+    lastSignature = signature;
+    if (first || !last) return;
+    var state = { over: provided.game && provided.game.game_over && provided.game.game_over(), history: history };
+    var context = contextOf(state, String(last.san || ''));
+    if (context === 'move' && provided.playerTime <= 20 && provided.playerTime > 0) context = 'lowtime';
+    play(context, history.length * 7 + context.length);
+  }
+  window.CapybaraImmersion100 = {
+    catalog: catalog,
+    nameOf: nameOf,
+    play: play,
+    toggle: function () {
+      var next = !enabled();
+      try { localStorage.setItem('capybara-immersion100', String(next)); } catch (e) { /* sem storage */ }
+      var button = document.getElementById('beta-toggle-animations');
+      if (button) button.setAttribute('aria-pressed', String(next));
+      if (next) play('opening', 3);
+    }
+  };
+  document.addEventListener('DOMContentLoaded', function () {
+    var button = document.getElementById('beta-toggle-animations');
+    if (button) button.setAttribute('aria-pressed', String(enabled()));
+    setInterval(tick, 600);
+  });
+})();

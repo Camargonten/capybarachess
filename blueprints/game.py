@@ -155,8 +155,8 @@ def _current_game_is_restored(conn) -> bool:
     game_id = _current_game_id()
     if not game_id:
         return False
-    row = conn.execute("SELECT restored FROM games WHERE id = ?", (game_id,)).fetchone()
-    return bool(row and row['restored'])
+    row = conn.execute("SELECT restored, assisted FROM games WHERE id = ?", (game_id,)).fetchone()
+    return bool(row and (row['restored'] or row['assisted']))
 
 
 def update_initial_calibration_result(
@@ -400,9 +400,18 @@ def game_create():
                 seal = ''
                 opponent_country = classic_bot_country(bot_number)
             else:
-                bot_name = f"Bot: {bot_names.get(bot_number, f'Capy_{bot_rating}')}"
-                seal = bot_seals.get(bot_number, "C")
-                opponent_country = OFFICIAL_BOT_COUNTRIES.get(bot_number, '')
+                official_ratings = {1: 500, 2: 1000, 3: 1500, 4: 2100, 5: 2150, 6: 2300,
+                                    7: 2400, 8: 2500, 9: 2700, 10: 2850, 11: 3000, 12: 1900}
+                if bot_rating != official_ratings.get(bot_number):
+                    # Slider de força alterado: partida personalizada, sem selo nem identidade oficial.
+                    bot_name = f"Bot: Personalizado {bot_rating}"
+                    seal = ''
+                    bot_number = 0
+                    opponent_country = ''
+                else:
+                    bot_name = f"Bot: {bot_names.get(bot_number, f'Capy_{bot_rating}')}"
+                    seal = bot_seals.get(bot_number, "C")
+                    opponent_country = OFFICIAL_BOT_COUNTRIES.get(bot_number, '')
 
             assigned_color = color_choice
             if assigned_color == 'random':
@@ -1956,14 +1965,14 @@ def game_takeback(game_id):
             conn.execute("""
                 UPDATE games SET fen = ?, history = ?, turn = ?, white_time = ?, black_time = ?,
                                  last_move_time = ?, draw_offered_by = NULL, takeback_requested_by = NULL,
-                                 updated_at = CURRENT_TIMESTAMP
+                                 assisted = 1, updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
             """, (new_board.fen(), json.dumps(history), next_turn, white_time, black_time,
                   time.time(), game_id))
 
             return jsonify({
                 "success": True, "fen": new_board.fen(), "history": history, "turn": next_turn,
-                "white_time": white_time, "black_time": black_time
+                "white_time": white_time, "black_time": black_time, "assisted": True
             })
 
         # --- Contra humano: precisa da aprovação do adversário ---
@@ -1997,6 +2006,9 @@ def game_takeback(game_id):
             if requested_by != opponent:
                 return jsonify({"error": "Nenhum pedido pendente do adversário."}), 400
             requester_plies = [i for i in range(len(history)) if i % 2 == opponent_parity]
+            if requester_plies and requester_plies[-1] < len(history) - 2:
+                conn.execute("UPDATE games SET takeback_requested_by = NULL WHERE id = ?", (game_id,))
+                return jsonify({"error": "O pedido de voltar lance expirou porque a partida continuou."}), 409
             if not requester_plies:
                 conn.execute("UPDATE games SET takeback_requested_by = NULL WHERE id = ?", (game_id,))
                 return jsonify({"error": "Não há lance para voltar."}), 400

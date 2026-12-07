@@ -224,7 +224,7 @@ def mate_the_bot(bot_number):
     game_module.get_bot_move_fide = lambda board, rating, remaining_time=None: (next(script), 1)
     limiter._requests.clear()
     created = alice.post('/game/create', json={'mode': 'bot', 'color': 'black', 'time_control': '180,2',
-                                               'bot_number': bot_number, 'bot_rating': 500, 'rated': False}).get_json()
+                                               'bot_number': bot_number, 'bot_rating': 1000, 'rated': False}).get_json()
     alice.post(f"/game/{created['game_id']}/move", json={'move': 'e7e5'})
     return alice.post(f"/game/{created['game_id']}/move", json={'move': 'd8h4'}).get_json()
 

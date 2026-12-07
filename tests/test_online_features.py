@@ -162,17 +162,21 @@ check(alice.post(f'/game/{game_id}/chat', json={'message': 'gg'}).status_code ==
 limiter._requests.clear()
 game_id, _ = link_game(alice, bob, rated=False, bermuda=True)
 check(alice.get(f'/game/{game_id}/replay').status_code == 409, 'partida em andamento ainda não tem replay')
-alice.post(f'/game/{game_id}/move', json={'move': 'e2e4'})
-bob.post(f'/game/{game_id}/move', json={'move': 'e7e5'})
-bob.post(f'/game/{game_id}/resign', json={})
+state = alice.get(f'/game/{game_id}/state').get_json()
+white_client, black_client = (alice, bob) if state.get('white_user') == 'of_alice' else (bob, alice)
+white_name = state.get('white_user')
+white_client.post(f'/game/{game_id}/move', json={'move': 'e2e4'})
+black_client.post(f'/game/{game_id}/move', json={'move': 'e7e5'})
+black_client.post(f'/game/{game_id}/resign', json={})
 profile = alice.get('/players/of_alice').get_json()
 entry = next((item for item in profile['history'] if item.get('game_id') == game_id), None)
-check(entry is not None and entry['result'] == 'win' and entry['kind'] == 'bermuda' and entry['opponent'] == 'of_bob',
+expected_result = 'win' if white_name == 'of_alice' else 'loss'
+check(entry is not None and entry['result'] == expected_result and entry['kind'] == 'bermuda' and entry['opponent'] == 'of_bob',
       'perfil lista a partida com adversário, resultado e tipo (Bermuda)')
 check(carol.get(f'/game/{game_id}/replay').status_code == 403, 'replay PvP é só dos jogadores e amigos')
 replay = alice.get(f'/game/{game_id}/replay').get_json()
 check(replay.get('moves') == ['e4', 'e5'] and len(replay.get('fens', [])) == 3, 'replay devolve lances (SAN) e uma posição por lance')
-check('[Result "1-0"]' in replay.get('pgn', '') and '1. e4 e5' in replay.get('pgn', '') and '[White "of_alice"]' in replay.get('pgn', ''),
+check('[Result "1-0"]' in replay.get('pgn', '') and '1. e4 e5' in replay.get('pgn', '') and f'[White "{white_name}"]' in replay.get('pgn', ''),
       'PGN completo com cabeçalhos e lances')
 check(app.test_client().get(f'/game/{game_id}/replay').status_code == 401, 'replay exige login')
 with get_db() as conn:
