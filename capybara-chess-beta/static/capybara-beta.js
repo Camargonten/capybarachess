@@ -1,0 +1,424 @@
+/* Capybara Chess Beta — CSRF, navegação mobile e 10 recursos de imersão.
+   Carrega antes do script principal: só embrulha o fetch e expõe
+   window.CapybaraBeta; o resto roda no DOMContentLoaded. */
+(function () {
+  'use strict';
+
+  /* ---------- CSRF: token da meta tag, atualizado a cada resposta ---------- */
+  var csrfToken = '';
+  var meta = document.querySelector('meta[name="csrf-token"]');
+  if (meta) csrfToken = meta.getAttribute('content') || '';
+  var nativeFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    init = init || {};
+    var method = String(init.method || (input && input.method) || 'GET').toUpperCase();
+    var url = typeof input === 'string' ? input : (input && input.url) || '';
+    var sameOrigin = true;
+    try { sameOrigin = new URL(url, window.location.href).origin === window.location.origin; } catch (e) { sameOrigin = false; }
+    if (sameOrigin && method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && csrfToken) {
+      var headers = new Headers(init.headers || (input && input.headers) || {});
+      if (!headers.has('X-CSRF-Token')) headers.set('X-CSRF-Token', csrfToken);
+      init = Object.assign({}, init, { headers: headers });
+    }
+    return nativeFetch(input, init).then(function (response) {
+      var fresh = response.headers.get('X-CSRF-Token');
+      if (fresh) csrfToken = fresh;
+      return response;
+    });
+  };
+
+  /* ---------- Utilidades ---------- */
+  function $(id) { return document.getElementById(id); }
+  function store(key, value) {
+    try {
+      if (value === undefined) return window.localStorage.getItem(key);
+      window.localStorage.setItem(key, value);
+    } catch (e) { return null; }
+    return null;
+  }
+  function reducedMotion() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  /* Imersão 1: vibração tátil contextual (desligável). */
+  var hapticsOn = store('capybara-beta-haptics') !== 'false';
+  function vibrate(pattern) {
+    if (!hapticsOn || reducedMotion() || !navigator.vibrate) return;
+    try { navigator.vibrate(pattern); } catch (e) { /* sem suporte */ }
+  }
+
+  /* ---------- Estado do jogo (lido das globais do script principal) ---------- */
+  function gameState() {
+    var g = window.game;
+    if (!g || typeof g.fen !== 'function') return null;
+    return {
+      fen: g.fen(),
+      turn: g.turn(),
+      history: Array.isArray(window.currentGameHistory) ? window.currentGameHistory : [],
+      myColor: window.playerColorChoice === 'black' ? 'b' : 'w',
+      myTurn: typeof window.isMyTurnNow === 'function' ? window.isMyTurnNow() : false,
+      inCheck: typeof g.in_check === 'function' ? g.in_check() : false,
+      over: typeof g.game_over === 'function' ? g.game_over() : false,
+      playerTime: Number(window.playerTime),
+      matchActive: !!window.matchActive
+    };
+  }
+
+  /* Imersão 2: material capturado + vantagem. */
+  var PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
+  var PIECE_GLYPHS = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
+  var INITIAL_COUNTS = { p: 8, n: 2, b: 2, r: 2, q: 1, k: 1 };
+  function materialSummary(fen) {
+    var boardPart = String(fen || '').split(' ')[0];
+    var counts = { w: {}, b: {} };
+    boardPart.split('').forEach(function (ch) {
+      var lower = ch.toLowerCase();
+      if (!PIECE_VALUES.hasOwnProperty(lower)) return;
+      var color = ch === lower ? 'b' : 'w';
+      counts[color][lower] = (counts[color][lower] || 0) + 1;
+    });
+    function capturedBy(color) {
+      var foe = color === 'w' ? 'b' : 'w';
+      var pieces = [];
+      ['q', 'r', 'b', 'n', 'p'].forEach(function (type) {
+        var missing = Math.max(0, INITIAL_COUNTS[type] - (counts[foe][type] || 0));
+        for (var i = 0; i < missing; i++) pieces.push(type);
+      });
+      return pieces;
+    }
+    function score(color) {
+      return Object.keys(PIECE_VALUES).reduce(function (sum, type) {
+        return sum + PIECE_VALUES[type] * (counts[color][type] || 0);
+      }, 0);
+    }
+    return { capturedByWhite: capturedBy('w'), capturedByBlack: capturedBy('b'), diff: score('w') - score('b') };
+  }
+
+  /* Imersão 3: nome da abertura ao vivo (por prefixo de SAN). */
+  var OPENINGS = [
+    [['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'], 'Ruy Lopez'],
+    [['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'], 'Abertura Italiana'],
+    [['e4', 'e5', 'Nf3', 'Nc6', 'd4'], 'Abertura Escocesa'],
+    [['e4', 'e5', 'Nf3', 'd6'], 'Defesa Philidor'],
+    [['e4', 'e5', 'Nf3', 'Nf6'], 'Defesa Petrov'],
+    [['e4', 'e5', 'Nc3'], 'Abertura Vienense'],
+    [['e4', 'e5', 'Bc4'], 'Abertura do Bispo'],
+    [['e4', 'e5', 'f4'], 'Gambito do Rei'],
+    [['e4', 'c5'], 'Defesa Siciliana'],
+    [['e4', 'e6'], 'Defesa Francesa'],
+    [['e4', 'c6'], 'Defesa Caro-Kann'],
+    [['e4', 'd5'], 'Defesa Escandinava'],
+    [['e4', 'd6'], 'Defesa Pirc'],
+    [['e4', 'Nf6'], 'Defesa Alekhine'],
+    [['e4', 'g6'], 'Defesa Moderna'],
+    [['d4', 'd5', 'c4'], 'Gambito da Dama'],
+    [['d4', 'd5', 'Bf4'], 'Sistema Londres'],
+    [['d4', 'd5'], 'Jogo do Peão da Dama'],
+    [['d4', 'Nf6', 'c4', 'e6'], 'Defesa Índia'],
+    [['d4', 'Nf6', 'c4', 'g6'], 'Defesa Índia do Rei'],
+    [['d4', 'Nf6'], 'Defesa Índia'],
+    [['d4', 'f5'], 'Defesa Holandesa'],
+    [['c4'], 'Abertura Inglesa'],
+    [['Nf3'], 'Abertura Réti'],
+    [['e4', 'e5'], 'Abertura do Peão do Rei'],
+    [['e4'], 'Abertura do Peão do Rei'],
+    [['d4'], 'Abertura do Peão da Dama']
+  ];
+  function openingName(history) {
+    var sans = (history || []).map(function (entry) {
+      return String((entry && entry.san) || '').replace(/[+#]$/, '');
+    });
+    if (!sans.length) return 'Posição inicial';
+    var best = null;
+    OPENINGS.forEach(function (pair) {
+      var prefix = pair[0];
+      if (prefix.length > sans.length) return;
+      for (var i = 0; i < prefix.length; i++) if (sans[i] !== prefix[i]) return;
+      if (!best || prefix.length > best[0].length) best = pair;
+    });
+    return best ? best[1] : 'Abertura livre';
+  }
+
+  /* Imersão 8: dica contextual da capivara. */
+  function capyTip(state, material) {
+    if (!state || !state.matchActive) return '🦫 Toque numa peça e depois na casa de destino. Arrastar também funciona.';
+    if (state.over) return '🦫 Partida encerrada. Que tal uma revanche?';
+    if (state.inCheck && state.myTurn) return '🦫 Xeque! Proteja o rei antes de qualquer plano.';
+    if (state.inCheck && !state.myTurn) return '🦫 Xeque no adversário. Continue pressionando.';
+    if (isFinite(state.playerTime) && state.playerTime <= 20 && state.playerTime > 0) {
+      return '🦫 Tempo baixo: jogue lances simples e seguros.';
+    }
+    var myDiff = state.myColor === 'w' ? material.diff : -material.diff;
+    if (myDiff <= -3) return '🦫 Material atrás: procure trocas e contra-jogo, sem pânico.';
+    if (myDiff >= 3) return '🦫 Vantagem de material: simplifique e converta com calma.';
+    var pieces = state.fen.split(' ')[0].replace(/[^a-zA-Z]/g, '').length;
+    if (pieces <= 10) return '🦫 Final de jogo: ative o rei e empurre peões passados.';
+    if (state.history.length < 10) return '🦫 Abertura: desenvolva peças, controle o centro e faça o roque.';
+    return state.myTurn ? '🦫 Sua vez: procure xeques, capturas e ameaças.' : '🦫 Adversário pensando: prepare um pré-lance tocando na peça e no destino.';
+  }
+
+  /* Imersões 6 e 7: ambiente dinâmico + rastro do último lance/rei em xeque. */
+  function paintBoardMarks(state) {
+    var boardEl = $('board');
+    if (!boardEl || !state) return;
+    boardEl.querySelectorAll('.beta-last-move, .beta-check-square').forEach(function (el) {
+      el.classList.remove('beta-last-move', 'beta-check-square');
+    });
+    var last = state.history[state.history.length - 1];
+    if (last && last.uci && last.uci.length >= 4) {
+      [last.uci.slice(0, 2), last.uci.slice(2, 4)].forEach(function (square) {
+        var el = boardEl.querySelector('[data-square="' + square + '"]');
+        if (el) el.classList.add('beta-last-move');
+      });
+    }
+    if (state.inCheck) {
+      var kingColor = state.turn;
+      var rows = state.fen.split(' ')[0].split('/');
+      for (var r = 0; r < 8; r++) {
+        var file = 0;
+        var row = rows[r] || '';
+        for (var i = 0; i < row.length; i++) {
+          var ch = row[i];
+          if (/\d/.test(ch)) { file += Number(ch); continue; }
+          if (ch === (kingColor === 'w' ? 'K' : 'k')) {
+            var square = String.fromCharCode(97 + file) + (8 - r);
+            var kingEl = boardEl.querySelector('[data-square="' + square + '"]');
+            if (kingEl) kingEl.classList.add('beta-check-square');
+          }
+          file++;
+        }
+      }
+    }
+  }
+  function updateAmbience(state) {
+    state = state || gameState();
+    if (!state) return;
+    document.body.classList.toggle('beta-check', !!(state.matchActive && state.inCheck));
+    document.body.classList.toggle('beta-low-time',
+      !!(state.matchActive && isFinite(state.playerTime) && state.playerTime <= 20 && state.playerTime > 0));
+  }
+
+  /* Imersão 9: destaques da partida. */
+  function highlightsText(state) {
+    if (!state || !state.history.length) return '';
+    var captures = 0, checks = 0, promotions = 0;
+    state.history.forEach(function (entry) {
+      var san = String((entry && entry.san) || '');
+      if (san.indexOf('x') !== -1) captures++;
+      if (san.indexOf('+') !== -1 || san.indexOf('#') !== -1) checks++;
+      if (san.indexOf('=') !== -1) promotions++;
+    });
+    var parts = [state.history.length + ' lances', captures + ' capturas', checks + ' xeques'];
+    if (promotions) parts.push(promotions + ' promoção(ões)');
+    return 'Destaques: ' + parts.join(' · ') + ' · ' + openingName(state.history);
+  }
+
+  function refreshImmersion() {
+    var state = gameState();
+    if (!state) return;
+    var material = materialSummary(state.fen);
+    var openingEl = $('beta-opening');
+    if (openingEl) openingEl.textContent = '♟ ' + openingName(state.history);
+    var materialEl = $('beta-material');
+    if (materialEl) {
+      var mine = state.myColor === 'w' ? material.capturedByWhite : material.capturedByBlack;
+      var theirs = state.myColor === 'w' ? material.capturedByBlack : material.capturedByWhite;
+      var myDiff = state.myColor === 'w' ? material.diff : -material.diff;
+      var glyphs = function (list) { return list.map(function (t) { return PIECE_GLYPHS[t]; }).join(' '); };
+      materialEl.innerHTML = '';
+      var text = document.createTextNode(
+        'Capturadas por você: ' + (glyphs(mine) || '—') + ' · pelo adversário: ' + (glyphs(theirs) || '—') + ' ');
+      materialEl.appendChild(text);
+      if (myDiff !== 0) {
+        var adv = document.createElement('span');
+        adv.className = 'beta-adv';
+        adv.textContent = (myDiff > 0 ? '+' : '') + myDiff;
+        materialEl.appendChild(adv);
+      }
+    }
+    var tipEl = $('beta-tip');
+    if (tipEl) tipEl.textContent = capyTip(state, material);
+    var highlightsEl = $('beta-highlights');
+    if (highlightsEl) highlightsEl.textContent = state.over ? highlightsText(state) : '';
+    updateAmbience(state);
+    paintBoardMarks(state);
+    syncToggleButtons();
+  }
+
+  /* Imersões 4 e 5: coordenadas alternáveis e modo foco. */
+  var coordsOn = store('capybara-beta-coords') !== 'false';
+  var focusOn = false;
+  function applyCoords() { document.body.classList.toggle('beta-hide-coords', !coordsOn); }
+  function applyFocus() { document.body.classList.toggle('beta-focus', focusOn); }
+  function syncToggleButtons() {
+    var coordsBtn = $('beta-toggle-coords');
+    if (coordsBtn) coordsBtn.setAttribute('aria-pressed', String(coordsOn));
+    var focusBtn = $('beta-toggle-focus');
+    if (focusBtn) focusBtn.setAttribute('aria-pressed', String(focusOn));
+    var hapticsBtn = $('beta-toggle-haptics');
+    if (hapticsBtn) hapticsBtn.setAttribute('aria-pressed', String(hapticsOn));
+  }
+
+  /* Imersão 10: cartão de compartilhamento. */
+  function shareSummary() {
+    var state = gameState();
+    var banner = $('match-result-banner');
+    var result = banner && banner.textContent.trim() ? banner.textContent.trim() : 'Partida no Capybara Chess Beta';
+    var text = '🦫 Capybara Chess Beta\n' + result + '\n' +
+      (state ? highlightsText(state) + '\n' : '') + window.location.origin;
+    if (navigator.share) {
+      navigator.share({ title: 'Capybara Chess Beta', text: text }).catch(function () { /* cancelado */ });
+      return;
+    }
+    var done = function () { if (window.uiToast) window.uiToast('Resumo copiado para compartilhar.', 'ok'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(function () { window.prompt('Copie o resumo:', text); });
+    } else {
+      window.prompt('Copie o resumo:', text);
+    }
+  }
+
+  window.CapybaraBeta = {
+    vibrate: vibrate,
+    refreshImmersion: refreshImmersion,
+    updateAmbience: updateAmbience,
+    openingName: openingName,
+    shareSummary: shareSummary,
+    toggleCoords: function () {
+      coordsOn = !coordsOn;
+      store('capybara-beta-coords', String(coordsOn));
+      applyCoords(); syncToggleButtons();
+    },
+    toggleFocus: function () { focusOn = !focusOn; applyFocus(); syncToggleButtons(); },
+    toggleHaptics: function () {
+      hapticsOn = !hapticsOn;
+      store('capybara-beta-haptics', String(hapticsOn));
+      syncToggleButtons();
+      if (hapticsOn) vibrate(25);
+    },
+    exitFocus: function () { focusOn = false; applyFocus(); syncToggleButtons(); }
+  };
+
+  /* ---------- Barra inferior + folha "Mais" ---------- */
+  function callGlobal(name) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    if (typeof window[name] === 'function') window[name].apply(null, args);
+  }
+  function ensureLobby() {
+    var lobby = $('lobby-screen');
+    if (lobby && lobby.classList.contains('hidden')) callGlobal('backToLobby');
+  }
+  function buildNav() {
+    if ($('beta-bottom-nav')) return;
+    var nav = document.createElement('nav');
+    nav.id = 'beta-bottom-nav';
+    nav.setAttribute('aria-label', 'Navegação principal');
+    nav.innerHTML =
+      '<div class="beta-nav-row">' +
+      '<button type="button" data-beta-nav="play"><span class="beta-nav-icon" aria-hidden="true">▶</span>Jogar</button>' +
+      '<button type="button" data-beta-nav="bots"><span class="beta-nav-icon" aria-hidden="true">♟</span>Bots</button>' +
+      '<button type="button" data-beta-nav="shop"><span class="beta-nav-icon" aria-hidden="true">♛</span>Loja</button>' +
+      '<button type="button" data-beta-nav="friends"><span class="beta-nav-icon" aria-hidden="true">☻</span>Amigos</button>' +
+      '<button type="button" data-beta-nav="more" aria-haspopup="dialog"><span class="beta-nav-icon" aria-hidden="true">☰</span>Mais</button>' +
+      '</div>';
+    document.body.appendChild(nav);
+
+    var sheet = document.createElement('div');
+    sheet.id = 'beta-more-sheet';
+    sheet.innerHTML =
+      '<div id="beta-more-card" role="dialog" aria-modal="true" aria-label="Mais opções">' +
+      '<h3>Capybara Chess Beta</h3><div class="beta-more-grid">' +
+      '<button type="button" data-beta-more="ranks"><span class="beta-nav-icon" aria-hidden="true">#</span>Ranks</button>' +
+      '<button type="button" data-beta-more="clubs"><span class="beta-nav-icon" aria-hidden="true">🛡️</span>Clubes</button>' +
+      '<button type="button" data-beta-more="missions"><span class="beta-nav-icon" aria-hidden="true">★</span>Missões</button>' +
+      '<button type="button" data-beta-more="achievements"><span class="beta-nav-icon" aria-hidden="true">🏆</span>Conquistas</button>' +
+      '<button type="button" data-beta-more="guide"><span class="beta-nav-icon" aria-hidden="true">?</span>Guia</button>' +
+      '<button type="button" data-beta-more="access"><span class="beta-nav-icon" aria-hidden="true">♿</span>Acessibilidade</button>' +
+      '<button type="button" class="beta-more-wide" data-beta-more="config"><span class="beta-nav-icon" aria-hidden="true">⚙️</span>Configurações</button>' +
+      '</div></div>';
+    document.body.appendChild(sheet);
+
+    function closeSheet() { sheet.classList.remove('open'); }
+    sheet.addEventListener('click', function (event) { if (event.target === sheet) closeSheet(); });
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeSheet(); });
+
+    nav.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-beta-nav]');
+      if (!button) return;
+      var target = button.getAttribute('data-beta-nav');
+      vibrate(12);
+      if (target === 'more') { sheet.classList.add('open'); return; }
+      if (target === 'play') { ensureLobby(); callGlobal('showLobbyArea', 'play', true); }
+      if (target === 'bots') { ensureLobby(); callGlobal('showLobbyArea', 'bots', true); }
+      if (target === 'shop') callGlobal('openShop');
+      if (target === 'friends') callGlobal('openFriends');
+      syncNav();
+    });
+    sheet.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-beta-more]');
+      if (!button) return;
+      var target = button.getAttribute('data-beta-more');
+      closeSheet();
+      vibrate(12);
+      if (target === 'config') { callGlobal('openConfig'); return; }
+      if (target === 'access') { callGlobal('openAccessibility'); return; }
+      if (target === 'guide') { ensureLobby(); callGlobal('showTutorial', false); return; }
+      if (target === 'missions') { ensureLobby(); callGlobal('openMissions'); return; }
+      ensureLobby();
+      callGlobal('showLobbyArea', target, true);
+      syncNav();
+    });
+  }
+  function visible(id) {
+    var el = $(id);
+    return !!el && !el.classList.contains('hidden');
+  }
+  function syncNav() {
+    var inGame = visible('game-screen');
+    var inAuth = visible('auth-screen');
+    var inTutorial = visible('tutorial-screen');
+    document.body.classList.toggle('beta-in-game', inGame);
+    document.body.classList.toggle('beta-no-nav', inAuth || inTutorial);
+    var active = '';
+    if (visible('config-screen')) {
+      var shop = $('shop-panel');
+      active = shop && !shop.classList.contains('hidden') ? 'shop' : 'more';
+    } else if (visible('friends-screen')) active = 'friends';
+    else if (visible('lobby-screen')) {
+      if (visible('play-area')) active = 'play';
+      else if (visible('bots-area')) active = 'bots';
+      else active = 'more';
+    }
+    document.querySelectorAll('#beta-bottom-nav [data-beta-nav]').forEach(function (button) {
+      var isActive = button.getAttribute('data-beta-nav') === active;
+      button.classList.toggle('beta-active', isActive);
+      if (isActive) button.setAttribute('aria-current', 'page');
+      else button.removeAttribute('aria-current');
+    });
+  }
+  function watchScreens() {
+    var ids = ['lobby-screen', 'config-screen', 'friends-screen', 'game-screen', 'auth-screen', 'tutorial-screen',
+      'bots-area', 'play-area', 'shop-panel'];
+    var observer = new MutationObserver(syncNav);
+    ids.forEach(function (id) {
+      var el = $(id);
+      if (el) observer.observe(el, { attributes: true, attributeFilter: ['class'] });
+    });
+    syncNav();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    applyCoords();
+    buildNav();
+    watchScreens();
+    syncToggleButtons();
+    refreshImmersion();
+    /* Pré-carrega as 12 peças da skin ativa para o tabuleiro não piscar. */
+    if (typeof window.pieceSrc === 'function') {
+      ['wP', 'wN', 'wB', 'wR', 'wQ', 'wK', 'bP', 'bN', 'bB', 'bR', 'bQ', 'bK'].forEach(function (piece) {
+        var img = new Image();
+        img.src = window.pieceSrc(piece);
+      });
+    }
+  });
+})();

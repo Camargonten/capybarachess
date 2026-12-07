@@ -1,0 +1,12 @@
+.git
+.env
+*.db
+*.db-*
+__pycache__
+.pytest_cache
+.coverage
+htmlcov
+tests
+tools
+*.md
+settings.json
