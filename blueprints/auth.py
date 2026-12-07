@@ -28,7 +28,7 @@ def build_auth_payload(username: str):
     with get_db() as conn:
         user = conn.execute("""
                  SELECT id, username, display_name, display_name_changes, bio, coins, rating, inventory, calibrated, avatar, google_sub, google_email, country_code, country_locked, is_admin,
-                     active_frame, active_banner, active_piece_skin, calibration_games, colorblind_mode, skip_animation, bgm_choice
+                     active_frame, active_banner, active_piece_skin, calibration_games, colorblind_mode, skip_animation, bgm_choice, confirm_moves
             FROM users WHERE username = ?
         """, (username,)).fetchone()
         if not user:
@@ -66,6 +66,7 @@ def build_auth_payload(username: str):
             "colorblind_mode": bool(user['colorblind_mode']),
             "skip_animation": bool(user['skip_animation']),
             "bgm_choice": user['bgm_choice'] or 1,
+            "confirm_moves": bool(user['confirm_moves']),
             "csrf_token": get_csrf_token(),
         }
 

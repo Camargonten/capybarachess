@@ -335,6 +335,8 @@
       '<button type="button" data-beta-more="achievements"><span class="beta-nav-icon" aria-hidden="true">🏆</span>Conquistas</button>' +
       '<button type="button" data-beta-more="guide"><span class="beta-nav-icon" aria-hidden="true">?</span>Guia</button>' +
       '<button type="button" data-beta-more="access"><span class="beta-nav-icon" aria-hidden="true">♿</span>Acessibilidade</button>' +
+      '<button type="button" data-beta-more="support"><span class="beta-nav-icon" aria-hidden="true">❓</span>Suporte</button>' +
+      '<button type="button" data-beta-more="logout"><span class="beta-nav-icon" aria-hidden="true">↩</span>Sair</button>' +
       '<button type="button" class="beta-more-wide" data-beta-more="config"><span class="beta-nav-icon" aria-hidden="true">⚙️</span>Configurações</button>' +
       '</div></div>';
     document.body.appendChild(sheet);
@@ -363,6 +365,8 @@
       vibrate(12);
       if (target === 'config') { callGlobal('openConfig'); return; }
       if (target === 'access') { callGlobal('openAccessibility'); return; }
+      if (target === 'support') { callGlobal('openSupport'); return; }
+      if (target === 'logout') { callGlobal('logout'); return; }
       if (target === 'guide') { ensureLobby(); callGlobal('showTutorial', false); return; }
       if (target === 'missions') { ensureLobby(); callGlobal('openMissions'); return; }
       ensureLobby();

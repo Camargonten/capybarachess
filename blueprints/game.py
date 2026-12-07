@@ -13,7 +13,8 @@ from core.security import (
     google_account_is_linked,
 )
 from core.engine import (
-    check_fide_end_conditions, check_timeout_fide, get_bot_move_fide, BOT_MIN_THINK_SECONDS,
+    check_fide_end_conditions, check_timeout_fide, claimable_draw_reason, mate_possible,
+    get_bot_move_fide, BOT_MIN_THINK_SECONDS,
     categorize_time_control, apply_fide_rating_update, get_bot_strength_profile
 )
 from core.bot_identity import OFFICIAL_BOT_COUNTRIES, classic_bot_country
@@ -312,6 +313,7 @@ def game_create():
         rated = 0  # partida Bermuda vale no rating Bermuda, nunca no rating oficial
 
     if mode == 'pvp':
+        color_choice = 'random'  # online ninguém escolhe cor: sorteio sempre
         authenticated_username = session.get('username')
         if not authenticated_username:
             return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil."}), 401
@@ -382,9 +384,9 @@ def game_create():
                 bot_name = f"Bot: {bonus_name}"
                 seal = ''
                 opponent_country = classic_bot_country(bot_number)
-            elif bot_number > 12:
-                if classic_mode not in CLASSIC_MODES:
-                    return jsonify({"error": "Adversário clássico inválido."}), 400
+            elif classic_mode or bot_number > 12:
+                if classic_mode not in CLASSIC_MODES or categorize_time_control(time_initial, time_increment) != classic_mode:
+                    return jsonify({"error": "Adversário clássico inválido para este ritmo."}), 400
                 name_language = data.get('language', 'pt')
                 name_column = f"name_{name_language}" if name_language in {'pt', 'en', 'es', 'fr'} else 'name_pt'
                 classic_opponent = cursor.execute(
@@ -968,6 +970,8 @@ def respond_rematch():
             return jsonify({"success": True, "status": "declined"})
 
         game_id = secrets.token_urlsafe(12)
+        white_user, black_user = ((rematch['white_user'], rematch['black_user']) if random.random() < 0.5
+                                  else (rematch['black_user'], rematch['white_user']))
         # A revanche é casual para impedir que pedidos consentidos virem rating farm.
         conn.execute("""
             INSERT INTO games (
@@ -978,8 +982,7 @@ def respond_rematch():
                       'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
                       '[]', 'w', 'active', 0)
         """, (
-            game_id, rematch['black_user'], rematch['white_user'], rematch['requester'],
-            'black' if rematch['white_user'] == rematch['requester'] else 'white',
+            game_id, white_user, black_user, rematch['requester'], 'random',
             rematch['time_initial'], rematch['time_increment'],
             float(rematch['time_initial']), float(rematch['time_initial']), time.time()
         ))
@@ -1273,6 +1276,12 @@ def game_state(game_id):
 
     player_color = 'white' if current_user and white_user == current_user else ('black' if current_user and black_user == current_user else 'spectator')
     first_left = first_move_seconds_left(history, turn, last_move_time, status)
+    claimable = None
+    if status == 'active':
+        try:
+            claimable = claimable_draw_reason(board_from_game_state(fen, history))
+        except ValueError:
+            claimable = None
 
     return jsonify({
         "game_id": gid,
@@ -1298,6 +1307,8 @@ def game_state(game_id):
         "rated": bool(rated),
         "classic_mode": classic_mode or "",
         "draw_offered_by": draw_offered_by,
+        "draw_claimable": bool(claimable),
+        "draw_claim_reason": claimable[1] if claimable else None,
         "takeback_requested_by": takeback_requested_by,
         "missions_completed": missions_completed,
         "rating_change": rating_change,
@@ -1377,6 +1388,9 @@ def game_move(game_id):
                 if clock_expired(w_time):
                     winner, reason = check_timeout_fide(board, 'white')
                     conn.execute("UPDATE games SET status = 'timeout', winner = ?, termination_reason = ?, white_time = 0 WHERE id = ?", (winner, reason, game_id))
+                    if game_type == 'pvp':
+                        update_pvp_game_ratings(conn, white_user, black_user, winner)
+                        award_pvp_coins(conn, game_id, white_user, black_user, winner, time_initial, time_increment, username)
                     rating_change, new_user_rating = update_initial_calibration_result(
                         conn, game_type, white_user, black_user, bot_number,
                         bot_rating or 0, winner
@@ -1396,6 +1410,9 @@ def game_move(game_id):
                 if clock_expired(b_time):
                     winner, reason = check_timeout_fide(board, 'black')
                     conn.execute("UPDATE games SET status = 'timeout', winner = ?, termination_reason = ?, black_time = 0 WHERE id = ?", (winner, reason, game_id))
+                    if game_type == 'pvp':
+                        update_pvp_game_ratings(conn, white_user, black_user, winner)
+                        award_pvp_coins(conn, game_id, white_user, black_user, winner, time_initial, time_increment, username)
                     rating_change, new_user_rating = update_initial_calibration_result(
                         conn, game_type, white_user, black_user, bot_number,
                         bot_rating or 0, winner
@@ -1421,7 +1438,7 @@ def game_move(game_id):
 
         san = board.san(move_obj)
         board.push(move_obj)
-        history.append({"uci": move_uci, "san": san, "turn": turn})
+        history.append({"uci": move_uci, "san": san, "turn": turn, "white_time": round(w_time, 3), "black_time": round(b_time, 3)})
         next_turn = 'w' if board.turn == chess.WHITE else 'b'
         last_move_time = time.time()
 
@@ -1466,6 +1483,7 @@ def game_move(game_id):
                     w_time = max(0.0, w_time - bot_real_elapsed) + time_increment
                 else:
                     b_time = max(0.0, b_time - bot_real_elapsed) + time_increment
+                history[-1].update({"white_time": round(w_time, 3), "black_time": round(b_time, 3)})
 
                 next_turn = 'w' if board.turn == chess.WHITE else 'b'
                 last_move_time = time.time()
@@ -1534,6 +1552,8 @@ def game_move(game_id):
         "termination_reason": reason,
         "bot_move": bot_moved,
         "game_over": is_over,
+        "draw_claimable": bool(not is_over and claimable_draw_reason(board)),
+        "draw_claim_reason": (claimable_draw_reason(board) or (None, None))[1] if not is_over else None,
         "earned_coins": earned_coins,
         "missions_completed": missions_completed,
         "rating_change": fide_delta,
@@ -1574,6 +1594,14 @@ def game_resign(game_id):
             reason = f"Vitória das Brancas por desistência de {black_user}."
         else:
             return jsonify({"error": "Você não é participante desta partida."}), 403
+        try:
+            resign_board = board_from_game_state(row['fen'], history)
+        except ValueError:
+            resign_board = None
+        if resign_board is not None and not mate_possible(
+                resign_board, chess.WHITE if winner == 'white' else chess.BLACK):
+            winner = 'draw'
+            reason = 'Empate: o adversário não tem como dar xeque-mate por nenhuma sequência legal.'
 
         conn.execute("""
             UPDATE games SET status = 'resigned', winner = ?, termination_reason = ?, updated_at = CURRENT_TIMESTAMP
@@ -1598,6 +1626,61 @@ def game_resign(game_id):
             award_pvp_coins(conn, game_id, white_user, black_user, winner, row['time_initial'], row['time_increment'], username)
 
     return jsonify({"success": True, "status": "resigned", "winner": winner, "reason": reason, "missions_completed": missions_completed, "rating_change": rating_change, "new_rating": new_user_rating, "classic_rating_change": classic_rating_change})
+
+
+@game_bp.route('/game/<game_id>/claim_draw', methods=['POST'])
+@rate_limit(max_requests=20, window_seconds=60)
+def game_claim_draw(game_id):
+    """Reivindica empate por tripla repetição/50 lances já consumados."""
+    data = request.get_json(silent=True) or {}
+    supplied_username = str(data.get('username', '')).strip()
+    with get_db() as conn:
+        begin_scoped_transaction(conn, f"game:{game_id}")
+        username = resolve_game_actor(conn, supplied_username)
+        if not username:
+            return jsonify({"error": "Autenticação necessária para reivindicar empate."}), 401
+        row = conn.execute("SELECT * FROM games WHERE id = ?", (game_id,)).fetchone()
+        if not row:
+            return jsonify({"error": "Partida não encontrada."}), 404
+        white_user, black_user = row['white_user'], row['black_user']
+        if row['status'] != 'active':
+            return jsonify({"error": "Partida não está ativa."}), 400
+        if username not in (white_user, black_user):
+            return jsonify({"error": "Você não é participante desta partida."}), 403
+        turn_user = white_user if row['turn'] == 'w' else black_user
+        if username != turn_user:
+            return jsonify({"error": "Só o jogador da vez pode reivindicar o empate."}), 403
+        history = json.loads(row['history'] or '[]')
+        board = board_from_game_state(row['fen'], history)
+        claimable = claimable_draw_reason(board)
+        if not claimable:
+            return jsonify({"error": "A posição ainda não repetiu três vezes e a regra dos 50 lances não foi atingida."}), 400
+        end_status, reason = claimable
+        conn.execute(
+            "UPDATE games SET status = ?, winner = 'draw', termination_reason = ?, draw_offered_by = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'active'",
+            (end_status, reason, game_id))
+        earned_coins = 0
+        missions_completed = []
+        rating_change, new_user_rating, classic_rating_change = 0, None, 0
+        if row['game_type'] == 'bot':
+            earned_coins = award_bot_coins(conn, game_id, username, 'draw', username == white_user,
+                                           row['time_initial'], row['time_increment'])
+            rating_change, new_user_rating = update_initial_calibration_result(
+                conn, row['game_type'], white_user, black_user, row['bot_number'], row['bot_rating'] or 0, 'draw')
+            missions_completed = update_bot_missions_for_result(
+                conn, row['game_type'], white_user, black_user, row['bot_rating'],
+                row['time_initial'], row['time_increment'], 'draw', end_status, history)
+            classic_rating_change = update_classic_rating_result(
+                conn, row['game_type'], row['classic_mode'], row['classic_bot_number'],
+                row['bot_rating'] or 0, white_user, black_user, 'draw')
+        elif row['game_type'] == 'pvp':
+            update_pvp_game_ratings(conn, white_user, black_user, 'draw')
+            earned_coins = award_pvp_coins(conn, game_id, white_user, black_user, 'draw',
+                                           row['time_initial'], row['time_increment'], username)
+    return jsonify({"success": True, "status": end_status, "winner": "draw", "reason": reason,
+                    "earned_coins": earned_coins, "missions_completed": missions_completed,
+                    "rating_change": rating_change, "new_rating": new_user_rating,
+                    "classic_rating_change": classic_rating_change})
 
 @game_bp.route('/game/<game_id>/draw_offer', methods=['POST'])
 @rate_limit(max_requests=20, window_seconds=60)
@@ -1667,11 +1750,7 @@ def game_draw_offer(game_id):
 
         if action == 'offer':
             if draw_offered_by == opponent:
-                reason = "Empate aceito por mútuo acordo."
-                conn.execute("UPDATE games SET status = 'draw_agreed', winner = 'draw', termination_reason = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (reason, game_id))
-                update_pvp_game_ratings(conn, white_user, black_user, 'draw')
-                earned_coins = award_pvp_coins(conn, game_id, white_user, black_user, 'draw', row['time_initial'], row['time_increment'], username)
-                return jsonify({"success": True, "status": "draw_agreed", "reason": reason, "earned_coins": earned_coins})
+                return jsonify({"error": "O adversário já propôs empate. Aceite ou recuse a proposta dele."}), 409
             else:
                 conn.execute("UPDATE games SET draw_offered_by = ? WHERE id = ?", (username, game_id))
                 return jsonify({"success": True, "message": "Proposta de empate enviada ao adversário."})
@@ -1687,6 +1766,8 @@ def game_draw_offer(game_id):
                 return jsonify({"error": "Nenhuma proposta de empate pendente do adversário."}), 400
 
         elif action == 'decline':
+            if draw_offered_by != opponent:
+                return jsonify({"error": "Nenhuma proposta de empate pendente do adversário."}), 400
             conn.execute("UPDATE games SET draw_offered_by = NULL WHERE id = ?", (game_id,))
             return jsonify({"success": True, "message": "Proposta de empate recusada."})
 
@@ -1823,6 +1904,13 @@ def game_chat_send(game_id):
     return jsonify({"success": True})
 
 
+def _clocks_after_history(history, time_initial):
+    for item in reversed(history):
+        if isinstance(item.get('white_time'), (int, float)) and isinstance(item.get('black_time'), (int, float)):
+            return float(item['white_time']), float(item['black_time'])
+    return float(time_initial), float(time_initial)
+
+
 @game_bp.route('/game/<game_id>/takeback', methods=['POST'])
 @rate_limit(max_requests=20, window_seconds=60)
 def game_takeback(game_id):
@@ -1864,18 +1952,18 @@ def game_takeback(game_id):
                 new_board.push(chess.Move.from_uci(item['uci']))
 
             next_turn = 'w' if new_board.turn == chess.WHITE else 'b'
+            white_time, black_time = _clocks_after_history(history, row['time_initial'])
             conn.execute("""
-                UPDATE games SET fen = ?, history = ?, turn = ?, last_move_time = ?,
-                                 draw_offered_by = NULL, takeback_requested_by = NULL,
+                UPDATE games SET fen = ?, history = ?, turn = ?, white_time = ?, black_time = ?,
+                                 last_move_time = ?, draw_offered_by = NULL, takeback_requested_by = NULL,
                                  updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
-            """, (new_board.fen(), json.dumps(history), next_turn, time.time(), game_id))
+            """, (new_board.fen(), json.dumps(history), next_turn, white_time, black_time,
+                  time.time(), game_id))
 
             return jsonify({
-                "success": True,
-                "fen": new_board.fen(),
-                "history": history,
-                "turn": next_turn
+                "success": True, "fen": new_board.fen(), "history": history, "turn": next_turn,
+                "white_time": white_time, "black_time": black_time
             })
 
         # --- Contra humano: precisa da aprovação do adversário ---
@@ -1918,18 +2006,18 @@ def game_takeback(game_id):
             for item in history:
                 new_board.push(chess.Move.from_uci(item['uci']))
             next_turn = 'w' if new_board.turn == chess.WHITE else 'b'
+            white_time, black_time = _clocks_after_history(history, row['time_initial'])
             conn.execute("""
-                UPDATE games SET fen = ?, history = ?, turn = ?, last_move_time = ?,
-                                 takeback_requested_by = NULL, draw_offered_by = NULL,
+                UPDATE games SET fen = ?, history = ?, turn = ?, white_time = ?, black_time = ?,
+                                 last_move_time = ?, takeback_requested_by = NULL, draw_offered_by = NULL,
                                  updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
-            """, (new_board.fen(), json.dumps(history), next_turn, time.time(), game_id))
+            """, (new_board.fen(), json.dumps(history), next_turn, white_time, black_time,
+                  time.time(), game_id))
 
             return jsonify({
-                "success": True,
-                "fen": new_board.fen(),
-                "history": history,
-                "turn": next_turn
+                "success": True, "fen": new_board.fen(), "history": history, "turn": next_turn,
+                "white_time": white_time, "black_time": black_time
             })
 
         return jsonify({"error": "Ação inválida."}), 400

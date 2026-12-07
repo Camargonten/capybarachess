@@ -235,7 +235,9 @@ def check_fide_end_conditions(board: chess.Board):
     - Insuficiência de material
     - 75 lances sem captura/peão (compulsório FIDE)
     - 5 repetições de posição (compulsório FIDE)
-    - 50 lances e repetição tríplice
+    Tripla repetição e 50 lances NÃO encerram aqui: são reivindicáveis
+    pelo jogador da vez (ver claimable_draw_reason), nunca automáticos
+    antes de a posição/contador realmente atingir o limite.
     """
     if board.is_checkmate():
         winner = 'black' if board.turn == chess.WHITE else 'white'
@@ -253,13 +255,42 @@ def check_fide_end_conditions(board: chess.Board):
     if board.is_fivefold_repetition():
         return True, 'fivefold_repetition', 'draw', 'Empate compulsório FIDE (5 repetições de posição)!'
 
-    if board.can_claim_fifty_moves():
-        return True, 'fifty_moves', 'draw', 'Empate pela Regra dos 50 lances!'
-
-    if board.can_claim_threefold_repetition():
-        return True, 'threefold_repetition', 'draw', 'Empate por Repetição Tripla de posição!'
-
     return False, 'active', None, None
+
+def claimable_draw_reason(board: chess.Board):
+    """Empate reivindicável AGORA pelo jogador da vez, ou None.
+
+    Usa a posição atual de verdade: is_repetition(3) só é verdadeiro quando
+    a posição atual já ocorreu três vezes (mesmas peças, mesmo jogador da
+    vez e mesmos direitos de roque/en passant). can_claim_* também seria
+    verdadeiro quando um lance futuro poderia produzir a condição, o que
+    encerrava a partida um meio-lance antes da hora.
+    """
+    if board.is_repetition(3):
+        return 'threefold_repetition', 'Empate reivindicado por tripla repetição de posição.'
+    if board.halfmove_clock >= 100:
+        return 'fifty_moves', 'Empate reivindicado pela regra dos 50 lances.'
+    return None
+
+def mate_possible(board: chess.Board, winner_color) -> bool:
+    """Existe alguma sequência legal que termine em mate do lado vencedor?
+
+    Critério da FIDE para timeout/desistência: não basta o material do
+    vencedor isolado; peças do adversário podem bloquear casas de fuga e
+    viabilizar mate até com um único bispo/cavalo.
+    """
+    winner_pieces = [piece for piece in board.piece_map().values()
+                     if piece.color == winner_color and piece.piece_type != chess.KING]
+    if not winner_pieces:
+        return False
+    if any(piece.piece_type in (chess.PAWN, chess.ROOK, chess.QUEEN) for piece in winner_pieces):
+        return True
+    minors = [piece for piece in winner_pieces if piece.piece_type in (chess.BISHOP, chess.KNIGHT)]
+    if len(minors) >= 2:
+        return True
+    opponent_has_piece = any(piece.color != winner_color and piece.piece_type != chess.KING
+                             for piece in board.piece_map().values())
+    return bool(minors) and opponent_has_piece
 
 def check_timeout_fide(board: chess.Board, side_flagged: str):
     """
@@ -269,7 +300,7 @@ def check_timeout_fide(board: chess.Board, side_flagged: str):
     Nesse caso, o resultado é EMPATE.
     """
     opponent_color = chess.BLACK if side_flagged == 'white' else chess.WHITE
-    if board.has_insufficient_material(opponent_color):
+    if not mate_possible(board, opponent_color):
         return 'draw', 'Tempo esgotado! Empate FIDE automático (adversário sem material para dar mate).'
     else:
         winner = 'black' if side_flagged == 'white' else 'white'

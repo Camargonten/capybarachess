@@ -6,7 +6,8 @@ import time
 from flask import Blueprint, jsonify, request, session
 from werkzeug.security import generate_password_hash, check_password_hash
 from core.db import get_db, cleanup_ephemeral_sessions
-from core.constants import CLAN_BADGES, SHOP_ITEMS, TIME_CONTROLS, DEFAULT_TIME_CONTROL
+from core.engine import categorize_time_control
+from core.constants import CLASSIC_MODES, CLAN_BADGES, SHOP_ITEMS, TIME_CONTROLS, DEFAULT_TIME_CONTROL
 from core.security import rate_limit, parse_bounded_integer, google_account_is_linked
 
 social_bp = Blueprint('social', __name__)
@@ -339,15 +340,17 @@ def respond_direct_challenge():
             except (ValueError, AttributeError):
                 initial_time, increment = 180, 2
             game_id = secrets.token_urlsafe(8)
+            white_user, black_user = ((challenge['sender'], recipient) if random.random() < 0.5
+                                      else (recipient, challenge['sender']))
             conn.execute("""
                 INSERT INTO games (
                     id, white_user, black_user, creator_user, creator_color, game_type,
                     time_initial, time_increment, white_time, black_time, last_move_time,
                     fen, history, turn, status, rated
-                ) VALUES (?, ?, ?, ?, 'white', 'pvp', ?, ?, ?, ?, ?,
+                ) VALUES (?, ?, ?, ?, 'random', 'pvp', ?, ?, ?, ?, ?,
                           'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', '[]', 'w', 'active', 0)
             """, (
-                game_id, challenge['sender'], recipient, challenge['sender'],
+                game_id, white_user, black_user, challenge['sender'],
                 initial_time, increment, float(initial_time), float(initial_time), time.time()
             ))
         status = 'accepted' if accept else 'declined'
@@ -1060,7 +1063,7 @@ def clubs_accept_challenge(club_id):
             return jsonify({"error": "Você precisa ser membro do clube para aceitar desafios."}), 403
 
         ch = conn.execute(
-            "SELECT creator, time_control, status, game_id FROM club_challenges WHERE id = ? AND club_id = ?",
+            "SELECT creator, time_control, mode, status, game_id FROM club_challenges WHERE id = ? AND club_id = ?",
             (challenge_id, club_id)
         ).fetchone()
         if not ch:
@@ -1070,6 +1073,7 @@ def clubs_accept_challenge(club_id):
 
         creator = ch['creator']
         time_control = ch['time_control']
+        challenge_mode = ch['mode'] or 'blitz'
         status = ch['status']
         existing_gid = ch['game_id']
 
@@ -1102,13 +1106,17 @@ def clubs_accept_challenge(club_id):
         white_user = creator if random.random() < 0.5 else username
         black_user = username if white_user == creator else creator
 
+        is_bermuda = challenge_mode == 'classic'
+        bermuda_mode = categorize_time_control(time_initial, time_increment) if is_bermuda else ''
+        if is_bermuda and bermuda_mode not in CLASSIC_MODES:
+            return jsonify({"error": "Este ritmo não vale para o rating Bermuda."}), 400
         conn.execute('''
             INSERT INTO games (id, white_user, black_user, creator_user, creator_color, game_type,
                               time_initial, time_increment, white_time, black_time, last_move_time,
-                              fen, history, turn, status, rated)
-            VALUES (?, ?, ?, ?, 'random', 'pvp', ?, ?, ?, ?, ?, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', '[]', 'w', 'active', 1)
+                              fen, history, turn, status, rated, classic_mode)
+            VALUES (?, ?, ?, ?, 'random', 'pvp', ?, ?, ?, ?, ?, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', '[]', 'w', 'active', ?, ?)
         ''', (game_id, white_user, black_user, creator, time_initial, time_increment,
-              float(time_initial), float(time_initial), time.time()))
+              float(time_initial), float(time_initial), time.time(), 0 if is_bermuda else 1, bermuda_mode))
 
         claimed = conn.execute(
             "UPDATE club_challenges SET status = 'accepted', game_id = ? WHERE id = ? AND club_id = ? AND status = 'open'",

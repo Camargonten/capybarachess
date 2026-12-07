@@ -267,23 +267,35 @@ def profile_settings():
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
 
-    colorblind = 1 if data.get('colorblind_mode') else 0
-    skip_anim = 1 if data.get('skip_animation') else 0
-    bgm = parse_bounded_integer(data.get('bgm_choice', 1), 1, 4)
-    if bgm is None:
-        return jsonify({"error": "Opção de música inválida."}), 400
+    updates = {}
+    for field in ('colorblind_mode', 'skip_animation', 'confirm_moves'):
+        if field in data:
+            if not isinstance(data[field], bool):
+                return jsonify({"error": "Configuração inválida."}), 400
+            updates[field] = 1 if data[field] else 0
+    if 'bgm_choice' in data:
+        bgm = parse_bounded_integer(data.get('bgm_choice'), 1, 4)
+        if bgm is None:
+            return jsonify({"error": "Opção de música inválida."}), 400
+        updates['bgm_choice'] = bgm
+    if not updates:
+        return jsonify({"error": "Nenhuma configuração enviada."}), 400
 
     with get_db() as conn:
-        conn.execute("""
-            UPDATE users SET colorblind_mode = ?, skip_animation = ?, bgm_choice = ?
-            WHERE username = ?
-        """, (colorblind, skip_anim, bgm, username))
-
+        assignments = ', '.join(f'{field} = ?' for field in updates)
+        conn.execute(f"UPDATE users SET {assignments} WHERE username = ?",
+                     (*updates.values(), username))
+        row = conn.execute(
+            "SELECT colorblind_mode, skip_animation, bgm_choice, confirm_moves FROM users WHERE username = ?",
+            (username,)).fetchone()
+    if not row:
+        return jsonify({"error": "Conta não encontrada."}), 404
     return jsonify({
         "success": True,
-        "colorblind_mode": bool(colorblind),
-        "skip_animation": bool(skip_anim),
-        "bgm_choice": bgm
+        "colorblind_mode": bool(row['colorblind_mode']),
+        "skip_animation": bool(row['skip_animation']),
+        "bgm_choice": row['bgm_choice'],
+        "confirm_moves": bool(row['confirm_moves']),
     })
 
 @user_bp.route('/profile/country', methods=['POST'])

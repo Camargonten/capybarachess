@@ -1,4 +1,53 @@
-# Capybara Chess Beta 0.9.0-beta.2
+# Capybara Chess Beta 0.9.0-beta.3
+
+## Correção fatal de regras
+
+- Tripla repetição e regra dos 50 lances não empatam mais antes da hora.
+  O código usava `can_claim_*`, que também é verdadeiro quando um lance
+  futuro produziria a condição; repetir o mesmo lance (ex.: Td2) não é
+  repetir a posição. Agora só conta a posição atual repetida três vezes
+  de verdade (mesmas peças, vez e direitos) ou 100 meios-lances, e o
+  empate é **reivindicável** pelo botão "Reivindicar Empate" na vez do
+  jogador. Automáticos continuam: mate, afogamento, material
+  insuficiente, 75 lances e cinco repetições.
+- Timeout/desistência: empate só quando mate é impossível por qualquer
+  sequência legal (rei+cavalo com peão adversário bloqueando a fuga pode
+  dar mate e agora vence).
+- Proposta de empate PvP não vira aceite implícito e só o destinatário
+  recusa. Pré-lance confere se a peça na origem é a mesma agendada.
+
+## Online: cor sempre sorteada
+
+- Rankeado, desafio por link, desafio direto, clube e revanche sorteiam
+  as cores no servidor. A tela nem mostra escolha de cor no online;
+  escolha só contra bot/Bermuda.
+
+## Celular, visual e menos poluição
+
+- Rolagem até o fim corrigida (CSS beta por último na cascata e respiro
+  acima da barra inferior). Loja → Amigos funciona: uma tela por vez.
+- Seletores sem o "v" literal: seta ▾ de verdade (idioma, bot, cor, ritmo).
+- Visual novo mais limpo: cabeçalho só com perfil/moedas/sino/idioma
+  (resto em "Mais"), Configurar Partida sem textos secundários, abas de
+  Configurações roláveis, Loja em grade de 2 colunas, Amigos em 1 coluna,
+  partida sem dica ocupando tela. Botões maiores e estado ativo claro.
+
+## Lógica e vazamentos corrigidos na auditoria
+
+- Timeout PvP detectado ao mover agora liquida rating e moedas.
+- Bermuda contra bots 1–12 não cai mais no bot oficial: usa o catálogo
+  Bermuda e valida ritmo × modo. Desafio de clube respeita o modo
+  (classic = rating Bermuda).
+- Configurações parciais não apagam as outras; "confirmar lances"
+  persiste no banco. Selo exibido só se conquistado.
+- Fim de partida não mistura lobby com pós-jogo nem reabre partida
+  sozinho. Iniciar partida tem trava anti duplo-toque. Logout limpa
+  pollings/música/estado. Voltar lance restaura os relógios do snapshot.
+- Removidos botão de instalar sem função e código morto quebrado.
+
+---
+
+## Beta 2 (histórico)
 
 Versão beta gerada a partir do ZIP enviado em 7 de dezembro de 2026.
 Não houve reescrita em React nem em C: o gargalo era estado de toque,

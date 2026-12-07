@@ -79,12 +79,12 @@ created = alice.post('/game/create', json={
 game_id = created.get('game_id')
 check(bool(game_id), 'cria partida PvP por link')
 self_join = alice.post(f'/game/{game_id}/join', json={}).get_json()
-check(self_join.get('status') == 'waiting' or self_join.get('player_color') == 'white',
+check(self_join.get('waiting') is True,
       'criador não entra no outro lado da própria partida')
 with get_db() as conn:
-    row = conn.execute('SELECT white_user, black_user FROM games WHERE id = ?', (game_id,)).fetchone()
-check(row['white_user'] == 'beta_alice' and row['black_user'] in (None, ''),
-      'outro lado continua vazio após self-join')
+    row = conn.execute('SELECT white_user, black_user, creator_color FROM games WHERE id = ?', (game_id,)).fetchone()
+check(row['creator_color'] == 'random' and row['white_user'] in (None, '') and row['black_user'] in (None, ''),
+      'online ignora cor escolhida e sorteia na entrada do adversário')
 
 # Convidado não cria partida em nome de conta registrada.
 guest = app.test_client()
@@ -138,6 +138,29 @@ check(app.test_client().post('/register', json={'username': 'admin', 'password':
       'nome reservado é recusado')
 check(app.test_client().post('/register', json={'username': 'BETA_ALICE', 'password': PASSWORD}).status_code == 409,
       'username duplicado ignorando caixa é recusado')
+
+# Regras: tripla repetição/50 lances são reivindicáveis, nunca automáticos antes da hora.
+import chess
+from core.engine import check_fide_end_conditions, claimable_draw_reason, mate_possible
+board = chess.Board()
+for uci in ['g1f3', 'g8f6', 'f3g1', 'f6g8', 'g1f3', 'g8f6', 'f3g1']:
+    board.push_uci(uci)
+check(board.can_claim_threefold_repetition() and not board.is_repetition(3),
+      'cenário reproduz o bug: can_claim verdadeiro sem terceira repetição')
+check(not check_fide_end_conditions(board)[0] and claimable_draw_reason(board) is None,
+      'posição repetida só duas vezes não empata')
+board.push_uci('f6g8')
+check(board.is_repetition(3) and not check_fide_end_conditions(board)[0]
+      and claimable_draw_reason(board)[0] == 'threefold_repetition',
+      'terceira repetição vira empate reivindicável, não automático')
+fifty = chess.Board('8/8/8/4k3/8/8/8/4K2R w - - 99 60')
+check(claimable_draw_reason(fifty) is None, '99 meios-lances não é regra dos 50')
+fifty.halfmove_clock = 100
+check(claimable_draw_reason(fifty)[0] == 'fifty_moves', '100 meios-lances é reivindicável')
+check(mate_possible(chess.Board('8/8/8/4k3/4p3/8/8/4K1N1 w - - 0 1'), chess.WHITE),
+      'rei+cavalo pode dar mate com peão adversário bloqueando fuga')
+check(not mate_possible(chess.Board('8/8/8/4k3/8/8/8/4K1N1 w - - 0 1'), chess.WHITE),
+      'rei+cavalo contra rei pelado não dá mate')
 
 print()
 sys.exit(1 if errors else 0)

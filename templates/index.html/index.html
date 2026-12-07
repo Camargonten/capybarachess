@@ -13,8 +13,7 @@
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="stylesheet" href="/static/capybara-custom.css">
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta2">
-    <script src="/static/capybara-beta.js?v=beta2"></script>
+    <script src="/static/capybara-beta.js?v=beta3"></script>
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -269,6 +268,7 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta3">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
 
@@ -315,7 +315,7 @@
         <select id="auth-language-select" onchange="setLanguage(this.value)" class="hidden">
             <option value="pt">Português</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="hi">हिन्दी</option>
         </select>
-        <div class="relative"><button id="auth-language-trigger" onclick="toggleLanguageMenu('auth')" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-sm text-left">Português v</button><div id="auth-language-menu" class="hidden absolute z-20 mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg overflow-hidden"><button onclick="setLanguage('pt')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Português</button><button onclick="setLanguage('en')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">English</button><button onclick="setLanguage('es')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Español</button><button onclick="setLanguage('fr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Français</button><button onclick="setLanguage('ru')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Русский</button><button onclick="setLanguage('de')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Deutsch</button><button onclick="setLanguage('hi')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">हिन्दी</button></div></div>
+        <div class="relative"><button id="auth-language-trigger" aria-haspopup="listbox" aria-expanded="false" onclick="toggleLanguageMenu('auth')" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-sm text-left"><span class="picker-label">Português</span><span class="picker-chevron" aria-hidden="true">▾</span></button><div id="auth-language-menu" class="hidden absolute z-20 mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg overflow-hidden"><button onclick="setLanguage('pt')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Português</button><button onclick="setLanguage('en')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">English</button><button onclick="setLanguage('es')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Español</button><button onclick="setLanguage('fr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Français</button><button onclick="setLanguage('ru')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Русский</button><button onclick="setLanguage('de')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Deutsch</button><button onclick="setLanguage('hi')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">हिन्दी</button></div></div>
         <h2 class="text-2xl font-bold text-center text-amber-400">Capybara Chess <span class="align-middle text-xs font-extrabold uppercase tracking-wider text-emerald-300">Beta</span></h2>
         <p class="text-center text-[11px] text-slate-400">Versão {{ app_version }} · sessão salva neste aparelho</p>
         <p id="auth-note" class="text-xs text-slate-400 text-center">O nick é grátis uma única vez. Contas inativas por mais de 1 mês são deletadas conforme os termos.</p>
@@ -357,7 +357,7 @@
                 <select id="language-select" onchange="setLanguage(this.value)" class="hidden">
                     <option value="pt">PT</option><option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option><option value="ru">RU</option><option value="de">DE</option><option value="hi">HI</option>
                 </select>
-                <div class="relative"><button id="language-trigger" onclick="toggleLanguageMenu('lobby')" class="bg-slate-900 border border-slate-700 px-2 py-1.5 rounded-lg text-xs">Português v</button><div id="lobby-language-menu" class="hidden absolute right-0 z-20 mt-1 w-32 bg-slate-900 border border-slate-700 rounded-lg overflow-hidden"><button onclick="setLanguage('pt')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">Português</button><button onclick="setLanguage('en')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">English</button><button onclick="setLanguage('es')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">Español</button><button onclick="setLanguage('fr')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">Français</button><button onclick="setLanguage('ru')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">Русский</button><button onclick="setLanguage('de')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">Deutsch</button><button onclick="setLanguage('hi')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">हिन्दी</button></div></div>
+                <div class="relative"><button id="language-trigger" aria-haspopup="listbox" aria-expanded="false" onclick="toggleLanguageMenu('lobby')" class="bg-slate-900 border border-slate-700 px-2 py-1.5 rounded-lg text-xs"><span class="picker-label">Português</span><span class="picker-chevron" aria-hidden="true">▾</span></button><div id="lobby-language-menu" class="hidden absolute right-0 z-20 mt-1 w-32 bg-slate-900 border border-slate-700 rounded-lg overflow-hidden"><button onclick="setLanguage('pt')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">Português</button><button onclick="setLanguage('en')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">English</button><button onclick="setLanguage('es')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">Español</button><button onclick="setLanguage('fr')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">Français</button><button onclick="setLanguage('ru')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">Русский</button><button onclick="setLanguage('de')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">Deutsch</button><button onclick="setLanguage('hi')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">हिन्दी</button></div></div>
                 <div class="relative">
                     <button id="notifications-toggle" onclick="toggleNotifications()" aria-expanded="false" aria-label="Notificações" title="Notificações" class="relative bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-sm">
                         <span aria-hidden="true">🔔</span><span id="notifications-count" class="hidden absolute -right-1 -top-1 min-w-4 rounded-full bg-red-600 px-1 text-[9px] font-bold text-white">0</span>
@@ -367,7 +367,6 @@
                         <div id="notifications-list" class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain text-xs"><span class="text-slate-400">Carregando...</span></div>
                     </div>
                 </div>
-                <button id="install-app-btn" onclick="promptInstallApp()" aria-label="Instalar aplicativo" title="Instalar aplicativo" class="hidden bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-sm">⬇️</button>
                 <button id="menu-accessibility" onclick="openAccessibility()" aria-label="Acessibilidade" title="Acessibilidade" class="bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-sm">♿</button>
                 <button id="menu-support" onclick="openSupport()" aria-label="Suporte" title="Suporte" class="bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-sm">❓</button>
                 <button id="menu-settings" onclick="openConfig()" aria-label="Abrir configurações" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-sm font-semibold">⚙️ Configurações</button>
@@ -414,7 +413,7 @@
                     {% for bot in bonus_bots %}<option value="{{ bot.rating }}" data-name="{{ bot.name }}" data-seal="" data-number="{{ bot.number }}" data-country="{{ bot.country }}">Desafio: {{ bot.name }} ({{ bot.rating }})</option>
                     {% endfor %}
                 </select>
-                <button id="bot-picker" onclick="toggleBotList()" class="bg-slate-900 border border-slate-700 hover:border-amber-400 p-2.5 rounded-lg text-sm text-left">Bot 1: Capivarão (500) - Selo C v</button>
+                <button id="bot-picker" aria-haspopup="listbox" aria-expanded="false" onclick="toggleBotList()" class="bg-slate-900 border border-slate-700 hover:border-amber-400 p-2.5 rounded-lg text-sm text-left"><span class="picker-label">Bot 1: Capivarão (500) - Selo C</span><span class="picker-chevron" aria-hidden="true">▾</span></button>
                 <div id="bot-list" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto"></div>
                 <label class="text-xs text-slate-300" for="engine-strength">Força da engine: <span id="engine-strength-label">500</span></label>
                 <input id="engine-strength" type="range" min="500" max="3000" step="50" value="500" oninput="setCustomStrength(this.value)" class="accent-amber-500">
@@ -427,7 +426,7 @@
                         <option value="black">Pretas</option>
                         <option value="random">Aleatório</option>
                     </select>
-                    <button id="color-picker" onclick="toggleChoiceMenu('color')" class="bg-slate-900 border border-slate-700 hover:border-amber-400 p-2 rounded-lg text-sm text-left">Brancas v</button>
+                    <button id="color-picker" aria-haspopup="listbox" aria-expanded="false" onclick="toggleChoiceMenu('color')" class="bg-slate-900 border border-slate-700 hover:border-amber-400 p-2 rounded-lg text-sm text-left"><span class="picker-label">Brancas</span><span class="picker-chevron" aria-hidden="true">▾</span></button>
                     <div id="color-menu" class="hidden absolute z-20 top-full mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg overflow-hidden"><button onclick="selectColor('white', 'Brancas')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Brancas</button><button onclick="selectColor('black', 'Pretas')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Pretas</button><button onclick="selectColor('random', 'Aleatório')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Aleatório</button></div>
                 </div>
 
@@ -448,7 +447,7 @@
                         <option value="1800,30">Clássica 30+30</option>
                         <option value="random">Ritmo aleatório</option>
                     </select>
-                    <button id="time-picker" onclick="toggleChoiceMenu('time')" class="bg-slate-900 border border-slate-700 hover:border-amber-400 p-2 rounded-lg text-sm text-left">Blitz 3+2 (padrão) v</button>
+                    <button id="time-picker" aria-haspopup="listbox" aria-expanded="false" onclick="toggleChoiceMenu('time')" class="bg-slate-900 border border-slate-700 hover:border-amber-400 p-2 rounded-lg text-sm text-left"><span class="picker-label">Blitz 3+2 (padrão)</span><span class="picker-chevron" aria-hidden="true">▾</span></button>
                     <div id="time-menu" class="hidden absolute z-20 top-full mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg overflow-hidden"><button onclick="selectTime('60,0', 'Bullet 1+0')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Bullet 1+0</button><button onclick="selectTime('60,1', 'Bullet 1+1')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Bullet 1+1</button><button onclick="selectTime('120,0', 'Bullet 2+0')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Bullet 2+0</button><button onclick="selectTime('120,1', 'Bullet 2+1')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Bullet 2+1</button><button onclick="selectTime('180,0', 'Blitz 3+0')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Blitz 3+0</button><button onclick="selectTime('180,2', 'Blitz 3+2')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Blitz 3+2</button><button onclick="selectTime('300,0', 'Blitz 5+0')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Blitz 5+0</button><button onclick="selectTime('600,0', 'Rápida 10+0')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Rápida 10+0</button><button onclick="selectTime('600,5', 'Rápida 10+5')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Rápida 10+5</button><button onclick="selectTime('1800,0', 'Clássica 30+0')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Clássica 30+0</button><button onclick="selectTime('1800,30', 'Clássica 30+30')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Clássica 30+30</button><button onclick="selectTime('random', 'Ritmo aleatório')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Ritmo aleatório</button></div>
                 </div>
 
@@ -480,8 +479,8 @@
                     </div>
                 </div>
 
-                <!-- Escolha de Cor -->
-                <div class="flex flex-col gap-1.5">
+                <!-- Escolha de Cor (só contra bot/Bermuda; online é sempre sorteio) -->
+                <div id="pre-match-color-section" class="flex flex-col gap-1.5">
                     <label class="text-xs font-bold text-slate-300">Escolha sua Cor:</label>
                     <div class="grid grid-cols-3 gap-2">
                         <button id="color-btn-white" onclick="setPreMatchColor('white')" class="choice active border border-slate-600 p-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1">
@@ -495,6 +494,8 @@
                         </button>
                     </div>
                 </div>
+
+                <p id="online-color-note" class="hidden text-xs font-semibold text-emerald-300">🎲 Online as cores são sorteadas automaticamente. Ninguém escolhe.</p>
 
                 <!-- Configuração de Ritmo / Relógio -->
                 <div class="flex flex-col gap-1.5">
@@ -1250,6 +1251,7 @@
                 <div id="in-game-controls" class="flex flex-wrap gap-2">
                     <button id="btn-takeback" onclick="takeBackMove()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg text-xs font-semibold flex-1">Voltar Lance</button>
                     <button id="btn-offer-draw" onclick="offerDraw()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg text-xs font-semibold flex-1">Propor Empate</button>
+                    <button id="btn-claim-draw" onclick="claimDraw()" class="hidden bg-emerald-700 hover:bg-emerald-600 px-3 py-2 rounded-lg text-xs font-bold flex-1">Reivindicar Empate</button>
                     <button id="btn-abort-match" onclick="abortCurrentGame()" class="bg-orange-800/80 hover:bg-orange-700 px-3 py-2 rounded-lg text-xs font-semibold">Abortar (7/24h)</button>
                     <button id="btn-cancel-match" onclick="cancelOrResign()" class="bg-red-700/60 hover:bg-red-700 px-3 py-2 rounded-lg text-xs font-semibold">Desistir</button>
                 </div>
@@ -2689,6 +2691,14 @@ let clockExpiredShown = false;
             menu.classList.toggle('hidden');
         }
 
+        function setPickerLabel(id, label) {
+            const button = document.getElementById(id);
+            if (!button) return;
+            const span = button.querySelector('.picker-label');
+            if (span) span.innerText = label;
+            else button.innerText = label;
+        }
+
         function toggleChoiceMenu(choice) {
             const menu = document.getElementById(`${choice}-menu`);
             ['color-menu', 'time-menu', 'bot-list'].forEach(id => {
@@ -2699,7 +2709,7 @@ let clockExpiredShown = false;
 
         function selectColor(value, label) {
             document.getElementById('select-color').value = value;
-            document.getElementById('color-picker').innerText = `${label} v`;
+            setPickerLabel('color-picker', label);
             document.getElementById('color-menu').classList.add('hidden');
         }
 
@@ -2708,7 +2718,7 @@ let clockExpiredShown = false;
             // Um valor que não está no <select> viraria '' e o ritmo escolhido seria ignorado em silêncio.
             if (!Array.from(timeSelect.options).some(option => option.value === value)) timeSelect.add(new Option(label, value));
             timeSelect.value = value;
-            document.getElementById('time-picker').innerText = `${label} v`;
+            setPickerLabel('time-picker', label);
             document.getElementById('time-menu').classList.add('hidden');
         }
 
@@ -2861,9 +2871,15 @@ let clockExpiredShown = false;
             userData.confirm_moves = Boolean(data.confirm_moves);
             const confirmMovesToggle = document.getElementById('toggle-confirm-moves');
             if (confirmMovesToggle) confirmMovesToggle.checked = userData.confirm_moves;
-            userData.seal = data.seal || 'C';
-            inventory = JSON.parse(data.inventory || '[]');
             achievements = data.achievements || [];
+            userData.seal = achievements.length ? achievements[achievements.length - 1] : '';
+            try { inventory = JSON.parse(data.inventory || '[]'); } catch { inventory = []; }
+            userData.skip_animation = Boolean(data.skip_animation);
+            userData.bgm_choice = Number(data.bgm_choice) || 1;
+            const skipAnimToggle = document.getElementById('toggle-skip-anim');
+            if (skipAnimToggle) skipAnimToggle.checked = userData.skip_animation;
+            const bgmSelect = document.getElementById('select-bgm-track');
+            if (bgmSelect) bgmSelect.value = String(userData.bgm_choice);
             userData.calibrated = Boolean(data.calibrated);
             userData.calibration_games = Number(data.calibration_games) || 0;
             calibrationAllowed = !userData.calibrated;
@@ -3265,11 +3281,17 @@ let clockExpiredShown = false;
             if (scrollToArea) scrollLobbyAreaIntoView(area);
         }
 
+        function showOnlyScreen(id) {
+            ['auth-screen', 'lobby-screen', 'tutorial-screen', 'friends-screen', 'config-screen', 'game-screen']
+                .forEach(screenId => document.getElementById(screenId)?.classList.toggle('hidden', screenId !== id));
+            if (id !== 'friends-screen') { clearInterval(friendsGamesPollInterval); friendsGamesPollInterval = null; }
+            window.scrollTo(0, 0);
+        }
+
         function openConfig(section) {
             if (guardTutorialNavigation()) return;
             if (musicEnabled && !matchActive) startBackgroundMusic();
-            document.getElementById('lobby-screen').classList.add('hidden');
-            document.getElementById('config-screen').classList.remove('hidden');
+            showOnlyScreen('config-screen');
             document.getElementById('config-heading').innerText = localizeStaticPhrase('Configurações');
             document.getElementById('config-tools').classList.remove('hidden');
             document.getElementById('config-tabs').classList.remove('hidden');
@@ -3286,8 +3308,7 @@ let clockExpiredShown = false;
 
         function openShop() {
             if (guardTutorialNavigation()) return;
-            document.getElementById('lobby-screen').classList.add('hidden');
-            document.getElementById('config-screen').classList.remove('hidden');
+            showOnlyScreen('config-screen');
             document.getElementById('config-heading').innerText = localizeStaticPhrase('Loja de Camarcoins');
             document.getElementById('config-tools').classList.add('hidden');
             document.getElementById('config-tabs').classList.add('hidden');
@@ -3306,11 +3327,7 @@ let clockExpiredShown = false;
                 returnToTutorial();
                 return;
             }
-            document.getElementById('config-screen').classList.add('hidden');
-            document.getElementById('friends-screen').classList.add('hidden');
-            document.getElementById('tutorial-screen').classList.add('hidden');
-            document.getElementById('game-screen').classList.add('hidden');
-            document.getElementById('lobby-screen').classList.remove('hidden');
+            showOnlyScreen('lobby-screen');
             document.body.classList.remove('beta-in-game', 'beta-check', 'beta-low-time');
             if (window.CapybaraBeta) CapybaraBeta.exitFocus();
             updateLobbyUI();
@@ -3319,8 +3336,7 @@ let clockExpiredShown = false;
 
         function openFriends() {
             if (guardTutorialNavigation()) return;
-            document.getElementById('lobby-screen').classList.add('hidden');
-            document.getElementById('friends-screen').classList.remove('hidden');
+            showOnlyScreen('friends-screen');
             loadFriends();
             clearInterval(friendsGamesPollInterval);
             friendsGamesPollInterval = setInterval(loadFriendActiveGames, 5000);
@@ -3331,11 +3347,8 @@ let clockExpiredShown = false;
                 returnToTutorial();
                 return;
             }
-            clearInterval(friendsGamesPollInterval);
-            friendsGamesPollInterval = null;
             selectedFriend = null;
-            document.getElementById('friends-screen').classList.add('hidden');
-            document.getElementById('lobby-screen').classList.remove('hidden');
+            showOnlyScreen('lobby-screen');
         }
 
         function showTutorial(reset) {
@@ -3349,12 +3362,9 @@ let clockExpiredShown = false;
                     ? Math.max(0, Math.min(savedIndex, languageText[currentLanguage].tutorial.length - 1))
                     : 0;
             }
-            document.getElementById('lobby-screen').classList.add('hidden');
-            document.getElementById('config-screen').classList.add('hidden');
-            document.getElementById('friends-screen').classList.add('hidden');
+            showOnlyScreen('tutorial-screen');
             document.getElementById('tutorial-return-control').classList.add('hidden');
             tutorialDestinationOpen = false;
-            document.getElementById('tutorial-screen').classList.remove('hidden');
             renderTutorialStep();
         }
 
@@ -4372,27 +4382,18 @@ let clockExpiredShown = false;
             fetch('/matchmaking/ranked/leave', { method: 'POST' }).catch(() => {});
             document.getElementById('direct-challenge-incoming-modal').classList.add('hidden');
             matchActive = false;
+            clearInterval(pvpPollInterval); pvpPollInterval = null;
+            clearInterval(challengeWaitInterval); challengeWaitInterval = null;
+            if (typeof stopBackgroundMusic === 'function') stopBackgroundMusic();
+            currentGameId = null;
             fetch('/logout', { method: 'POST' }).catch(() => {});
-            userData = { username: '', display_name: '', bio: '', rating: 1200, coins: 100, seal: 'C', showSeal: false };
+            userData = { username: '', display_name: '', bio: '', rating: 1200, coins: 100, seal: '', showSeal: false };
             inventory = [];
             document.getElementById('reg-username').value = '';
             document.getElementById('reg-password').value = '';
-            document.getElementById('lobby-screen').classList.add('hidden');
-            document.getElementById('config-screen').classList.add('hidden');
-            document.getElementById('game-screen').classList.add('hidden');
-            document.getElementById('auth-screen').classList.remove('hidden');
+            showOnlyScreen('auth-screen');
         }
 
-        function selectMode(mode) {
-            selectedMode = mode;
-            document.getElementById('mode-ranked').classList.toggle('active', mode === 'ranked');
-            document.getElementById('mode-classic').classList.toggle('active', mode === 'classic');
-            document.getElementById('mode-description').innerText = localizeStaticPhrase(mode === 'ranked'
-                ? 'Ranqueada vale rating, moedas e selos.'
-                : 'Clássica procura um bot calibrado próximo do seu rating.');
-            document.getElementById('classic-search').classList.toggle('hidden', mode !== 'classic');
-            document.getElementById('ranked-panel').classList.toggle('hidden', mode !== 'ranked');
-        }
 
         function getClassicMode() {
             const [initialText, incrementText] = (preMatchTimeControl || '180,2').split(',');
@@ -5136,6 +5137,11 @@ let clockExpiredShown = false;
                 return;
             }
             preMatchPlayType = type;
+            const onlineType = ['ranked', 'pvp'].includes(type);
+            document.getElementById('pre-match-color-section').classList.toggle('hidden', onlineType);
+            document.getElementById('online-color-note').classList.toggle('hidden', !onlineType);
+            if (onlineType) setPreMatchColor('random');
+            else setPreMatchColor(offlineColorChoice || 'white');
             document.getElementById('play-type-bot').classList.toggle('active', type === 'bot');
             document.getElementById('play-type-classic').classList.toggle('active', type === 'classic');
             document.getElementById('play-type-ranked').classList.toggle('active', type === 'ranked');
@@ -5191,7 +5197,10 @@ let clockExpiredShown = false;
             updateLinkRatingKindUI();
         }
 
+        let offlineColorChoice = 'white';
         function setPreMatchColor(color) {
+            if (['ranked', 'pvp'].includes(preMatchPlayType)) color = 'random';
+            else offlineColorChoice = color;
             preMatchColorChoice = color;
             ['white', 'random', 'black'].forEach(c => {
                 document.getElementById(`color-btn-${c}`).classList.toggle('active', c === color);
@@ -5226,15 +5235,13 @@ let clockExpiredShown = false;
             if (playLabel) playLabel.innerText = label;
         }
 
-        function getActiveModeFromTime(tc) {
-            const [s, inc] = (tc || '180,2').split(',').map(Number);
-            const total = s + 40 * (inc || 0);
-            if (total < 180) return 'bullet';
-            if (total < 600) return 'blitz';
-            return 'rapid';
-        }
 
+        let startFlowBusyUntil = 0;
         function executeStartGameFlow() {
+            if (Date.now() < startFlowBusyUntil) return;
+            startFlowBusyUntil = Date.now() + 4000;
+            const startBtn = document.getElementById('btn-start-game-flow');
+            if (startBtn) { startBtn.disabled = true; setTimeout(() => { startBtn.disabled = false; }, 4000); }
             unlockAudio();
             if (preMatchPlayType === 'bot') {
                 createBotGameSession();
@@ -5289,7 +5296,7 @@ let clockExpiredShown = false;
                 body: JSON.stringify({
                     username: userData.username,
                     mode: 'pvp',
-                    color: preMatchColorChoice,
+                    color: 'random',
                     time_control: preMatchTimeControl,
                     rated: linkRatingKind === 'ranked',
                     bermuda: linkRatingKind === 'bermuda'
@@ -5487,11 +5494,9 @@ let clockExpiredShown = false;
             increment = state.time_increment || 0;
             clockEnabled = Number(state.time_initial) > 0;
 
-            document.getElementById('lobby-screen').classList.add('hidden');
-            document.getElementById('config-screen').classList.add('hidden');
-            document.getElementById('friends-screen').classList.add('hidden');
-            document.getElementById('clubs-area').classList.add('hidden');
-            document.getElementById('game-screen').classList.remove('hidden');
+            clearInterval(pvpPollInterval); pvpPollInterval = null;
+            clearInterval(challengeWaitInterval); challengeWaitInterval = null;
+            showOnlyScreen('game-screen');
 
             const isWhite = (playerColorChoice === 'white');
             const oppName = spectatorMode
@@ -5780,8 +5785,14 @@ let clockExpiredShown = false;
         }
 
         // Toque/clique em casa: seleciona peça própria, troca seleção ou move (ou agenda premove fora da vez).
+        function localBoardFinished() {
+            // Tripla repetição/50 lances são reivindicáveis e quem decide é o servidor;
+            // o chess.js marcaria game_over e travaria a partida antes da hora.
+            return game.in_checkmate() || game.in_stalemate() || game.insufficient_material();
+        }
+
         function handleSquareTap(targetSquare) {
-            if (!matchActive || game.game_over()) return;
+            if (!matchActive || localBoardFinished()) return;
             cancelPendingConfirm();
 
             const myColor = (playerColorChoice === 'white' ? 'w' : 'b');
@@ -5849,7 +5860,7 @@ let clockExpiredShown = false;
         }
 
         function onDragStart(source, piece) {
-            if (spectatorMode || !matchActive || clockExpiredShown || game.game_over() || lastBoardButton !== 0) return false;
+            if (spectatorMode || !matchActive || clockExpiredShown || localBoardFinished() || lastBoardButton !== 0) return false;
             // Peça do adversário: não inicia arrasto e MANTÉM a seleção, para o toque/clique seguinte concluir a captura
             // (o touchstart chega antes do click; limpar aqui fazia a captura por toque nunca acontecer).
             if ((playerColorChoice === 'white' && piece.search(/^b/) !== -1) ||
@@ -5896,7 +5907,7 @@ let clockExpiredShown = false;
         }
 
         function queuePremove(from, to) {
-            if (!matchActive || game.game_over() || from === to) return false;
+            if (!matchActive || localBoardFinished() || from === to) return false;
             if (queuedPremoves.length >= MAX_PREMOVES) {
                 document.getElementById('premove-status').innerText = localizeStaticPhrase('Limite de 2 pré-lances atingido.');
                 return false;
@@ -6066,6 +6077,7 @@ let clockExpiredShown = false;
                     playMoveSoundForSan(lastSanOf(data.history));
                 }
 
+                renderDrawUi(data);
                 if (data.game_over) {
                     clearPremoves();
                     handleGameOverState(data.winner, data.termination_reason, data.earned_coins, data.rating_change, data.new_rating, data.missions_completed || []);
@@ -6308,7 +6320,16 @@ let clockExpiredShown = false;
             showRatingResult();
             fetch('/auth/me', { cache: 'no-store' })
                 .then(r => r.json())
-                .then(d => { if (d.success) completeLogin(d); loadMissions(); })
+                .then(d => {
+                    if (d.success) {
+                        userData.coins = d.coins;
+                        userData.rating = d.rating;
+                        achievements = d.achievements || achievements;
+                        userData.seal = achievements.length ? achievements[achievements.length - 1] : '';
+                        updateLobbyUI();
+                    }
+                    loadMissions();
+                })
                 .catch(() => loadMissions());
         }
 
@@ -6565,6 +6586,12 @@ let clockExpiredShown = false;
             const mine = online && requester === userData.username;
             const theirs = online && !!requester && requester !== userData.username;
             if (bar) bar.classList.toggle('hidden', !theirs);
+            const claimBtn = document.getElementById('btn-claim-draw');
+            if (claimBtn) {
+                const canClaim = !spectatorMode && matchActive && !!(state && state.draw_claimable) && isMyTurnNow();
+                claimBtn.classList.toggle('hidden', !canClaim);
+                if (canClaim && state.draw_claim_reason) claimBtn.title = state.draw_claim_reason;
+            }
             if (btn) {
                 btn.innerText = mine ? '⏳ Aguardando…' : localizeStaticPhrase('Voltar Lance');
                 btn.disabled = spectatorMode || mine;
@@ -6702,6 +6729,12 @@ let clockExpiredShown = false;
             const mine = online && offerer === userData.username;
             const theirs = online && !!offerer && offerer !== userData.username;
             if (bar) bar.classList.toggle('hidden', !theirs);
+            const claimBtn = document.getElementById('btn-claim-draw');
+            if (claimBtn) {
+                const canClaim = !spectatorMode && matchActive && !!(state && state.draw_claimable) && isMyTurnNow();
+                claimBtn.classList.toggle('hidden', !canClaim);
+                if (canClaim && state.draw_claim_reason) claimBtn.title = state.draw_claim_reason;
+            }
             if (btn) {
                 btn.innerText = mine ? '⏳ Empate proposto' : localizeStaticPhrase('Propor Empate');
                 btn.disabled = spectatorMode || mine;
@@ -6848,9 +6881,25 @@ let clockExpiredShown = false;
                 game.load(data.fen);
                 setBoardPosition(data.fen, false);
                 renderMoveHistoryTable(data.history);
+                if (data.white_time != null) { setClocks(playerColorChoice === 'white' ? data.white_time : data.black_time, playerColorChoice === 'white' ? data.black_time : data.white_time); updateClocks(); }
                 playMoveSound(260, 0.15);
             })
             .catch(() => alert('Erro de conexão ao voltar lance.'));
+        }
+
+        function claimDraw() {
+            if (spectatorMode || !currentGameId || !matchActive) return;
+            fetch(`/game/${currentGameId}/claim_draw`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ username: userData.username })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) handleGameOverState('draw', data.reason, data.earned_coins || 0, data.rating_change || 0, data.new_rating, data.missions_completed || []);
+                else showIllegalWarning(data.error || 'Empate ainda não reivindicável.');
+            })
+            .catch(() => alert('Erro de conexão ao reivindicar empate.'));
         }
 
         function offerDraw() {
@@ -7859,8 +7908,8 @@ let clockExpiredShown = false;
             document.documentElement.lang = currentLanguage;
             document.getElementById('language-select').value = currentLanguage;
             document.getElementById('auth-language-select').value = currentLanguage;
-            document.getElementById('language-trigger').innerText = `${languageNames[currentLanguage]} v`;
-            document.getElementById('auth-language-trigger').innerText = `${languageNames[currentLanguage]} v`;
+            setPickerLabel('language-trigger', languageNames[currentLanguage]);
+            setPickerLabel('auth-language-trigger', languageNames[currentLanguage]);
             document.getElementById('auth-language-menu').classList.add('hidden');
             document.getElementById('lobby-language-menu').classList.add('hidden');
 
@@ -7956,9 +8005,12 @@ let clockExpiredShown = false;
         }
 
         function executePremove() {
-            if (!queuedPremoves.length || !matchActive || !isMyTurnNow() || game.game_over()) return;
+            if (!queuedPremoves.length || !matchActive || !isMyTurnNow() || localBoardFinished()) return;
             const premove = queuedPremoves.shift();
-            const legal = game.moves({ square: premove.from, verbose: true }).some(move => move.to === premove.to);
+            const pieceNow = game.get(premove.from);
+            const legal = pieceNow && pieceNow.color === premove.pieceColor
+                && (!premove.pieceType || pieceNow.type === premove.pieceType)
+                && game.moves({ square: premove.from, verbose: true }).some(move => move.to === premove.to);
             if (!legal) {
                 clearPremoves();
                 showIllegalWarning(localizeStaticPhrase('Pré-lance cancelado: lance ilegal.'));

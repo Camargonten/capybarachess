@@ -150,3 +150,84 @@ body.beta-focus #beta-immersion { display: none !important; }
 @media (prefers-reduced-motion: reduce) {
   body, .board-wrap { transition: none; }
 }
+
+/* ================= Beta 3: visual novo, menos poluição ================= */
+:root {
+  --beta-surface: rgba(16, 28, 23, .92);
+  --beta-surface-2: rgba(246, 240, 223, .055);
+  --beta-border: rgba(246, 240, 223, .13);
+  --beta-muted: #9db3a8;
+}
+.surface {
+  background: linear-gradient(180deg, rgba(24, 40, 33, .96), rgba(14, 24, 20, .96));
+  border: 1px solid var(--beta-border);
+  border-radius: 20px;
+  box-shadow: 0 14px 36px rgba(0,0,0,.34);
+}
+.choice { border-radius: 14px; transition: background .15s ease, border-color .15s ease, transform .1s ease; }
+.choice:active { transform: scale(.98); }
+.choice.active {
+  background: linear-gradient(180deg, #f2c14e, #d69629);
+  color: #1c211c; border-color: #f8d682;
+  box-shadow: 0 6px 18px rgba(214,150,41,.35);
+}
+.picker-chevron { opacity: .65; font-size: .8em; margin-left: .45em; }
+#language-trigger, #auth-language-trigger, #bot-picker, #color-picker, #time-picker {
+  display: inline-flex; align-items: center; justify-content: space-between; gap: .4rem;
+}
+#bot-picker, #color-picker, #time-picker, #auth-language-trigger { width: 100%; }
+#btn-start-bot, #btn-start-game-flow {
+  background: linear-gradient(180deg, #f2c14e, #cf8a1d) !important;
+  color: #1c211c !important; border-radius: 16px; font-weight: 800;
+}
+#play-area h3, #bots-area h3, #config-heading { letter-spacing: .01em; }
+#config-tabs button { min-height: 48px; }
+#shop-items > * { border-radius: 16px; }
+
+@media (max-width: 767px) {
+  html { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  body.p-4 {
+    padding: .6rem .6rem calc(96px + env(safe-area-inset-bottom, 0px));
+    justify-content: flex-start;
+  }
+  body.beta-in-game.p-4 { padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
+  #lobby-screen, #friends-screen, #config-screen, #game-screen {
+    margin-top: 0; margin-bottom: 0; width: 100%;
+  }
+  #play-area, #bots-area, #friends-screen, #config-screen, #shop-panel { padding-bottom: 1.25rem; }
+
+  /* Cabeçalho limpo: perfil, moedas e sino. O resto mora em "Mais". */
+  #lobby-header-card { flex-direction: row; justify-content: space-between; padding: .7rem .8rem; }
+  #menu-accessibility, #menu-support, #menu-settings, #install-app-btn { display: none !important; }
+  #lobby-header-card button[onclick="logout()"] { display: none !important; }
+  #language-trigger { padding: .45rem .55rem; }
+  #lbl-username { font-size: 1rem; }
+
+  /* Configurar partida: só o essencial para decidir e jogar. */
+  #play-status-pill, #play-pvp-description, #ranked-rating-note { display: none !important; }
+  #play-area { gap: .9rem; padding: 1rem; }
+  #play-area label { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--beta-muted); }
+  #play-area .choice { min-height: 52px; font-size: .82rem; }
+  #bots-area { gap: .7rem; padding: 1rem; }
+  #calibration-bot-tier { display: none; }
+
+  /* Configurações/Loja como folha simples, abas roláveis. */
+  #config-screen { padding: 1rem; gap: 1rem; }
+  #config-tabs {
+    display: flex; overflow-x: auto; scrollbar-width: none;
+    -webkit-overflow-scrolling: touch; padding-bottom: .5rem;
+  }
+  #config-tabs::-webkit-scrollbar { display: none; }
+  #config-tabs button { flex: 0 0 auto; padding-inline: 1rem; }
+  #shop-items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+
+  /* Amigos: uma coluna, sem painéis disputando atenção. */
+  #friends-screen { padding: 1rem; }
+  #friends-screen .grid { grid-template-columns: minmax(0, 1fr) !important; }
+
+  /* Partida: abertura + material; dica some para não poluir. */
+  #beta-tip { display: none; }
+  #beta-immersion { padding: 8px 10px; }
+  #in-game-controls { flex-wrap: wrap; }
+  #in-game-controls button { flex: 1 1 30%; }
+}
