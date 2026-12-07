@@ -2,16 +2,23 @@ import os
 import re
 import secrets
 import logging
-from flask import Flask, jsonify, render_template, send_from_directory, session, request, redirect, url_for
+from datetime import timedelta
+from flask import Flask, g, jsonify, render_template, send_from_directory, session, request, redirect, url_for
+from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 from authlib.integrations.flask_client import OAuth
 
 from core.config import (
-    BASE_DIR, APP_ENV, APP_DEBUG, PORT, SECRET_KEY, COOKIE_SECURE,
-    GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+    BASE_DIR, APP_ENV, APP_DEBUG, APP_NAME, APP_VERSION, PORT, SECRET_KEY, COOKIE_SECURE,
+    DATABASE_PERSISTENCE, DATABASE_PERSISTENT_EXPECTED, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+    REMEMBER_COOKIE_NAME, SESSION_LIFETIME_DAYS
+)
+from core.auth_sessions import (
+    authenticate_remember_token, clear_remember_cookie, establish_authenticated_session,
+    revoke_remember_token, session_identity_is_valid, set_remember_cookie
 )
 from core.db import init_db, get_db, freeze_clocks_after_downtime, start_heartbeat_thread
-from core.security import apply_security_headers, country_from_accept_language, same_origin_guard
+from core.security import apply_security_headers, country_from_accept_language, csrf_guard, get_csrf_token, same_origin_guard
 from core.constants import (
     BOT_SEALS, SHOP_ITEMS, PROMO_CODES, CLAN_BADGES, CLASSIC_MODES, MISSION_DEFINITIONS
 )
@@ -72,13 +79,16 @@ oauth = OAuth()
 
 def create_app():
     app = Flask(__name__, template_folder=os.path.join(BASE_DIR, "templates", "index.html"))
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+    # Não confiar em X-Forwarded-Host: ele permitiria envenenar URLs OAuth/desafio.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     app.config.update(
         SECRET_KEY=SECRET_KEY,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=COOKIE_SECURE,
+        PERMANENT_SESSION_LIFETIME=timedelta(days=SESSION_LIFETIME_DAYS),
+        SESSION_REFRESH_EACH_REQUEST=True,
         MAX_CONTENT_LENGTH=2 * 1024 * 1024
     )
 
@@ -107,13 +117,42 @@ def create_app():
     def enforce_account_security():
         if request.endpoint is None:
             return None
+        if request.is_json and request.content_length:
+            parsed_json = request.get_json(silent=True)
+            if not isinstance(parsed_json, dict):
+                return jsonify({"error": "O corpo da requisição deve ser um objeto JSON."}), 400
         origin_error = same_origin_guard()
         if origin_error:
             return origin_error
+
+        # Restaura a conta pelo token persistente revogável. Isso sobrevive a
+        # reinício do servidor e até troca da SECRET_KEY, se o banco persistir.
+        if not session.get("username") and request.endpoint not in {"static", "service_worker", "asset_links"}:
+            remember_token = request.cookies.get(REMEMBER_COOKIE_NAME)
+            if remember_token:
+                remembered_user = authenticate_remember_token(remember_token)
+                if remembered_user:
+                    revoke_remember_token(remember_token)  # rotação a cada restauração
+                    establish_authenticated_session(remembered_user)
+                else:
+                    g.clear_remember_cookie = True
+
+        username = session.get("username")
+        if username:
+            session.permanent = True
+            # Cookie antigo de conta excluída/recriada não pode ressuscitar.
+            if request.endpoint not in {"index", "health", "static", "service_worker", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info"}:
+                if not session_identity_is_valid():
+                    revoke_remember_token(request.cookies.get(REMEMBER_COOKIE_NAME))
+                    session.clear()
+                    g.clear_remember_cookie = True
+                    username = None
+        csrf_error = csrf_guard()
+        if csrf_error:
+            return csrf_error
         if request.endpoint in PUBLIC_ENDPOINTS or (request.endpoint and request.endpoint.startswith("static")):
             return None
 
-        username = session.get("username")
         if not username:
             return jsonify({"error": "Entre na sua conta para continuar."}), 401
 
@@ -133,6 +172,13 @@ def create_app():
 
     @app.after_request
     def set_security_headers(response):
+        pending_token = getattr(g, 'pending_remember_token', None)
+        if pending_token:
+            set_remember_cookie(response, pending_token)
+        elif getattr(g, 'clear_remember_cookie', False):
+            clear_remember_cookie(response)
+        if session.get('username'):
+            response.headers['X-CSRF-Token'] = get_csrf_token()
         return apply_security_headers(response)
 
     @app.errorhandler(400)
@@ -164,6 +210,10 @@ def create_app():
 
     @app.errorhandler(Exception)
     def unhandled_exception(e):
+        if isinstance(e, HTTPException):
+            if request.path.startswith(("/api", "/game", "/clubs", "/auth", "/profile")) or request.is_json:
+                return jsonify({"error": e.description or "Requisição inválida."}), e.code or 500
+            return e
         logger.error(f"Unhandled exception on {request.path}: {e}", exc_info=True)
         if APP_DEBUG:
             raise e
@@ -177,11 +227,27 @@ def create_app():
             {"number": 701 + index, "name": name, "rating": rating, "country": classic_bot_country(701 + index)}
             for index, (name, rating) in enumerate(CLASSIC_BONUS_BOTS)
         ]
-        return render_template("index.html", bonus_bots=bonus_bots)
+        return render_template("index.html", bonus_bots=bonus_bots, app_name=APP_NAME, app_version=APP_VERSION, csrf_token=get_csrf_token())
 
     @app.route("/health")
     def health():
-        return jsonify({"online": True, "authenticated": bool(session.get("username")), "ranked_matches": True})
+        try:
+            with get_db() as conn:
+                conn.execute("SELECT 1 FROM users LIMIT 1").fetchone()
+            database_ok = True
+        except Exception:
+            logger.exception("Health check: banco indisponível.")
+            database_ok = False
+        payload = {
+            "online": database_ok,
+            "authenticated": bool(session.get("username")),
+            "ranked_matches": True,
+            "app_name": APP_NAME,
+            "version": APP_VERSION,
+            "database": DATABASE_PERSISTENCE,
+            "database_persistent_expected": DATABASE_PERSISTENT_EXPECTED,
+        }
+        return jsonify(payload), (200 if database_ok else 503)
 
     @app.route("/sw.js")
     def service_worker():
@@ -237,13 +303,15 @@ def create_app():
             return jsonify({"error": "Não foi possível validar o login do Google."}), 400
 
         google_sub = profile.get("sub")
-        email = profile.get("email", "").strip().lower()
+        email_value = profile.get("email", "")
+        email = email_value.strip().lower() if isinstance(email_value, str) else ""
         if not google_sub or not email or profile.get("email_verified") is not True:
             return jsonify({"error": "O Google não confirmou um e-mail válido para esta conta."}), 403
         # Se o Google não informar a região, usa a do idioma do aparelho (plano B, definida uma única vez).
         country_code = google_locale_country_code(profile) or country_from_accept_language(request.headers.get('Accept-Language', ''))
 
         with get_db() as conn:
+            conn.execute("BEGIN IMMEDIATE")
             linked = conn.execute("SELECT username FROM users WHERE google_sub = ?", (google_sub,)).fetchone()
             current_username = session.get("username")
             if current_username:
@@ -260,22 +328,24 @@ def create_app():
                     UPDATE users
                     SET google_sub = ?, google_email = ?,
                         country_code = CASE WHEN country_code = '' THEN ? ELSE country_code END,
-                        country_locked = 1
+                        country_locked = CASE WHEN country_code = '' AND ? <> '' THEN 1 ELSE country_locked END
                     WHERE username = ?
-                """, (google_sub, email, country_code, username))
+                """, (google_sub, email, country_code, country_code, username))
             elif linked:
                 username = linked["username"]
                 conn.execute("""
                     UPDATE users
-                    SET country_code = CASE WHEN country_code = '' THEN ? ELSE country_code END,
-                        country_locked = 1
+                    SET google_email = ?,
+                        country_code = CASE WHEN country_code = '' THEN ? ELSE country_code END,
+                        country_locked = CASE WHEN country_code = '' AND ? <> '' THEN 1 ELSE country_locked END
                     WHERE username = ?
-                """, (country_code, username))
+                """, (email, country_code, country_code, username))
             else:
-                base_username = re.sub(r"[^A-Za-z0-9_]", "_", profile.get("name") or email.split("@", 1)[0]).strip("_")[:20] or "Jogador"
+                profile_name = profile.get("name") if isinstance(profile.get("name"), str) else ""
+                base_username = re.sub(r"[^A-Za-z0-9_]", "_", profile_name or email.split("@", 1)[0]).strip("_")[:20] or "Jogador"
                 username = base_username
                 while True:
-                    if not conn.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone():
+                    if not conn.execute("SELECT 1 FROM users WHERE LOWER(username) = LOWER(?)", (username,)).fetchone():
                         break
                     username = f"{base_username[:14]}_{secrets.token_hex(2)}"
                 from werkzeug.security import generate_password_hash
@@ -286,14 +356,12 @@ def create_app():
 
                 conn.execute(
                     "INSERT INTO users (username, password, coins, rating, google_sub, google_email, country_code, country_locked, is_admin) VALUES (?, ?, ?, 1200, ?, ?, ?, ?, ?)",
-                    (username, password_hash, initial_coins, google_sub, email, country_code, 1, initial_is_admin)
+                    (username, password_hash, initial_coins, google_sub, email, country_code, 1 if country_code else 0, initial_is_admin)
                 )
 
             conn.execute("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE username = ?", (username,))
 
-        session.clear()
-        session["username"] = username
-        return redirect("/")
+        return establish_authenticated_session(username, redirect("/"))
 
     return app
 

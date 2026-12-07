@@ -131,7 +131,7 @@ Implementado em `core/security.py` via `InMemoryRateLimiter` thread-safe com jan
 - **Desafio por link:** `POST /game/create` com `mode: 'pvp'` aceita `rated: true` (Rankeada, rating oficial), `bermuda: true` (rating Bermuda do ritmo Bullet/Blitz/Rápida, guardado em `games.classic_mode`) ou nenhum dos dois (Amistosa, sem rating). `update_pvp_game_ratings` aplica o rating certo em todos os fins de partida; `settle_bermuda_pvp_rating` (`core/rating.py`) atualiza os dois jogadores.
 - **Fila:** a pessoa só fica na fila enquanto a tela de busca consulta `/matchmaking/ranked/status`; sem consulta por 20 s (`ranked_queue.heartbeat_at`), fechando o app (`sendBeacon` em `pagehide`) ou saindo da tela, ela sai sozinha. A faixa de Elo aceita `-9999` (infinito para baixo) e `9999` (infinito para cima); nos dois casos o pareamento segue a ordem de chegada (ranqueada) ou o bot mais próximo (Bermuda).
 - **Chat da partida:** `GET/POST /game/<id>/chat` (tabela `game_chat`), só entre os dois jogadores de partidas online; 200 caracteres por mensagem, 300 por partida, apagado após 7 dias.
-- **Histórico e replay:** o perfil (`GET /players/<nome>`) lista as partidas encerradas com tipo, ritmo e resultado; `GET /game/<id>/replay` devolve lances (SAN), uma posição (FEN) por lance e o PGN completo. Partidas contra bot só podem ser revistas pelos jogadores; partidas entre jogadores são públicas para quem está logado.
+- **Histórico e replay:** o perfil (`GET /players/<nome>`) lista as partidas encerradas com tipo, ritmo e resultado; `GET /game/<id>/replay` devolve lances (SAN), uma posição (FEN) por lance e o PGN completo. Partidas contra bot só podem ser revistas pelos jogadores; partidas entre jogadores, só pelos jogadores e amigos aceitos.
 - **Relógio do bot:** o tempo gasto pensando é descontado do bot e, se a bandeira cair (ou o relógio já estiver zerado), ele perde por tempo (`check_timeout_fide`). Com 20 s ou menos (`BOT_INSTANT_BELOW_SECONDS`) o bot joga no automático. No modo Bermuda o rating do bot enfrentado também sobe/desce (`_settle_bermuda_bot_rating`).
 
 ## Força dos bots (`core/engine.py`)
@@ -139,7 +139,7 @@ Implementado em `core/security.py` via `InMemoryRateLimiter` thread-safe com jan
 - Rating >= 1320: `UCI_LimitStrength` com `UCI_Elo` igual ao rating do bot (máx. 3190).
 - Rating < 1320: sem `UCI_Elo` (o Stockfish não aceita). Usa `blunder_chance()` (65% em 300 → 5% em 1320 de lance aleatório) e, no restante, busca rasa (depth 2, MultiPV 4) escolhendo candidatos piores com probabilidade crescente para ratings menores. Teste local: bot 500 perdeu 0/6 contra 800 e 0/6 contra 1100.
 - Os valores são aproximados e podem ser ajustados nas tabelas de `blunder_chance`/`best_weight`.
-- Tempo de "pensar": o bot espera pelo menos `BOT_MIN_THINK_SECONDS` (4 s) antes de cada lance. Só joga sem essa espera quando o próprio relógio está em `BOT_INSTANT_BELOW_SECONDS` (20 s) ou menos. O tempo gasto é descontado do relógio do bot.
+- Tempo de "pensar": o bot espera pelo menos `BOT_MIN_THINK_SECONDS` (1,8 s na beta) antes de cada lance. Só joga sem essa espera quando o próprio relógio está em `BOT_INSTANT_BELOW_SECONDS` (20 s) ou menos. O tempo gasto é descontado do relógio do bot.
 
 ## Bots lendas
 
@@ -226,4 +226,4 @@ Limites conhecidos: o limitador e o bloqueio de login são em memória (zerados 
 - **Play Store:** veja `PLAYSTORE.md` (PWA/TWA, ícones, assetlinks, páginas legais, exclusão de conta).
 - **Exclusão de conta:** `POST /account/delete` (Configurações → Suporte). Apaga dados pessoais e anonimiza partidas; o código `adm` continua marcado como usado.
 - **Erros do servidor traduzidos:** `window.alert` passa pelo `localizeStaticPhrase`; novas mensagens de erro devem ganhar tradução em `featurePhrases` (6 idiomas).
-- **Testes:** `python3 tests/smoke_api.py`, `tests/test_persistence.py`, `tests/test_google_login.py`, `tests/test_store_readiness.py`, `tests/test_online_features.py` (empate, link Bermuda/rankeada, fila, chat, histórico e replay), `tests/test_time_controls.py` (banco vazio; SQLite por padrão, PostgreSQL com `DATABASE_URL`).
+- **Testes:** `python3 tests/smoke_api.py`, `tests/test_persistence.py`, `tests/test_google_login.py`, `tests/test_store_readiness.py`, `tests/test_online_features.py` (empate, link Bermuda/rankeada, fila, chat, histórico e replay), `tests/test_time_controls.py` e `tests/test_beta_hardening.py` (sessão persistente, CSRF, self-join, convidado e clubes; banco vazio; SQLite por padrão, PostgreSQL com `DATABASE_URL`). Mudanças da beta em `BETA_CHANGELOG.md`.

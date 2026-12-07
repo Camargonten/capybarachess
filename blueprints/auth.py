@@ -5,19 +5,23 @@ import sqlite3
 from flask import Blueprint, jsonify, request, session, redirect, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 from core.db import IntegrityError, get_db
-from core.config import GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_USERS
-from core.security import country_from_accept_language, login_throttle, rate_limit, validate_username
+from core.config import APP_NAME, APP_VERSION, DATABASE_PERSISTENCE, DATABASE_PERSISTENT_EXPECTED, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_USERS
+from core.auth_sessions import clear_remember_cookie, establish_authenticated_session, revoke_remember_token
+from core.security import country_from_accept_language, get_csrf_token, login_throttle, rate_limit, validate_username
 
 auth_bp = Blueprint('auth', __name__)
 DUMMY_PASSWORD_HASH = generate_password_hash(secrets.token_hex(16))
 
-def is_user_admin(username: str) -> bool:
+def is_user_admin(username: str, conn=None) -> bool:
     if not username:
         return False
     if username.lower() in ADMIN_USERS:
         return True
-    with get_db() as conn:
+    if conn is not None:
         row = conn.execute("SELECT is_admin FROM users WHERE username = ?", (username,)).fetchone()
+        return bool(row and row['is_admin'] == 1)
+    with get_db() as own_conn:
+        row = own_conn.execute("SELECT is_admin FROM users WHERE username = ?", (username,)).fetchone()
         return bool(row and row['is_admin'] == 1)
 
 def build_auth_payload(username: str):
@@ -55,13 +59,14 @@ def build_auth_payload(username: str):
             "google_email": user['google_email'] or '',
             "country_code": user['country_code'] or '',
             "country_locked": bool(user['country_locked']),
-            "is_admin": bool(user['is_admin'] or is_user_admin(username)),
+            "is_admin": bool(user['is_admin'] or is_user_admin(username, conn)),
             "active_frame": user['active_frame'] or '',
             "active_banner": user['active_banner'] or '',
             "active_piece_skin": user['active_piece_skin'] or '',
             "colorblind_mode": bool(user['colorblind_mode']),
             "skip_animation": bool(user['skip_animation']),
-            "bgm_choice": user['bgm_choice'] or 1
+            "bgm_choice": user['bgm_choice'] or 1,
+            "csrf_token": get_csrf_token(),
         }
 
 @auth_bp.route('/register', methods=['POST'])
@@ -82,9 +87,13 @@ def register():
             "error": "A senha deve ter de 7 a 128 caracteres e incluir pelo menos um símbolo."
         }), 400
         
+    if username.lower() in {'admin', 'administrador', 'sistema', 'system', 'capybara', 'conta excluída'} or username.lower().startswith(('bot:', 'convidado_')):
+        return jsonify({"error": "Este nome de usuário é reservado."}), 400
     pwd_hash = generate_password_hash(password)
     try:
         with get_db() as conn:
+            if conn.execute("SELECT 1 FROM users WHERE LOWER(username) = LOWER(?)", (username,)).fetchone():
+                return jsonify({"error": "Nome de usuário já está em uso."}), 409
             cursor = conn.cursor()
             initial_coins = 100
             initial_is_admin = 0
@@ -94,9 +103,7 @@ def register():
                 (username, pwd_hash, initial_coins, initial_is_admin)
             )
             user_id = cursor.lastrowid
-        session.clear()
-        session['username'] = username
-        return jsonify({
+        response = jsonify({
             "success": True,
             "user_id": user_id,
             "coins": initial_coins,
@@ -104,6 +111,7 @@ def register():
             "username": username,
             "is_admin": bool(initial_is_admin)
         })
+        return establish_authenticated_session(username, response)
     except IntegrityError:
         return jsonify({"error": "Nome de usuário já está em uso."}), 409
 
@@ -123,7 +131,7 @@ def login():
 
     with get_db() as conn:
         user = conn.execute(
-            "SELECT id, password, coins, rating, inventory, calibrated, avatar FROM users WHERE username = ?",
+            "SELECT id, username, password, coins, rating, inventory, calibrated, avatar FROM users WHERE username = ? COLLATE NOCASE",
             (username,)
         ).fetchone()
         if not user:
@@ -142,11 +150,10 @@ def login():
         if not stored_password.startswith(('pbkdf2:', 'scrypt:')):
             conn.execute("UPDATE users SET password = ? WHERE id = ?", (generate_password_hash(password), user['id']))
         conn.execute("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE id = ?", (user['id'],))
+        username = user['username']
 
-    session.clear()
-    session['username'] = username
     payload = build_auth_payload(username)
-    return jsonify(payload)
+    return establish_authenticated_session(username, jsonify(payload))
 
 @auth_bp.route('/auth/me', methods=['GET'])
 def auth_me():
@@ -181,10 +188,18 @@ def detect_country():
 
 @auth_bp.route('/logout', methods=['POST'])
 def logout():
+    revoke_remember_token(request.cookies.get('capybara_remember'))
     session.clear()
-    return jsonify({"success": True})
+    return clear_remember_cookie(jsonify({"success": True}))
 
 @auth_bp.route('/auth/config', methods=['GET'])
 def auth_config():
     configured = bool(GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET)
-    return jsonify({"google_enabled": configured})
+    return jsonify({
+        "google_enabled": configured,
+        "app_name": APP_NAME,
+        "version": APP_VERSION,
+        "database": DATABASE_PERSISTENCE,
+        "database_persistent_expected": DATABASE_PERSISTENT_EXPECTED,
+        "csrf_token": get_csrf_token(),
+    })

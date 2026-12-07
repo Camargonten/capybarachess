@@ -5,7 +5,8 @@ import random
 import time
 from contextlib import contextmanager
 from subprocess import TimeoutExpired
-from threading import BoundedSemaphore
+from queue import Empty, Queue
+from threading import BoundedSemaphore, Lock
 import chess
 import chess.engine
 from core.config import STOCKFISH_CANDIDATES
@@ -17,6 +18,9 @@ logger = logging.getLogger("capybara_engine")
 # Em servidor maior, aumente com a variável de ambiente ENGINE_SLOTS (1 a 4).
 ENGINE_SLOTS = max(1, min(4, int(os.environ.get('ENGINE_SLOTS', '2') or 2)))
 _engine_slots = BoundedSemaphore(value=ENGINE_SLOTS)
+_engine_pool = Queue(maxsize=ENGINE_SLOTS)
+_engine_pool_lock = Lock()
+_engine_pool_created = 0
 
 
 def _limit_engine_memory(engine) -> None:
@@ -120,26 +124,66 @@ def _shutdown_simple_engine(engine: chess.engine.SimpleEngine) -> None:
             process.kill()
             process.wait(timeout=1.0)
 
+def _create_pooled_engine(timeout: float):
+    startup_errors = []
+    for candidate in STOCKFISH_CANDIDATES:
+        try:
+            engine = _open_simple_engine(candidate, timeout)
+            _limit_engine_memory(engine)
+            return engine
+        except Exception as error:
+            startup_errors.append((candidate, error))
+            logger.exception("Falha ao iniciar Stockfish em %s", candidate)
+    details = '; '.join(f'{path}: {error!r}' for path, error in startup_errors)
+    raise RuntimeError(f"Não foi possível iniciar Stockfish: {details}") from (startup_errors[-1][1] if startup_errors else None)
+
+
 @contextmanager
 def stockfish_engine(timeout: float = 10.0):
-    with _engine_slots:
-        engine = None
-        startup_errors = []
-        for candidate in STOCKFISH_CANDIDATES:
-            try:
-                engine = _open_simple_engine(candidate, timeout)
-                break
-            except Exception as error:
-                startup_errors.append((candidate, error))
-                logger.exception("Falha ao iniciar Stockfish em %s", candidate)
-        if engine is None:
-            details = '; '.join(f'{path}: {error!r}' for path, error in startup_errors)
-            raise RuntimeError(f"Não foi possível iniciar Stockfish: {details}") from (startup_errors[-1][1] if startup_errors else None)
+    """Pool reutilizável: não abre/fecha Stockfish a cada lance."""
+    global _engine_pool_created
+    if not _engine_slots.acquire(timeout=12):
+        raise RuntimeError("Motor ocupado; tente novamente em instantes.")
+    engine = None
+    healthy = False
+    try:
         try:
-            _limit_engine_memory(engine)
-            yield engine
-        finally:
-            _shutdown_simple_engine(engine)
+            engine = _engine_pool.get_nowait()
+        except Empty:
+            with _engine_pool_lock:
+                should_create = _engine_pool_created < ENGINE_SLOTS
+                if should_create:
+                    _engine_pool_created += 1
+            if should_create:
+                try:
+                    engine = _create_pooled_engine(timeout)
+                except Exception:
+                    with _engine_pool_lock:
+                        _engine_pool_created -= 1
+                    raise
+            else:
+                engine = _engine_pool.get(timeout=12)
+        try:
+            engine.configure({'Threads': 1, 'Hash': 8, 'UCI_LimitStrength': False})
+        except Exception:
+            logger.warning("Não foi possível reconfigurar o Stockfish reutilizado.", exc_info=True)
+        yield engine
+        healthy = True
+    finally:
+        if engine is not None:
+            if healthy:
+                try:
+                    _engine_pool.put_nowait(engine)
+                except Exception:
+                    _shutdown_simple_engine(engine)
+                    with _engine_pool_lock:
+                        _engine_pool_created -= 1
+            else:
+                _shutdown_simple_engine(engine)
+                with _engine_pool_lock:
+                    _engine_pool_created -= 1
+        _engine_slots.release()
+
 
 def elo_expected(rating_a: float, rating_b: float) -> float:
     diff = max(-400.0, min(400.0, float(rating_b - rating_a)))
@@ -276,7 +320,7 @@ def _pick_bot_move(engine, board: chess.Board, bot_rating: int, profile: dict, t
     return random.choices(candidates, weights=weights[:len(candidates)])[0].uci()
 
 # O bot "pensa" pelo menos isso antes de jogar, exceto com o relógio quase no fim.
-BOT_MIN_THINK_SECONDS = 4.0
+BOT_MIN_THINK_SECONDS = 1.8
 BOT_INSTANT_BELOW_SECONDS = 20.0
 
 
@@ -297,26 +341,9 @@ def get_bot_move_fide(board: chess.Board, bot_rating: int, remaining_time: float
         raise error
 
     try:
-        with _engine_slots:
-            timeout_seconds = max(5.0, think_time_ms / 1000 + 5.0)
-            engine = None
-            startup_errors = []
-            for candidate in STOCKFISH_CANDIDATES:
-                try:
-                    engine = _open_simple_engine(candidate, timeout_seconds)
-                    break
-                except Exception as error:
-                    startup_errors.append((candidate, error))
-                    logger.exception("Falha ao iniciar Stockfish em %s", candidate)
-            if engine is None:
-                details = '; '.join(f'{path}: {error!r}' for path, error in startup_errors)
-                raise RuntimeError(f"Não foi possível iniciar Stockfish em nenhum caminho: {details}") from (startup_errors[-1][1] if startup_errors else None)
-
-            try:
-                _limit_engine_memory(engine)
-                move = _pick_bot_move(engine, board, bot_rating, profile, think_time_ms)
-            finally:
-                _shutdown_simple_engine(engine)
+        timeout_seconds = max(5.0, think_time_ms / 1000 + 5.0)
+        with stockfish_engine(timeout=timeout_seconds) as engine:
+            move = _pick_bot_move(engine, board, bot_rating, profile, think_time_ms)
         if not fast:
             time.sleep(max(0.0, BOT_MIN_THINK_SECONDS - (time.monotonic() - started_at)))
         return move, think_time_ms

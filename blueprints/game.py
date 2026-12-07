@@ -1,12 +1,13 @@
 import time
 import json
+import hashlib
 import random
 import re
 import secrets
 import chess
 import chess.pgn
 from flask import Blueprint, jsonify, request, session
-from core.db import get_db, cleanup_ephemeral_sessions
+from core.db import begin_scoped_transaction, get_db, cleanup_ephemeral_sessions
 from core.security import (
     rate_limit, validate_uci_move, validate_fen, parse_bounded_integer,
     google_account_is_linked,
@@ -34,24 +35,79 @@ def validate_game_path_id():
     if game_id is not None and re.fullmatch(r'[A-Za-z0-9_-]{1,64}', game_id) is None:
         return jsonify({"error": "ID de partida inválido."}), 400
 
+def _guest_username() -> str:
+    """Identidade de convidado presa ao cookie assinado, não a um nome digitado."""
+    guest = session.get('guest_username')
+    if not isinstance(guest, str) or not re.fullmatch(r'Convidado_[A-Za-z0-9_-]{12,32}', guest):
+        guest = f"Convidado_{secrets.token_urlsafe(9)}"
+        session['guest_username'] = guest
+        session.permanent = True
+    return guest
+
+
 def resolve_game_actor(conn, supplied_username: str = '') -> str | None:
     authenticated_username = session.get('username')
     if authenticated_username:
         return authenticated_username
-    candidate = str(supplied_username or '').strip()
-    if not candidate:
-        return None
-    registered_user = conn.execute(
-        "SELECT 1 FROM users WHERE username = ?",
-        (candidate,)
-    ).fetchone()
-    return None if registered_user else candidate
+    guest = session.get('guest_username')
+    if isinstance(guest, str) and re.fullmatch(r'Convidado_[A-Za-z0-9_-]{12,32}', guest):
+        # O nome enviado pelo cliente é ignorado: só o cookie prova o convidado.
+        return guest
+    return None
+
+
+def award_game_coins(conn, game_id: str, username: str, amount: int) -> int:
+    """Paga moedas uma única vez por partida/jogador, em qualquer tipo de fim."""
+    if not username or username.startswith(('Bot:', 'Convidado_')) or amount <= 0:
+        return 0
+    if _current_game_is_restored(conn):
+        return 0
+    inserted = conn.execute(
+        "INSERT OR IGNORE INTO game_coin_awards (game_id, username, amount) VALUES (?, ?, ?)",
+        (game_id, username, int(amount))
+    )
+    if inserted.rowcount != 1:
+        return 0
+    conn.execute("UPDATE users SET coins = coins + ? WHERE username = ?", (int(amount), username))
+    return int(amount)
+
+
+def award_bot_coins(conn, game_id: str, username: str, winner: str, player_is_white: bool, time_initial: int, time_increment: int) -> int:
+    mode = categorize_time_control(time_initial, time_increment)
+    table = {'bullet': {'win': 3, 'draw': 1}, 'blitz': {'win': 5, 'draw': 1}, 'rapid': {'win': 8, 'draw': 2}, 'custom': {'win': 5, 'draw': 1}}
+    values = table.get(mode, table['blitz'])
+    player_won = (winner == 'white' and player_is_white) or (winner == 'black' and not player_is_white)
+    amount = values['win'] if player_won else values['draw'] if winner == 'draw' else 0
+    return award_game_coins(conn, game_id, username, amount)
+
+
+def award_pvp_coins(conn, game_id: str, white_user: str, black_user: str, winner: str, time_initial: int, time_increment: int, current_user: str = '') -> int:
+    mode = categorize_time_control(time_initial, time_increment)
+    table = {'bullet': {'win': 15, 'draw': 5}, 'blitz': {'win': 30, 'draw': 10}, 'rapid': {'win': 50, 'draw': 15}, 'custom': {'win': 25, 'draw': 5}}
+    values = table.get(mode, table['blitz'])
+    white_amount = values['win'] if winner == 'white' else values['draw'] if winner == 'draw' else 0
+    black_amount = values['win'] if winner == 'black' else values['draw'] if winner == 'draw' else 0
+    paid_white = award_game_coins(conn, game_id, white_user, white_amount)
+    paid_black = award_game_coins(conn, game_id, black_user, black_amount)
+    return paid_white if current_user == white_user else paid_black if current_user == black_user else 0
+
 
 def _current_game_id() -> str:
     try:
         return str((request.view_args or {}).get('game_id') or '')
     except RuntimeError:
         return ''
+
+def claim_result_settlement(conn, kind: str) -> bool:
+    game_id = _current_game_id()
+    if not game_id:
+        return True
+    inserted = conn.execute(
+        "INSERT OR IGNORE INTO game_result_settlements (game_id, kind) VALUES (?, ?)",
+        (game_id, kind)
+    )
+    return inserted.rowcount == 1
+
 
 def update_pvp_rating_transaction(conn, white_user: str, black_user: str, winner: str):
     return settle_pvp_ratings(conn, _current_game_id(), white_user, black_user, winner)
@@ -60,7 +116,7 @@ def update_pvp_game_ratings(conn, white_user: str, black_user: str, winner: str)
     """Fim de partida entre jogadores: Rankeada atualiza o rating oficial; Bermuda, o rating Bermuda do ritmo."""
     game_id = _current_game_id()
     game = conn.execute("SELECT rated, classic_mode FROM games WHERE id = ?", (game_id,)).fetchone()
-    if not game:
+    if not game or not claim_result_settlement(conn, 'pvp_rating'):
         return 0
     if game['rated']:
         return update_pvp_rating_transaction(conn, white_user, black_user, winner)
@@ -106,7 +162,7 @@ def update_initial_calibration_result(
     conn, game_type: str, white_user: str, black_user: str, bot_number: int,
     bot_rating: int, winner: str
 ) -> tuple[int, int | None]:
-    if _current_game_is_restored(conn):
+    if _current_game_is_restored(conn) or not claim_result_settlement(conn, 'bot_calibration'):
         return 0, None
     return settle_bot_calibration(
         conn, _current_game_id(), game_type, white_user, black_user, bot_number, bot_rating, winner
@@ -116,7 +172,7 @@ def update_classic_rating_result(
     conn, game_type: str, classic_mode: str, classic_bot_number: int,
     bot_rating: int, white_user: str, black_user: str, winner: str
 ) -> int:
-    if _current_game_is_restored(conn):
+    if _current_game_is_restored(conn) or not claim_result_settlement(conn, 'classic_rating'):
         return 0
     return settle_bermuda_rating(
         conn, _current_game_id(), game_type, classic_mode, classic_bot_number, bot_rating,
@@ -206,7 +262,7 @@ def update_bot_missions_for_result(
     time_initial: int, time_increment: int, winner: str, termination_status: str,
     history: list[dict]
 ) -> list[int]:
-    if game_type != 'bot' or not winner or _current_game_is_restored(conn):
+    if game_type != 'bot' or not winner or _current_game_is_restored(conn) or not claim_result_settlement(conn, 'bot_missions'):
         return []
 
     bot_is_white = bool(white_user and white_user.startswith('Bot:'))
@@ -229,9 +285,7 @@ def update_bot_missions_for_result(
 @rate_limit(max_requests=20, window_seconds=60)
 def game_create():
     data = request.get_json(silent=True) or {}
-    username = session.get('username') or str(data.get('username', '')).strip()
-    if not username:
-        username = f"Convidado_{secrets.token_hex(2)}"
+    username = session.get('username') or _guest_username()
 
     mode = data.get('mode', 'bot')
     color_choice = data.get('color', 'random')
@@ -304,9 +358,16 @@ def game_create():
         if pvp_classic_mode not in CLASSIC_MODES:
             return jsonify({"error": "Este ritmo não vale para o rating Bermuda. Use Bullet, Blitz ou Rápida."}), 400
 
-    game_id = secrets.token_urlsafe(8)
+    game_id = secrets.token_urlsafe(12)
 
     with get_db() as conn:
+        begin_scoped_transaction(conn, f"game:{game_id}")
+        active_count = conn.execute(
+            "SELECT COUNT(*) AS n FROM games WHERE status = 'active' AND (white_user = ? OR black_user = ?)",
+            (username, username)
+        ).fetchone()['n']
+        if active_count >= 3:
+            return jsonify({"error": "Conclua uma das suas partidas ativas antes de criar outra."}), 409
         cursor = conn.cursor()
         if mode == 'bot':
             bot_names = {1: "Capivarão", 2: "Pirata", 3: "Marinheiro", 4: "Governador", 5: "Imperador",
@@ -440,7 +501,7 @@ def game_join(game_id):
     supplied_username = str(data.get('username', '')).strip()
 
     with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
+        begin_scoped_transaction(conn, f"game:{game_id}")
         row = conn.execute("SELECT id, white_user, black_user, creator_user, creator_color, status, rated, game_type, classic_mode FROM games WHERE id = ?", (game_id,)).fetchone()
         if not row:
             return jsonify({"error": "Partida não encontrada."}), 404
@@ -450,11 +511,7 @@ def game_join(game_id):
                 return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil."}), 401
             if not google_account_is_linked(conn, authenticated_username):
                 return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil."}), 403
-        username = resolve_game_actor(conn, supplied_username)
-        if not username:
-            if session.get('username'):
-                return jsonify({"error": "Não autenticado."}), 401
-            username = f"Convidado_{secrets.token_hex(2)}"
+        username = resolve_game_actor(conn, supplied_username) or _guest_username()
 
         white_user = row['white_user']
         black_user = row['black_user']
@@ -476,8 +533,8 @@ def game_join(game_id):
         if status != 'waiting':
             return jsonify({"error": "Esta partida já terminou ou foi cancelada."}), 400
 
-        if username == creator_user and not white_user and not black_user:
-            return jsonify({"success": True, "waiting": True})
+        if username == creator_user:
+            return jsonify({"success": True, "waiting": True, "player_color": creator_color if creator_color in ('white', 'black') else None})
 
         if creator_color == 'white':
             white_user = creator_user
@@ -494,10 +551,12 @@ def game_join(game_id):
                 black_user = creator_user
 
         now = time.time()
-        conn.execute("""
+        joined = conn.execute("""
             UPDATE games SET white_user = ?, black_user = ?, status = 'active', last_move_time = ?, updated_at = CURRENT_TIMESTAMP
-            WHERE id = ?
+            WHERE id = ? AND status = 'waiting'
         """, (white_user, black_user, now, game_id))
+        if joined.rowcount != 1:
+            return jsonify({"error": "Esta partida não está mais aguardando jogador."}), 409
 
     my_color = 'white' if white_user == username else 'black'
     return jsonify({
@@ -616,7 +675,7 @@ def ranked_queue_join():
             return jsonify({"success": True, "status": "queued", "rating": user['rating']})
 
         time_initial, time_increment = controls[time_control]
-        game_id = secrets.token_urlsafe(8)
+        game_id = secrets.token_urlsafe(12)
         white_user, black_user = (username, opponent['username']) if random.random() < 0.5 else (opponent['username'], username)
         creator_color = 'white' if white_user == username else 'black'
         conn.execute("""
@@ -643,6 +702,7 @@ def ranked_queue_join():
     return jsonify({"success": True, "status": "matched", "game_id": game_id})
 
 @game_bp.route('/matchmaking/ranked/status', methods=['GET'])
+@rate_limit(max_requests=90, window_seconds=60)
 def ranked_queue_status():
     username = session.get('username')
     if not username:
@@ -699,7 +759,7 @@ def rematch_waiting_player(conn, username):
     if not opponent:
         return None
     time_initial, time_increment = TIME_CONTROLS.get(me['time_control'], TIME_CONTROLS[DEFAULT_TIME_CONTROL])
-    game_id = secrets.token_urlsafe(8)
+    game_id = secrets.token_urlsafe(12)
     # The atomic UPDATE claims both rows; if another request already matched one, nothing changes.
     claimed = conn.execute(
         "UPDATE ranked_queue SET status = 'matched', game_id = ? WHERE username IN (?, ?) AND status = 'waiting'",
@@ -741,8 +801,8 @@ FIRST_MOVE_LIMIT_SECONDS = 20
 # O tempo é descontado normalmente (nunca fica negativo) e o incremento é somado depois.
 MOVE_LAG_GRACE_SECONDS = 0.5
 # O relógio do servidor também conta a ida e a volta da internet. O app mede quanto tempo a pessoa levou de verdade
-# (client_elapsed_ms) e o servidor devolve a diferença, no máximo 1 s por lance, para não beneficiar quem manipular o aparelho.
-LAG_COMPENSATION_MAX_SECONDS = 1.0
+# (client_elapsed_ms) e o servidor devolve a diferença, no máximo 1 s por lance, para não beneficiar quem manipular o aparelho (teto de 250 ms na beta).
+LAG_COMPENSATION_MAX_SECONDS = 0.25
 
 
 def apply_lag_compensation(server_elapsed: float, client_elapsed_ms) -> float:
@@ -784,7 +844,7 @@ def game_abort(game_id):
     if not username:
         return jsonify({"error": "Entre na sua conta para abortar uma partida."}), 401
     with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
+        begin_scoped_transaction(conn, f"game:{game_id}")
         row = conn.execute(
             "SELECT white_user, black_user, creator_user, status, history FROM games WHERE id = ?",
             (game_id,)
@@ -835,7 +895,7 @@ def request_rematch(game_id):
     if not username:
         return jsonify({"error": "Entre na sua conta para solicitar uma revanche."}), 401
     with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
+        begin_scoped_transaction(conn, f"game:{game_id}")
         if not google_account_is_linked(conn, username):
             return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil."}), 403
         game = conn.execute(
@@ -884,7 +944,7 @@ def respond_rematch():
         return jsonify({"error": "Resposta de revanche inválida."}), 400
 
     with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
+        begin_scoped_transaction(conn, f"rematch:{request_id}")
         if not google_account_is_linked(conn, username):
             return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil."}), 403
         rematch = conn.execute("""
@@ -907,7 +967,7 @@ def respond_rematch():
             )
             return jsonify({"success": True, "status": "declined"})
 
-        game_id = secrets.token_urlsafe(8)
+        game_id = secrets.token_urlsafe(12)
         # A revanche é casual para impedir que pedidos consentidos virem rating farm.
         conn.execute("""
             INSERT INTO games (
@@ -946,7 +1006,7 @@ def attach_rating_summary(response):
         if not finished:
             return response
         body = request.get_json(silent=True) if request.is_json else None
-        username = session.get('username') or request.args.get('username') or (body or {}).get('username')
+        username = session.get('username') or session.get('guest_username')
         username = str(username or '').strip()
         if not username:
             return response
@@ -965,6 +1025,7 @@ def attach_rating_summary(response):
     return response
 
 @game_bp.route('/game/active', methods=['GET'])
+@rate_limit(max_requests=60, window_seconds=60)
 def game_active():
     """Partida ativa mais recente do jogador logado (para retomar após recarregar a página ou religar o servidor)."""
     username = session.get('username')
@@ -1019,6 +1080,8 @@ def game_restore():
     try:
         white_time = min(float(data.get('white_time', time_initial)), float(time_initial) * 2 + 60)
         black_time = min(float(data.get('black_time', time_initial)), float(time_initial) * 2 + 60)
+        if not (white_time == white_time and black_time == black_time) or white_time in (float('inf'), float('-inf')) or black_time in (float('inf'), float('-inf')):
+            raise ValueError('Relógio não finito')
     except (TypeError, ValueError):
         return jsonify({"error": "Relógios inválidos."}), 400
     white_time, black_time = max(white_time, 5.0), max(black_time, 5.0)
@@ -1056,7 +1119,7 @@ def game_restore():
                 board.push(bot_move)
                 turn = 'w' if board.turn == chess.WHITE else 'b'
 
-        game_id = secrets.token_urlsafe(8)
+        game_id = secrets.token_urlsafe(12)
         conn.execute('''
             INSERT INTO games (id, white_user, black_user, creator_user, creator_color, game_type,
                                time_initial, time_increment, white_time, black_time, last_move_time,
@@ -1070,6 +1133,7 @@ def game_restore():
 
 
 @game_bp.route('/game/<game_id>/state', methods=['GET'])
+@rate_limit(max_requests=180, window_seconds=60)
 def game_state(game_id):
     supplied_username = request.args.get('username', '').strip()
     with get_db() as conn:
@@ -1123,10 +1187,6 @@ def game_state(game_id):
         )
 
         is_participant = current_user in (white_user, black_user)
-        if auto_abort_idle_game(conn, game_id, history, turn, last_move_time, status):
-            status = 'aborted'
-            winner = 'aborted'
-            termination_reason = 'Partida abortada automaticamente: primeiro lance não feito em 20 segundos.'
         if not is_participant:
             if not authenticated_user or status == 'waiting':
                 return jsonify({"error": "Apenas os participantes ou amigos autenticados podem assistir a esta partida."}), 403
@@ -1142,6 +1202,10 @@ def game_state(game_id):
             )).fetchone()
             if not friendship:
                 return jsonify({"error": "Somente amigos aceitos podem assistir a esta partida."}), 403
+        if auto_abort_idle_game(conn, game_id, history, turn, last_move_time, status):
+            status = 'aborted'
+            winner = 'aborted'
+            termination_reason = 'Partida abortada automaticamente: primeiro lance não feito em 20 segundos.'
 
         now = time.time()
         w_time = float(white_time)
@@ -1156,9 +1220,13 @@ def game_state(game_id):
                 if w_flagged and is_participant:
                     winner, termination_reason = check_timeout_fide(board, 'white')
                     status = 'timeout'
-                    conn.execute("UPDATE games SET status = 'timeout', winner = ?, termination_reason = ?, white_time = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (winner, termination_reason, game_id))
-                    if game_type == 'pvp':
+                    claimed = conn.execute("UPDATE games SET status = 'timeout', winner = ?, termination_reason = ?, white_time = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'active'", (winner, termination_reason, game_id))
+                    if claimed.rowcount != 1:
+                        status = 'timeout'
+                        winner = winner
+                    elif game_type == 'pvp':
                         update_pvp_game_ratings(conn, white_user, black_user, winner)
+                        award_pvp_coins(conn, game_id, white_user, black_user, winner, time_initial, time_increment, current_user)
                     rating_change, new_user_rating = update_initial_calibration_result(
                         conn, game_type, white_user, black_user, bot_number,
                         bot_rating or 0, winner
@@ -1180,9 +1248,13 @@ def game_state(game_id):
                 if b_flagged and is_participant:
                     winner, termination_reason = check_timeout_fide(board, 'black')
                     status = 'timeout'
-                    conn.execute("UPDATE games SET status = 'timeout', winner = ?, termination_reason = ?, black_time = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (winner, termination_reason, game_id))
-                    if game_type == 'pvp':
+                    claimed = conn.execute("UPDATE games SET status = 'timeout', winner = ?, termination_reason = ?, black_time = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'active'", (winner, termination_reason, game_id))
+                    if claimed.rowcount != 1:
+                        status = 'timeout'
+                        winner = winner
+                    elif game_type == 'pvp':
                         update_pvp_game_ratings(conn, white_user, black_user, winner)
+                        award_pvp_coins(conn, game_id, white_user, black_user, winner, time_initial, time_increment, current_user)
                     rating_change, new_user_rating = update_initial_calibration_result(
                         conn, game_type, white_user, black_user, bot_number,
                         bot_rating or 0, winner
@@ -1251,7 +1323,7 @@ def game_move(game_id):
         return jsonify({"error": "Lance ou jogador inválido."}), 400
 
     with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
+        begin_scoped_transaction(conn, f"game:{game_id}")
         username = resolve_game_actor(conn, supplied_username)
         if not username:
             return jsonify({"error": "Autenticação necessária para mover com uma conta registrada."}), 401
@@ -1421,10 +1493,7 @@ def game_move(game_id):
                 is_draw = (winner == 'draw')
                 res_key = 'win' if player_won else ('draw' if is_draw else 'loss')
 
-                offline_coins = {'bullet': {'win': 3, 'draw': 1, 'loss': 0}, 'blitz': {'win': 5, 'draw': 1, 'loss': 0}, 'rapid': {'win': 8, 'draw': 2, 'loss': 0}, 'custom': {'win': 5, 'draw': 1, 'loss': 0}}
-                earned_coins = 0 if _current_game_is_restored(conn) else offline_coins.get(tc_mode, offline_coins['blitz']).get(res_key, 0)
-                if earned_coins > 0:
-                    conn.execute("UPDATE users SET coins = coins + ? WHERE username = ?", (earned_coins, username))
+                earned_coins = award_bot_coins(conn, game_id, username, winner, player_is_white, time_initial, time_increment)
 
                 if player_won and bot_seal and not _current_game_is_restored(conn):
                     award_bot_seal_if_earned(conn, username, bot_seal)
@@ -1443,16 +1512,7 @@ def game_move(game_id):
                 )
 
             elif game_type == 'pvp' and winner:
-                online_coins = {'bullet': {'win': 15, 'draw': 5, 'loss': 0}, 'blitz': {'win': 30, 'draw': 10, 'loss': 0}, 'rapid': {'win': 50, 'draw': 15, 'loss': 0}, 'custom': {'win': 25, 'draw': 5, 'loss': 0}}
-                w_coins = online_coins.get(tc_mode, online_coins['blitz'])['win'] if winner == 'white' else (online_coins.get(tc_mode, online_coins['blitz'])['draw'] if winner == 'draw' else 0)
-                b_coins = online_coins.get(tc_mode, online_coins['blitz'])['win'] if winner == 'black' else (online_coins.get(tc_mode, online_coins['blitz'])['draw'] if winner == 'draw' else 0)
-
-                if w_coins > 0 and white_user and not white_user.startswith('Bot:'):
-                    conn.execute("UPDATE users SET coins = coins + ? WHERE username = ?", (w_coins, white_user))
-                if b_coins > 0 and black_user and not black_user.startswith('Bot:'):
-                    conn.execute("UPDATE users SET coins = coins + ? WHERE username = ?", (b_coins, black_user))
-
-                earned_coins = w_coins if username == white_user else b_coins
+                earned_coins = award_pvp_coins(conn, game_id, white_user, black_user, winner, time_initial, time_increment, username)
                 update_pvp_game_ratings(conn, white_user, black_user, winner)
         else:
             conn.execute("""
@@ -1488,7 +1548,7 @@ def game_resign(game_id):
     supplied_username = str(data.get('username', '')).strip()
 
     with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
+        begin_scoped_transaction(conn, f"game:{game_id}")
         username = resolve_game_actor(conn, supplied_username)
         if not username:
             return jsonify({"error": "Autenticação necessária para desistir com uma conta registrada."}), 401
@@ -1534,8 +1594,8 @@ def game_resign(game_id):
         )
 
         if game_type == 'pvp':
-
             update_pvp_game_ratings(conn, white_user, black_user, winner)
+            award_pvp_coins(conn, game_id, white_user, black_user, winner, row['time_initial'], row['time_increment'], username)
 
     return jsonify({"success": True, "status": "resigned", "winner": winner, "reason": reason, "missions_completed": missions_completed, "rating_change": rating_change, "new_rating": new_user_rating, "classic_rating_change": classic_rating_change})
 
@@ -1547,7 +1607,7 @@ def game_draw_offer(game_id):
     action = data.get('action', 'offer')
 
     with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
+        begin_scoped_transaction(conn, f"game:{game_id}")
         username = resolve_game_actor(conn, supplied_username)
         if not username:
             return jsonify({"error": "Autenticação necessária para alterar uma partida de conta registrada."}), 401
@@ -1573,7 +1633,18 @@ def game_draw_offer(game_id):
 
         if game_type == 'bot':
             board = board_from_game_state(fen, history)
-            bot_accepts = board.is_insufficient_material() or len(board.piece_map()) <= 6 or random.random() < 0.25
+            draw_count = row['draw_offer_count'] if 'draw_offer_count' in row.keys() else 0
+            draw_history_len = row['draw_offer_history_len'] if 'draw_offer_history_len' in row.keys() else -1
+            if draw_history_len == len(history):
+                return jsonify({"success": True, "accepted": False, "message": "O Bot já respondeu nesta posição. Jogue um lance antes de propor de novo."})
+            if draw_count >= 3:
+                return jsonify({"success": True, "accepted": False, "message": "Limite de propostas de empate nesta partida atingido."})
+            conn.execute(
+                "UPDATE games SET draw_offer_count = ?, draw_offer_history_len = ? WHERE id = ?",
+                (draw_count + 1, len(history), game_id)
+            )
+            digest = hashlib.sha256(f"{game_id}:{fen}:{len(history)}".encode()).digest()
+            bot_accepts = board.is_insufficient_material() or len(board.piece_map()) <= 6 or digest[0] < 64
             if bot_accepts:
                 reason = "Empate aceito pelo Bot por mútuo acordo."
                 conn.execute("UPDATE games SET status = 'draw_agreed', winner = 'draw', termination_reason = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (reason, game_id))
@@ -1589,7 +1660,8 @@ def game_draw_offer(game_id):
                     conn, game_type, white_user, black_user, row['bot_rating'] or 0,
                     row['time_initial'], row['time_increment'], 'draw', 'draw_agreed', history
                 )
-                return jsonify({"success": True, "accepted": True, "status": "draw_agreed", "reason": reason, "rating_change": rating_change, "new_rating": new_rating, "classic_rating_change": classic_rating_change, "missions_completed": missions_completed})
+                earned_coins = award_bot_coins(conn, game_id, username, 'draw', username == white_user, row['time_initial'], row['time_increment'])
+                return jsonify({"success": True, "accepted": True, "status": "draw_agreed", "reason": reason, "rating_change": rating_change, "new_rating": new_rating, "classic_rating_change": classic_rating_change, "missions_completed": missions_completed, "earned_coins": earned_coins})
             else:
                 return jsonify({"success": True, "accepted": False, "message": "O Bot recusou a proposta de empate."})
 
@@ -1598,7 +1670,8 @@ def game_draw_offer(game_id):
                 reason = "Empate aceito por mútuo acordo."
                 conn.execute("UPDATE games SET status = 'draw_agreed', winner = 'draw', termination_reason = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (reason, game_id))
                 update_pvp_game_ratings(conn, white_user, black_user, 'draw')
-                return jsonify({"success": True, "status": "draw_agreed", "reason": reason})
+                earned_coins = award_pvp_coins(conn, game_id, white_user, black_user, 'draw', row['time_initial'], row['time_increment'], username)
+                return jsonify({"success": True, "status": "draw_agreed", "reason": reason, "earned_coins": earned_coins})
             else:
                 conn.execute("UPDATE games SET draw_offered_by = ? WHERE id = ?", (username, game_id))
                 return jsonify({"success": True, "message": "Proposta de empate enviada ao adversário."})
@@ -1608,7 +1681,8 @@ def game_draw_offer(game_id):
                 reason = "Empate aceito por mútuo acordo."
                 conn.execute("UPDATE games SET status = 'draw_agreed', winner = 'draw', termination_reason = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (reason, game_id))
                 update_pvp_game_ratings(conn, white_user, black_user, 'draw')
-                return jsonify({"success": True, "status": "draw_agreed", "reason": reason})
+                earned_coins = award_pvp_coins(conn, game_id, white_user, black_user, 'draw', row['time_initial'], row['time_increment'], username)
+                return jsonify({"success": True, "status": "draw_agreed", "reason": reason, "earned_coins": earned_coins})
             else:
                 return jsonify({"error": "Nenhuma proposta de empate pendente do adversário."}), 400
 
@@ -1633,12 +1707,20 @@ def game_replay(game_id):
             "SELECT id, white_user, black_user, game_type, time_initial, time_increment, history, status, winner, "
             "termination_reason, rated, classic_mode, created_at FROM games WHERE id = ?", (game_id,)
         ).fetchone()
-    if not game:
-        return jsonify({"error": "Partida não encontrada."}), 404
-    if game['status'] in ('waiting', 'active', 'pending'):
-        return jsonify({"error": "A partida ainda está em andamento."}), 409
-    if game['game_type'] != 'pvp' and viewer not in (game['white_user'], game['black_user']):
-        return jsonify({"error": "Só os jogadores veem o replay desta partida."}), 403
+        if not game:
+            return jsonify({"error": "Partida não encontrada."}), 404
+        if game['status'] in ('waiting', 'active', 'pending'):
+            return jsonify({"error": "A partida ainda está em andamento."}), 409
+        if viewer not in (game['white_user'], game['black_user']):
+            friendship = conn.execute("""
+                SELECT 1 FROM friend_requests
+                WHERE status = 'accepted' AND (
+                    (sender = ? AND recipient IN (?, ?)) OR
+                    (recipient = ? AND sender IN (?, ?))
+                ) LIMIT 1
+            """, (viewer, game['white_user'], game['black_user'], viewer, game['white_user'], game['black_user'])).fetchone()
+            if not friendship:
+                return jsonify({"error": "Só os jogadores e amigos aceitos veem o replay desta partida."}), 403
 
     board = chess.Board()
     fens, sans, pgn_game = [board.fen()], [], chess.pgn.Game()
@@ -1730,7 +1812,7 @@ def game_chat_send(game_id):
     if len(message) > CHAT_MAX_LENGTH:
         return jsonify({"error": f"A mensagem deve ter no máximo {CHAT_MAX_LENGTH} caracteres."}), 400
     with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
+        begin_scoped_transaction(conn, f"game:{game_id}")
         game, error = _chat_participant(conn, game_id, username)
         if error:
             return error
@@ -1749,7 +1831,7 @@ def game_takeback(game_id):
     action = str(data.get('action', 'request')).strip().lower()
 
     with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
+        begin_scoped_transaction(conn, f"game:{game_id}")
         username = resolve_game_actor(conn, supplied_username)
         if not username:
             return jsonify({"error": "Autenticação necessária para alterar uma partida de conta registrada."}), 401
@@ -1783,9 +1865,11 @@ def game_takeback(game_id):
 
             next_turn = 'w' if new_board.turn == chess.WHITE else 'b'
             conn.execute("""
-                UPDATE games SET fen = ?, history = ?, turn = ?, updated_at = CURRENT_TIMESTAMP
+                UPDATE games SET fen = ?, history = ?, turn = ?, last_move_time = ?,
+                                 draw_offered_by = NULL, takeback_requested_by = NULL,
+                                 updated_at = CURRENT_TIMESTAMP
                 WHERE id = ?
-            """, (new_board.fen(), json.dumps(history), next_turn, game_id))
+            """, (new_board.fen(), json.dumps(history), next_turn, time.time(), game_id))
 
             return jsonify({
                 "success": True,
@@ -1856,7 +1940,7 @@ def game_claim_timeout(game_id):
     data = request.get_json(silent=True) or {}
     supplied_username = str(data.get('username', '')).strip()
     with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
+        begin_scoped_transaction(conn, f"game:{game_id}")
         username = resolve_game_actor(conn, supplied_username)
         if not username:
             return jsonify({"error": "Autenticação necessária para reivindicar timeout."}), 401
@@ -1898,6 +1982,7 @@ def game_claim_timeout(game_id):
                 conn.execute("UPDATE games SET status = 'timeout', winner = ?, termination_reason = ?, white_time = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (winner, reason, game_id))
                 if game_type == 'pvp':
                     update_pvp_game_ratings(conn, white_user, black_user, winner)
+                    award_pvp_coins(conn, game_id, white_user, black_user, winner, time_initial, time_increment, username)
                 rating_change, new_user_rating = update_initial_calibration_result(
                     conn, game_type, white_user, black_user, bot_number,
                     bot_rating, winner
@@ -1918,6 +2003,7 @@ def game_claim_timeout(game_id):
                 conn.execute("UPDATE games SET status = 'timeout', winner = ?, termination_reason = ?, black_time = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (winner, reason, game_id))
                 if game_type == 'pvp':
                     update_pvp_game_ratings(conn, white_user, black_user, winner)
+                    award_pvp_coins(conn, game_id, white_user, black_user, winner, time_initial, time_increment, username)
                 rating_change, new_user_rating = update_initial_calibration_result(
                     conn, game_type, white_user, black_user, bot_number,
                     bot_rating, winner

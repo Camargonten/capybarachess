@@ -15,7 +15,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import xadrez  # noqa: E402
 from core.db import get_db  # noqa: E402
 
-app = xadrez.app
+from _csrf_client import install as _install_csrf_client
+
+app = _install_csrf_client(xadrez.app)
 failures = []
 PASSWORD = 'Teste#1234'
 
@@ -60,6 +62,8 @@ call(bob, 'post', '/presence/ping', expect=(200, 204), json={})
 call(alice, 'post', '/profile/settings', expect=200, json={'bgm_choice': 2, 'confirm_moves': True, 'colorblind_mode': False})
 call(alice, 'post', '/profile/bio', json={'bio': 'ola mundo'})
 call(alice, 'post', '/profile/name', json={'display_name': 'Alice Smoke'})
+with get_db() as conn:
+    conn.execute("UPDATE users SET is_admin = 1 WHERE username = 'smoke_alice'")
 call(alice, 'post', '/redeem_promo', json={'code': 'adm'})
 call(alice, 'post', '/purchase', json={'item': 'frame_oak'})
 call(alice, 'post', '/profile/equip', json={'item': 'frame_oak'})

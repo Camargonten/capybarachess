@@ -16,7 +16,9 @@ from core.db import get_db  # noqa: E402
 from core.rating import ensure_bermuda_profiles  # noqa: E402
 from core.security import limiter  # noqa: E402
 
-app = xadrez.app
+from _csrf_client import install as _install_csrf_client
+
+app = _install_csrf_client(xadrez.app)
 errors = []
 PASSWORD = 'Teste#1234'
 
@@ -167,7 +169,8 @@ profile = alice.get('/players/of_alice').get_json()
 entry = next((item for item in profile['history'] if item.get('game_id') == game_id), None)
 check(entry is not None and entry['result'] == 'win' and entry['kind'] == 'bermuda' and entry['opponent'] == 'of_bob',
       'perfil lista a partida com adversário, resultado e tipo (Bermuda)')
-replay = carol.get(f'/game/{game_id}/replay').get_json()
+check(carol.get(f'/game/{game_id}/replay').status_code == 403, 'replay PvP é só dos jogadores e amigos')
+replay = alice.get(f'/game/{game_id}/replay').get_json()
 check(replay.get('moves') == ['e4', 'e5'] and len(replay.get('fens', [])) == 3, 'replay devolve lances (SAN) e uma posição por lance')
 check('[Result "1-0"]' in replay.get('pgn', '') and '1. e4 e5' in replay.get('pgn', '') and '[White "of_alice"]' in replay.get('pgn', ''),
       'PGN completo com cabeçalhos e lances')

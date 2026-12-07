@@ -3,11 +3,18 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Capybara - Xadrez Oficial</title>
+    <title>{{ app_name }}</title>
+    <meta name="csrf-token" content="{{ csrf_token }}">
     <meta name="theme-color" content="#17221e">
-    <meta name="description" content="Jogue xadrez no Capybara Chess.">
+    <meta name="description" content="Jogue xadrez no Capybara Chess Beta: tabuleiro fluido no celular, pré-lances por toque e sessão salva.">
     <link rel="manifest" href="/static/manifest.webmanifest">
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
+    <link rel="preconnect" href="https://code.jquery.com">
+    <link rel="preconnect" href="https://unpkg.com">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="stylesheet" href="/static/capybara-custom.css">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta2">
+    <script src="/static/capybara-beta.js?v=beta2"></script>
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -15,7 +22,7 @@
     <script src="https://code.jquery.com/jquery-3.5.1.min.js"></script>
     <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.2/chess.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
     <style>
         :root { --ink: #17221e; --paper: #f6f0df; --forest: #235347; --gold: #d69629; --coral: #cc5145; }
         body { background: radial-gradient(circle at top, #365e50, #17221e 58%); }
@@ -309,7 +316,8 @@
             <option value="pt">Português</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="hi">हिन्दी</option>
         </select>
         <div class="relative"><button id="auth-language-trigger" onclick="toggleLanguageMenu('auth')" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-sm text-left">Português v</button><div id="auth-language-menu" class="hidden absolute z-20 mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg overflow-hidden"><button onclick="setLanguage('pt')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Português</button><button onclick="setLanguage('en')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">English</button><button onclick="setLanguage('es')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Español</button><button onclick="setLanguage('fr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Français</button><button onclick="setLanguage('ru')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Русский</button><button onclick="setLanguage('de')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Deutsch</button><button onclick="setLanguage('hi')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">हिन्दी</button></div></div>
-        <h2 class="text-2xl font-bold text-center text-amber-400">Capybara Chess</h2>
+        <h2 class="text-2xl font-bold text-center text-amber-400">Capybara Chess <span class="align-middle text-xs font-extrabold uppercase tracking-wider text-emerald-300">Beta</span></h2>
+        <p class="text-center text-[11px] text-slate-400">Versão {{ app_version }} · sessão salva neste aparelho</p>
         <p id="auth-note" class="text-xs text-slate-400 text-center">O nick é grátis uma única vez. Contas inativas por mais de 1 mês são deletadas conforme os termos.</p>
         <input type="text" id="reg-username" placeholder="Nome de usuário único" class="bg-slate-900 border border-slate-700 p-3 rounded-lg text-sm">
         <div class="flex w-full gap-2">
@@ -332,7 +340,7 @@
     <!-- DASHBOARD / LOBBY PRINCIPAL -->
     <div id="lobby-screen" class="hidden w-full max-w-4xl flex flex-col gap-6 my-auto">
         <div id="lobby-header-card" class="surface p-4 rounded-lg flex flex-col md:flex-row justify-between items-center gap-3">
-            <div class="flex items-center gap-3 cursor-pointer" onclick="openPlayerProfile(encodeURIComponent(userData.username))" role="button" title="Meu perfil e histórico de partidas">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="openPlayerProfile(encodeURIComponent(userData.username))" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openPlayerProfile(encodeURIComponent(userData.username));}" role="button" tabindex="0" aria-label="Meu perfil e histórico de partidas" title="Meu perfil e histórico de partidas">
                 <div class="w-12 h-12 bg-amber-600 rounded-full flex items-center justify-center font-bold text-xl overflow-hidden" id="user-avatar-initial"><span id="user-avatar-letter">C</span><img id="user-avatar-image" class="profile-photo hidden" alt="Foto de perfil"></div>
                 <div>
                     <div class="flex items-center gap-2">
@@ -362,7 +370,7 @@
                 <button id="install-app-btn" onclick="promptInstallApp()" aria-label="Instalar aplicativo" title="Instalar aplicativo" class="hidden bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-sm">⬇️</button>
                 <button id="menu-accessibility" onclick="openAccessibility()" aria-label="Acessibilidade" title="Acessibilidade" class="bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-sm">♿</button>
                 <button id="menu-support" onclick="openSupport()" aria-label="Suporte" title="Suporte" class="bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-sm">❓</button>
-                <button id="menu-settings" onclick="openConfig()" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-sm font-semibold">Configurações</button>
+                <button id="menu-settings" onclick="openConfig()" aria-label="Abrir configurações" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-sm font-semibold">⚙️ Configurações</button>
                 <button onclick="logout()" title="Sair da conta" class="bg-red-700/60 hover:bg-red-700 px-3 py-1.5 rounded-lg text-sm font-semibold">Sair</button>
             </div>
         </div>
@@ -669,6 +677,11 @@
                             </div>
                         </div>
                         <button onclick="leaveActiveClub()" class="bg-red-800/50 hover:bg-red-700 text-xs px-3 py-1.5 rounded-lg text-red-200">Sair do Clube</button>
+                    </div>
+
+                    <div id="club-join-requests-wrap" class="hidden bg-amber-950/40 p-3 rounded-xl border border-amber-700/60 flex flex-col gap-2">
+                        <span class="text-xs font-bold text-amber-300 border-b border-amber-800/60 pb-1.5">Pedidos para entrar no clube</span>
+                        <div id="club-join-requests-list" class="flex flex-col gap-1.5 text-xs"></div>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1128,7 +1141,7 @@
 
             <!-- Tabuleiro Central Maximizado -->
             <div class="board-wrap w-full aspect-square relative rounded-xl overflow-hidden shadow-2xl border-4 border-slate-800 bg-slate-900">
-                <div id="board" class="w-full h-full"></div>
+                <div id="board" class="w-full h-full" role="application" tabindex="0" aria-label="Tabuleiro de xadrez. Toque numa peça e depois na casa de destino, ou arraste a peça."></div>
                 <div id="arrow-layer"></div>
             </div>
 
@@ -1158,8 +1171,21 @@
                 <div id="clock-player" class="clock-display active-turn"><span class="clock-main">03:00</span><span class="clock-ms">.000</span></div>
             </div>
 
-            <div id="illegal-warning" class="text-amber-400 text-xs font-bold text-center h-4 transition-all"></div>
-            <p id="premove-status" class="text-center text-[11px] text-slate-400">Botão direito: desenha setas. Clique esquerdo vazio: limpa setas.</p>
+            <div id="illegal-warning" class="text-amber-400 text-xs font-bold text-center h-4 transition-all" role="status" aria-live="polite"></div>
+            <p id="premove-status" class="text-center text-[11px] text-slate-400" role="status" aria-live="polite">Toque numa peça e depois na casa de destino. Arrastar também funciona.</p>
+            <section id="beta-immersion" aria-label="Recursos da partida">
+                <div id="beta-opening">♟ Posição inicial</div>
+                <div id="beta-material"></div>
+                <p id="beta-tip">🦫 Toque numa peça e depois na casa de destino. Arrastar também funciona.</p>
+                <p id="beta-highlights"></p>
+                <div class="beta-immersion-actions">
+                    <button type="button" id="beta-cancel-premove" onclick="clearPremoves()" disabled>Cancelar pré-lance</button>
+                    <button type="button" id="beta-toggle-focus" onclick="CapybaraBeta.toggleFocus()" aria-pressed="false">Modo foco</button>
+                    <button type="button" id="beta-toggle-coords" onclick="CapybaraBeta.toggleCoords()" aria-pressed="true">Coordenadas</button>
+                    <button type="button" id="beta-toggle-haptics" onclick="CapybaraBeta.toggleHaptics()" aria-pressed="true">Vibração</button>
+                    <button type="button" id="beta-share" onclick="CapybaraBeta.shareSummary()">Compartilhar</button>
+                </div>
+            </section>
         </div>
 
         <!-- PAINEL LATERAL: NOTAÇÃO, AÇÕES E STATUS FIDE -->
@@ -1232,6 +1258,7 @@
                     <button id="btn-rematch" onclick="startRematch()" class="bg-amber-600 hover:bg-amber-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">Jogar Revanche</button>
                     <div class="grid grid-cols-2 gap-2">
                         <button id="btn-copy-pgn" onclick="copyPGN()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Copiar PGN</button>
+                        <button id="btn-share-summary" onclick="CapybaraBeta.shareSummary()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Compartilhar resumo</button>
                         <button id="btn-return-menu" onclick="backToLobby()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Voltar ao Menu</button>
                     </div>
                 </div>
@@ -1335,6 +1362,17 @@
 let clockExpiredShown = false;
         let botThinking = false;
         let matchActive = false;
+        window.__capybaraBetaState = function () {
+            return {
+                game: game,
+                history: game.history({ verbose: true }).map(function (m) {
+                    return { san: m.san, uci: m.from + m.to + (m.promotion || '') };
+                }),
+                playerColorChoice: playerColorChoice,
+                playerTime: playerTime,
+                matchActive: matchActive
+            };
+        };
         let authIsLogin = false;
         let selectedMode = 'ranked';
         let customEngineRating = null;
@@ -3089,7 +3127,7 @@ let clockExpiredShown = false;
             reader.readAsDataURL(file);
         }
 
-        function advanceAccountReset() {
+        async function advanceAccountReset() {
             const warning = document.getElementById('reset-warning');
             const button = document.getElementById('reset-account-button');
             resetConfirmStep++;
@@ -3103,11 +3141,16 @@ let clockExpiredShown = false;
                 button.innerText = '3ª confirmação: reiniciar minha conta';
                 return;
             }
+            let password = '';
+            if (!userData.google_linked) {
+                password = await uiPrompt('Para reiniciar a conta, confirme sua senha:', { type: 'password', okText: 'Reiniciar conta', danger: true });
+                if (password === null) { resetConfirmStep = 2; return; }
+            }
             button.disabled = true;
             warning.innerText = '3 de 3 confirmações: reiniciando sua conta...';
             fetch('/account/reset', {
                 method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ username: userData.username, confirmation: 'RESET_ACCOUNT' })
+                body: JSON.stringify({ username: userData.username, confirmation: 'RESET_ACCOUNT', password })
             })
             .then(response => response.json())
             .then(data => {
@@ -3203,6 +3246,10 @@ let clockExpiredShown = false;
             document.getElementById('menu-clubs').classList.toggle('active', area === 'clubs');
             document.getElementById('menu-missions').classList.toggle('active', area === 'missions');
             document.getElementById('menu-achievements').classList.toggle('active', area === 'achievements');
+            [['menu-bots', 'bots'], ['menu-play', 'play'], ['menu-ranks', 'ranks'], ['menu-clubs', 'clubs'], ['menu-missions', 'missions'], ['menu-achievements', 'achievements']].forEach(([id, name]) => {
+                const el = document.getElementById(id);
+                if (area === name) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
+            });
             if (area === 'ranks') refreshActiveRanking();
             if (area === 'clubs') loadClubs();
             if (area === 'achievements') loadAchievementsArea();
@@ -3264,6 +3311,8 @@ let clockExpiredShown = false;
             document.getElementById('tutorial-screen').classList.add('hidden');
             document.getElementById('game-screen').classList.add('hidden');
             document.getElementById('lobby-screen').classList.remove('hidden');
+            document.body.classList.remove('beta-in-game', 'beta-check', 'beta-low-time');
+            if (window.CapybaraBeta) CapybaraBeta.exitFocus();
             updateLobbyUI();
             if (musicEnabled && !matchActive) startBackgroundMusic();
         }
@@ -5064,7 +5113,7 @@ let clockExpiredShown = false;
                                             ${isMe ? `<span class="text-[9px] px-1 rounded bg-amber-600/60 text-amber-200 font-bold">${escapeHtml(localizeStaticPhrase('Você'))}</span>` : ''}
                                             ${player.seal ? `<span class="text-[9px] px-1 rounded bg-red-600 font-bold">${player.seal}</span>` : ''}
                                         </div>
-                                        <span class="text-[10px] text-slate-400">${escapeHtml(player.formatted_id)} · ${player.coins} ${escapeHtml(localizeStaticPhrase('moedas'))} · ${escapeHtml(localizeStaticPhrase(player.online ? 'Online' : 'Offline'))}</span>
+                                        <span class="text-[10px] text-slate-400">${escapeHtml(player.formatted_id)} · ${escapeHtml(localizeStaticPhrase(player.online ? 'Online' : 'Offline'))}</span>
                                     </div>
                                 </div>
                                 <div class="text-right">
@@ -5421,7 +5470,14 @@ let clockExpiredShown = false;
             hideClockExpiredState();
             botThinking = false;
             queuedPremove = null;
+            queuedPremoves = [];
+            clearSelectedSquare();
             clearArrows();
+            document.body.classList.add('beta-in-game');
+            if (window.CapybaraBeta) CapybaraBeta.exitFocus();
+            if (board && typeof board.destroy === 'function') { try { board.destroy(); } catch (e) {} }
+            board = null;
+            lastBoardFen = null;
 
             // Interrompe música de fundo durante a partida conforme requisitos
             stopBackgroundMusic();
@@ -5541,7 +5597,7 @@ let clockExpiredShown = false;
             document.getElementById('illegal-warning').innerText = '';
             document.getElementById('premove-status').innerText = spectatorMode
                 ? localizeStaticPhrase('Você está acompanhando esta partida em modo somente leitura.')
-                : 'Botão direito: desenha setas. Clique esquerdo vazio: limpa setas.';
+                : 'Toque numa peça e depois na casa de destino. Arrastar também funciona.';
 
             game = instrumentGameClock(new Chess(state.fen));
             if (!spectatorMode) sfxGameStart();
@@ -5567,15 +5623,14 @@ let clockExpiredShown = false;
 
             // Garante inicialização e redimensionamento imediatos
             requestAnimationFrame(() => {
+                if (board && typeof board.destroy === 'function') { try { board.destroy(); } catch (e) {} }
                 board = Chessboard('board', cfg);
-                if (board) board.resize();
-                // Limpeza de tooltips indesejados nas peças (mostrando apenas selos de jogador)
+                lastBoardFen = state.fen || null;
+                lastBoardWidth = document.getElementById('board')?.clientWidth || 0;
                 cleanBoardTooltips();
+                renderPremoves();
+                if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
             });
-            setTimeout(() => {
-                if (board) board.resize();
-                cleanBoardTooltips();
-            }, 60);
 
             if (!spectatorMode) bindArrowDrawing();
             bindClickToMove();
@@ -5605,10 +5660,42 @@ let clockExpiredShown = false;
             }
         }
 
+        let lastBoardFen = null;
+        let lastBoardWidth = 0;
+        let boardDragActive = false;
+        let suppressBoardTapUntil = 0;
+
+        // Ponto único para reposicionar o tabuleiro: sem animação redundante e
+        // reaplicando pré-lances/destaques que o redesenho apaga.
+        function setBoardPosition(fen, animate = false) {
+            if (!board || !fen) return;
+            if (fen === lastBoardFen && !animate) {
+                renderPremoves();
+                if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
+                return;
+            }
+            board.position(fen, animate);
+            lastBoardFen = fen;
+            requestAnimationFrame(() => {
+                cleanBoardTooltips();
+                renderPremoves();
+                if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
+            });
+        }
+
+        // Peça "virtual": destino do pré-lance anterior (para encadear o 2º pré-lance).
+        function virtualPieceAt(square) {
+            const last = queuedPremoves[queuedPremoves.length - 1];
+            if (last && last.to === square && last.pieceType) {
+                return { type: last.promotion || last.pieceType, color: last.pieceColor };
+            }
+            return null;
+        }
+
         // Casas que a peça pode alcançar num premove (ignora o que está no caminho e se a casa tem peça: a posição
         // ainda vai mudar). Inclui casas com peça PRÓPRIA, que é o caso da recaptura (o adversário vai tomar ali).
         function premoveTargets(from) {
-            const piece = game.get(from);
+            const piece = game.get(from) || virtualPieceAt(from);
             if (!piece) return [];
             const file = from.charCodeAt(0) - 97;
             const rank = Number(from[1]) - 1;
@@ -5655,16 +5742,38 @@ let clockExpiredShown = false;
         }
 
         function bindClickToMove() {
-            // Delegate square clicks so the handler survives chessboard.js DOM updates.
+            // Toque unificado: pointerdown/up detecta toque curto sem deslocamento e
+            // chama handleSquareTap uma única vez (o click sintético em casa ocupada
+            // era suprimido pelo Chessboard.js no celular, quebrando captura/recaptura).
             const boardElement = document.getElementById('board');
             if (!boardElement || boardElement._clickToMoveBound) return;
             boardElement._clickToMoveBound = true;
+            let tapCandidate = null;
 
+            boardElement.addEventListener('pointerdown', event => {
+                lastBoardButton = event.button || 0;
+                if (event.button !== 0) { tapCandidate = null; return; }
+                tapCandidate = {
+                    x: event.clientX, y: event.clientY, at: performance.now(),
+                    square: event.target.closest('[data-square]')?.dataset.square || null
+                };
+            }, true);
+            boardElement.addEventListener('pointerup', event => {
+                if (spectatorMode || event.button !== 0 || !tapCandidate) return;
+                const candidate = tapCandidate;
+                tapCandidate = null;
+                const square = event.target.closest('[data-square]')?.dataset.square || candidate.square;
+                const moved = Math.hypot(event.clientX - candidate.x, event.clientY - candidate.y);
+                if (!square || square !== candidate.square || moved > 14 || performance.now() - candidate.at > 600) return;
+                suppressBoardTapUntil = performance.now() + 700;
+                handleSquareTap(square);
+            }, true);
+            boardElement.addEventListener('pointercancel', () => { tapCandidate = null; }, true);
             boardElement.addEventListener('mousedown', event => { lastBoardButton = event.button; }, true);
             boardElement.addEventListener('touchstart', () => { lastBoardButton = 0; }, { capture: true, passive: true });
-
             boardElement.addEventListener('click', (event) => {
                 if (spectatorMode || event.button !== 0) return;
+                if (performance.now() < suppressBoardTapUntil) return; // já tratado no pointerup
                 const targetSquare = event.target.closest('[data-square]')?.dataset.square;
                 if (targetSquare) handleSquareTap(targetSquare);
             });
@@ -5679,9 +5788,10 @@ let clockExpiredShown = false;
             const pieceOnTarget = game.get(targetSquare);
             const myTurn = isMyTurnNow();
 
-            // Sem origem selecionada: seleciona uma peça própria (também fora da vez, para premove).
+            // Sem origem selecionada: seleciona uma peça própria (também fora da vez, para premove)
+            // ou a casa de destino do pré-lance anterior, para encadear o segundo pré-lance.
             if (!selectedSourceSquare) {
-                if (pieceOnTarget && pieceOnTarget.color === myColor) highlightSquare(targetSquare);
+                if ((pieceOnTarget && pieceOnTarget.color === myColor) || virtualPieceAt(targetSquare)) highlightSquare(targetSquare);
                 else if (!myTurn && queuedPremoves.length) clearPremoves();
                 return;
             }
@@ -5703,6 +5813,11 @@ let clockExpiredShown = false;
             }
 
             const source = selectedSourceSquare;
+            if (!myTurn && !premoveTargets(source).includes(targetSquare)) {
+                showIllegalWarning('Pré-lance inválido para essa peça.');
+                if (window.CapybaraBeta) CapybaraBeta.vibrate([30, 40, 30]);
+                return; // mantém a seleção para tentar outra casa
+            }
             clearSelectedSquare();
             if (myTurn) requestPlayerMove(source, targetSquare);
             else queuePremove(source, targetSquare);
@@ -5711,13 +5826,19 @@ let clockExpiredShown = false;
         function cleanBoardTooltips() {
             const b = document.getElementById('board');
             if (!b) return;
+            const names = { p: 'peão', n: 'cavalo', b: 'bispo', r: 'torre', q: 'dama', k: 'rei' };
             b.querySelectorAll('img').forEach(el => {
                 el.removeAttribute('title');
-                el.removeAttribute('alt');
+                const match = /([wb])([PNBRQK])\.svg/i.exec(el.getAttribute('src') || '');
+                if (match) el.alt = `${names[match[2].toLowerCase()]} ${match[1] === 'w' ? 'branco' : 'preto'}`;
             });
             b.querySelectorAll('.square-55d63').forEach(el => {
                 el.removeAttribute('title');
-                el.removeAttribute('alt');
+                const square = el.dataset.square;
+                if (square) {
+                    const piece = game.get(square);
+                    el.setAttribute('aria-label', piece ? `${square}, ${names[piece.type]} ${piece.color === 'w' ? 'branco' : 'preto'}` : square);
+                }
             });
         }
 
@@ -5735,6 +5856,11 @@ let clockExpiredShown = false;
                 (playerColorChoice === 'black' && piece.search(/^w/) !== -1)) {
                 return false;
             }
+            // Com uma peça selecionada, tocar/arrastar outra peça própria é o toque de
+            // destino (recaptura em pré-lance ou troca de seleção): não limpar a seleção
+            // nem iniciar arrasto, senão a origem do pré-lance se perde.
+            if (selectedSourceSquare && selectedSourceSquare !== source) return false;
+            boardDragActive = true;
             clearSelectedSquare();
             cancelPendingConfirm();
         }
@@ -5755,11 +5881,13 @@ let clockExpiredShown = false;
         // Premove: lances agendados enquanto o adversário pensa; executados assim que a vez chega.
         function renderPremoves() {
             paintSquares('premove-square', queuedPremoves.flatMap(premove => [premove.from, premove.to]));
+            const cancelButton = document.getElementById('beta-cancel-premove');
+            if (cancelButton) cancelButton.disabled = !queuedPremoves.length;
             const status = document.getElementById('premove-status');
             if (!status || spectatorMode) return;
             status.innerText = queuedPremoves.length
-                ? `${localizeStaticPhrase('Pré-lance')} ${queuedPremoves.map(premove => `${premove.from}→${premove.to}`).join(', ')} · ${localizeStaticPhrase('Botão direito: cancelar')}`
-                : localizeStaticPhrase('Botão direito: desenha setas. Clique esquerdo vazio: limpa setas.');
+                ? `${localizeStaticPhrase('Pré-lance')} ${queuedPremoves.map(premove => `${premove.from}→${premove.to}`).join(', ')} · toque em Cancelar pré-lance para apagar`
+                : 'Toque numa peça e depois na casa de destino. Arrastar também funciona.';
         }
 
         function clearPremoves() {
@@ -5768,16 +5896,28 @@ let clockExpiredShown = false;
         }
 
         function queuePremove(from, to) {
-            if (!matchActive || game.game_over() || from === to) return;
+            if (!matchActive || game.game_over() || from === to) return false;
             if (queuedPremoves.length >= MAX_PREMOVES) {
                 document.getElementById('premove-status').innerText = localizeStaticPhrase('Limite de 2 pré-lances atingido.');
-                return;
+                return false;
             }
-            const piece = game.get(from);
+            if (!premoveTargets(from).includes(to)) {
+                showIllegalWarning('Pré-lance inválido para essa peça.');
+                if (window.CapybaraBeta) CapybaraBeta.vibrate([30, 40, 30]);
+                return false;
+            }
+            const piece = game.get(from) || virtualPieceAt(from);
             const promotes = piece && piece.type === 'p' && (to[1] === '8' || to[1] === '1');
-            queuedPremoves.push({ from, to, promotion: promotes ? 'q' : undefined });
+            queuedPremoves.push({
+                from, to,
+                promotion: promotes ? 'q' : undefined,
+                pieceType: piece ? piece.type : null,
+                pieceColor: piece ? piece.color : (playerColorChoice === 'white' ? 'w' : 'b')
+            });
             renderPremoves();
             sfxClick();
+            if (window.CapybaraBeta) CapybaraBeta.vibrate(18);
+            return true;
         }
 
         function cancelPendingConfirm() {
@@ -5822,9 +5962,10 @@ let clockExpiredShown = false;
         }
 
         function onDrop(source, target) {
+            boardDragActive = false;
             if (source === target && !spectatorMode) {
-                // Com arrasto ativo o navegador não dispara "click" na peça: trata o toque aqui.
-                handleSquareTap(source);
+                // Toque curto já foi tratado no pointerup; só trata aqui se ele não ocorreu.
+                if (performance.now() >= suppressBoardTapUntil) handleSquareTap(source);
                 return 'snapback';
             }
             clearSelectedSquare();
@@ -5840,7 +5981,7 @@ let clockExpiredShown = false;
 
         // Depois de soltar a peça, confere o tabuleiro com o jogo (roque, en passant) sem mexer nas demais peças.
         function onSnapEnd() {
-            if (board && game) board.position(game.fen());
+            if (board && game) setBoardPosition(game.fen(), false);
         }
 
         function resolveConfirmMove(confirmed) {
@@ -5882,8 +6023,15 @@ let clockExpiredShown = false;
 
             // Render the player's move locally before waiting for the server response.
             // Arrastando, a peça já está na casa de destino: reposicionar aqui sobreporia uma segunda animação.
-            if (!viaDrag) board.position(game.fen());
+            if (!viaDrag) setBoardPosition(game.fen(), true);
+            else lastBoardFen = game.fen();
             playMoveSoundForSan(localMove.san);
+            if (window.CapybaraBeta) {
+                CapybaraBeta.vibrate(localMove.san.includes('#') ? [50, 50, 90]
+                    : localMove.san.includes('+') ? [30, 40, 30]
+                    : localMove.san.includes('x') ? 50 : 25);
+                CapybaraBeta.refreshImmersion();
+            }
             cleanBoardTooltips();
             const optimisticTurn = playerColorChoice === 'white' ? 'w' : 'b';
             renderMoveHistoryTable(currentGameHistory.concat([{ uci: moveUci, san: localMove.san, turn: optimisticTurn }]));
@@ -5906,9 +6054,9 @@ let clockExpiredShown = false;
                     return;
                 }
 
+                const fenBeforeServer = game.fen();
                 game.load(data.fen);
-                board.position(data.fen);
-                cleanBoardTooltips();
+                setBoardPosition(data.fen, fenBeforeServer !== data.fen);
                 renderMoveHistoryTable(data.history);
 
                 setClocks(playerColorChoice === 'white' ? data.white_time : data.black_time, playerColorChoice === 'white' ? data.black_time : data.white_time);
@@ -5935,10 +6083,7 @@ let clockExpiredShown = false;
 
         function syncBoardPosition() {
             clearSelectedSquare();
-            if (board) {
-                board.position(game.fen(), false);
-                cleanBoardTooltips();
-            }
+            if (board) setBoardPosition(game.fen(), false);
         }
 
         function syncWithServerState(gid) {
@@ -5946,9 +6091,9 @@ let clockExpiredShown = false;
             fetch(`/game/${gid}/state?username=${encodeURIComponent(userData.username)}`)
                 .then(r => r.json())
                 .then(state => {
+                    const fenChanged = state.fen !== game.fen();
                     game.load(state.fen);
-                    board.position(state.fen);
-                    cleanBoardTooltips();
+                    setBoardPosition(state.fen, fenChanged);
                     renderMoveHistoryTable(state.history);
                     setClocks(playerColorChoice === 'white' ? state.white_time : state.black_time, playerColorChoice === 'white' ? state.black_time : state.white_time);
                     updateClocks();
@@ -5975,9 +6120,9 @@ let clockExpiredShown = false;
                     .then(state => {
                         if (state.fen !== game.fen()) {
                             game.load(state.fen);
-                            board.position(state.fen);
-                            cleanBoardTooltips();
+                            setBoardPosition(state.fen, true);
                             playMoveSoundForSan(lastSanOf(state.history));
+                            if (window.CapybaraBeta) CapybaraBeta.vibrate(20);
                             renderMoveHistoryTable(state.history);
                         }
 
@@ -6010,8 +6155,7 @@ let clockExpiredShown = false;
                         if (!state.fen) return;
                         if (state.fen !== game.fen()) {
                             game.load(state.fen);
-                            if (board) board.position(state.fen);
-                            cleanBoardTooltips();
+                            setBoardPosition(state.fen, true);
                             renderMoveHistoryTable(state.history || []);
                         }
                         playerTime = state.white_time;
@@ -6045,7 +6189,11 @@ let clockExpiredShown = false;
             spectatorGameState = null;
             matchActive = false;
             currentGameId = null;
+            if (board && typeof board.destroy === 'function') { try { board.destroy(); } catch (e) {} }
             board = null;
+            lastBoardFen = null;
+            document.body.classList.remove('beta-in-game', 'beta-check', 'beta-low-time');
+            if (window.CapybaraBeta) CapybaraBeta.exitFocus();
             document.getElementById('game-screen').classList.add('hidden');
             document.getElementById('spectator-controls').classList.add('hidden');
             if (spectatorReturnToFriends) {
@@ -6149,6 +6297,11 @@ let clockExpiredShown = false;
 
             document.getElementById('in-game-controls').classList.add('hidden');
             document.getElementById('post-game-controls').classList.remove('hidden');
+            document.body.classList.remove('beta-check', 'beta-low-time');
+            if (window.CapybaraBeta) {
+                CapybaraBeta.refreshImmersion();
+                CapybaraBeta.vibrate(playerWon ? [40, 60, 40, 60, 90] : (isDraw ? [40, 60, 40] : 70));
+            }
             document.getElementById('game-panel-title').innerText = 'Partida Concluída';
             document.getElementById('game-live-indicator').className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
 
@@ -6218,13 +6371,7 @@ let clockExpiredShown = false;
             if (spectatorMode) return;
             clockAnchorAt = performance.now();
             cancelAnimationFrame(clockFrameId);
-            const drawFrame = () => {
-                if (!matchActive) return;
-                advanceClocks();
-                updateClocks();
-                clockFrameId = requestAnimationFrame(drawFrame);
-            };
-            clockFrameId = requestAnimationFrame(drawFrame);
+            // Um único loop de 100 ms: o rAF contínuo competia com a animação das peças no celular.
             timerInterval = setInterval(() => {
                 if (!matchActive) {
                     clearInterval(timerInterval);
@@ -6255,12 +6402,21 @@ let clockExpiredShown = false;
             const parts = formatClock(seconds);
             const [mainEl, msEl] = element.children;
             if (mainEl.textContent !== parts.main) mainEl.textContent = parts.main;
-            if (msEl.textContent !== parts.ms) msEl.textContent = parts.ms;
+            const msText = seconds <= 20 ? parts.ms : '.000';
+            if (msEl.textContent !== msText) msEl.textContent = msText;
         }
+        let cachedClockEls = null;
 
         function updateClocks() {
-            const pClock = document.getElementById('clock-player');
-            const oppClock = document.getElementById('clock-opponent');
+            if (!cachedClockEls) {
+                cachedClockEls = {
+                    player: document.getElementById('clock-player'),
+                    opponent: document.getElementById('clock-opponent')
+                };
+            }
+            const pClock = cachedClockEls.player;
+            const oppClock = cachedClockEls.opponent;
+            if (!pClock || !oppClock) return;
             const myTurn = isMyTurnNow();
 
             paintClock(pClock, playerTime);
@@ -6275,6 +6431,11 @@ let clockExpiredShown = false;
             if (myTurn && matchActive && wholeSeconds <= 10 && wholeSeconds > 0 && wholeSeconds !== lastLowTimeTick) {
                 lastLowTimeTick = wholeSeconds;
                 if (soundEnabled) sfxLowTime();
+                if (window.CapybaraBeta) CapybaraBeta.vibrate(35);
+            }
+            if (window.CapybaraBeta && wholeSeconds !== updateClocks._lastSecond) {
+                updateClocks._lastSecond = wholeSeconds;
+                CapybaraBeta.updateAmbience();
             }
         }
         let lastLowTimeTick = null;
@@ -6328,16 +6489,23 @@ let clockExpiredShown = false;
             uiToast('Confirmando o fim do tempo… toque de novo em instantes.', 'info');
         }
 
+        let lastHistorySignature = '';
         function renderMoveHistoryTable(history) {
             currentGameHistory = Array.isArray(history) ? history : [];
             history = currentGameHistory;
             saveActiveGameSnapshot(history);
+            const signature = history.length + ':' + (history.length ? (history[history.length - 1].san || '') : '');
+            if (signature === lastHistorySignature) {
+                if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
+                return;
+            }
+            lastHistorySignature = signature;
             const container = document.getElementById('move-notation');
             let rowsHtml = '';
             for (let i = 0; i < history.length; i += 2) {
                 const moveNum = Math.floor(i / 2) + 1;
-                const whiteMove = history[i] ? history[i].san : '';
-                const blackMove = history[i + 1] ? history[i + 1].san : '';
+                const whiteMove = history[i] ? escapeHtml(history[i].san || '') : '';
+                const blackMove = history[i + 1] ? escapeHtml(history[i + 1].san || '') : '';
                 const isLastWhite = (i === history.length - 1);
                 const isLastBlack = (i + 1 === history.length - 1);
 
@@ -6351,6 +6519,7 @@ let clockExpiredShown = false;
             }
             container.innerHTML = rowsHtml;
             container.scrollTop = container.scrollHeight;
+            if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
         }
 
         function getHistoryFromGame() {
@@ -6374,11 +6543,11 @@ let clockExpiredShown = false;
                 for (let i = 0; i < currentGameHistory.length - 1; i++) {
                     previousBoard.move(currentGameHistory[i].san);
                 }
-                board.position(previousBoard.fen());
+                setBoardPosition(previousBoard.fen(), false); lastBoardFen = null;
             } else {
                 if (!peekActive) return;
                 peekActive = false;
-                board.position(game.fen());
+                setBoardPosition(game.fen(), false);
             }
         }
 
@@ -6601,9 +6770,8 @@ let clockExpiredShown = false;
                     if (len < tbLastLen) {
                         // lance(s) desfeito(s) no servidor: atualiza o tabuleiro aqui
                         game.load(state.fen);
-                        board.position(state.fen);
+                        setBoardPosition(state.fen, false);
                         clearSelectedSquare();
-                        cleanBoardTooltips();
                         renderMoveHistoryTable(state.history);
                         if (typeof queuedPremoves !== 'undefined') queuedPremoves = [];
                         setClocks(playerColorChoice === 'white' ? state.white_time : state.black_time, playerColorChoice === 'white' ? state.black_time : state.white_time);
@@ -6645,9 +6813,8 @@ let clockExpiredShown = false;
                 if (bar) bar.classList.add('hidden');
                 if (action === 'accept' && data.fen) {
                     game.load(data.fen);
-                    board.position(data.fen);
+                    setBoardPosition(data.fen, false);
                     clearSelectedSquare();
-                    cleanBoardTooltips();
                     renderMoveHistoryTable(data.history);
                     if (typeof queuedPremoves !== 'undefined') queuedPremoves = [];
                     tbLastLen = (data.history || []).length;
@@ -6679,8 +6846,7 @@ let clockExpiredShown = false;
                     return;
                 }
                 game.load(data.fen);
-                board.position(data.fen);
-                cleanBoardTooltips();
+                setBoardPosition(data.fen, false);
                 renderMoveHistoryTable(data.history);
                 playMoveSound(260, 0.15);
             })
@@ -7506,8 +7672,25 @@ let clockExpiredShown = false;
             .then(data => {
                 if (!data.success) return alert(data.error);
                 alert(data.message);
+                if (data.pending_approval) { loadClubs(); return; }
                 loadActiveClub(clubId);
             });
+        }
+
+        function respondClubJoinRequest(candidate, accept) {
+            if (!activeClubId) return;
+            fetch(`/clubs/${activeClubId}/join_requests/respond`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ username: candidate, accept })
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (!data.success) return alert(data.error || 'Não foi possível responder ao pedido.');
+                alert(accept ? `${candidate} entrou no clube.` : `Pedido de ${candidate} recusado.`);
+                loadActiveClub(activeClubId);
+            })
+            .catch(() => alert('Erro de conexão ao responder ao pedido.'));
         }
 
         function loadActiveClub(clubId) {
@@ -7521,6 +7704,26 @@ let clockExpiredShown = false;
                     document.getElementById('club-active-name').innerText = c.name;
                     document.getElementById('club-active-desc').innerText = c.description || 'Sem descrição.';
                     document.getElementById('club-active-meta').innerText = translateFeaturePhrase('Líder: {leader} • Membros: {count} • Mínimo: {min} Elo', {leader: c.leader, count: c.member_count, min: c.min_rating});
+
+                    // Pedidos de entrada (só o líder recebe a lista do servidor)
+                    const joinRequests = data.join_requests || [];
+                    const requestsWrap = document.getElementById('club-join-requests-wrap');
+                    const requestsList = document.getElementById('club-join-requests-list');
+                    requestsWrap.classList.toggle('hidden', !joinRequests.length);
+                    requestsList.innerHTML = joinRequests.map(req => `
+                        <div class="flex items-center justify-between gap-2 p-2 rounded bg-slate-900/70 border border-amber-800/50">
+                            <span class="font-bold text-amber-200">${escapeHtml(req.username)}</span>
+                            <span class="flex gap-1.5">
+                                <button onclick="respondClubJoinRequest('${encodeURIComponent(req.username)}', true)" class="min-h-[40px] bg-emerald-700 hover:bg-emerald-600 px-3 rounded-lg text-xs font-bold text-white">Aprovar</button>
+                                <button onclick="respondClubJoinRequest('${encodeURIComponent(req.username)}', false)" class="min-h-[40px] bg-red-800/70 hover:bg-red-700 px-3 rounded-lg text-xs font-bold text-white">Recusar</button>
+                            </span>
+                        </div>
+                    `).join('');
+                    // O nome vai codificado no onclick; decodifica antes de enviar.
+                    requestsList.querySelectorAll('button').forEach(button => {
+                        const original = button.getAttribute('onclick');
+                        button.setAttribute('onclick', original.replace(/respondClubJoinRequest\('([^']+)'/, (m, name) => `respondClubJoinRequest(decodeURIComponent('${name}')`));
+                    });
 
                     // Desafios
                     const chContainer = document.getElementById('club-challenges-list');
@@ -7763,12 +7966,15 @@ let clockExpiredShown = false;
                 return;
             }
             renderPremoves();
+            if (window.CapybaraBeta) CapybaraBeta.vibrate(22);
             // Premove executa direto, sem pedir confirmação (igual ao chess.com e lichess).
             sendGameMoveToServer(premove.from + premove.to + (premove.promotion || ''));
         }
 
         function bindArrowDrawing() {
             const boardElement = document.getElementById('board');
+            if (!boardElement || boardElement._arrowBound) return;
+            boardElement._arrowBound = true;
             const getSquare = event => event.target.closest('[data-square]')?.dataset.square;
             boardElement.oncontextmenu = event => event.preventDefault();
             boardElement.addEventListener('click', event => {
@@ -7978,16 +8184,24 @@ let clockExpiredShown = false;
             setTimeout(() => toast.classList.add('hidden'), 5500);
         }
 
-        // Listener Global para Garantir que o Tabuleiro Nunca Fique Preto ao Redimensionar
-        window.addEventListener('resize', () => {
-            if (board && matchActive) board.resize();
-        });
-
-        // ResizeObserver do Tabuleiro para Prevenção Absoluta de Tela Preta
+        // Resize com debounce: barra de endereço/rotação não redesenha no meio do toque/animação.
+        let boardResizeTimer = null;
+        function scheduleBoardResize() {
+            clearTimeout(boardResizeTimer);
+            boardResizeTimer = setTimeout(() => {
+                if (!board || !matchActive || boardDragActive) return;
+                const width = document.getElementById('board')?.clientWidth || 0;
+                if (Math.abs(width - lastBoardWidth) <= 1) return;
+                lastBoardWidth = width;
+                board.resize();
+                lastBoardFen = null;
+                setBoardPosition(game.fen(), false);
+            }, 140);
+        }
+        window.addEventListener('resize', scheduleBoardResize);
+        window.addEventListener('orientationchange', scheduleBoardResize);
         if (window.ResizeObserver) {
-            const boardObs = new ResizeObserver(() => {
-                if (board && matchActive) board.resize();
-            });
+            const boardObs = new ResizeObserver(scheduleBoardResize);
             const boardEl = document.getElementById('board');
             if (boardEl) boardObs.observe(boardEl);
         }

@@ -14,7 +14,9 @@ os.environ['ANDROID_SHA256_CERT_FINGERPRINTS'] = 'aa:bb:cc'
 import xadrez  # noqa: E402
 from core.db import get_db  # noqa: E402
 
-app = xadrez.app
+from _csrf_client import install as _install_csrf_client
+
+app = _install_csrf_client(xadrez.app)
 errors = []
 
 
@@ -42,6 +44,7 @@ a.post('/register', json={'username': 'del_ana', 'password': 'Teste#1234'})
 b.post('/register', json={'username': 'del_bob', 'password': 'Teste#1234'})
 with get_db() as conn:
     conn.execute("UPDATE users SET calibrated = 1 WHERE username IN ('del_ana', 'del_bob')")
+    conn.execute("UPDATE users SET is_admin = 1 WHERE username = 'del_ana'")
 a.post('/redeem_promo', json={'code': 'adm'})
 a.post('/friends/request', json={'recipient': 'del_bob'})
 b.post('/friends/respond', json={'sender': 'del_ana', 'accept': True})

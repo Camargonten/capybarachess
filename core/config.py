@@ -10,6 +10,21 @@ load_dotenv(os.path.join(BASE_DIR, '.env'))
 APP_ENV = os.environ.get('APP_ENV', 'development').lower()
 APP_DEBUG = os.environ.get('APP_DEBUG', 'false').lower() == 'true'
 PORT = int(os.environ.get('PORT', 5000))
+APP_NAME = 'Capybara Chess Beta'
+APP_VERSION = '0.9.0-beta.2'
+
+def _bounded_env_int(name, default, minimum, maximum):
+    try:
+        value = int(os.environ.get(name, default))
+    except (TypeError, ValueError):
+        value = default
+    return max(minimum, min(maximum, value))
+
+# Sessão longa por padrão: fechar o navegador/PWA ou reiniciar o servidor não
+# deve obrigar o jogador a entrar de novo. O token revogável fica no banco.
+SESSION_LIFETIME_DAYS = _bounded_env_int('SESSION_LIFETIME_DAYS', 180, 1, 365)
+REMEMBER_COOKIE_NAME = 'capybara_remember'
+REQUIRE_PERSISTENT_DB = os.environ.get('REQUIRE_PERSISTENT_DB', 'false').lower() == 'true'
 
 SECRET_KEY = os.environ.get('SECRET_KEY')
 if APP_ENV == 'production' and not SECRET_KEY:
@@ -47,8 +62,14 @@ elif APP_ENV == 'production':
         else:
             raise RuntimeError('O diretório configurado em DATABASE_PATH não permite escrita.')
 if APP_ENV == 'production' and not USING_POSTGRES:
-    warnings.warn('DATABASE_URL não definida: usando SQLite local. Em hospedagem com disco efêmero (Render Free) '
-                  'os dados serão APAGADOS a cada reinício. Configure um PostgreSQL externo (veja DEPLOY.md).', RuntimeWarning)
+    message = ('Banco persistente não configurado: usando SQLite local. Em hospedagem com disco efêmero '
+               '(ex.: Render grátis), os dados serão APAGADOS a cada reinício. Configure um PostgreSQL externo (veja DEPLOY.md).')
+    if REQUIRE_PERSISTENT_DB:
+        raise RuntimeError('FATAL: ' + message)
+    warnings.warn(message, RuntimeWarning)
+
+DATABASE_PERSISTENCE = 'postgres' if USING_POSTGRES else 'sqlite'
+DATABASE_PERSISTENT_EXPECTED = USING_POSTGRES or APP_ENV != 'production'
 COOKIE_SECURE = os.environ.get('COOKIE_SECURE', str(APP_ENV == 'production')).lower() == 'true'
 
 def resolve_stockfish_candidates(configured_path: str | None = None) -> tuple[str, ...]:

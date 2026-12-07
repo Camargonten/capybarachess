@@ -30,16 +30,18 @@ def are_friends(conn, first_user: str, second_user: str) -> bool:
     return row is not None
 
 @social_bp.route('/ranking/online', methods=['GET'])
+@rate_limit(max_requests=30, window_seconds=60)
 def ranking_online():
-    current_user = session.get('username') or request.args.get('username', '').strip()
+    current_user = session.get('username')
     with get_db() as conn:
         rows = conn.execute("""
-                 SELECT u.id, u.username, u.display_name, u.rating, u.coins, u.avatar, u.active_frame,
+                 SELECT u.id, u.username, u.display_name, u.rating, u.avatar, u.active_frame,
                      u.active_banner, u.calibrated,
+                     (SELECT a.seal FROM achievements a WHERE a.username = u.username ORDER BY a.earned_at DESC LIMIT 1) AS seal,
                      CASE WHEN p.last_seen_at >= datetime('now', '-45 seconds') THEN 1 ELSE 0 END AS online
                  FROM users u LEFT JOIN user_presence p ON p.username = u.username
                  WHERE u.rating IS NOT NULL
-                 ORDER BY u.rating DESC, u.coins DESC, u.id ASC
+                 ORDER BY u.rating DESC, u.id ASC
             LIMIT 100
         """).fetchall()
 
@@ -47,10 +49,7 @@ def ranking_online():
         user_rank = None
         for idx, row in enumerate(rows, 1):
             uname = row['username']
-            seal_row = conn.execute(
-                "SELECT seal FROM achievements WHERE username = ? ORDER BY earned_at DESC LIMIT 1", (uname,)
-            ).fetchone()
-            seal = seal_row['seal'] if seal_row else None
+            seal = row['seal']
 
             ranking.append({
                 "rank": idx,
@@ -59,7 +58,6 @@ def ranking_online():
                 "username": uname,
                 "display_name": row['display_name'] or uname,
                 "rating": row['rating'],
-                "coins": row['coins'],
                 "avatar": row['avatar'] or '',
                 "active_frame": row['active_frame'] or '',
                 "active_banner": row['active_banner'] or '',
@@ -79,7 +77,7 @@ def ranking_online():
 
 @social_bp.route('/users/search', methods=['GET'])
 def search_users():
-    username = request.args.get('username', '').strip()
+    username = session.get('username') or ''
     query = request.args.get('query', '').strip()
     if not username or not query:
         return jsonify({"users": []})
@@ -124,7 +122,7 @@ def search_users():
 
 @social_bp.route('/players/<username>', methods=['GET'])
 def player_profile(username):
-    viewer = session.get('username') or request.args.get('viewer', '').strip()
+    viewer = session.get('username') or ''
     with get_db() as conn:
         player = conn.execute(
             "SELECT id, username, display_name, bio, rating, avatar, country_code, active_banner, active_frame FROM users WHERE username = ?",
@@ -246,6 +244,7 @@ def send_direct_challenge():
         return jsonify({"error": "Controle de tempo inválido."}), 400
 
     with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         if not google_account_is_linked(conn, sender):
             return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil."}), 403
         target = conn.execute("""
@@ -308,11 +307,11 @@ def list_direct_challenges():
 def respond_direct_challenge():
     recipient = session.get('username')
     data = request.get_json(silent=True) or {}
-    challenge_id = data.get('challenge_id')
+    challenge_id = parse_bounded_integer(data.get('challenge_id'), 1, 2_147_483_647)
     accept = data.get('accept') is True
     if not recipient:
         return jsonify({"error": "Não autenticado."}), 401
-    if not isinstance(challenge_id, int):
+    if challenge_id is None:
         return jsonify({"error": "Convite inválido."}), 400
 
     with get_db() as conn:
@@ -320,6 +319,7 @@ def respond_direct_challenge():
         challenge = conn.execute("""
             SELECT sender, recipient, time_control FROM direct_challenges
             WHERE id = ? AND recipient = ? AND status = 'pending'
+              AND created_at >= datetime('now', '-2 minutes')
         """, (challenge_id, recipient)).fetchone()
         if not challenge:
             return jsonify({"error": "Convite não encontrado ou já respondido."}), 404
@@ -328,6 +328,12 @@ def respond_direct_challenge():
         if accept:
             if not google_account_is_linked(conn, recipient) or not google_account_is_linked(conn, challenge['sender']):
                 return jsonify({"error": "Para jogar online, os dois jogadores precisam vincular uma conta Google."}), 403
+            active = conn.execute(
+                "SELECT 1 FROM games WHERE status = 'active' AND (white_user IN (?, ?) OR black_user IN (?, ?)) LIMIT 1",
+                (recipient, challenge['sender'], recipient, challenge['sender'])
+            ).fetchone()
+            if active:
+                return jsonify({"error": "Um dos jogadores já está em uma partida ativa."}), 409
             try:
                 initial_time, increment = (int(part) for part in challenge['time_control'].split(',', 1))
             except (ValueError, AttributeError):
@@ -352,6 +358,7 @@ def respond_direct_challenge():
     return jsonify({"success": True, "status": status, "game_id": game_id})
 
 @social_bp.route('/notifications', methods=['GET'])
+@rate_limit(max_requests=60, window_seconds=60)
 def notifications():
     username = session.get('username')
     if not username:
@@ -362,7 +369,8 @@ def notifications():
         expired_gifts = conn.execute("""
             SELECT id, sender, item_price, fee FROM gift_requests
             WHERE status = 'pending' AND created_at < datetime('now', '-7 days')
-        """).fetchall()
+              AND (sender = ? OR recipient = ?)
+        """, (username, username)).fetchall()
         for gift in expired_gifts:
             conn.execute(
                 "UPDATE gift_requests SET status = 'expired', responded_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'",
@@ -375,7 +383,8 @@ def notifications():
         conn.execute("""
             UPDATE rematch_requests SET status = 'expired'
             WHERE status = 'pending' AND created_at < datetime('now', '-7 days')
-        """)
+              AND (requester = ? OR opponent = ?)
+        """, (username, username))
         rows = conn.execute("""
             SELECT fr.sender, u.display_name, fr.created_at
             FROM friend_requests fr JOIN users u ON u.username = fr.sender
@@ -571,6 +580,7 @@ def send_friend_request():
         return jsonify({"error": "Pedido de amizade inválido."}), 400
 
     with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         source = conn.execute("SELECT 1 FROM users WHERE username = ?", (sender,)).fetchone()
         target = conn.execute("SELECT 1 FROM users WHERE username = ?", (recipient,)).fetchone()
         if not source:
@@ -692,6 +702,7 @@ def friend_active_games():
     return jsonify({"games": active_games})
 
 @social_bp.route('/messages', methods=['GET', 'POST'])
+@rate_limit(max_requests=90, window_seconds=60)
 def messages():
     if request.method == 'POST':
         data = request.get_json(silent=True) or {}
@@ -732,7 +743,7 @@ def messages():
 # --- SISTEMA DE CLUBES ---
 @social_bp.route('/clubs/list', methods=['GET'])
 def clubs_list():
-    username = session.get('username') or request.args.get('username', '').strip()
+    username = session.get('username') or ''
     query = request.args.get('q', '').strip().lower()
 
     with get_db() as conn:
@@ -778,7 +789,7 @@ def clubs_list():
 @rate_limit(max_requests=5, window_seconds=60)
 def clubs_create():
     data = request.get_json(silent=True) or {}
-    username = session.get('username') or str(data.get('username', '')).strip()
+    username = session.get('username') or ''
     if not username:
         return jsonify({"error": "Faça login para criar um clube."}), 401
 
@@ -795,22 +806,27 @@ def clubs_create():
     if min_rating is None:
         return jsonify({"error": "Rating mínimo inválido."}), 400
 
-    if not name or len(name) < 3 or len(name) > 30:
+    if not name or len(name) < 3 or len(name) > 30 or any(ord(char) < 32 for char in name):
         return jsonify({"error": "Nome do clube deve ter entre 3 e 30 caracteres."}), 400
+    if privacy == 'private_password' and len(password) < 4:
+        return jsonify({"error": "Clube com senha precisa de uma senha com pelo menos 4 caracteres."}), 400
 
     password_hash = generate_password_hash(password) if privacy == 'private_password' and password else None
 
     with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         u_row = conn.execute("SELECT coins FROM users WHERE username = ?", (username,)).fetchone()
         if not u_row:
             return jsonify({"error": "Conta não encontrada."}), 404
-
+        if conn.execute("SELECT 1 FROM clubs WHERE LOWER(name) = LOWER(?)", (name,)).fetchone():
+            return jsonify({"error": "Já existe um clube com esse nome."}), 409
         coins = u_row['coins']
         if coins < 600:
             return jsonify({"error": "Saldo insuficiente: criar um clube custa 600 Camacoins."}), 400
-
         try:
-            conn.execute("UPDATE users SET coins = coins - 600 WHERE username = ?", (username,))
+            debit = conn.execute("UPDATE users SET coins = coins - 600 WHERE username = ? AND coins >= 600", (username,))
+            if debit.rowcount != 1:
+                return jsonify({"error": "Saldo insuficiente: criar um clube custa 600 Camacoins."}), 400
             cursor = conn.cursor()
             cursor.execute("""
                 INSERT INTO clubs (name, description, leader, badge_id, privacy, password_hash, min_rating, member_count)
@@ -821,7 +837,8 @@ def clubs_create():
                 INSERT INTO club_members (club_id, username, role) VALUES (?, ?, 'leader')
             """, (club_id, username))
         except Exception:
-            return jsonify({"error": "Já existe um clube com esse nome."}), 400
+            conn.rollback()
+            return jsonify({"error": "Já existe um clube com esse nome."}), 409
 
     return jsonify({"success": True, "club_id": club_id, "coins_remaining": coins - 600, "message": "Clube fundado com sucesso!"})
 
@@ -829,14 +846,15 @@ def clubs_create():
 @rate_limit(max_requests=15, window_seconds=60)
 def clubs_join():
     data = request.get_json(silent=True) or {}
-    username = session.get('username') or str(data.get('username', '')).strip()
-    club_id = data.get('club_id')
+    username = session.get('username') or ''
+    club_id = parse_bounded_integer(data.get('club_id'), 1, 2_147_483_647)
     password = str(data.get('password', '')).strip()
 
-    if not username or not club_id:
+    if not username or club_id is None:
         return jsonify({"error": "Dados inválidos."}), 400
 
     with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         u_row = conn.execute("SELECT rating FROM users WHERE username = ?", (username,)).fetchone()
         if not u_row:
             return jsonify({"error": "Usuário não encontrado."}), 404
@@ -858,15 +876,20 @@ def clubs_join():
         existing = conn.execute("SELECT 1 FROM club_members WHERE club_id = ? AND username = ?", (club_id, username)).fetchone()
         if existing:
             return jsonify({"error": "Você já é membro deste clube."}), 400
-
+        if c_row['privacy'] == 'private_approval':
+            conn.execute(
+                "INSERT OR IGNORE INTO club_join_requests (club_id, username, status) VALUES (?, ?, 'pending')",
+                (club_id, username)
+            )
+            return jsonify({"success": True, "pending_approval": True, "message": "Pedido enviado. O líder do clube precisa aprovar sua entrada."})
         conn.execute("INSERT INTO club_members (club_id, username, role) VALUES (?, ?, 'member')", (club_id, username))
-        conn.execute("UPDATE clubs SET member_count = member_count + 1 WHERE id = ?", (club_id,))
+        conn.execute("UPDATE clubs SET member_count = (SELECT COUNT(*) FROM club_members WHERE club_id = ?) WHERE id = ?", (club_id, club_id))
 
     return jsonify({"success": True, "message": f"Você entrou no clube {c_row['name']}!"})
 
 @social_bp.route('/clubs/<int:club_id>', methods=['GET'])
 def clubs_detail(club_id):
-    username = session.get('username') or request.args.get('username', '').strip()
+    username = session.get('username') or ''
     with get_db() as conn:
         c_row = conn.execute("SELECT * FROM clubs WHERE id = ?", (club_id,)).fetchone()
         if not c_row:
@@ -874,6 +897,11 @@ def clubs_detail(club_id):
 
         badge_id = c_row['badge_id']
         badge_info = CLAN_BADGES.get(badge_id, CLAN_BADGES[1])
+        member_row = conn.execute(
+            "SELECT role FROM club_members WHERE club_id = ? AND username = ?", (club_id, username)
+        ).fetchone()
+        if c_row['privacy'] != 'public' and not member_row:
+            return jsonify({"error": "Este clube é privado. Entre nele para ver membros, mensagens e desafios."}), 403
 
         m_rows = conn.execute("""
             SELECT cm.username, cm.role, u.rating, u.avatar, u.active_frame
@@ -903,6 +931,15 @@ def clubs_detail(club_id):
             "id": r['id'], "creator": r['creator'], "time_control": r['time_control'],
             "mode": r['mode'], "status": r['status'], "game_id": r['game_id'], "created_at": r['created_at']
         } for r in ch_rows]
+        join_requests = []
+        if c_row['leader'] == username:
+            join_requests = [
+                {"username": r['username'], "created_at": r['created_at']}
+                for r in conn.execute(
+                    "SELECT username, created_at FROM club_join_requests WHERE club_id = ? AND status = 'pending' ORDER BY created_at ASC",
+                    (club_id,)
+                ).fetchall()
+            ]
 
     is_member = any(m["username"] == username for m in member_list)
     return jsonify({
@@ -915,14 +952,52 @@ def clubs_detail(club_id):
         },
         "members": member_list,
         "messages": messages,
-        "challenges": challenges
+        "challenges": challenges,
+        "join_requests": join_requests
     })
+
+@social_bp.route('/clubs/<int:club_id>/join_requests/respond', methods=['POST'])
+@rate_limit(max_requests=20, window_seconds=60)
+def clubs_respond_join_request(club_id):
+    data = request.get_json(silent=True) or {}
+    username = session.get('username') or ''
+    candidate = str(data.get('username', '')).strip()
+    accept = data.get('accept') is True
+    if not username or not candidate:
+        return jsonify({"error": "Dados inválidos."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club = conn.execute("SELECT leader, min_rating FROM clubs WHERE id = ?", (club_id,)).fetchone()
+        if not club:
+            return jsonify({"error": "Clube não encontrado."}), 404
+        if club['leader'] != username:
+            return jsonify({"error": "Somente o líder pode aprovar pedidos de entrada."}), 403
+        pending = conn.execute(
+            "SELECT 1 FROM club_join_requests WHERE club_id = ? AND username = ? AND status = 'pending'",
+            (club_id, candidate)
+        ).fetchone()
+        if not pending:
+            return jsonify({"error": "Pedido não encontrado."}), 404
+        if accept:
+            user = conn.execute("SELECT rating FROM users WHERE username = ?", (candidate,)).fetchone()
+            if not user:
+                return jsonify({"error": "Usuário não encontrado."}), 404
+            if user['rating'] < club['min_rating']:
+                return jsonify({"error": "O jogador não atinge o rating mínimo do clube."}), 403
+            conn.execute("INSERT OR IGNORE INTO club_members (club_id, username, role) VALUES (?, ?, 'member')", (club_id, candidate))
+            conn.execute("UPDATE clubs SET member_count = (SELECT COUNT(*) FROM club_members WHERE club_id = ?) WHERE id = ?", (club_id, club_id))
+        conn.execute(
+            "UPDATE club_join_requests SET status = ? WHERE club_id = ? AND username = ?",
+            ('accepted' if accept else 'declined', club_id, candidate)
+        )
+    return jsonify({"success": True, "accepted": accept})
+
 
 @social_bp.route('/clubs/<int:club_id>/message', methods=['POST'])
 @rate_limit(max_requests=30, window_seconds=60)
 def clubs_message(club_id):
     data = request.get_json(silent=True) or {}
-    username = session.get('username') or str(data.get('username', '')).strip()
+    username = session.get('username') or ''
     content = str(data.get('content', '')).strip()[:400]
     if not username or not content:
         return jsonify({"error": "Mensagem inválida."}), 400
@@ -939,7 +1014,7 @@ def clubs_message(club_id):
 @rate_limit(max_requests=15, window_seconds=60)
 def clubs_challenge(club_id):
     data = request.get_json(silent=True) or {}
-    username = session.get('username') or str(data.get('username', '')).strip()
+    username = session.get('username') or ''
     time_control = str(data.get('time_control', DEFAULT_TIME_CONTROL))
     mode = str(data.get('mode', 'blitz'))
 
@@ -947,6 +1022,8 @@ def clubs_challenge(club_id):
         return jsonify({"error": "Não autenticado."}), 401
     if time_control not in TIME_CONTROLS:
         return jsonify({"error": "Controle de tempo inválido."}), 400
+    if mode not in {'bullet', 'blitz', 'rapid', 'classic'}:
+        return jsonify({"error": "Modo de desafio inválido."}), 400
 
     with get_db() as conn:
         if not google_account_is_linked(conn, username):
@@ -968,13 +1045,14 @@ def clubs_challenge(club_id):
 @rate_limit(max_requests=15, window_seconds=60)
 def clubs_accept_challenge(club_id):
     data = request.get_json(silent=True) or {}
-    username = session.get('username') or str(data.get('username', '')).strip()
-    challenge_id = data.get('challenge_id')
+    username = session.get('username') or ''
+    challenge_id = parse_bounded_integer(data.get('challenge_id'), 1, 2_147_483_647)
 
-    if not username or not challenge_id:
+    if not username or challenge_id is None:
         return jsonify({"error": "Dados inválidos."}), 400
 
     with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         if not google_account_is_linked(conn, username):
             return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil."}), 403
         member = conn.execute("SELECT 1 FROM club_members WHERE club_id = ? AND username = ?", (club_id, username)).fetchone()
@@ -1001,6 +1079,20 @@ def clubs_accept_challenge(club_id):
             return jsonify({"error": "Desafio já aceito ou cancelado."}), 400
         if creator == username:
             return jsonify({"error": "Você não pode aceitar seu próprio desafio."}), 400
+        calibrated = conn.execute(
+            "SELECT COUNT(*) AS n FROM users WHERE username IN (?, ?) AND calibrated = 1 AND google_sub IS NOT NULL",
+            (creator, username)
+        ).fetchone()['n']
+        if calibrated != 2:
+            return jsonify({"error": "Desafios ranqueados de clube exigem os dois jogadores calibrados e com Google vinculado."}), 403
+        active = conn.execute(
+            "SELECT 1 FROM games WHERE status = 'active' AND (white_user IN (?, ?) OR black_user IN (?, ?)) LIMIT 1",
+            (creator, username, creator, username)
+        ).fetchone()
+        if active:
+            return jsonify({"error": "Um dos jogadores já está em uma partida ativa."}), 409
+        if time_control not in TIME_CONTROLS:
+            return jsonify({"error": "Controle de tempo do desafio é inválido."}), 400
 
         t_parts = time_control.split(',')
         time_initial = int(t_parts[0])
@@ -1018,7 +1110,13 @@ def clubs_accept_challenge(club_id):
         ''', (game_id, white_user, black_user, creator, time_initial, time_increment,
               float(time_initial), float(time_initial), time.time()))
 
-        conn.execute("UPDATE club_challenges SET status = 'accepted', game_id = ? WHERE id = ?", (game_id, challenge_id))
+        claimed = conn.execute(
+            "UPDATE club_challenges SET status = 'accepted', game_id = ? WHERE id = ? AND club_id = ? AND status = 'open'",
+            (game_id, challenge_id, club_id)
+        )
+        if claimed.rowcount != 1:
+            conn.rollback()
+            return jsonify({"error": "Desafio já aceito ou cancelado."}), 409
 
     return jsonify({"success": True, "game_id": game_id, "white_user": white_user, "black_user": black_user})
 
@@ -1026,11 +1124,12 @@ def clubs_accept_challenge(club_id):
 @rate_limit(max_requests=15, window_seconds=60)
 def clubs_leave(club_id):
     data = request.get_json(silent=True) or {}
-    username = session.get('username') or str(data.get('username', '')).strip()
+    username = session.get('username') or ''
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
 
     with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         c_row = conn.execute("SELECT leader FROM clubs WHERE id = ?", (club_id,)).fetchone()
         if not c_row:
             return jsonify({"error": "Clube não encontrado."}), 404
@@ -1044,7 +1143,7 @@ def clubs_leave(club_id):
                 conn.execute("UPDATE clubs SET leader = ? WHERE id = ?", (next_leader['username'], club_id))
                 conn.execute("UPDATE club_members SET role = 'leader' WHERE club_id = ? AND username = ?", (club_id, next_leader['username']))
                 conn.execute("DELETE FROM club_members WHERE club_id = ? AND username = ?", (club_id, username))
-                conn.execute("UPDATE clubs SET member_count = member_count - 1 WHERE id = ?", (club_id,))
+                conn.execute("UPDATE clubs SET member_count = (SELECT COUNT(*) FROM club_members WHERE club_id = ?) WHERE id = ?", (club_id, club_id))
             else:
                 conn.execute("DELETE FROM club_messages WHERE club_id = ?", (club_id,))
                 conn.execute("DELETE FROM club_challenges WHERE club_id = ?", (club_id,))
@@ -1052,6 +1151,6 @@ def clubs_leave(club_id):
                 conn.execute("DELETE FROM clubs WHERE id = ?", (club_id,))
         else:
             conn.execute("DELETE FROM club_members WHERE club_id = ? AND username = ?", (club_id, username))
-            conn.execute("UPDATE clubs SET member_count = member_count - 1 WHERE id = ?", (club_id,))
+            conn.execute("UPDATE clubs SET member_count = (SELECT COUNT(*) FROM club_members WHERE club_id = ?) WHERE id = ?", (club_id, club_id))
 
     return jsonify({"success": True, "message": "Você saiu do clube."})

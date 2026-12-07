@@ -1,4 +1,4 @@
-# Capybara Chess: execução e publicação
+# Capybara Chess Beta: execução e publicação
 
 ## Teste no computador
 
@@ -24,6 +24,8 @@ Contêineres gratuitos (Render Free) **apagam arquivos locais** quando o serviç
 
 - Com `DATABASE_URL` definida, **todos** os dados (contas, ratings, partidas em andamento, clubes, presentes...) ficam no PostgreSQL e sobrevivem a reinícios.
 - Sem `DATABASE_URL`, o app usa SQLite local (bom para desenvolver no computador).
+- **Beta:** o `render.yaml` define `REQUIRE_PERSISTENT_DB=true`; em produção sem PostgreSQL o app **não sobe**, em vez de apagar contas silenciosamente no SQLite efêmero. Preencha `DATABASE_URL` no painel do Render antes de publicar.
+- **Sessão salva:** login dura 180 dias (`SESSION_LIFETIME_DAYS`) com cookie *remember-me* revogável; fechar o navegador ou reiniciar o servidor não exige logar de novo, desde que o banco persista. Após o deploy da beta, cookies antigos podem exigir um login único.
 
 Passo a passo (Neon, gratuito; Supabase funciona igual):
 
@@ -53,7 +55,7 @@ Passos para publicar esse exemplo:
 
 O Google Cloud pode exigir configuração de consentimento, domínios autorizados e, para usuários fora da lista de teste, publicação/verificação do aplicativo. Esses passos dependem da conta Google do proprietário e não podem ser concluídos neste workspace.
 
-Sem `DATABASE_URL` o jogo usa SQLite (`DATABASE_PATH`); nesse modo o Render Free usa `/tmp/capybara.db`, que é apagado em reinícios. **Em produção configure `DATABASE_URL` (seção acima).** O serviço instala Stockfish por Docker e executa bots nesse plano.
+Sem `DATABASE_URL` o jogo usa SQLite (`DATABASE_PATH`) apenas para desenvolvimento local. **Em produção configure `DATABASE_URL` (seção acima)**; com `REQUIRE_PERSISTENT_DB=true` o serviço não sobe sem PostgreSQL. O serviço instala Stockfish por Docker e executa bots nesse plano.
 
 ### Verificações de produção
 
@@ -61,7 +63,7 @@ Com `APP_ENV=production`, a aplicação não inicia sem `SECRET_KEY`, `DATABASE_
 
 O Gunicorn usa um worker e quatro threads. As rotas mutáveis leem o estado sob `BEGIN IMMEDIATE`; como o lock de escrita do SQLite é global ao arquivo, gravações de partidas diferentes também podem aguardar entre si. Mantenha um worker enquanto SQLite for o banco compartilhado; locks locais não substituem um banco multiworker distribuído. O motor limita a quatro processos concorrentes, aplica timeout de UCI e encerra/recolhe o subprocesso após cada busca.
 
-O blueprint `render.yaml` usa o plano `free` e a runtime Docker. O `Dockerfile` instala o pacote Debian Stockfish, inclui `/usr/games` no `PATH`, dá permissão de execução aos aliases `/usr/games/stockfish` e `/usr/bin/stockfish`, e cria `/usr/local/bin/stockfish`; o build valida esses caminhos e o handshake UCI. O backend procura primeiro o `STOCKFISH_PATH` configurado, depois `shutil.which('stockfish')`, `/usr/games/stockfish`, `/usr/bin/stockfish` e, por fim, `stockfish` no `PATH`. Falhas são registradas com traceback completo e a resposta HTTP ao jogador permanece genérica. `DATABASE_PATH` usa `/tmp/capybara.db`; nenhum disco pago é criado e os dados são efêmeros.
+O blueprint `render.yaml` usa o plano `free` e a runtime Docker. O `Dockerfile` instala o pacote Debian Stockfish, inclui `/usr/games` no `PATH`, dá permissão de execução aos aliases `/usr/games/stockfish` e `/usr/bin/stockfish`, e cria `/usr/local/bin/stockfish`; o build valida esses caminhos e o handshake UCI. O backend procura primeiro o `STOCKFISH_PATH` configurado, depois `shutil.which('stockfish')`, `/usr/games/stockfish`, `/usr/bin/stockfish` e, por fim, `stockfish` no `PATH`. Falhas são registradas com traceback completo e a resposta HTTP ao jogador permanece genérica. `DATABASE_PATH` não é definido no blueprint da beta; nenhum disco pago é criado e os dados devem viver no PostgreSQL externo.
 
 As contas Google são a identidade de login, mas os dados do jogo continuam no banco do servidor. Vincular Google não substitui backup e não transfere automaticamente o SQLite do computador para a hospedagem. Para migrar dados locais, faça uma cópia do banco e importe-a de forma segura antes de apontar os jogadores ao novo domínio.
 

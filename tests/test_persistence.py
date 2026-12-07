@@ -12,7 +12,9 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import xadrez  # noqa: E402
 from core.db import HEARTBEAT_KEY, freeze_clocks_after_downtime, get_db  # noqa: E402
 
-app = xadrez.app
+from _csrf_client import install as _install_csrf_client
+
+app = _install_csrf_client(xadrez.app)
 errors = []
 
 

@@ -45,7 +45,7 @@ MISSION_ITEM_BY_MISSION = {_mid: _item for _item, (_n, _mid, _r) in MISSION_ITEM
 PROMO_CODES = {
     'adm': {
         'type': 'unlock_all',
-        'admin_only': False,
+        'admin_only': True,
         'max_global_uses': 1,
         'description': 'Desbloqueia todo o catálogo da loja para uma única conta'
     },

@@ -1,13 +1,66 @@
-name: Auto Deploy
+name: Capybara Chess Beta CI
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+  pull_request:
 
 jobs:
-  deploy:
+  test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: capybara
+          POSTGRES_PASSWORD: capybara
+          POSTGRES_DB: capybara_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U capybara -d capybara_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
-      - uses: actions/checkout@v3
-      - run: echo "✅ Deployed"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+          cache: pip
+      - name: Install Stockfish
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y stockfish
+          stockfish_path="$(command -v stockfish || true)"
+          if [ -z "$stockfish_path" ]; then stockfish_path=/usr/games/stockfish; fi
+          echo "STOCKFISH_PATH=$stockfish_path" >> "$GITHUB_ENV"
+          printf 'uci\nquit\n' | "$stockfish_path" | grep -q '^uciok$'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+          python -m pip check
+      - name: Syntax checks
+        run: |
+          python -m compileall -q app.py xadrez.py core blueprints tests tools
+          node --check static/capybara-beta.js
+          node --check static/sw.js
+      - name: SQLite test suites
+        env:
+          APP_ENV: development
+          SECRET_KEY: ci-only-secret
+        run: |
+          for suite in tests/test_*.py tests/smoke_api.py; do
+            name="$(basename "$suite" .py)"
+            echo "== $name (SQLite) =="
+            DATABASE_PATH="/tmp/${name}.db" python "$suite"
+          done
+      - name: PostgreSQL persistence suite
+        env:
+          APP_ENV: development
+          SECRET_KEY: ci-only-secret
+          DATABASE_URL: postgresql://capybara:capybara@127.0.0.1:5432/capybara_test
+        run: python tests/test_persistence.py
+      - name: Docker build
+        run: docker build -t capybara-chess-beta .

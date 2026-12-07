@@ -48,7 +48,7 @@ def main():
             "SELECT table_name FROM information_schema.tables WHERE table_schema = current_schema()").fetchall()}
         cursor = raw.cursor()
         for table in tables:
-            if table not in pg_tables or table == 'server_state':
+            if table not in pg_tables or table in ('server_state', 'auth_sessions'):
                 print(f"   - {table}: ignorada (não existe no PostgreSQL)")
                 continue
             pg_columns = {row['column_name'] for row in conn.execute(
@@ -60,6 +60,7 @@ def main():
                 print(f"   - {table}: 0 linhas")
                 continue
             insert = f'INSERT INTO {table} ({", ".join(columns)}) VALUES %s ON CONFLICT DO NOTHING'
+            before = conn.execute(f'SELECT COUNT(*) AS n FROM "{table}"').fetchone()['n']
             copied = 0
             rows_cursor = source.execute(f'SELECT {", ".join(columns)} FROM "{table}"')
             while True:
@@ -67,15 +68,24 @@ def main():
                 if not batch:
                     break
                 psycopg2.extras.execute_values(cursor, insert, [tuple(row) for row in batch], page_size=BATCH)
-                copied += len(batch)
-            print(f"   - {table}: {copied}/{total} linhas")
+            after = conn.execute(f'SELECT COUNT(*) AS n FROM "{table}"').fetchone()['n']
+            copied = max(0, after - before)
+            skipped = total - copied
+            print(f"   - {table}: {copied}/{total} linhas novas ({skipped} já existiam/conflitaram; total no Postgres: {after})")
 
     print("3/4 Ajustando sequências de ids...")
     with get_db() as conn:
-        for table in ('users', 'direct_challenges', 'messages', 'clubs', 'club_messages',
-                      'club_challenges', 'rematch_requests', 'gift_requests'):
-            conn.execute(
-                f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), COALESCE((SELECT MAX(id) FROM {table}), 0) + 1, false)")
+        sequence_tables = [row['table_name'] for row in conn.execute(
+            """SELECT table_name FROM information_schema.columns
+               WHERE table_schema = current_schema() AND column_name = 'id'
+               ORDER BY table_name""").fetchall()]
+        for table in sequence_tables:
+            sequence = conn.execute(
+                "SELECT pg_get_serial_sequence(?, 'id') AS seq", (table,)
+            ).fetchone()['seq']
+            if sequence:
+                conn.execute(
+                    f"SELECT setval(pg_get_serial_sequence('{table}', 'id'), COALESCE((SELECT MAX(id) FROM {table}), 0) + 1, false)")
 
     print("4/4 Aplicando migrações pendentes sobre os dados copiados...")
     init_db()

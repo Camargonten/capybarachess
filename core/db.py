@@ -40,6 +40,14 @@ def get_db_connection():
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
 
+def begin_scoped_transaction(conn, scope: str) -> None:
+    """Trava só o recurso necessário no Postgres; SQLite usa sua trava de escrita."""
+    if USING_POSTGRES:
+        conn.execute("SELECT pg_advisory_xact_lock(hashtext(?))", (str(scope),))
+    else:
+        conn.execute("BEGIN IMMEDIATE")
+
+
 @contextmanager
 def get_db():
     conn = get_db_connection()
@@ -134,6 +142,7 @@ def init_db():
                 country_code TEXT NOT NULL DEFAULT '',
                 country_locked INTEGER NOT NULL DEFAULT 0,
                 is_admin INTEGER DEFAULT 0,
+                auth_version INTEGER NOT NULL DEFAULT 1,
                 active_frame TEXT DEFAULT '',
                 active_banner TEXT DEFAULT '',
                 active_piece_skin TEXT DEFAULT ''
@@ -159,6 +168,7 @@ def init_db():
             'country_code': "TEXT NOT NULL DEFAULT ''",
             'country_locked': "INTEGER NOT NULL DEFAULT 0",
             'is_admin': "INTEGER DEFAULT 0",
+            'auth_version': "INTEGER NOT NULL DEFAULT 1",
             'active_frame': "TEXT DEFAULT ''",
             'active_banner': "TEXT DEFAULT ''",
             'active_piece_skin': "TEXT DEFAULT ''"
@@ -207,6 +217,23 @@ def init_db():
             cursor.execute("INSERT INTO schema_migrations (version) VALUES (?)", ("classic_bot_identities_v1",))
 
         cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_unique ON users (google_sub)")
+        # Nick é identidade: Gabriel/gabriel não podem virar duas contas. Só cria
+        # o índice se uma base antiga ainda não tiver duplicados por caixa.
+        duplicate_nicks = cursor.execute(
+            "SELECT LOWER(username) AS nick FROM users GROUP BY LOWER(username) HAVING COUNT(*) > 1 LIMIT 1"
+        ).fetchone()
+        if not duplicate_nicks:
+            cursor.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower_unique ON users (LOWER(username))")
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS auth_sessions (
+                token_hash TEXT PRIMARY KEY,
+                username TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                expires_at TEXT NOT NULL,
+                last_used_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        cursor.execute("CREATE INDEX IF NOT EXISTS auth_sessions_username_idx ON auth_sessions (username, expires_at)")
 
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS promo_redemptions (
@@ -366,7 +393,9 @@ def init_db():
             'classic_mode': "TEXT DEFAULT ''",
             'classic_bot_number': "INTEGER DEFAULT 0",
             'takeback_requested_by': "TEXT",
-            'restored': "INTEGER DEFAULT 0"
+            'restored': "INTEGER DEFAULT 0",
+            'draw_offer_count': "INTEGER NOT NULL DEFAULT 0",
+            'draw_offer_history_len': "INTEGER NOT NULL DEFAULT -1"
         }.items():
             if column not in game_columns:
                 cursor.execute(f"ALTER TABLE games ADD COLUMN {column} {definition}")
@@ -533,6 +562,42 @@ def init_db():
                 PRIMARY KEY (username, mission_id)
             )
         ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS game_result_settlements (
+                game_id TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (game_id, kind)
+            )
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS game_coin_awards (
+                game_id TEXT NOT NULL,
+                username TEXT NOT NULL,
+                amount INTEGER NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (game_id, username)
+            )
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS club_join_requests (
+                club_id INTEGER NOT NULL,
+                username TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (club_id, username)
+            )
+        ''')
+        for statement in (
+            "CREATE INDEX IF NOT EXISTS games_white_status_idx ON games (white_user, status, updated_at)",
+            "CREATE INDEX IF NOT EXISTS games_black_status_idx ON games (black_user, status, updated_at)",
+            "CREATE INDEX IF NOT EXISTS messages_pair_idx ON messages (sender, recipient, id)",
+            "CREATE INDEX IF NOT EXISTS friend_requests_recipient_idx ON friend_requests (recipient, status)",
+            "CREATE INDEX IF NOT EXISTS club_members_username_idx ON club_members (username, club_id)",
+            "CREATE INDEX IF NOT EXISTS achievements_username_idx ON achievements (username, earned_at)",
+            "CREATE INDEX IF NOT EXISTS club_join_requests_club_idx ON club_join_requests (club_id, status)",
+        ):
+            cursor.execute(statement)
         revoke_unearned_seals(conn)
 
 
@@ -560,8 +625,12 @@ def freeze_clocks_after_downtime() -> float:
     """
     import time
     with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT value FROM server_state WHERE key = ?", (HEARTBEAT_KEY,)).fetchone()
         if not row:
+            return 0.0
+        applied = conn.execute("SELECT value FROM server_state WHERE key = ?", ('downtime_applied_for',)).fetchone()
+        if applied and applied['value'] == row['value']:
             return 0.0
         try:
             downtime = time.time() - float(row['value'])
@@ -572,6 +641,14 @@ def freeze_clocks_after_downtime() -> float:
         conn.execute(
             "UPDATE games SET last_move_time = last_move_time + ? WHERE status = 'active' AND last_move_time IS NOT NULL",
             (downtime,))
+        conn.execute(
+            "INSERT INTO server_state (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            ('downtime_applied_for', row['value']))
+        conn.execute(
+            "INSERT INTO server_state (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (HEARTBEAT_KEY, repr(time.time())))
         return downtime
 
 

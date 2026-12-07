@@ -1,10 +1,12 @@
+import base64
+import binascii
 import json
 import random
 import re
 import secrets
 from flask import Blueprint, jsonify, request, session
 from werkzeug.security import check_password_hash
-from core.db import get_db
+from core.db import begin_scoped_transaction, get_db
 from core.constants import (
     SHOP_ITEMS, PROMO_CODES, BOT_SEALS, CLASSIC_MODES, MISSION_DEFINITIONS,
     MISSION_ITEMS, MISSION_ITEM_BY_MISSION,
@@ -15,12 +17,20 @@ from core.bot_identity import classic_bot_country, classic_bot_identity
 from core.security import rate_limit, parse_bounded_integer
 from core.engine import elo_expected, apply_fide_rating_update
 from blueprints.auth import is_user_admin
+from core.auth_sessions import clear_remember_cookie, revoke_user_sessions
 
 user_bp = Blueprint('user', __name__)
 
 LANGUAGE_COLUMN_WHITELIST = {
     'pt': 'name_pt', 'en': 'name_en', 'es': 'name_es', 'fr': 'name_fr',
 }
+
+def parse_inventory(raw) -> set:
+    try:
+        parsed = json.loads(raw or '[]')
+    except (TypeError, ValueError):
+        return set()
+    return {item for item in parsed if isinstance(item, str)} if isinstance(parsed, list) else set()
 def user_is_calibrated(conn, username: str) -> bool:
     row = conn.execute("SELECT calibrated FROM users WHERE username = ?", (username,)).fetchone()
     return bool(row and row['calibrated'])
@@ -34,6 +44,7 @@ def classic_bot_rating(bot_number: int) -> int:
 
 def ensure_classic_profile(username: str):
     with get_db() as conn:
+        begin_scoped_transaction(conn, f"classic:{username}")
         cursor = conn.cursor()
         user = cursor.execute("SELECT rating, calibrated FROM users WHERE username = ?", (username,)).fetchone()
         seed_rating = user['rating'] if user and user['calibrated'] else 1200
@@ -83,7 +94,7 @@ def ensure_classic_profile(username: str):
             bot_rows.append((username, bot_number, 'blitz', *names, classic_bot_rating(bot_number), CLASSIC_STYLES[(bot_number - 1) % len(CLASSIC_STYLES)]))
 
         cursor.executemany("""
-            INSERT OR REPLACE INTO classic_bots (username, bot_number, mode, name_pt, name_en, name_es, name_fr, rating, style)
+            INSERT OR IGNORE INTO classic_bots (username, bot_number, mode, name_pt, name_en, name_es, name_fr, rating, style)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, bot_rows)
 
@@ -91,7 +102,7 @@ def ensure_classic_profile(username: str):
             if mode == 'blitz':
                 continue
             cursor.execute("""
-                INSERT INTO classic_bots (username, bot_number, mode, name_pt, name_en, name_es, name_fr, rating, style)
+                INSERT OR IGNORE INTO classic_bots (username, bot_number, mode, name_pt, name_en, name_es, name_fr, rating, style)
                 SELECT username, bot_number, ?, name_pt, name_en, name_es, name_fr, rating, style
                 FROM classic_bots WHERE username = ? AND mode = 'blitz'
             """, (mode, username))
@@ -108,9 +119,10 @@ def ensure_classic_profile(username: str):
 
 def simulate_classic_bots(username: str, mode: str = 'blitz'):
     with get_db() as conn:
+        begin_scoped_transaction(conn, f"classic:{username}:{mode}")
         cursor = conn.cursor()
         profile = cursor.execute(
-            "SELECT CAST((julianday('now') - julianday(last_simulation)) * 1440 AS INTEGER) as elapsed FROM classic_profiles WHERE username = ? AND mode = ?",
+            "SELECT last_simulation, CAST((julianday('now') - julianday(last_simulation)) * 1440 AS INTEGER) as elapsed FROM classic_profiles WHERE username = ? AND mode = ?",
             (username, mode)
         ).fetchone()
         if not profile:
@@ -118,6 +130,12 @@ def simulate_classic_bots(username: str, mode: str = 'blitz'):
         elapsed_minutes = profile['elapsed'] or 0
         rounds = min(10, elapsed_minutes // 10)
         if not rounds:
+            return
+        claimed = cursor.execute(
+            "UPDATE classic_profiles SET last_simulation = CURRENT_TIMESTAMP WHERE username = ? AND mode = ? AND last_simulation = ?",
+            (username, mode, profile['last_simulation'])
+        )
+        if claimed.rowcount != 1:
             return
 
         bot_rows = cursor.execute("SELECT bot_number, rating FROM classic_bots WHERE username = ? AND mode = ?", (username, mode)).fetchall()
@@ -145,18 +163,28 @@ def simulate_classic_bots(username: str, mode: str = 'blitz'):
             "UPDATE classic_bots SET rating = ? WHERE username = ? AND mode = ? AND bot_number = ?",
             [(r, username, mode, num) for num, r in ratings.items()]
         )
-        cursor.execute("UPDATE classic_profiles SET last_simulation = CURRENT_TIMESTAMP WHERE username = ? AND mode = ?", (username, mode))
 
 @user_bp.route('/profile/avatar', methods=['POST'])
 @rate_limit(max_requests=10, window_seconds=60)
 def update_avatar():
     data = request.get_json(silent=True) or {}
-    username = session.get('username') or str(data.get('username', '')).strip()
-    avatar = str(data.get('avatar', ''))
-    valid_image = bool(re.match(r'^data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$', avatar))
-
-    if not username or not valid_image or len(avatar) > 1_500_000:
-        return jsonify({"error": "Imagem inválida ou muito grande (máximo 1MB em base64)."}), 400
+    username = session.get('username') or ''
+    avatar = data.get('avatar', '')
+    match = re.fullmatch(r'data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)', avatar) if isinstance(avatar, str) else None
+    valid_image = False
+    if match and len(avatar) <= 1_400_000:
+        try:
+            raw = base64.b64decode(match.group(2), validate=True)
+        except (binascii.Error, ValueError):
+            raw = b''
+        kind = match.group(1)
+        valid_image = (
+            (kind == 'png' and raw.startswith(b'\x89PNG\r\n\x1a\n')) or
+            (kind == 'jpeg' and raw.startswith(b'\xff\xd8\xff')) or
+            (kind == 'webp' and len(raw) >= 12 and raw[:4] == b'RIFF' and raw[8:12] == b'WEBP')
+        ) and 0 < len(raw) <= 1_048_576
+    if not username or not valid_image:
+        return jsonify({"error": "Imagem inválida ou muito grande (máximo 1MB)."}), 400
 
     with get_db() as conn:
         cursor = conn.cursor()
@@ -283,7 +311,7 @@ def profile_equip():
         if not user:
             return jsonify({"error": "Conta não encontrada."}), 404
 
-        inventory_items = set(json.loads(user['inventory'] or '[]'))
+        inventory_items = parse_inventory(user['inventory'])
         current_frame = user['active_frame'] or ''
         current_banner = user['active_banner'] or ''
         current_piece_skin = user['active_piece_skin'] or ''
@@ -292,7 +320,7 @@ def profile_equip():
             conn.execute("UPDATE users SET active_frame = '', active_banner = '', active_piece_skin = '' WHERE username = ?", (username,))
             return jsonify({"success": True, "active_frame": '', "active_banner": '', "active_piece_skin": ''})
 
-        if item_id not in inventory_items:
+        if item_id not in inventory_items or (item_id not in SHOP_ITEMS and item_id not in MISSION_ITEMS):
             return jsonify({"error": "Você ainda não possui este item."}), 400
 
         if item_id.startswith('frame_'):
@@ -304,6 +332,8 @@ def profile_equip():
         elif item_id.startswith('skin_'):
             current_piece_skin = item_id
             conn.execute("UPDATE users SET active_piece_skin = ? WHERE username = ?", (current_piece_skin, username))
+        else:
+            return jsonify({"error": "Item não equipável."}), 400
 
     return jsonify({"success": True, "active_frame": current_frame, "active_banner": current_banner, "active_piece_skin": current_piece_skin})
 
@@ -311,25 +341,43 @@ def profile_equip():
 @rate_limit(max_requests=5, window_seconds=300)
 def reset_account():
     data = request.get_json(silent=True) or {}
-    username = session.get('username') or str(data.get('username', '')).strip()
+    username = session.get('username') or ''
     if not username or data.get('confirmation') != 'RESET_ACCOUNT':
         return jsonify({"error": "Confirmação de reinício inválida."}), 400
 
     with get_db() as conn:
-        user = conn.execute("SELECT 1 FROM users WHERE username = ?", (username,)).fetchone()
+        conn.execute("BEGIN IMMEDIATE")
+        user = conn.execute("SELECT password, google_sub FROM users WHERE username = ?", (username,)).fetchone()
         if not user:
             return jsonify({"error": "Conta não encontrada."}), 404
-
-        conn.execute("UPDATE users SET coins = 100, rating = 1200, promo_count = 0, display_name_changes = 0, inventory = '[]', calibrated = 0, calibration_games = 0, avatar = '', bio = '', active_frame = '', active_banner = '', active_piece_skin = '' WHERE username = ?", (username,))
-        conn.execute("DELETE FROM achievements WHERE username = ?", (username,))
-        conn.execute("UPDATE users SET calib1_results = '[]', calib_base_rating = 0, calib2_games = 0 WHERE username = ?", (username,))
-        conn.execute("UPDATE classic_profiles SET games_played = 0, calib_base_rating = 0, calib2_games = 0 WHERE username = ?", (username,))
-        conn.execute("DELETE FROM game_rating_results WHERE username = ?", (username,))
+        if not user['google_sub']:
+            supplied = data.get('password', '')
+            stored = user['password'] or ''
+            valid = isinstance(supplied, str) and stored.startswith(('pbkdf2:', 'scrypt:')) and check_password_hash(stored, supplied)
+            if not valid:
+                return jsonify({"error": "Digite sua senha para reiniciar a conta."}), 403
+        conn.execute("UPDATE users SET coins = 100, rating = 1200, promo_count = 0, display_name = username, display_name_changes = 0, inventory = '[]', calibrated = 0, calibration_games = 0, avatar = '', bio = '', active_frame = '', active_banner = '', active_piece_skin = '', calib1_results = '[]', calib_base_rating = 0, calib2_games = 0, auth_version = auth_version + 1 WHERE username = ?", (username,))
+        for table, column in (
+            ('achievements', 'username'), ('missions', 'username'), ('mission_awards', 'username'),
+            ('classic_profiles', 'username'), ('classic_bots', 'username'),
+            ('game_rating_results', 'username'), ('game_coin_awards', 'username'),
+            ('ranked_queue', 'username'), ('user_presence', 'username'), ('auth_sessions', 'username'),
+            ('club_join_requests', 'username'),
+        ):
+            conn.execute(f"DELETE FROM {table} WHERE {column} = ?", (username,))
         conn.execute("DELETE FROM promo_redemptions WHERE username = ? AND code != 'adm'", (username,))
-        conn.execute("DELETE FROM friend_requests WHERE sender = ? OR recipient = ?", (username, username))
-        conn.execute("DELETE FROM messages WHERE sender = ? OR recipient = ?", (username, username))
-
-    return jsonify({"success": True, "message": "Conta reiniciada com sucesso."})
+        for table, first, second in (
+            ('friend_requests', 'sender', 'recipient'), ('messages', 'sender', 'recipient'),
+            ('direct_challenges', 'sender', 'recipient'), ('gift_requests', 'sender', 'recipient'),
+            ('rematch_requests', 'requester', 'opponent'),
+        ):
+            conn.execute(f"DELETE FROM {table} WHERE {first} = ? OR {second} = ?", (username, username))
+        conn.execute(
+            "UPDATE games SET status = 'aborted', winner = 'aborted', termination_reason = 'Conta reiniciada.' "
+            "WHERE status IN ('active', 'waiting') AND (white_user = ? OR black_user = ? OR creator_user = ?)",
+            (username, username, username))
+    session.clear()
+    return clear_remember_cookie(jsonify({"success": True, "message": "Conta reiniciada com sucesso."}))
 
 @user_bp.route('/account/delete', methods=['POST'])
 @rate_limit(max_requests=5, window_seconds=60)
@@ -362,6 +410,7 @@ def delete_account():
             ('club_members', 'username'), ('game_aborts', 'username'), ('classic_profiles', 'username'),
             ('classic_bots', 'username'), ('game_rating_results', 'username'), ('missions', 'username'),
             ('club_messages', 'sender'), ('club_challenges', 'creator'), ('game_chat', 'sender'), ('mission_awards', 'username'),
+            ('auth_sessions', 'username'), ('club_join_requests', 'username'), ('game_coin_awards', 'username'),
         ):
             conn.execute(f"DELETE FROM {table} WHERE {column} = ?", (username,))
         for table, first, second in (
@@ -372,7 +421,7 @@ def delete_account():
             conn.execute(f"DELETE FROM {table} WHERE {first} = ? OR {second} = ?", (username, username))
         led_clubs = [row['id'] for row in conn.execute("SELECT id FROM clubs WHERE leader = ?", (username,)).fetchall()]
         for club_id in led_clubs:
-            for table in ('club_members', 'club_messages', 'club_challenges'):
+            for table in ('club_members', 'club_messages', 'club_challenges', 'club_join_requests'):
                 conn.execute(f"DELETE FROM {table} WHERE club_id = ?", (club_id,))
             conn.execute("DELETE FROM clubs WHERE id = ?", (club_id,))
         conn.execute(
@@ -386,7 +435,7 @@ def delete_account():
         conn.execute("DELETE FROM users WHERE username = ?", (username,))
 
     session.clear()
-    return jsonify({"success": True})
+    return clear_remember_cookie(jsonify({"success": True}))
 
 @user_bp.route('/calibrate', methods=['POST'])
 @rate_limit(max_requests=10, window_seconds=60)
@@ -397,7 +446,7 @@ def calibrate():
 @rate_limit(max_requests=15, window_seconds=60)
 def purchase():
     data = request.get_json(silent=True) or {}
-    username = session.get('username') or str(data.get('username', '')).strip()
+    username = session.get('username') or ''
     item = str(data.get('item', '')).strip()
     price = SHOP_ITEMS.get(item)
 
@@ -407,24 +456,24 @@ def purchase():
         return jsonify({"error": "Item inválido."}), 400
 
     with get_db() as conn:
+        begin_scoped_transaction(conn, f"user:{username}")
         user = conn.execute("SELECT coins, inventory FROM users WHERE username = ?", (username,)).fetchone()
         if not user:
             return jsonify({"error": "Conta não encontrada."}), 404
-
         coins = user['coins']
-        inventory = set(json.loads(user['inventory'] or '[]'))
-
+        inventory = parse_inventory(user['inventory'])
         if item in inventory:
             return jsonify({"error": "Você já possui este item."}), 400
         if coins < price:
             return jsonify({"error": "Camarcoins insuficientes."}), 400
-
         inventory.add(item)
         remaining_coins = coins - price
-        conn.execute(
-            "UPDATE users SET coins = ?, inventory = ? WHERE username = ?",
-            (remaining_coins, json.dumps(sorted(inventory)), username)
+        updated = conn.execute(
+            "UPDATE users SET coins = coins - ?, inventory = ? WHERE username = ? AND coins >= ?",
+            (price, json.dumps(sorted(inventory)), username, price)
         )
+        if updated.rowcount != 1:
+            return jsonify({"error": "Camarcoins insuficientes."}), 400
 
     return jsonify({"success": True, "coins": remaining_coins, "inventory": sorted(inventory)})
 
@@ -433,7 +482,7 @@ def purchase():
 def redeem_promo():
     data = request.get_json(silent=True) or {}
     code = str(data.get('code', '')).strip().lower()
-    username = session.get('username') or str(data.get('username', '')).strip()
+    username = session.get('username') or ''
 
     if not username or not code:
         return jsonify({"error": "Dados inválidos."}), 400
@@ -465,7 +514,7 @@ def redeem_promo():
         response_data = {"success": True}
 
         if promo_config['type'] == 'unlock_all':
-            owned_items = set(json.loads(user['inventory'] or '[]')) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys())
+            owned_items = parse_inventory(user['inventory']) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys())
             conn.execute("UPDATE users SET inventory = ? WHERE username = ?", (json.dumps(sorted(owned_items)), username))
             response_data['inventory'] = sorted(owned_items)
             response_data['message'] = "Todos os itens da loja foram liberados com sucesso!"
@@ -490,7 +539,7 @@ def _mission_item_info(mission_id):
 def _grant_mission_items(conn, username, mission_ids):
     """Entrega ao inventário os itens exclusivos das missões resgatadas. Devolve (novos, inventário)."""
     row = conn.execute("SELECT inventory FROM users WHERE username = ?", (username,)).fetchone()
-    inventory = set(json.loads((row['inventory'] if row else '[]') or '[]'))
+    inventory = parse_inventory(row['inventory'] if row else '[]')
     granted = []
     for mission_id in mission_ids:
         info = _mission_item_info(mission_id)
@@ -504,7 +553,7 @@ def _grant_mission_items(conn, username, mission_ids):
 
 @user_bp.route('/missions', methods=['GET'])
 def list_missions():
-    username = request.args.get('username', '').strip()
+    username = session.get('username') or ''
     if not username:
         return jsonify({"missions": []})
 
@@ -539,10 +588,10 @@ def list_missions():
 @rate_limit(max_requests=15, window_seconds=60)
 def claim_mission():
     data = request.get_json(silent=True) or {}
-    username = session.get('username') or str(data.get('username', '')).strip()
-    mission_id = data.get('mission_id')
+    username = session.get('username') or ''
+    mission_id = parse_bounded_integer(data.get('mission_id'), 1, 100000)
 
-    if not username or not isinstance(mission_id, int):
+    if not username or mission_id is None:
         return jsonify({"error": "Missão inválida."}), 400
 
     mission = next((m for m in MISSION_DEFINITIONS if m[0] == mission_id), None)
@@ -577,7 +626,7 @@ def claim_mission():
 @rate_limit(max_requests=15, window_seconds=60)
 def claim_all_missions():
     data = request.get_json(silent=True) or {}
-    username = session.get('username') or str(data.get('username', '')).strip()
+    username = session.get('username') or ''
     if not username:
         return jsonify({"error": "Conta inválida."}), 400
 
@@ -621,7 +670,7 @@ def claim_all_missions():
 
 @user_bp.route('/classic/ranking', methods=['GET'])
 def classic_ranking():
-    username = request.args.get('username', '').strip()
+    username = session.get('username') or ''
     language = request.args.get('language', 'pt')
     mode = request.args.get('mode', 'blitz')
     if mode not in CLASSIC_MODES:
@@ -658,7 +707,7 @@ def classic_result():
 @rate_limit(max_requests=15, window_seconds=60)
 def classic_matchmake():
     data = request.get_json(silent=True) or {}
-    username = session.get('username') or str(data.get('username', '')).strip()
+    username = session.get('username') or ''
     language = request.args.get('language') or data.get('language', 'pt')
     mode = data.get('mode', 'blitz')
     if mode not in CLASSIC_MODES:

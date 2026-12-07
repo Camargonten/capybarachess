@@ -1,11 +1,13 @@
+import hmac
 import re
+import secrets
 import sqlite3
 import time
 import logging
 from urllib.parse import urlsplit
 from threading import Lock
 from functools import wraps
-from flask import request, jsonify
+from flask import request, jsonify, session
 import chess
 
 logger = logging.getLogger("capybara_security")
@@ -128,6 +130,29 @@ def rate_limit(max_requests: int, window_seconds: int = 60):
         return decorated_function
     return decorator
 
+def get_csrf_token() -> str:
+    token = session.get('_csrf_token')
+    if not isinstance(token, str) or len(token) < 32:
+        token = secrets.token_urlsafe(32)
+        session['_csrf_token'] = token
+    return token
+
+
+def csrf_guard():
+    """Exige token CSRF em escrita autenticada; login/cadastro ficam fora."""
+    if request.method in {'GET', 'HEAD', 'OPTIONS'}:
+        return None
+    if request.endpoint in {'auth.login', 'auth.register', 'google_login', 'google_callback'}:
+        return None
+    if not session.get('username'):
+        return None
+    expected = session.get('_csrf_token')
+    supplied = request.headers.get('X-CSRF-Token', '')
+    if not expected or not supplied or not hmac.compare_digest(str(expected), supplied):
+        return jsonify({"error": "Sessão expirada ou token de segurança ausente. Recarregue a página."}), 403
+    return None
+
+
 def apply_security_headers(response):
     """
     Aplica os Security Headers recomendados pela OWASP e NIST.
@@ -151,6 +176,9 @@ def apply_security_headers(response):
     response.headers['Server'] = 'Capybara'
     if request.is_secure or request.headers.get('X-Forwarded-Proto', '').lower() == 'https':
         response.headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
+    if request.path.startswith('/static/'):
+        # Assets versionados por query na beta; cache longo acelera muito no celular.
+        response.headers.setdefault('Cache-Control', 'public, max-age=604800, immutable')
     return response
 
 def validate_username(username: str) -> bool:

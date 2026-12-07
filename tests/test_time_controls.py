@@ -23,7 +23,9 @@ from core.constants import TIME_CONTROLS  # noqa: E402
 from core.db import get_db  # noqa: E402
 from core.security import limiter  # noqa: E402
 
-app = xadrez.app
+from _csrf_client import install as _install_csrf_client
+
+app = _install_csrf_client(xadrez.app)
 errors = []
 PASSWORD = 'Teste#1234'
 
@@ -181,7 +183,7 @@ check(data.get('status') == 'active' and 4.0 <= data.get('black_time', 0) <= 5.0
 fake_think[0] = 0.0
 finish(game_id, alice)
 
-# 9b) compensação de internet: o app informa o tempo real do lance e o servidor devolve a diferença (máx. 1 s)
+# 9b) compensação de internet: o app informa o tempo real do lance e o servidor devolve a diferença (máx. 0,25 s na beta, anti-abuso)
 def charged_for(server_elapsed, client_elapsed_ms):
     """Quanto o relógio de quem moveu caiu (ritmo 3+0, sem incremento) para um lance que o servidor viu levar `server_elapsed` s."""
     game_id, white, black = new_game('180,0')
@@ -195,9 +197,9 @@ def charged_for(server_elapsed, client_elapsed_ms):
 
 
 check(abs(charged_for(1.5, None) - 1.5) < 0.1, 'sem informação do app o servidor cobra o tempo inteiro (1,5 s)')
-check(abs(charged_for(1.5, 200) - 0.5) < 0.1, 'premove com 0,2 s reais e 1,5 s de internet paga só 0,5 s (devolve 1 s)')
-check(abs(charged_for(0.9, 100) - 0.1) < 0.1, 'internet de 0,8 s é toda devolvida: paga o 0,1 s real')
-check(abs(charged_for(5.0, 0) - 4.0) < 0.1, 'o crédito nunca passa de 1 s por lance (5 s vira 4 s)')
+check(abs(charged_for(1.5, 200) - 1.25) < 0.1, 'premove com 0,2 s reais e 1,5 s de internet paga 1,25 s (devolve no máximo 0,25 s)')
+check(abs(charged_for(0.9, 100) - 0.65) < 0.1, 'internet de 0,8 s devolve só o teto de 0,25 s: paga 0,65 s')
+check(abs(charged_for(5.0, 0) - 4.75) < 0.1, 'o crédito nunca passa de 0,25 s por lance (5 s vira 4,75 s)')
 check(abs(charged_for(2.0, 2000) - 2.0) < 0.1, 'sem diferença entre servidor e app nada é devolvido')
 check(abs(charged_for(2.0, 'abc') - 2.0) < 0.1 and abs(charged_for(2.0, -5) - 2.0) < 0.1, 'valores inválidos do app são ignorados')
 
