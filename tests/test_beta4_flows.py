@@ -165,7 +165,7 @@ check(alice.get('/auth/me').get_json().get('avatar') == _avatar,
       'foto de perfil fica salva e volta no login')
 limiter._requests.clear()
 adm = alice.post('/redeem_promo', json={'code': 'ADM'})
-check(adm.status_code == 200 and adm.get_json().get('inventory'), 'código ADM libera o catálogo')
+check(adm.status_code == 200 and adm.get_json().get('inventory') and adm.get_json().get('coins') == 2000, 'código ADM libera o catálogo e deixa 2000 moedas')
 limiter._requests.clear()
 check(bob.post('/redeem_promo', json={'code': 'adm'}).status_code == 400,
       'código ADM só funciona uma vez no total')

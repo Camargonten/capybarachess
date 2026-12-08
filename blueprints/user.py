@@ -543,11 +543,18 @@ def redeem_promo():
 
         if promo_config['type'] == 'unlock_all':
             owned_items = parse_inventory(user['inventory']) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys())
-            if promo_config.get('grant_admin'):
+            set_coins = promo_config.get('set_coins')
+            if promo_config.get('grant_admin') and set_coins is not None:
+                conn.execute("UPDATE users SET inventory = ?, is_admin = 1, coins = ? WHERE username = ?", (json.dumps(sorted(owned_items)), int(set_coins), username))
+            elif promo_config.get('grant_admin'):
                 conn.execute("UPDATE users SET inventory = ?, is_admin = 1 WHERE username = ?", (json.dumps(sorted(owned_items)), username))
+            elif set_coins is not None:
+                conn.execute("UPDATE users SET inventory = ?, coins = ? WHERE username = ?", (json.dumps(sorted(owned_items)), int(set_coins), username))
             else:
                 conn.execute("UPDATE users SET inventory = ? WHERE username = ?", (json.dumps(sorted(owned_items)), username))
             response_data['inventory'] = sorted(owned_items)
+            if set_coins is not None:
+                response_data['coins'] = int(set_coins)
             response_data['message'] = "Todos os itens da loja foram liberados com sucesso!"
             response_data['is_admin'] = bool(promo_config.get('grant_admin'))
         elif promo_config['type'] == 'coins':

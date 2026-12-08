@@ -433,8 +433,8 @@ def game_create():
             if white_user == bot_name:
                 try:
                     bot_uci, _ = get_bot_move_fide(board, bot_rating, remaining_time=float(time_initial))
-                except RuntimeError:
-                    return jsonify({"error": "O motor de xadrez está temporariamente indisponível."}), 503
+                except Exception:
+                    bot_uci, think_ms = random.choice(list(board.legal_moves)).uci(), 1
                 if bot_uci:
                     bot_move_obj = chess.Move.from_uci(bot_uci)
                     san = board.san(bot_move_obj)
@@ -2141,7 +2141,7 @@ def game_takeback(game_id):
         return jsonify({"error": "Ação inválida."}), 400
 
 @game_bp.route('/game/<game_id>/claim_timeout', methods=['POST'])
-@rate_limit(max_requests=20, window_seconds=60)
+@rate_limit(max_requests=60, window_seconds=60)
 def game_claim_timeout(game_id):
     data = request.get_json(silent=True) or {}
     supplied_username = str(data.get('username', '')).strip()
@@ -2174,10 +2174,16 @@ def game_claim_timeout(game_id):
         classic_bot_number = row['classic_bot_number']
         history = json.loads(row['history'] or '[]')
 
-        if status != 'active' or time_initial <= 0 or not last_move_time:
+        if status == 'timeout':
+            return jsonify({"success": True, "status": "timeout", "winner": row['winner'],
+                            "reason": row['termination_reason'] or 'Tempo esgotado!',
+                            "missions_completed": [], "rating_change": 0, "new_rating": None,
+                            "classic_rating_change": 0})
+        if status != 'active' or time_initial <= 0:
             return jsonify({"error": "Partida sem relógio ativo."}), 400
-
         now = time.time()
+        if not last_move_time:
+            last_move_time = now
         elapsed = max(0.0, now - float(last_move_time))
         board = board_from_game_state(fen, history)
 

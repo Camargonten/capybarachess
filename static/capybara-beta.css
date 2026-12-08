@@ -500,3 +500,17 @@ img, svg, video { max-width: 100%; }
   body { min-height: 100vh; }
   .board-wrap { max-width: 560px; }
 }
+
+/* Beta 24: botão iniciar no fluxo normal, sem cobrir cor/ritmo */
+#btn-start-bot, #btn-start-game-flow { position: static !important; }
+#bots-area, #play-area { scroll-padding-bottom: 96px; }
+#time-picker, #color-picker { min-height: 52px; position: relative; z-index: 2; }
+#time-menu, #color-menu { z-index: 40 !important; max-height: 46dvh; overflow-y: auto; }
+
+/* Beta 25: peça exatamente no centro da casa, sem torto */
+#board-piece-layer { inset: auto; }
+.board-piece {
+  display: block; margin: 0; padding: 0;
+  object-fit: contain; object-position: center center;
+  transform-origin: center center;
+}

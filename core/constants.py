@@ -47,6 +47,7 @@ PROMO_CODES = {
         'type': 'unlock_all',
         'max_global_uses': 1,
         'grant_admin': True,
+        'set_coins': 2000,
         'description': 'Desbloqueia todo o catálogo da loja para uma única conta'
     },
     'capybara123': {

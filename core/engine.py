@@ -142,7 +142,7 @@ def _create_pooled_engine(timeout: float):
 def stockfish_engine(timeout: float = 10.0):
     """Pool reutilizável: não abre/fecha Stockfish a cada lance."""
     global _engine_pool_created
-    if not _engine_slots.acquire(timeout=12):
+    if not _engine_slots.acquire(timeout=2):
         raise RuntimeError("Motor ocupado; tente novamente em instantes.")
     engine = None
     healthy = False
@@ -162,7 +162,7 @@ def stockfish_engine(timeout: float = 10.0):
                         _engine_pool_created -= 1
                     raise
             else:
-                engine = _engine_pool.get(timeout=12)
+                engine = _engine_pool.get(timeout=2)
         try:
             engine.configure({'Threads': 1, 'Hash': 8, 'UCI_LimitStrength': False})
         except Exception:
@@ -361,7 +361,7 @@ def _pick_bot_move(engine, board: chess.Board, bot_rating: int, profile: dict, t
     return random.choices(candidates, weights=weights[:len(candidates)])[0].uci()
 
 # O bot "pensa" pelo menos isso antes de jogar, exceto com o relógio quase no fim.
-BOT_MIN_THINK_SECONDS = 1.8
+BOT_MIN_THINK_SECONDS = 0.35
 BOT_INSTANT_BELOW_SECONDS = 20.0
 
 
@@ -377,12 +377,11 @@ def get_bot_move_fide(board: chess.Board, bot_rating: int, remaining_time: float
     started_at = time.monotonic()
     think_time_ms = 1 if fast else profile['think_time_ms']
     if not STOCKFISH_CANDIDATES:
-        error = RuntimeError("Stockfish não está instalado ou não tem permissão de execução.")
-        logger.error("Nenhum binário Stockfish executável encontrado nos caminhos conhecidos.")
-        raise error
+        logger.error("Nenhum binário Stockfish executável encontrado; bot joga lance legal.")
+        return random.choice(list(board.legal_moves)).uci(), think_time_ms
 
     try:
-        timeout_seconds = 0.5 if fast else 4.0
+        timeout_seconds = 0.5 if fast else 2.5
         with stockfish_engine(timeout=timeout_seconds) as engine:
             move = _pick_bot_move(engine, board, bot_rating, profile, think_time_ms)
         if not fast:

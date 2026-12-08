@@ -34,10 +34,10 @@
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta23">
-    <script src="/static/capybara-beta.js?v=beta23"></script>
-    <script src="/static/capybara-puzzles.js?v=beta23"></script>
-    <script src="/static/capybara-studies.js?v=beta23"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta25">
+    <script src="/static/capybara-beta.js?v=beta25"></script>
+    <script src="/static/capybara-puzzles.js?v=beta25"></script>
+    <script src="/static/capybara-studies.js?v=beta25"></script>
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -85,7 +85,7 @@
             #menu-settings::before { content: '⚙️'; font-size: 1.1rem; }
             main button, .surface button, .surface select { min-height: 44px; }
             #move-confirm-bar button { min-height: 52px; font-size: 1rem; }
-            #btn-start-bot, #btn-start-game-flow { position: sticky; bottom: .5rem; z-index: 15; min-height: 54px; font-size: 1rem; box-shadow: 0 8px 24px rgba(0,0,0,.55); }
+            #btn-start-bot, #btn-start-game-flow { position: static; min-height: 54px; font-size: 1rem; box-shadow: 0 8px 24px rgba(0,0,0,.55); }
         }
         .capy-body { position: absolute; width: 160px; height: 92px; left: 14px; bottom: 12px; border-radius: 62px 62px 38px 38px; background: #9a6641; border: 5px solid #5e3927; }
         .capy-head { position: absolute; width: 98px; height: 82px; left: 4px; top: 38px; border-radius: 48px 38px 38px 45px; background: #ac7249; border: 5px solid #5e3927; z-index: 2; }
@@ -297,7 +297,7 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta23">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta25">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><span>🦫 Carregando Capybara Chess…</span><button type="button" onclick="location.reload()">Recarregar</button></div>
@@ -1338,6 +1338,7 @@
                     <button id="btn-takeback" onclick="takeBackMove()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg text-xs font-semibold flex-1">Voltar Lance</button>
                     <button id="btn-offer-draw" onclick="offerDraw()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg text-xs font-semibold flex-1">Propor Empate</button>
                     <button id="btn-claim-draw" onclick="claimDraw()" class="hidden bg-emerald-700 hover:bg-emerald-600 px-3 py-2 rounded-lg text-xs font-bold flex-1">Reivindicar Empate</button>
+                    <button id="btn-claim-victory" onclick="claimVictoryByTimeout()" class="hidden bg-emerald-600 hover:bg-emerald-500 px-3 py-2 rounded-lg text-xs font-bold flex-1">🏆 Reivindicar vitória</button>
                     <button id="btn-abort-match" onclick="abortCurrentGame()" class="bg-orange-800/80 hover:bg-orange-700 px-3 py-2 rounded-lg text-xs font-semibold">Abortar (7/24h)</button>
                     <button id="btn-cancel-match" onclick="cancelOrResign()" class="bg-red-700/60 hover:bg-red-700 px-3 py-2 rounded-lg text-xs font-semibold">Desistir</button>
                 </div>
@@ -6046,7 +6047,7 @@ let clockExpiredShown = false;
             translateStaticPage();
 
             const myTurn = (game.turn() === (playerColorChoice === 'white' ? 'w' : 'b'));
-            if (!spectatorMode && state.game_type === 'pvp' && !myTurn) {
+            if (!spectatorMode && !myTurn) {
                 startPvpPolling();
             }
         }
@@ -6158,9 +6159,21 @@ let clockExpiredShown = false;
             });
             return moves.length && moves.length <= 2 ? moves : [];
         }
+        function fitPieceLayer() {
+            const layer = document.getElementById('board-piece-layer');
+            const boardElement = document.getElementById('board');
+            if (!layer || !boardElement) return;
+            layer.style.left = boardElement.offsetLeft + 'px';
+            layer.style.top = boardElement.offsetTop + 'px';
+            layer.style.width = boardElement.clientWidth + 'px';
+            layer.style.height = boardElement.clientHeight + 'px';
+            layer.style.right = 'auto';
+            layer.style.bottom = 'auto';
+        }
         function syncPieceLayer(fen, moves = []) {
             const layer = document.getElementById('board-piece-layer');
             if (!layer) return;
+            fitPieceLayer();
             finishPendingPieceAnimations();
             const after = fenPieceMap(fen);
             const movingFrom = new Set(moves.map(move => move.from));
@@ -6633,24 +6646,19 @@ let clockExpiredShown = false;
 
         function sendGameMoveToServer(moveUci, { viaDrag = false } = {}) {
             if (spectatorMode) return;
-            // Apply optimistically for responsive feedback, then reconcile with the server response.
             const promo = moveUci.length === 5 ? moveUci[4] : 'q';
             const from = moveUci.substring(0, 2);
             const to = moveUci.substring(2, 4);
-            advanceClocks(); // fecha o tempo gasto pensando antes de a vez passar para o adversário
+            const fenBeforeLocal = game.fen();
+            advanceClocks();
             const localMove = game.move({ from, to, promotion: promo });
             if (!localMove) {
                 showIllegalWarning("Lance ilegal!");
                 syncBoardPosition();
                 return;
             }
-
-            // Incremento na hora (o servidor confirma na resposta); antes só aparecia depois do lance do bot.
             if (clockEnabled) playerTime += increment;
             updateClocks();
-
-            // Render the player's move locally before waiting for the server response.
-            // Arrastando, a peça já está na casa de destino: reposicionar aqui sobreporia uma segunda animação.
             setBoardPosition(game.fen(), true);
             playMoveSoundForSan(localMove.san);
             if (window.CapybaraBeta) {
@@ -6662,57 +6670,109 @@ let clockExpiredShown = false;
             cleanBoardTooltips();
             const optimisticTurn = playerColorChoice === 'white' ? 'w' : 'b';
             renderMoveHistoryTable(currentGameHistory.concat([{ uci: moveUci, san: localMove.san, turn: optimisticTurn }]));
-
             stopFirstMoveGuard(true);
+            postMoveRequest(moveUci, localMove, fenBeforeLocal, game.fen(), 0);
+        }
+
+        function applyServerMoveData(data, localMove) {
+            const fenBeforeServer = game.fen();
+            game.load(data.fen);
+            setBoardPosition(data.fen, fenBeforeServer !== data.fen);
+            renderMoveHistoryTable(data.history);
+            setClocks(playerColorChoice === 'white' ? data.white_time : data.black_time, playerColorChoice === 'white' ? data.black_time : data.white_time);
+            updateClocks();
+            if (data.bot_move) {
+                const botSan = lastSanOf(data.history);
+                playMoveSoundForSan(botSan);
+                if (!data.game_over && localMove) {
+                    if (botSan.includes('#') || botSan.includes('+')) botSpeak('check');
+                    else if (botSan.includes('x')) botSpeak('capture');
+                    else if (localMove.san.includes('x') || localMove.san.includes('+')) botSpeak('hurt');
+                    else if ((data.history || []).length % 12 === 0) botSpeak('thinking');
+                }
+            }
+            renderDrawUi(data);
+            if (data.game_over) {
+                clearPremoves();
+                handleGameOverState(data.winner, data.termination_reason, data.earned_coins, data.rating_change, data.new_rating, data.missions_completed || []);
+            } else if (!isMyTurnNow()) {
+                startPvpPolling();
+            } else {
+                setTimeout(executePremove, 16);
+            }
+        }
+
+        function recoverPendingMove(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt) {
+            if (!matchActive || !currentGameId) return;
+            fetch(`/game/${currentGameId}/state?username=${encodeURIComponent(userData.username)}`, { cache: 'no-store' })
+                .then(r => r.json())
+                .then(state => {
+                    if (!state || !state.fen) throw new Error('sem estado');
+                    if (state.status !== 'active') {
+                        game.load(state.fen);
+                        setBoardPosition(state.fen, true);
+                        renderMoveHistoryTable(state.history || []);
+                        setClocks(playerColorChoice === 'white' ? state.white_time : state.black_time, playerColorChoice === 'white' ? state.black_time : state.white_time);
+                        updateClocks();
+                        handleGameOverState(state.winner, state.termination_reason, 0, state.rating_change || 0, state.new_rating, state.missions_completed || []);
+                        return;
+                    }
+                    if (state.fen === fenBeforeLocal && attempt < 3) {
+                        // O servidor não recebeu/aplicou: reenvia o mesmo lance sozinho.
+                        setTimeout(() => postMoveRequest(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt + 1), 600);
+                        return;
+                    }
+                    if (state.fen !== game.fen()) {
+                        game.load(state.fen);
+                        setBoardPosition(state.fen, true);
+                        renderMoveHistoryTable(state.history || []);
+                    }
+                    setClocks(playerColorChoice === 'white' ? state.white_time : state.black_time, playerColorChoice === 'white' ? state.black_time : state.white_time);
+                    updateClocks();
+                    if (!isMyTurnNow()) startPvpPolling();
+                    else setTimeout(executePremove, 16);
+                })
+                .catch(() => {
+                    if (attempt < 5) setTimeout(() => recoverPendingMove(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt + 1), 1200);
+                    else startPvpPolling();
+                });
+        }
+
+        function postMoveRequest(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt) {
+            const controller = window.AbortController ? new AbortController() : null;
+            const abortTimer = controller ? setTimeout(() => controller.abort(), 9000) : null;
             fetch(`/game/${currentGameId}/move`, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ username: userData.username, move: moveUci, client_elapsed_ms: Math.max(0, Math.round(performance.now() - turnStartedAt)) })
+                body: JSON.stringify({ username: userData.username, move: moveUci, client_elapsed_ms: Math.max(0, Math.round(performance.now() - turnStartedAt)) }),
+                signal: controller ? controller.signal : undefined
             })
-            .then(res => res.json())
+            .then(async res => {
+                const data = await res.json().catch(() => ({}));
+                data._httpStatus = res.status;
+                return data;
+            })
             .then(data => {
+                if (abortTimer) clearTimeout(abortTimer);
                 if (data.status === 'aborted') {
                     handleGameOverState('aborted', localizeStaticPhrase(data.error));
                     return;
                 }
                 if (!data.success) {
+                    if ((data._httpStatus >= 500 || data._httpStatus === 429) && attempt < 3) {
+                        recoverPendingMove(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt);
+                        return;
+                    }
                     showIllegalWarning(data.error || "Lance rejeitado pelo servidor.");
                     syncWithServerState(currentGameId);
                     return;
                 }
-
-                const fenBeforeServer = game.fen();
-                game.load(data.fen);
-                setBoardPosition(data.fen, fenBeforeServer !== data.fen);
-                renderMoveHistoryTable(data.history);
-
-                setClocks(playerColorChoice === 'white' ? data.white_time : data.black_time, playerColorChoice === 'white' ? data.black_time : data.white_time);
-                updateClocks();
-
-                if (data.bot_move) {
-                    const botSan = lastSanOf(data.history);
-                    playMoveSoundForSan(botSan);
-                    if (!data.game_over) {
-                        if (botSan.includes('#') || botSan.includes('+')) botSpeak('check');
-                        else if (botSan.includes('x')) botSpeak('capture');
-                        else if (localMove.san.includes('x') || localMove.san.includes('+')) botSpeak('hurt');
-                        else if ((data.history || []).length % 12 === 0) botSpeak('thinking');
-                    }
-                }
-
-                renderDrawUi(data);
-                if (data.game_over) {
-                    clearPremoves();
-                    handleGameOverState(data.winner, data.termination_reason, data.earned_coins, data.rating_change, data.new_rating, data.missions_completed || []);
-                } else if (!isMyTurnNow()) {
-                    startPvpPolling();
-                } else {
-                    setTimeout(executePremove, 16); // premove sai no quadro seguinte, sem atraso artificial
-                }
+                applyServerMoveData(data, localMove);
             })
             .catch(() => {
-                showIllegalWarning("Erro de conexão com o servidor.");
-                syncWithServerState(currentGameId);
+                if (abortTimer) clearTimeout(abortTimer);
+                // Bot/servidor demorou ou a conexão caiu: recupera sozinho, sem travar a partida.
+                recoverPendingMove(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt);
             });
         }
 
@@ -6734,8 +6794,11 @@ let clockExpiredShown = false;
                     updateClocks();
                     if (state.status !== 'active') {
                         handleGameOverState(state.winner, state.termination_reason, 0, state.rating_change || 0, state.new_rating, state.missions_completed || []);
+                    } else if (!isMyTurnNow()) {
+                        startPvpPolling();
                     }
-                });
+                })
+                .catch(() => { if (matchActive && !isMyTurnNow()) startPvpPolling(); });
         }
 
         function isMyTurnNow() {
@@ -7088,6 +7151,8 @@ let clockExpiredShown = false;
             pClock.classList.toggle('active-turn', myTurn);
             oppClock.classList.toggle('active-turn', !myTurn);
 
+            const claimBtn = document.getElementById('btn-claim-victory');
+            if (claimBtn) claimBtn.classList.toggle('hidden', !(matchActive && clockEnabled && !spectatorMode && !myTurn && opponentTime <= 0));
             pClock.classList.toggle('urgent', playerTime <= 20);
             oppClock.classList.toggle('urgent', opponentTime <= 20);
             const wholeSeconds = Math.ceil(playerTime);
@@ -7137,8 +7202,16 @@ let clockExpiredShown = false;
                 });
         }
 
+        async function claimVictoryByTimeout() {
+            const data = await claimTimeoutNow().catch(() => null);
+            if (data && data.status === 'timeout') return;
+            syncWithServerState(currentGameId);
+            if (window.uiToast) uiToast('Confirmando o tempo do oponente…', 'info');
+            setTimeout(() => { if (matchActive) claimTimeoutNow().catch(() => {}); }, 1200);
+        }
+
         function checkTimeoutServer() {
-            if (performance.now() - lastTimeoutClaimAt < 1500) return; // o relógio roda a cada 100 ms; não inundar o servidor
+            if (performance.now() - lastTimeoutClaimAt < 2000) return; // o relógio roda a cada 100 ms; não inundar o servidor
             claimTimeoutNow().catch(() => {});
         }
 
