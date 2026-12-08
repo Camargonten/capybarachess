@@ -361,7 +361,7 @@ def _pick_bot_move(engine, board: chess.Board, bot_rating: int, profile: dict, t
     return random.choices(candidates, weights=weights[:len(candidates)])[0].uci()
 
 # O bot "pensa" pelo menos isso antes de jogar, exceto com o relógio quase no fim.
-BOT_MIN_THINK_SECONDS = 0.35
+BOT_MIN_THINK_SECONDS = 4.0
 BOT_INSTANT_BELOW_SECONDS = 20.0
 
 
@@ -373,19 +373,21 @@ def get_bot_move_fide(board: chess.Board, bot_rating: int, remaining_time: float
         return None, 0
 
     profile = get_bot_strength_profile(bot_rating)
+    # Regra do jogo: bot pensa 4 segundos; só joga ao toque com 20s ou menos no relógio.
     fast = remaining_time is not None and remaining_time <= BOT_INSTANT_BELOW_SECONDS
     started_at = time.monotonic()
-    think_time_ms = 1 if fast else profile['think_time_ms']
-    if not STOCKFISH_CANDIDATES:
-        logger.error("Nenhum binário Stockfish executável encontrado; bot joga lance legal.")
-        return random.choice(list(board.legal_moves)).uci(), think_time_ms
-
+    think_time_ms = 1 if fast else 4000
+    engine_think_ms = 1 if fast else profile['think_time_ms']
     try:
-        timeout_seconds = 0.5 if fast else 2.5
-        with stockfish_engine(timeout=timeout_seconds) as engine:
-            move = _pick_bot_move(engine, board, bot_rating, profile, think_time_ms)
-        if not fast:
-            time.sleep(max(0.0, BOT_MIN_THINK_SECONDS - (time.monotonic() - started_at)))
-        return move, think_time_ms
+        if not STOCKFISH_CANDIDATES:
+            logger.error("Nenhum binário Stockfish executável encontrado; bot joga lance legal.")
+            move = random.choice(list(board.legal_moves)).uci()
+        else:
+            timeout_seconds = 0.5 if fast else 4.5
+            with stockfish_engine(timeout=timeout_seconds) as engine:
+                move = _pick_bot_move(engine, board, bot_rating, profile, engine_think_ms)
     except Exception:
-        return random.choice(list(board.legal_moves)).uci(), think_time_ms
+        move = random.choice(list(board.legal_moves)).uci()
+    if not fast:
+        time.sleep(max(0.0, BOT_MIN_THINK_SECONDS - (time.monotonic() - started_at)))
+    return move, think_time_ms

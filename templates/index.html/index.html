@@ -34,10 +34,10 @@
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta26">
-    <script src="/static/capybara-beta.js?v=beta26"></script>
-    <script src="/static/capybara-puzzles.js?v=beta26"></script>
-    <script src="/static/capybara-studies.js?v=beta26"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta30">
+    <script src="/static/capybara-beta.js?v=beta30"></script>
+    <script src="/static/capybara-puzzles.js?v=beta30"></script>
+    <script src="/static/capybara-studies.js?v=beta30"></script>
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -297,7 +297,7 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta26">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta30">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><span>🦫 Carregando Capybara Chess…</span><button type="button" onclick="location.reload()">Recarregar</button></div>
@@ -551,7 +551,7 @@
                             <div>
                                 <span class="text-[10px] text-slate-400">Mínimo abaixo:</span>
                                 <select id="matchmake-min-offset" onchange="updateMatchmakeFilterUI()" class="bg-slate-900 border border-slate-700 p-1.5 rounded-lg w-full text-slate-200">
-                                    <option value="-9999">∞ Elo (qualquer abaixo)</option>
+                                    <option value="-9999">Qualquer Elo para baixo</option>
                                     <option value="-200">-200 Elo</option>
                                     <option value="-100" selected>-100 Elo</option>
                                     <option value="-50">-50 Elo</option>
@@ -565,7 +565,7 @@
                                     <option value="100">+100 Elo</option>
                                     <option value="200" selected>+200 Elo</option>
                                     <option value="300">+300 Elo</option>
-                                    <option value="9999">∞ Elo</option>
+                                    <option value="9999">Qualquer Elo para cima</option>
                                 </select>
                             </div>
                         </div>
@@ -592,10 +592,10 @@
                     <div id="ranked-matchmaking-filter" class="hidden grid grid-cols-2 gap-2 text-xs">
                         <label class="text-[10px] text-slate-400">Mínimo abaixo:
                             <select id="ranked-min-offset" onchange="updateRankedMatchmakeFilterUI()" class="mt-1 bg-slate-900 border border-slate-700 p-1.5 rounded-lg w-full text-slate-200">
-                                <option value="-9999">∞ Elo (qualquer abaixo)</option>
+                                <option value="-9999" selected>Qualquer Elo para baixo</option>
                                 <option value="-300">-300 Elo</option>
                                 <option value="-200">-200 Elo</option>
-                                <option value="-100" selected>-100 Elo</option>
+                                <option value="-100">-100 Elo</option>
                                 <option value="-50">-50 Elo</option>
                                 <option value="0">Mesmo Elo</option>
                             </select>
@@ -604,12 +604,12 @@
                             <select id="ranked-max-offset" onchange="updateRankedMatchmakeFilterUI()" class="mt-1 bg-slate-900 border border-slate-700 p-1.5 rounded-lg w-full text-slate-200">
                                 <option value="50">+50 Elo</option>
                                 <option value="100">+100 Elo</option>
-                                <option value="200" selected>+200 Elo</option>
+                                <option value="200">+200 Elo</option>
                                 <option value="300">+300 Elo</option>
-                                <option value="9999">∞ Elo</option>
+                                <option value="9999" selected>Qualquer Elo para cima</option>
                             </select>
                         </label>
-                        <span id="ranked-matchmaking-range" class="col-span-2 text-[10px] text-amber-300">-100 Elo até +200 Elo</span>
+                        <span id="ranked-matchmaking-range" class="col-span-2 text-[10px] text-amber-300">Qualquer Elo para baixo até qualquer Elo para cima</span>
                     </div>
                     <div id="ranked-queue-tools" class="hidden flex items-center justify-between gap-2 rounded border border-slate-700 bg-slate-950/70 p-3">
                         <span id="ranked-queue-status" class="text-xs text-slate-300" role="status" aria-live="polite"></span>
@@ -5753,8 +5753,7 @@ let clockExpiredShown = false;
                     else if (data.status !== 'queued' && data.status !== 'waiting') {
                         clearInterval(rankedQueuePollInterval);
                         rankedQueuePollInterval = null;
-                        document.getElementById('ranked-queue-status').innerText = localizeStaticPhrase('Busca encerrada.');
-                        document.getElementById('ranked-queue-cancel').classList.add('hidden');
+                        joinRankedQueue();
                     }
                 })
                 .catch(() => {});
@@ -8366,11 +8365,11 @@ let clockExpiredShown = false;
             }).catch(() => alert('E-mail oficial: camaleocamargo@gmail.com'));
         }
 
-        // Faixa de Elo para buscar adversário: -9999 = infinito para baixo, 9999 = infinito para cima.
+        // Faixa de Elo: -9999 = qualquer Elo para baixo, 9999 = qualquer Elo para cima.
         function formatEloRange(min, max) {
-            const low = Number(min) <= -9999 ? '∞' : `${Number(min) >= 0 ? '+' : ''}${min}`;
-            const high = Number(max) >= 9999 ? '∞' : `+${max}`;
-            return `${low} Elo até ${high} Elo`;
+            const low = Number(min) <= -9999 ? 'Qualquer Elo para baixo' : `${Number(min) >= 0 ? '+' : ''}${min} Elo`;
+            const high = Number(max) >= 9999 ? 'qualquer Elo para cima' : `+${max} Elo`;
+            return `${low} até ${high}`;
         }
 
         function updateMatchmakeFilterUI() {

@@ -115,7 +115,7 @@ with get_db() as conn:
     conn.execute("DELETE FROM ranked_queue")
 bob.post('/matchmaking/ranked/join', json={'time_control': '180,2', 'min_offset': -100, 'max_offset': 100000})
 with get_db() as conn:
-    conn.execute("UPDATE ranked_queue SET heartbeat_at = datetime('now', '-60 seconds') WHERE username = 'of_bob'")
+    conn.execute("UPDATE ranked_queue SET heartbeat_at = datetime('now', '-120 seconds') WHERE username = 'of_bob'")
 data = alice.post('/matchmaking/ranked/join', json={'time_control': '180,2', 'min_offset': -9999, 'max_offset': 200}).get_json()
 check(data.get('status') == 'queued', 'quem parou de consultar a fila não é pareado')
 with get_db() as conn:
@@ -132,9 +132,29 @@ if data.get('game_id'):
     alice.post(f"/game/{data['game_id']}/resign", json={})
 limiter._requests.clear()
 bob.post('/matchmaking/ranked/leave', json={})
+with get_db() as conn:
+    conn.execute("UPDATE users SET rating = 1500 WHERE username = 'of_alice'")
+    conn.execute("UPDATE users SET rating = 1000 WHERE username = 'of_bob'")
 bob.post('/matchmaking/ranked/join', json={'time_control': '180,2', 'min_offset': -100, 'max_offset': 100000})
 data = alice.post('/matchmaking/ranked/join', json={'time_control': '180,2', 'min_offset': -300, 'max_offset': 200}).get_json()
 check(data.get('status') == 'queued', 'faixa normal (-300 a +200) não pega adversário 500 pontos abaixo')
+alice.post('/matchmaking/ranked/leave', json={})
+bob.post('/matchmaking/ranked/leave', json={})
+
+# 7b) esperando há mais de 10 s, pareia mesmo com ritmo diferente
+limiter._requests.clear()
+bob.post('/matchmaking/ranked/join', json={'time_control': '180,0', 'min_offset': -9999, 'max_offset': 9999})
+data = alice.post('/matchmaking/ranked/join', json={'time_control': '180,2', 'min_offset': -9999, 'max_offset': 9999}).get_json()
+check(data.get('status') == 'queued', 'ritmos diferentes não pareiam na hora')
+with get_db() as conn:
+    conn.execute("UPDATE ranked_queue SET queued_at = datetime('now', '-11 seconds') WHERE status = 'waiting'")
+data = alice.get('/matchmaking/ranked/status').get_json()
+check(data.get('status') == 'matched' and data.get('game_id'), 'depois de esperar, encontra quem estava na fila em outro ritmo')
+if data.get('game_id'):
+    with get_db() as conn:
+        row = conn.execute("SELECT time_initial, time_increment FROM games WHERE id = ?", (data['game_id'],)).fetchone()
+    check(row['time_initial'] == 180 and row['time_increment'] == 0, 'vale o ritmo de quem já esperava')
+    alice.post(f"/game/{data['game_id']}/resign", json={})
 alice.post('/matchmaking/ranked/leave', json={})
 bob.post('/matchmaking/ranked/leave', json={})
 

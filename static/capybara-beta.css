@@ -514,3 +514,30 @@ img, svg, video { max-width: 100%; }
   object-fit: contain; object-position: center center;
   transform-origin: center center;
 }
+
+/* Beta 28: peça no centro da casa (arte original fica baixa) */
+.board-piece { translate: 0 -5%; }
+#study-board img, #replay-board img { translate: 0 -5%; }
+
+/* Beta 29: partida no PC com tabuleiro e painel lado a lado, sem espremer */
+@media (min-width: 1024px) {
+  #game-screen {
+    flex-direction: row; align-items: flex-start; justify-content: center;
+    gap: 20px; max-width: 1120px; margin-inline: auto;
+  }
+  #game-screen > div:first-child {
+    flex: 0 1 560px; width: min(560px, calc(100vw - 380px));
+    max-width: 560px; min-width: 0;
+  }
+  #game-screen > .surface {
+    flex: 0 0 320px; width: 320px; max-width: 320px; min-width: 320px;
+    overflow: hidden;
+  }
+  .board-wrap { width: 100%; max-width: 560px; }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  #game-screen { flex-direction: column; align-items: center; }
+  #game-screen > div:first-child { width: min(92vw, 640px); max-width: 640px; }
+  #game-screen > .surface { width: min(92vw, 640px); max-width: 640px; }
+  .board-wrap { width: 100%; max-width: 640px; }
+}

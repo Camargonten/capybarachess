@@ -88,14 +88,14 @@ def cleanup_ephemeral_sessions(conn, current_username: str | None = None) -> Non
         WHERE status = 'waiting' AND NOT EXISTS (
             SELECT 1 FROM user_presence p
             WHERE p.username = ranked_queue.username
-              AND p.last_seen_at >= datetime('now', '-45 seconds')
+              AND p.last_seen_at >= datetime('now', '-120 seconds')
         )
     """)
     # A fila só vale enquanto a tela de busca consulta o status (a cada ~2 s): sem consulta, a pessoa sai sozinha.
     conn.execute("""
         DELETE FROM ranked_queue
         WHERE status = 'waiting'
-          AND COALESCE(heartbeat_at, queued_at) < datetime('now', '-20 seconds')
+          AND COALESCE(heartbeat_at, queued_at) < datetime('now', '-90 seconds')
     """)
     conn.execute("""
         DELETE FROM ranked_queue

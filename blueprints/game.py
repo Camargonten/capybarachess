@@ -618,15 +618,35 @@ def ranked_queue_join():
         if not user['google_sub']:
             return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil."}), 403
 
-        active_game = conn.execute("""
-            SELECT id, game_type, rated FROM games
-            WHERE status = 'active' AND (white_user = ? OR black_user = ?)
-            ORDER BY created_at DESC LIMIT 1
-        """, (username, username)).fetchone()
-        if active_game:
-            if active_game['game_type'] == 'pvp' and active_game['rated']:
-                return jsonify({"success": True, "status": "matched", "game_id": active_game['id']})
-            return jsonify({"error": "Conclua sua partida atual antes de entrar na fila ranqueada."}), 409
+        # Entrar no online encerra automaticamente qualquer partida anterior
+        # (bot/Bermuda aborta; PvP conta como desistência de quem entrou na fila).
+        active_games = conn.execute("""
+            SELECT * FROM games
+            WHERE status IN ('active', 'waiting') AND (white_user = ? OR black_user = ?)
+        """, (username, username)).fetchall()
+        for old_game in active_games:
+            if old_game['status'] == 'waiting' or old_game['game_type'] == 'bot':
+                conn.execute("""
+                    UPDATE games SET status = 'aborted', winner = 'aborted',
+                                     termination_reason = 'Partida encerrada automaticamente ao entrar no online.',
+                                     updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ? AND status IN ('active', 'waiting')
+                """, (old_game['id'],))
+            else:
+                winner = 'black' if old_game['white_user'] == username else 'white'
+                conn.execute("""
+                    UPDATE games SET status = 'resigned', winner = ?,
+                                     termination_reason = 'Desistência automática ao entrar em outra partida online.',
+                                     updated_at = CURRENT_TIMESTAMP
+                    WHERE id = ? AND status = 'active'
+                """, (winner, old_game['id']))
+                if old_game['rated']:
+                    settle_pvp_ratings(conn, old_game['id'], old_game['white_user'], old_game['black_user'], winner)
+                elif old_game['classic_mode']:
+                    settle_bermuda_pvp_rating(conn, old_game['id'], old_game['classic_mode'],
+                                              old_game['white_user'], old_game['black_user'], winner, CLASSIC_MODES)
+                award_pvp_coins(conn, old_game['id'], old_game['white_user'], old_game['black_user'], winner,
+                                old_game['time_initial'], old_game['time_increment'], username)
 
         conn.execute("""
             INSERT INTO user_presence (username, last_seen_at) VALUES (?, CURRENT_TIMESTAMP)
@@ -672,10 +692,10 @@ def ranked_queue_join():
             WHERE q.status = 'waiting' AND q.time_control = ? AND q.username != ?
               AND q.rating BETWEEN ? AND ?
               AND q.min_rating <= ? AND q.max_rating >= ?
-               AND p.last_seen_at >= datetime('now', '-45 seconds')
-              AND COALESCE(q.heartbeat_at, q.queued_at) >= datetime('now', '-20 seconds')
+               AND p.last_seen_at >= datetime('now', '-120 seconds')
+              AND COALESCE(q.heartbeat_at, q.queued_at) >= datetime('now', '-90 seconds')
               AND NOT EXISTS (
-                  SELECT 1 FROM games g WHERE g.status = 'active'
+                  SELECT 1 FROM games g WHERE g.status = 'active' AND g.game_type = 'pvp'
                     AND (g.white_user = q.username OR g.black_user = q.username)
               )
             ORDER BY {candidate_order}
@@ -690,6 +710,13 @@ def ranked_queue_join():
             """, (username, user['rating'], minimum_rating, maximum_rating, time_control))
             return jsonify({"success": True, "status": "queued", "rating": user['rating']})
 
+        conn.execute("""
+            UPDATE games SET status = 'aborted', winner = 'aborted',
+                             termination_reason = 'Partida encerrada automaticamente ao entrar no online.',
+                             updated_at = CURRENT_TIMESTAMP
+            WHERE status IN ('active', 'waiting') AND game_type = 'bot'
+              AND (white_user = ? OR black_user = ?)
+        """, (opponent['username'], opponent['username']))
         time_initial, time_increment = controls[time_control]
         game_id = secrets.token_urlsafe(12)
         white_user, black_user = (username, opponent['username']) if random.random() < 0.5 else (opponent['username'], username)
@@ -724,6 +751,11 @@ def ranked_queue_status():
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
     with get_db() as conn:
+        conn.execute("""
+            INSERT INTO user_presence (username, last_seen_at) VALUES (?, CURRENT_TIMESTAMP)
+            ON CONFLICT(username) DO UPDATE SET last_seen_at = CURRENT_TIMESTAMP
+        """, (username,))
+        conn.execute("UPDATE ranked_queue SET heartbeat_at = CURRENT_TIMESTAMP WHERE username = ? AND status = 'waiting'", (username,))
         cleanup_ephemeral_sessions(conn, username)
         queued = conn.execute(
             "SELECT status, game_id, time_control, "
@@ -754,7 +786,9 @@ def ranked_queue_status():
 def rematch_waiting_player(conn, username):
     """Re-search on every status poll, so two players already waiting find each other."""
     me = conn.execute(
-        "SELECT rating, min_rating, max_rating, time_control, status FROM ranked_queue WHERE username = ?",
+        "SELECT rating, min_rating, max_rating, time_control, status, "
+        "CAST((julianday('now') - julianday(queued_at)) * 86400 AS INTEGER) AS queued_seconds "
+        "FROM ranked_queue WHERE username = ?",
         (username,)
     ).fetchone()
     if not me or me['status'] != 'waiting':
@@ -763,25 +797,26 @@ def rematch_waiting_player(conn, username):
         INSERT INTO user_presence (username, last_seen_at) VALUES (?, CURRENT_TIMESTAMP)
         ON CONFLICT(username) DO UPDATE SET last_seen_at = CURRENT_TIMESTAMP
     """, (username,))
-    opponent = conn.execute("""
-        SELECT q.username FROM ranked_queue q
+    expand_time_control = (me['queued_seconds'] or 0) >= 10
+    opponent = conn.execute(f"""
+        SELECT q.username, q.time_control FROM ranked_queue q
         JOIN users u ON u.username = q.username
         JOIN user_presence p ON p.username = q.username
-        WHERE q.status = 'waiting' AND q.time_control = ? AND q.username != ?
+        WHERE q.status = 'waiting' {'AND q.time_control = ?' if not expand_time_control else ''} AND q.username != ?
           AND q.rating BETWEEN ? AND ?
           AND q.min_rating <= ? AND q.max_rating >= ?
-           AND p.last_seen_at >= datetime('now', '-45 seconds')
-          AND COALESCE(q.heartbeat_at, q.queued_at) >= datetime('now', '-20 seconds')
+           AND p.last_seen_at >= datetime('now', '-120 seconds')
+          AND COALESCE(q.heartbeat_at, q.queued_at) >= datetime('now', '-90 seconds')
           AND NOT EXISTS (
-              SELECT 1 FROM games g WHERE g.status = 'active'
+              SELECT 1 FROM games g WHERE g.status = 'active' AND g.game_type = 'pvp'
                 AND (g.white_user = q.username OR g.black_user = q.username)
           )
         ORDER BY ABS(q.rating - ?), q.queued_at ASC LIMIT 1
-    """, (me['time_control'], username, me['min_rating'], me['max_rating'],
+    """, ((me['time_control'],) if not expand_time_control else ()) + (username, me['min_rating'], me['max_rating'],
           me['rating'], me['rating'], me['rating'])).fetchone()
     if not opponent:
         return None
-    time_initial, time_increment = TIME_CONTROLS.get(me['time_control'], TIME_CONTROLS[DEFAULT_TIME_CONTROL])
+    time_initial, time_increment = TIME_CONTROLS.get(opponent['time_control'] or me['time_control'], TIME_CONTROLS[DEFAULT_TIME_CONTROL])
     game_id = secrets.token_urlsafe(12)
     # The atomic UPDATE claims both rows; if another request already matched one, nothing changes.
     claimed = conn.execute(
@@ -791,6 +826,13 @@ def rematch_waiting_player(conn, username):
     if claimed.rowcount != 2:
         conn.rollback()
         return None
+    conn.execute("""
+        UPDATE games SET status = 'aborted', winner = 'aborted',
+                         termination_reason = 'Partida encerrada automaticamente ao entrar no online.',
+                         updated_at = CURRENT_TIMESTAMP
+        WHERE status IN ('active', 'waiting') AND game_type = 'bot'
+          AND (white_user IN (?, ?) OR black_user IN (?, ?))
+    """, (username, opponent['username'], username, opponent['username']))
     white_user, black_user = (username, opponent['username']) if random.random() < 0.5 else (opponent['username'], username)
     conn.execute("""
         INSERT INTO games (
