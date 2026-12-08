@@ -257,3 +257,15 @@ def analyze_game(moves_uci, seconds_per_position=0.25):
         'precision_version': 3,
         'seconds_per_position': seconds_per_position,
     }
+
+
+def analyze_position(board, seconds=0.35):
+    with stockfish_engine(timeout=15.0) as engine:
+        engine.configure({'Threads': 1, 'Hash': 64, 'UCI_LimitStrength': False})
+        infos = engine.analyse(board, chess.engine.Limit(time=seconds), multipv=3)
+    if isinstance(infos, dict):
+        infos = [infos]
+    cp, mate = _score_white(infos[0]['score'])
+    best = infos[0].get('pv', [None])[0]
+    return {'cp': cp, 'mate': mate, 'win_white': round(win_pct(cp), 1),
+            'best_uci': best.uci() if best else None}

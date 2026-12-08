@@ -1,10 +1,10 @@
-const CACHE_NAME = 'capybara-beta-shell-v13';
+const CACHE_NAME = 'capybara-beta-shell-v14';
 const APP_SHELL = [
   '/static/manifest.webmanifest',
   '/static/capybara-icon.svg',
-  '/static/capybara-custom.css?v=beta13',
-  '/static/capybara-beta.css?v=beta13',
-  '/static/capybara-beta.js?v=beta13',
+  '/static/capybara-custom.css?v=beta14',
+  '/static/capybara-beta.css?v=beta14',
+  '/static/capybara-beta.js?v=beta14',
   '/static/icons/icon-192.png',
   '/static/icons/icon-512.png',
   ...['wK','wQ','wR','wB','wN','wP','bK','bQ','bR','bB','bN','bP']

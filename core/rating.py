@@ -345,7 +345,7 @@ def describe_ratings(conn, game_type, classic_mode, bot_number, bot_rating, whit
             opp_rating = opp_profile['rating'] if opp_profile else None
         return {
             "kind": "bermuda", "mode": classic_mode,
-            "my_rating": profile['rating'] if profile else user['rating'],
+            "my_rating": profile['rating'] if profile else 400,
             "opp_rating": opp_rating,
             "calibrating": bool(profile) and (profile['calib2_games'] or 0) < CALIB2_GAMES,
         }

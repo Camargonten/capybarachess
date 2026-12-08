@@ -46,16 +46,11 @@ def ensure_classic_profile(username: str):
         begin_scoped_transaction(conn, f"classic:{username}")
         cursor = conn.cursor()
         user = cursor.execute("SELECT rating, calibrated FROM users WHERE username = ?", (username,)).fetchone()
-        seed_rating = user['rating'] if user and user['calibrated'] else 400
+        seed_rating = 400
         cursor.executemany(
             "INSERT OR IGNORE INTO classic_profiles (username, mode, rating) VALUES (?, ?, ?)",
             [(username, mode, seed_rating) for mode in CLASSIC_MODES]
         )
-        if user and user['calibrated']:
-            cursor.execute(
-                "UPDATE classic_profiles SET rating = ? WHERE username = ? AND games_played = 0",
-                (user['rating'], username)
-            )
         cursor.executemany(
             "INSERT OR IGNORE INTO missions (username, mission_id) VALUES (?, ?)",
             [(username, m[0]) for m in MISSION_DEFINITIONS]

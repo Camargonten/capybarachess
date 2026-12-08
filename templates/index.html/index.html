@@ -13,8 +13,8 @@
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta13">
-    <script src="/static/capybara-beta.js?v=beta13"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta14">
+    <script src="/static/capybara-beta.js?v=beta14"></script>
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -268,7 +268,7 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta13">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta14">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <h1 class="sr-only">Capybara Chess Beta</h1>
@@ -848,7 +848,7 @@
                 <div class="min-w-0"><h2 id="replay-title" class="truncate text-sm font-bold text-amber-300"></h2><p id="replay-subtitle" class="text-[11px] text-slate-400"></p></div>
                 <button onclick="closeGameReplay()" aria-label="Fechar replay" class="min-h-[44px] min-w-[44px] shrink-0 rounded bg-slate-800 text-slate-300 hover:bg-slate-700">✕</button>
             </div>
-            <div class="mx-auto flex w-full max-w-[452px] items-stretch gap-2">
+            <div class="mx-auto flex w-full max-w-[452px] items-stretch gap-1 overflow-hidden">
                 <div id="replay-eval-wrap" class="hidden w-6 shrink-0 flex-col items-center gap-1" title="Vantagem: branco embaixo, preto em cima">
                     <span id="replay-eval-top" class="text-[9px] font-bold text-slate-300"></span>
                     <div class="relative w-4 flex-1 overflow-hidden rounded bg-slate-950 ring-1 ring-slate-600">
@@ -864,6 +864,7 @@
                 <label class="flex items-center gap-2"><input type="checkbox" id="review-toggle-arrow" checked onchange="applyReviewToggles()" class="accent-amber-500"><span data-review-toggle="arrow">Seta</span></label>
                 <label class="flex items-center gap-2"><input type="checkbox" id="review-toggle-icon" checked onchange="applyReviewToggles()" class="accent-amber-500"><span data-review-toggle="icon">Ícone</span></label>
             </div></div>
+            <button onclick="resetExplore()" class="min-h-[40px] rounded-lg bg-slate-700 px-3 text-xs font-bold">↩ Posição</button>
             <button id="replay-analyze" onclick="analyzeReplayGame()" class="min-h-[44px] w-full rounded-lg bg-orange-600 px-4 text-sm font-bold text-white hover:bg-orange-500">📊 Avaliar partida (precisão + barrinha)</button>
             <div id="replay-analysis-summary" class="hidden rounded-lg border border-slate-700 bg-slate-900/60 p-3 text-xs text-slate-200"></div>
             <div class="grid grid-cols-5 gap-2">
@@ -4343,12 +4344,20 @@ let clockExpiredShown = false;
 
         // Desenha o mineral da avaliação como gema facetada (SVG), na cor do mineral.
         function mineralSvg(category, color) {
-            if (category === 'livro') return '<span style="font-size:18px;line-height:22px">📖</span>';
-            const rock = category === 'capivara' || category === 'gafe';
-            const body = rock
-                ? `<polygon points="6,26 3,14 12,5 24,4 31,13 28,27" fill="${color}" stroke="#e5e7eb" stroke-width="1.6"/><polyline points="12,5 16,16 28,27" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.4"/>`
-                : `<polygon points="17,32 4,13 10,4 24,4 30,13" fill="${color}" stroke="#fff" stroke-width="1.6"/><polygon points="10,4 24,4 30,13 4,13" fill="rgba(255,255,255,.35)"/><polyline points="4,13 30,13 17,32 10,4 17,13 24,4" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.2"/><circle cx="12" cy="9" r="1.8" fill="#fff"/>`;
-            return `<svg viewBox="0 0 34 34" width="22" height="22">${body}</svg>`;
+            const shapes = {
+                livro: '<rect x="6" y="5" width="22" height="24" rx="2" fill="#92400e" stroke="#fff"/><line x1="17" y1="5" x2="17" y2="29" stroke="#fde68a" stroke-width="2"/>',
+                super_brilhante: '<path d="M17 30 C4 20 6 6 13 6 C16 6 17 9 17 11 C17 9 18 6 21 6 C28 6 30 20 17 30Z" fill="#ec4899" stroke="#fff"/><circle cx="12" cy="11" r="2" fill="#fff"/>',
+                brilhante: '<polygon points="17,31 5,13 11,4 23,4 29,13" fill="#38bdf8" stroke="#fff"/><polyline points="5,13 29,13 17,31 11,4 17,13 23,4" fill="none" stroke="#e0f2fe"/>',
+                excelente: '<polygon points="17,31 5,13 11,4 23,4 29,13" fill="#111827" stroke="#9ca3af"/><polyline points="5,13 29,13 17,31" fill="none" stroke="#6b7280"/>',
+                melhor: '<polygon points="17,3 28,10 28,24 17,31 6,24 6,10" fill="#dc2626" stroke="#fff"/><polygon points="17,9 23,13 23,21 17,25 11,21 11,13" fill="#f87171"/>',
+                bom: '<rect x="8" y="6" width="18" height="22" rx="3" fill="#16a34a" stroke="#fff"/><rect x="12" y="10" width="10" height="14" fill="#4ade80"/>',
+                ok: '<polygon points="8,24 12,13 22,13 26,24" fill="#eab308" stroke="#fff"/><rect x="6" y="24" width="22" height="4" fill="#ca8a04"/>',
+                imprecisao: '<circle cx="17" cy="17" r="12" fill="#ea580c" stroke="#fff"/><circle cx="17" cy="17" r="7" fill="#fb923c"/>',
+                erro: '<circle cx="17" cy="17" r="8" fill="#64748b" stroke="#e2e8f0" stroke-width="5" stroke-dasharray="4 3"/><circle cx="17" cy="17" r="3" fill="#334155"/>',
+                gafe: '<polygon points="6,27 4,15 13,5 25,7 30,18 26,28" fill="#111827" stroke="#6b7280"/><polyline points="13,5 17,17 26,28" fill="none" stroke="#4b5563"/>',
+                capivara: '<polygon points="5,26 8,12 18,6 29,12 28,26" fill="#78716c" stroke="#d6d3d1"/><polyline points="18,6 16,18 28,26" fill="none" stroke="#a8a29e"/>'
+            };
+            return `<svg viewBox="0 0 34 34" width="22" height="22">${shapes[category] || shapes.ok}</svg>`;
         }
 
         
@@ -4359,6 +4368,31 @@ let clockExpiredShown = false;
             if (!el.innerHTML) el.innerHTML = HELP_ITEMS.map(([t, b]) =>
                 `<div class="rounded-lg border border-slate-700 bg-slate-900/60 p-3"><p class="text-xs font-bold text-amber-300">${escapeHtml(t)}</p><p class="mt-1 text-[11px] text-slate-300">${escapeHtml(b)}</p></div>`).join('');
         }
+
+        
+        let exploreGame = null, exploreSelected = null;
+        function resetExplore() { exploreGame = null; exploreSelected = null; renderReplay(); }
+        document.addEventListener('click', async event => {
+            const squareEl = event.target.closest('#replay-board [data-square]');
+            if (!squareEl || !replayData) return;
+            const square = squareEl.dataset.square;
+            if (!exploreGame) { exploreGame = new Chess(replayData.fens[replayIndex]); }
+            if (!exploreSelected) {
+                const piece = exploreGame.get(square);
+                if (piece && piece.color === exploreGame.turn()) exploreSelected = square;
+                return;
+            }
+            const move = exploreGame.move({ from: exploreSelected, to: square, promotion: 'q' });
+            exploreSelected = null;
+            if (!move) return;
+            replayBoard.position(exploreGame.fen(), true);
+            const res = await fetch('/analysis/position', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ fen: exploreGame.fen() }) });
+            const data = await res.json();
+            if (data.success && replayAnalysis) {
+                replayAnalysis.positions[replayIndex] = data.position;
+                renderReplayEval();
+            }
+        });
 
         function applyReviewToggles() {
             const bar = document.getElementById('review-toggle-bar').checked;

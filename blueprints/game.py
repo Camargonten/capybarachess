@@ -1878,6 +1878,24 @@ def game_replay(game_id):
     })
 
 
+@game_bp.route('/analysis/position', methods=['POST'])
+@rate_limit(max_requests=60, window_seconds=60)
+def analysis_position():
+    if not session.get('username'):
+        return jsonify({"error": "Entre na sua conta para continuar."}), 401
+    data = request.get_json(silent=True) or {}
+    fen = str(data.get('fen') or '')
+    try:
+        board = chess.Board(fen)
+    except (ValueError, AssertionError):
+        return jsonify({"error": "Posição inválida."}), 400
+    from core.analysis import analyze_position
+    try:
+        return jsonify({"success": True, "position": analyze_position(board)})
+    except Exception:
+        return jsonify({"error": "O motor de xadrez está temporariamente indisponível."}), 503
+
+
 @game_bp.route('/game/<game_id>/analysis', methods=['POST'])
 @rate_limit(max_requests=10, window_seconds=60)
 def game_analysis(game_id):
