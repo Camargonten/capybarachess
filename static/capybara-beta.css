@@ -282,18 +282,18 @@ body.beta-focus #beta-exit-focus {
 }
 
 /* Beta 5: grade de bots em quadros (desenho do Gabriel) */
-.bot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bot-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-height: none !important; overflow: visible; }
 .bot-card {
-  aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 6px; padding: 12px; border-radius: 16px;
+  aspect-ratio: 1 / 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 3px; padding: 6px 2px; border-radius: 12px;
   background: rgba(2,6,23,.72); border: 2px solid var(--beta-border); color: #f8fafc;
   cursor: pointer; transition: border-color .15s ease, transform .15s ease;
 }
 .bot-card:active { transform: scale(.98); }
 .bot-card-selected { border-color: #f59e0b; box-shadow: 0 0 0 2px rgba(245,158,11,.35); }
-.bot-card-img { width: 46%; aspect-ratio: 1/1; border-radius: 999px; object-fit: cover; background: #1e293b; }
-.bot-card-name { font-weight: 800; font-size: 15px; text-align: center; line-height: 1.15; }
-.bot-card-rating { font-size: 12px; color: #fcd34d; font-weight: 700; }
+.bot-card-img { width: 58%; aspect-ratio: 1/1; border-radius: 999px; object-fit: cover; background: #1e293b; }
+.bot-card-name { font-weight: 800; font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; line-height: 1.15; }
+.bot-card-rating { font-size: 10px; white-space: nowrap; color: #fcd34d; font-weight: 700; }
 
 /* Beta.6: 67 melhorias (UX/acessibilidade/performance) */
 @media (max-width: 767px) {
@@ -334,3 +334,14 @@ body { padding-top: max(.5rem, env(safe-area-inset-top));
 @keyframes capybara-party { 0%,100% { transform: translateY(0) rotate(-7deg) scale(1); } 50% { transform: translateY(-14px) rotate(7deg) scale(1.08); } }
 @keyframes capybara-hug { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-3px); } }
 @keyframes capybara-bubble { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+
+/* Ícone animado da avaliação sobre a peça jogada (revisar partida) */
+#replay-move-badge { position: absolute; z-index: 5; width: 30px; height: 30px;
+  border-radius: 999px; display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 15px; font-weight: 900; line-height: 1;
+  border: 2px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.5); pointer-events: none; }
+#replay-move-badge.hidden { display: none; }
+.replay-badge-pop { animation: replay-badge-pop .55s cubic-bezier(.2,1.6,.4,1), replay-badge-float 1.8s ease-in-out .55s infinite; }
+@keyframes replay-badge-pop { 0% { transform: scale(0) rotate(-30deg); } 60% { transform: scale(1.35) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes replay-badge-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -4px; } }

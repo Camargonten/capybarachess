@@ -52,7 +52,8 @@ def win_pct(cp_white: float) -> float:
 def move_accuracy(win_before: float, win_after: float) -> float:
     """Precisão do lance (0-100) pela queda de chance de vitória do jogador."""
     drop = max(0.0, win_before - win_after)
-    return round(max(0.0, min(100.0, 103.1668 * math.exp(-0.04354 * drop) - 3.1669)), 2)
+    raw = max(0.0, min(100.0, 103.1668 * math.exp(-0.04354 * drop) - 3.1669))
+    return round(raw / 1.1, 2)  # calibração: a fórmula crua inflava ~10%
 
 
 def _score_white(score: chess.engine.PovScore):
@@ -225,5 +226,6 @@ def analyze_game(moves_uci, seconds_per_position=0.12):
         'counts': {'white': counts[chess.WHITE], 'black': counts[chess.BLACK]},
         'categories': CATEGORIES,
         'engine': 'Stockfish',
+        'precision_version': 2,
         'seconds_per_position': seconds_per_position,
     }

@@ -19,7 +19,7 @@ def check(condition, label):
 check(abs(win_pct(0) - 50) < 0.1, 'barrinha igual em 0cp')
 check(win_pct(300) > 70, 'barrinha sobe com vantagem branca')
 check(win_pct(-300) < 30, 'barrinha desce com vantagem preta')
-check(move_accuracy(50, 50) == 100, 'precisão 100 sem perda')
+check(abs(move_accuracy(50, 50) - 90.91) < 0.1, 'precisão calibrada -10%')
 check(move_accuracy(60, 20) < 30, 'precisão despenca em capivara')
 check(classify(1, 20, 55, True, False) == 'super_brilhante', 'super brilhante salva perdida')
 check(classify(1, 60, 62, True, False) == 'brilhante', 'brilhante sacrifício funciona')

@@ -1,3 +1,30 @@
+# Capybara Chess Beta 0.9.0-beta.9
+
+## Ícone animado sobre a peça jogada
+
+- Na revisão, a avaliação de cada lance aparece como **ícone animado
+  sobre a peça que foi jogada** (selo colorido que surge com pop e
+  flutua no canto da casa de destino), sem texto de classificação
+  embaixo do tabuleiro.
+
+# Capybara Chess Beta 0.9.0-beta.8
+
+## Correções urgentes (prints do Gabriel)
+
+- **Precisão calibrada**: a fórmula crua inflava ~10%; agora a
+  precisão é dividida por 1,1 (análises antigas em cache são refeitas).
+- **Grade de bots 4x4 sem sobreposição**: a causa era a altura máxima
+  da grade comprimindo os quadros e o seletor de cor/ritmo escondendo
+  a grade. Agora são 4 quadros por linha, sem altura forçada, e abrir
+  cor/ritmo não some com os bots.
+- **Menos poluição na partida**: removidos os botões Modo foco,
+  Coordenadas, Vibração, Animações e Compartilhar do painel da
+  partida (viraram interruptores em Configurações > Acessibilidade),
+  removidas as dicas/explicações na tela e a nota explicativa da
+  avaliação. Ficou só abertura + material capturado.
+- **Sem botão Cancelar pré-lance**: tocar de novo na peça do pré-lance
+  cancela.
+
 # Capybara Chess Beta 0.9.0-beta.7
 
 ## Revisar partida: avaliação real com Stockfish (só no final)

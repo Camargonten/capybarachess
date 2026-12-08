@@ -258,6 +258,8 @@
     if (focusBtn) focusBtn.setAttribute('aria-pressed', String(focusOn));
     var hapticsBtn = $('beta-toggle-haptics');
     if (hapticsBtn) hapticsBtn.setAttribute('aria-pressed', String(hapticsOn));
+    var cfg = { 'cfg-toggle-coords': coordsOn, 'cfg-toggle-focus': focusOn, 'cfg-toggle-haptics': hapticsOn };
+    Object.keys(cfg).forEach(function (id) { var el = $(id); if (el) el.checked = cfg[id]; });
   }
 
   /* Imersão 10: cartão de compartilhamento. */
@@ -509,14 +511,14 @@
     toggle: function () {
       var next = !enabled();
       try { localStorage.setItem('capybara-immersion100', String(next)); } catch (e) { /* sem storage */ }
-      var button = document.getElementById('beta-toggle-animations');
-      if (button) button.setAttribute('aria-pressed', String(next));
+      var button = document.getElementById('cfg-toggle-animations');
+      if (button) button.checked = next;
       if (next) play('opening', 3);
     }
   };
   document.addEventListener('DOMContentLoaded', function () {
-    var button = document.getElementById('beta-toggle-animations');
-    if (button) button.setAttribute('aria-pressed', String(enabled()));
+    var button = document.getElementById('cfg-toggle-animations');
+    if (button) button.checked = enabled();
     setInterval(tick, 600);
   });
 })();

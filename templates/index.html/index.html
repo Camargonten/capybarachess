@@ -13,8 +13,8 @@
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta7">
-    <script src="/static/capybara-beta.js?v=beta7"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta9">
+    <script src="/static/capybara-beta.js?v=beta9"></script>
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -47,7 +47,6 @@
         @media (max-width: 640px) {
             .tutorial-capy { transform: scale(.82); transform-origin: center bottom; margin-top: 22px; margin-bottom: -12px; }
             #tutorial-screen { max-height: calc(100dvh - 1rem); overflow-y: auto; padding: 1rem; }
-            #bot-list { max-height: min(50dvh, 360px); }
         }
         /* Celular: menu em grade 3x3 com botões grandes (sem precisar rolar) e alvos de toque >= 48px */
         @media (max-width: 767px) {
@@ -269,7 +268,7 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta7">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta9">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <h1 class="sr-only">Capybara Chess Beta</h1>
@@ -857,7 +856,7 @@
                     </div>
                     <span id="replay-eval-bottom" class="text-[9px] font-bold text-slate-100"></span>
                 </div>
-                <div id="replay-board" class="min-w-0 flex-1"></div>
+                <div class="relative min-w-0 flex-1"><div id="replay-board" class="w-full"></div><div id="replay-move-badge" class="hidden" aria-hidden="true"></div></div>
             </div>
             <button id="replay-analyze" onclick="analyzeReplayGame()" class="min-h-[44px] w-full rounded-lg bg-orange-600 px-4 text-sm font-bold text-white hover:bg-orange-500">📊 Avaliar partida (precisão + barrinha)</button>
             <div id="replay-analysis-summary" class="hidden rounded-lg border border-slate-700 bg-slate-900/60 p-3 text-xs text-slate-200"></div>
@@ -1010,6 +1009,22 @@
                     <label class="flex items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="toggle-seal-view" onchange="toggleSealPref()" class="accent-amber-500">
                         <span>🏷️ Exibir Selo Oficial de Mestre no Nick</span>
+                    </label>
+                    <label class="flex items-center gap-2 text-xs text-slate-200">
+                        <input type="checkbox" id="cfg-toggle-focus" onchange="CapybaraBeta.toggleFocus()" class="accent-amber-500">
+                        <span>🎯 Modo foco</span>
+                    </label>
+                    <label class="flex items-center gap-2 text-xs text-slate-200">
+                        <input type="checkbox" id="cfg-toggle-coords" checked onchange="CapybaraBeta.toggleCoords()" class="accent-amber-500">
+                        <span>🔤 Coordenadas</span>
+                    </label>
+                    <label class="flex items-center gap-2 text-xs text-slate-200">
+                        <input type="checkbox" id="cfg-toggle-haptics" checked onchange="CapybaraBeta.toggleHaptics()" class="accent-amber-500">
+                        <span>📳 Vibração</span>
+                    </label>
+                    <label class="flex items-center gap-2 text-xs text-slate-200">
+                        <input type="checkbox" id="cfg-toggle-animations" checked onchange="CapybaraImmersion100.toggle()" class="accent-amber-500">
+                        <span>✨ Animações</span>
                     </label>
                     <label class="flex items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="toggle-confirm-moves" onchange="toggleConfirmMoves(this.checked)" class="accent-amber-500">
@@ -1176,21 +1191,10 @@
             </div>
 
             <div id="illegal-warning" class="text-amber-400 text-xs font-bold text-center h-4 transition-all" role="status" aria-live="polite"></div>
-            <p id="premove-status" class="text-center text-[11px] text-slate-400" role="status" aria-live="polite">Toque numa peça e depois na casa de destino. Arrastar também funciona.</p>
+            <p id="premove-status" class="hidden text-center text-[11px] text-slate-400" role="status" aria-live="polite"></p>
             <section id="beta-immersion" aria-label="Recursos da partida">
                 <div id="beta-opening">♟ Posição inicial</div>
                 <div id="beta-material"></div>
-                <p id="beta-tip">🦫 Toque numa peça e depois na casa de destino. Arrastar também funciona.</p>
-                <p id="beta-highlights"></p>
-                <p id="beta-immersion-name" aria-live="polite"></p>
-                <div class="beta-immersion-actions">
-                    <button type="button" id="beta-cancel-premove" onclick="clearPremoves()" disabled>Cancelar pré-lance</button>
-                    <button type="button" id="beta-toggle-focus" onclick="CapybaraBeta.toggleFocus()" aria-pressed="false">Modo foco</button>
-                    <button type="button" id="beta-toggle-coords" onclick="CapybaraBeta.toggleCoords()" aria-pressed="true">Coordenadas</button>
-                    <button type="button" id="beta-toggle-haptics" onclick="CapybaraBeta.toggleHaptics()" aria-pressed="true">Vibração</button>
-                    <button type="button" id="beta-toggle-animations" onclick="CapybaraImmersion100.toggle()" aria-pressed="true">Animações</button>
-                    <button type="button" id="beta-share" onclick="CapybaraBeta.shareSummary()">Compartilhar</button>
-                </div>
             </section>
         </div>
 
@@ -2710,7 +2714,7 @@ let clockExpiredShown = false;
 
         function toggleChoiceMenu(choice) {
             const menu = document.getElementById(`${choice}-menu`);
-            ['color-menu', 'time-menu', 'bot-list'].forEach(id => {
+            ['color-menu', 'time-menu'].forEach(id => {
                 if (id !== menu.id) document.getElementById(id).classList.add('hidden');
             });
             menu.classList.toggle('hidden');
@@ -4254,6 +4258,7 @@ let clockExpiredShown = false;
         let replayTimer = null;
         let replayAnalysis = null;
         let replayGameId = null;
+        let replayOrientation = 'white';
 
         function openGameReplay(gameId) {
             fetch(`/game/${encodeURIComponent(gameId)}/replay`)
@@ -4277,6 +4282,7 @@ let clockExpiredShown = false;
                     document.getElementById('replay-pgn').value = data.pgn;
                     document.getElementById('game-replay-modal').classList.remove('hidden');
                     const orientation = game.black === userData.username ? 'black' : 'white';
+                    replayOrientation = orientation;
                     if (replayBoard && replayBoard.destroy) replayBoard.destroy();
                     replayBoard = Chessboard('replay-board', { position: data.fens[replayIndex], draggable: false, orientation, pieceTheme: pieceSrc });
                     setTimeout(() => { if (replayBoard) replayBoard.resize(); }, 60);
@@ -4335,10 +4341,21 @@ let clockExpiredShown = false;
             document.getElementById('replay-eval-top').textContent = pos.cp < 0 ? label : '';
             document.getElementById('replay-eval-bottom').textContent = pos.cp >= 0 ? label : '';
             const reviewed = replayIndex > 0 ? replayAnalysis.moves[replayIndex - 1] : null;
-            if (reviewed) {
-                const el = document.getElementById('replay-move-label');
-                el.innerHTML = `${escapeHtml(el.textContent)} · <span style="color:${reviewed.color_hex};font-weight:800">${escapeHtml(reviewed.icon)} ${escapeHtml(catLabel(reviewed.category))}</span> · ${reviewText().precision} ${reviewed.accuracy}%${reviewed.best_san && reviewed.category !== 'melhor' ? ` · ${reviewText().best}: ${escapeHtml(reviewed.best_san)}` : ''}`;
-            }
+            const badge = document.getElementById('replay-move-badge');
+            if (badge && reviewed && reviewed.uci) {
+                const file = reviewed.uci.charCodeAt(2) - 97;
+                const rank = Number(reviewed.uci[3]) - 1;
+                const col = replayOrientation === 'white' ? file : 7 - file;
+                const row = replayOrientation === 'white' ? 7 - rank : rank;
+                badge.textContent = reviewed.icon;
+                badge.title = catLabel(reviewed.category);
+                badge.style.background = reviewed.color_hex;
+                badge.style.left = `calc(${(col + 1) * 12.5}% - 14px)`;
+                badge.style.top = `calc(${row * 12.5}% - 6px)`;
+                badge.classList.remove('hidden', 'replay-badge-pop');
+                void badge.offsetWidth;
+                badge.classList.add('replay-badge-pop');
+            } else if (badge) badge.classList.add('hidden');
         }
 
         async function analyzeReplayGame() {
@@ -4356,7 +4373,7 @@ let clockExpiredShown = false;
                 const summary = document.getElementById('replay-analysis-summary');
                 summary.innerHTML = `<div class="flex justify-between gap-2 text-sm font-bold"><span>⚪ ${reviewText().precision} ${a.white ?? '—'}%</span><span>⚫ ${reviewText().precision} ${a.black ?? '—'}%</span></div>`
                     + `<p class="mt-1">⚪ ${escapeHtml(counts('white'))}</p><p>⚫ ${escapeHtml(counts('black'))}</p>`
-                    + `<p class="mt-1 text-[10px] text-slate-400">${reviewText().note}</p>`;
+                    ;
                 summary.classList.remove('hidden');
                 btn.textContent = reviewText().done;
                 renderReplay();
@@ -5907,6 +5924,7 @@ let clockExpiredShown = false;
             // Sem origem selecionada: seleciona uma peça própria (também fora da vez, para premove)
             // ou a casa de destino do pré-lance anterior, para encadear o segundo pré-lance.
             if (!selectedSourceSquare) {
+                if (!myTurn && queuedPremoves.some(premove => premove.from === targetSquare || premove.to === targetSquare)) { clearPremoves(); return; }
                 if ((pieceOnTarget && pieceOnTarget.color === myColor) || virtualPieceAt(targetSquare)) highlightSquare(targetSquare);
                 else if (!myTurn && queuedPremoves.length) clearPremoves();
                 return;
@@ -5997,13 +6015,12 @@ let clockExpiredShown = false;
         // Premove: lances agendados enquanto o adversário pensa; executados assim que a vez chega.
         function renderPremoves() {
             paintSquares('premove-square', queuedPremoves.flatMap(premove => [premove.from, premove.to]));
-            const cancelButton = document.getElementById('beta-cancel-premove');
-            if (cancelButton) cancelButton.disabled = !queuedPremoves.length;
             const status = document.getElementById('premove-status');
             if (!status || spectatorMode) return;
+            status.classList.toggle('hidden', !queuedPremoves.length);
             status.innerText = queuedPremoves.length
-                ? `${localizeStaticPhrase('Pré-lance')} ${queuedPremoves.map(premove => `${premove.from}→${premove.to}`).join(', ')} · toque em Cancelar pré-lance para apagar`
-                : 'Toque numa peça e depois na casa de destino. Arrastar também funciona.';
+                ? `${localizeStaticPhrase('Pré-lance')} ${queuedPremoves.map(premove => `${premove.from}→${premove.to}`).join(', ')}`
+                : '';
         }
 
         function clearPremoves() {

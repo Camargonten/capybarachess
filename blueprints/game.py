@@ -1918,7 +1918,9 @@ def game_analysis(game_id):
             "SELECT payload FROM game_analysis WHERE game_id = ? AND history_len = ?",
             (game_id, len(moves_uci))).fetchone()
         if cached:
-            return jsonify({"success": True, "cached": True, "analysis": json.loads(cached['payload'])})
+            payload = json.loads(cached['payload'])
+            if payload.get('precision_version') == 2:
+                return jsonify({"success": True, "cached": True, "analysis": payload})
     from core.analysis import analyze_game
     try:
         analysis = analyze_game(moves_uci)
