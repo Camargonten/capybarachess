@@ -1,20 +1,21 @@
 """Avaliação de partida (game review) com Stockfish de verdade.
 
-Nada aqui é aleatório: cada posição é analisada pelo Stockfish com
-MultiPV=3. A barrinha usa a chance de vitória das brancas derivada da
-avaliação (centipawns/mate) pela fórmula pública do Lichess, e a
-precisão de cada lance cai conforme a chance de vitória que o lance
-entregou ao adversário (também modelo Lichess). A classificação segue
-as regras pedidas pelo Gabriel:
-
-- Super brilhante (!! laranja): sacrifício que salva posição perdida.
-- Brilhante (!): sacrifício que funciona (mantém/melhor a vantagem).
-- Wow (★): lance único — qualquer outro perdia.
-- Melhor lance (✓): 1º do Stockfish.
-- Segundo melhor (2): 2º do Stockfish.
-- Ok (3): 3º do Stockfish (ou lance aceitável fora do top 3).
-- Loucura (?!): perde vantagem de forma clara.
-- Capivara (🦫): lance extremamente perdedor.
+Como funciona (para o próximo programador):
+1. Cada posição da partida é analisada pelo Stockfish com MultiPV=3
+   (0,25 s/posição, Hash 64) — nada é aleatório.
+2. A barrinha lateral mostra a chance de vitória das brancas derivada
+   da avaliação pela fórmula pública do Lichess (win_pct).
+3. A precisão de cada lance cai conforme a chance de vitória entregue
+   ao adversário, calibrada em -10% a pedido do Gabriel.
+4. O mineral do lance vale pela DIFICULDADE de achá-lo: quanto o
+   melhor lance ganha do 2º melhor na barrinha (gap), mais raro o
+   mineral. Queda grande de chance vira cobre/ferro/carvão/pedra.
+   Lance de teoria conhecida (BOOK_LINES) é Livro. Sem números e
+   sem critério de sacrifício.
+5. positions[i].best_uci é o melhor lance da posição i — o frontend
+   desenha a seta centrada nas casas de origem/destino.
+O resultado é cacheado no banco por partida (precision_version invalida
+cache antigo quando a fórmula muda).
 """
 import math
 

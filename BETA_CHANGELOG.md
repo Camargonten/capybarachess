@@ -1,3 +1,17 @@
+# Capybara Chess Beta 0.9.0-beta.11
+
+## Minerais desenhados, seta visível, voltar ao menu, requisitos
+
+- O ícone da avaliação agora é o **mineral desenhado** (gema facetada
+  em SVG na cor do mineral; pedra/carvão como rocha), não bolinha.
+- Seta do melhor lance e selo com estilos inline e z-index alto,
+  centrados nas casas — não dependem de cache de CSS.
+- Botão **← Voltar ao Menu** no topo dos controles da partida.
+- Novo `REQUISITOS.md` com tudo que foi pedido, resumido.
+- `core/analysis.py` documentado para o próximo programador.
+- Autópsia: sem IDs duplicados; suítes de análise, hardening, fluxos
+  e melhorias passando.
+
 # Capybara Chess Beta 0.9.0-beta.10
 
 ## Avaliação por minerais + livro + seta + nomes dos bots + voltar ao menu
