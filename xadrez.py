@@ -300,13 +300,13 @@ def create_app():
             profile = token.get("userinfo") or google.get("userinfo").json()
         except Exception as err:
             logger.warning(f"Google OAuth validation failed: {err}")
-            return jsonify({"error": "Não foi possível validar o login do Google."}), 400
+            return redirect("/?google_error=validation_failed")
 
         google_sub = profile.get("sub")
         email_value = profile.get("email", "")
         email = email_value.strip().lower() if isinstance(email_value, str) else ""
         if not google_sub or not email or profile.get("email_verified") is not True:
-            return jsonify({"error": "O Google não confirmou um e-mail válido para esta conta."}), 403
+            return redirect("/?google_error=email_not_verified")
         # Se o Google não informar a região, usa a do idioma do aparelho (plano B, definida uma única vez).
         country_code = google_locale_country_code(profile) or country_from_accept_language(request.headers.get('Accept-Language', ''))
 

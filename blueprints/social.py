@@ -31,7 +31,7 @@ def are_friends(conn, first_user: str, second_user: str) -> bool:
     return row is not None
 
 @social_bp.route('/ranking/online', methods=['GET'])
-@rate_limit(max_requests=30, window_seconds=60)
+@rate_limit(max_requests=300, window_seconds=60)
 def ranking_online():
     current_user = session.get('username')
     with get_db() as conn:

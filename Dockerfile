@@ -38,4 +38,4 @@ COPY static ./static
 USER nobody
 EXPOSE 10000
 
-CMD ["sh", "-c", "exec gunicorn --workers 1 --threads 4 --timeout 120 --max-requests 1500 --max-requests-jitter 150 --worker-tmp-dir /dev/shm --bind 0.0.0.0:${PORT:-10000} app:app"]
+CMD ["sh", "-c", "exec gunicorn --workers 1 --threads 64 --keep-alive 5 --timeout 60 --max-requests 1500 --max-requests-jitter 150 --worker-tmp-dir /dev/shm --bind 0.0.0.0:${PORT:-10000} app:app"]

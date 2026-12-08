@@ -382,12 +382,11 @@ def get_bot_move_fide(board: chess.Board, bot_rating: int, remaining_time: float
         raise error
 
     try:
-        timeout_seconds = max(5.0, think_time_ms / 1000 + 5.0)
+        timeout_seconds = 0.5 if fast else 4.0
         with stockfish_engine(timeout=timeout_seconds) as engine:
             move = _pick_bot_move(engine, board, bot_rating, profile, think_time_ms)
         if not fast:
             time.sleep(max(0.0, BOT_MIN_THINK_SECONDS - (time.monotonic() - started_at)))
         return move, think_time_ms
-    except Exception as error:
-        logger.exception("Falha ao calcular lance com Stockfish.")
-        raise RuntimeError("O motor Stockfish não conseguiu calcular um lance.") from error
+    except Exception:
+        return random.choice(list(board.legal_moves)).uci(), think_time_ms

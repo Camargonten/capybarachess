@@ -41,6 +41,19 @@ check(guest.post('/login', json={'username': 'b4_alice', 'password': 'errada123'
       'login com senha errada é recusado')
 check(alice.get('/auth/me').status_code == 200, 'sessão reconhece a conta')
 
+# Conta só com nome e senha: sem Google, sai e entra de novo com os dados salvos.
+dave = register('b4_dave')
+check(dave.post('/profile/bio', json={'bio': 'sem Google'}).status_code == 200, 'salva dado sem Google')
+check(dave.post('/logout').status_code == 200, 'sai da conta sem Google')
+limiter._requests.clear()
+dave_again = app.test_client()
+relogin = dave_again.post('/login', json={'username': 'B4_DAVE', 'password': PASSWORD})
+relogin_data = relogin.get_json() or {}
+check(relogin.status_code == 200 and relogin_data.get('google_linked') is False
+      and relogin_data.get('bio') == 'sem Google' and relogin_data.get('rating') == 400,
+      'nome e senha recuperam a conta e os dados sem Google')
+check(dave_again.get('/auth/me').status_code == 200, 'sessão nova reconhece a conta sem Google')
+
 # Configurações persistem (inclui exibir selo) sem apagar as outras.
 check(alice.post('/profile/settings', json={'show_seal': True}).status_code == 200, 'salva exibir selo')
 check(alice.post('/profile/settings', json={'colorblind_mode': True}).status_code == 200, 'salva daltonismo')

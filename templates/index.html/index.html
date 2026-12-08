@@ -6,6 +6,22 @@
     <title>{{ app_name }}</title>
     <meta name="csrf-token" content="{{ csrf_token }}">
     <meta name="theme-color" content="#17221e">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Capybara Chess">
+    <meta name="format-detection" content="telephone=no">
+    <style>
+        html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: #17221e; }
+        body { margin: 0; min-height: 100vh; min-height: -webkit-fill-available; background: #17221e; color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+        .hidden { display: none !important; }
+        #boot-loading { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: .6rem; max-width: calc(100vw - 24px); padding: .65rem .8rem; border: 1px solid rgba(248,214,130,.45); border-radius: 999px; background: rgba(15,23,42,.94); color: #fef3c7; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+        #boot-loading button { border: 0; border-radius: 999px; padding: .35rem .65rem; background: #d69629; color: #1c211c; font-weight: 700; }
+        #auth-screen { box-sizing: border-box; width: min(100% - 24px, 448px); margin: 24px auto; padding: 24px; border-radius: 16px; background: rgba(25,38,33,.96); }
+        #auth-screen input, #auth-screen button, #auth-screen select { box-sizing: border-box; width: 100%; min-height: 48px; margin-top: 10px; border-radius: 10px; font-size: 16px; }
+        input, select, textarea { font-size: 16px; }
+        @supports not (height: 100dvh) { #tutorial-screen { max-height: calc(100vh - 1rem); } }
+    </style>
     <meta name="description" content="Jogue xadrez no Capybara Chess Beta: tabuleiro fluido no celular, pré-lances por toque e sessão salva.">
     <link rel="manifest" href="/static/manifest.webmanifest">
     <link rel="preconnect" href="https://cdn.tailwindcss.com">
@@ -13,8 +29,10 @@
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta14">
-    <script src="/static/capybara-beta.js?v=beta14"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta22">
+    <script src="/static/capybara-beta.js?v=beta22"></script>
+    <script src="/static/capybara-puzzles.js?v=beta22"></script>
+    <script src="/static/capybara-studies.js?v=beta22"></script>
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -222,9 +240,15 @@
         .skin-mini-board > div { aspect-ratio: 1 / 1; }
         .skin-mini-board .sq-l { background: #f0d9b5; }
         .skin-mini-board .sq-d { background: #b58863; }
-        .skin-mini-board img { width: 100%; height: 100%; display: block; }
-        .skin-pair { display: flex; align-items: center; justify-content: center; height: 100%; width: 100%; background: linear-gradient(90deg, #f0d9b5 50%, #b58863 50%); }
-        .skin-pair img { height: 92%; width: 50%; object-fit: contain; }
+        .skin-mini-board > div, .skin-pair > div { position: relative; display: flex; align-items: center; justify-content: center; }
+        .skin-mini-board img { position: relative; z-index: 1; width: 100%; height: 100%; display: block; }
+        .skin-pair { display: grid; grid-template-columns: 1fr 1fr; height: 100%; width: 100%; background: linear-gradient(90deg, #f0d9b5 50%, #b58863 50%); }
+        .skin-pair img { position: relative; z-index: 1; height: 92%; width: 92%; object-fit: contain; }
+        .skin-piece-fallback { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: serif; line-height: 1; pointer-events: none; }
+        .skin-mini-board .skin-piece-fallback { font-size: clamp(22px, 7vw, 38px); }
+        .skin-pair .skin-piece-fallback { font-size: 58px; }
+        .skin-piece-fallback.white { color: #fff; text-shadow: 0 1px 2px #000, 0 0 2px #000; }
+        .skin-piece-fallback.black { color: #111; text-shadow: 0 1px 1px rgba(255,255,255,.65); }
         .skin-lock { font-size: 10px; padding: 1px 6px; border-radius: 9999px; font-weight: 700; }
 
 
@@ -268,9 +292,10 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta14">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta22">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
+    <div id="boot-loading" role="status" aria-live="polite"><span>🦫 Carregando Capybara Chess…</span><button type="button" onclick="location.reload()">Recarregar</button></div>
     <h1 class="sr-only">Capybara Chess Beta</h1>
 
     <div id="connection-toast" class="hidden" role="status"></div>
@@ -380,6 +405,7 @@
         <div class="flex flex-col md:flex-row gap-4">
         <nav class="surface w-full md:w-36 shrink-0 flex flex-col gap-2 p-2 self-start" aria-label="Menu principal">
             <button id="menu-bots" onclick="playMenuSound(); showLobbyArea('bots', true)" class="choice active border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><span aria-hidden="true">♟</span> <span id="menu-bots-label">Bots</span></button>
+            <button id="menu-studies" onclick="playMenuSound(); showLobbyArea('studies', true)" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><span aria-hidden="true">📚</span> <span id="menu-studies-label">Estudos</span></button>
             <button id="menu-play" onclick="playMenuSound(); showLobbyArea('play', true)" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><span aria-hidden="true">▶</span> <span id="menu-play-label">Partidas</span></button>
             <button id="menu-ranks" onclick="playMenuSound(); showLobbyArea('ranks', true)" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><span aria-hidden="true">#</span> <span id="menu-ranks-label">Ranks</span></button>
             <button id="menu-clubs" onclick="playMenuSound(); showLobbyArea('clubs', true)" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><span aria-hidden="true">🛡️</span> <span id="menu-clubs-label">Clubes</span></button>
@@ -737,6 +763,33 @@
                 </div>
             </div>
 
+            <div id="studies-area" class="hidden surface p-4 rounded-lg flex flex-col gap-3">
+                <div id="study-menu-view">
+                    <h3 id="study-title" class="text-lg font-bold text-amber-400">📚 Estudos</h3>
+                    <div id="study-themes" class="study-themes"></div>
+                </div>
+                <div id="study-puzzle-view" class="hidden">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 id="study-puzzle-title" class="text-base font-bold text-amber-400"></h3>
+                        <span id="study-progress" class="text-xs font-bold text-emerald-300"></span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 mt-1">
+                        <p id="study-prompt" class="text-sm text-slate-200"></p>
+                        <span id="study-timer" class="shrink-0 text-xs font-bold text-slate-300">⏱ 00:00</span>
+                    </div>
+                    <div id="study-board-wrap" class="study-board-wrap">
+                        <div id="study-board"></div>
+                        <svg id="study-arrow" class="hidden" viewBox="0 0 800 800" aria-hidden="true"></svg>
+                    </div>
+                    <p id="study-status" class="min-h-6 text-center text-sm font-bold text-emerald-300" role="status" aria-live="polite"></p>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button id="study-menu-button" type="button" class="min-h-[48px] rounded-lg bg-slate-700 px-2 text-sm font-bold hover:bg-slate-600">☰ Menu</button>
+                        <button id="study-solution-button" type="button" class="min-h-[48px] rounded-lg bg-sky-700 px-2 text-sm font-bold hover:bg-sky-600">💡 Mostrar solução</button>
+                        <button id="study-next-button" type="button" class="min-h-[48px] rounded-lg bg-emerald-600 px-2 text-sm font-bold hover:bg-emerald-500">Próximo problema ▶</button>
+                    </div>
+                </div>
+            </div>
+
             <div id="missions-area" class="hidden surface p-5 rounded-lg flex flex-col gap-3">
                 <div class="flex items-center justify-between gap-2"><h3 class="text-lg font-bold text-amber-400">Missões Offline</h3><button onclick="runRefresh(this, loadMissions, 'Missões atualizadas.')" class="min-h-9 px-2 text-xs text-amber-300">Atualizar</button></div>
                 <button id="btn-claim-all" onclick="claimAllMissions(this)" disabled class="min-h-[44px] rounded-lg bg-amber-600 px-4 text-sm font-bold hover:bg-amber-500 disabled:cursor-not-allowed disabled:opacity-40">Coletar tudo</button>
@@ -848,7 +901,7 @@
                 <div class="min-w-0"><h2 id="replay-title" class="truncate text-sm font-bold text-amber-300"></h2><p id="replay-subtitle" class="text-[11px] text-slate-400"></p></div>
                 <button onclick="closeGameReplay()" aria-label="Fechar replay" class="min-h-[44px] min-w-[44px] shrink-0 rounded bg-slate-800 text-slate-300 hover:bg-slate-700">✕</button>
             </div>
-            <div class="mx-auto flex w-full max-w-[452px] items-stretch gap-1 overflow-hidden">
+            <div class="mx-auto flex w-full max-w-[452px] shrink-0 items-stretch gap-1" style="flex-shrink:0">
                 <div id="replay-eval-wrap" class="hidden w-6 shrink-0 flex-col items-center gap-1" title="Vantagem: branco embaixo, preto em cima">
                     <span id="replay-eval-top" class="text-[9px] font-bold text-slate-300"></span>
                     <div class="relative w-4 flex-1 overflow-hidden rounded bg-slate-950 ring-1 ring-slate-600">
@@ -856,7 +909,7 @@
                     </div>
                     <span id="replay-eval-bottom" class="text-[9px] font-bold text-slate-100"></span>
                 </div>
-                <div class="relative min-w-0 flex-1"><div id="replay-board" class="w-full"></div><svg id="replay-best-arrow" class="hidden" style="position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><marker id="replay-arrow-head" markerWidth="36" markerHeight="36" refX="18" refY="18" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L36,18 L0,36 z" fill="rgba(34,197,94,.9)"/></marker></defs><line id="replay-arrow-line" stroke="rgba(34,197,94,.85)" stroke-width="16" stroke-linecap="round" marker-end="url(#replay-arrow-head)"/></svg><div id="replay-move-badge" class="hidden" style="position:absolute;z-index:31;width:22px;height:22px;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))" aria-hidden="true"></div></div>
+                <div class="relative min-w-0 flex-1" style="aspect-ratio:1/1;flex-shrink:0;width:min(88vw,420px);height:min(88vw,420px)"><div id="replay-board" class="w-full" style="width:100%;height:100%"></div><svg id="replay-best-arrow" class="hidden" style="position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><marker id="replay-arrow-head" markerWidth="36" markerHeight="36" refX="18" refY="18" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L36,18 L0,36 z" fill="rgba(34,197,94,.9)"/></marker></defs><line id="replay-arrow-line" stroke="rgba(34,197,94,.85)" stroke-width="16" stroke-linecap="round" marker-end="url(#replay-arrow-head)"/></svg><div id="replay-move-badge" class="hidden" style="position:absolute;z-index:31;width:22px;height:22px;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))" aria-hidden="true"></div></div>
             </div>
             <div class="relative self-end"><button onclick="document.getElementById('review-menu').classList.toggle('hidden')" aria-label="Opções da avaliação" class="min-h-[40px] min-w-[44px] rounded-lg bg-slate-800 text-lg font-bold">☰</button>
             <div id="review-menu" class="hidden absolute right-0 z-40 mt-1 w-52 rounded-lg border border-slate-600 bg-slate-900 p-3 text-xs flex flex-col gap-2">
@@ -1030,6 +1083,10 @@
                         <span>📳 Vibração</span>
                     </label>
                     <label class="flex items-center gap-2 text-xs text-slate-200">
+                        <input type="checkbox" id="cfg-toggle-glow" checked onchange="toggleBoardGlow(this.checked)" class="accent-amber-500">
+                        <span>💡 Brilho do tabuleiro</span>
+                    </label>
+                    <label class="flex items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="cfg-toggle-animations" checked onchange="CapybaraImmersion100.toggle()" class="accent-amber-500">
                         <span>✨ Animações</span>
                     </label>
@@ -1169,6 +1226,8 @@
                 <div id="clock-opponent" role="timer" aria-label="Relógio do adversário" class="clock-display"><span class="clock-main">03:00</span><span class="clock-ms">.000</span></div>
             </div>
 
+            <div id="bot-speech" class="hidden min-h-[38px] items-center rounded-xl border border-amber-400/40 bg-amber-950/70 px-3 py-2 text-sm text-amber-100 shadow" role="status" aria-live="polite"></div>
+
             <!-- Tabuleiro Central Maximizado -->
             <div class="board-wrap w-full aspect-square relative rounded-xl overflow-hidden shadow-2xl border-4 border-slate-800 bg-slate-900">
                 <div id="board" class="w-full h-full" role="application" tabindex="0" aria-label="Tabuleiro de xadrez. Toque numa peça e depois na casa de destino, ou arraste a peça."></div>
@@ -1281,6 +1340,7 @@
 
                 <div id="post-game-controls" class="hidden flex flex-col gap-2">
                     <button id="btn-review-game" onclick="openGameReplay(currentGameId)" class="bg-orange-600 hover:bg-orange-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">📊 Revisar partida</button>
+                    <button id="btn-next-match" onclick="nextMatch()" class="bg-emerald-600 hover:bg-emerald-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">▶ Próxima partida</button>
                     <button id="btn-rematch" onclick="startRematch()" class="bg-amber-600 hover:bg-amber-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">Jogar Revanche</button>
                     <div class="grid grid-cols-2 gap-2">
                         <button id="btn-copy-pgn" onclick="copyPGN()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Copiar PGN</button>
@@ -1377,6 +1437,67 @@
         let currentGameHistory = [];
         let currentGameResultTag = '*'; // tag PGN padrão: '*' = em andamento
         let currentBot = { rating: 500, name: "Capivarão", seal: "C" };
+
+        const botPersonalities = {
+            1: { emoji:'🦫', start:{pt:'Bora jogar sem pressa, mas sem moleza.',en:'Let’s play calmly, but no freebies.',es:'Juguemos con calma, pero sin regalos.',fr:'Jouons calmement, mais sans cadeaux.'}, catch:{pt:'Capivara tranquila também morde.',en:'A calm capybara can still bite.',es:'Una capibara tranquila también muerde.',fr:'Un capybara calme peut aussi mordre.'} },
+            2: { emoji:'🏴‍☠️', start:{pt:'Arrr! Seu rei é meu tesouro.',en:'Arrr! Your king is my treasure.',es:'¡Arrr! Tu rey es mi tesoro.',fr:'Arrr ! Ton roi est mon trésor.'}, catch:{pt:'O mar não perdoa.',en:'The sea shows no mercy.',es:'El mar no perdona.',fr:'La mer ne pardonne pas.'} },
+            3: { emoji:'⚓', start:{pt:'Mar calmo, rota traçada. Vamos navegar.',en:'Calm sea, course set. Let’s sail.',es:'Mar en calma, ruta trazada. A navegar.',fr:'Mer calme, cap fixé. Naviguons.'}, catch:{pt:'Segura o leme!',en:'Hold the helm!',es:'¡Sujeta el timón!',fr:'Tiens la barre !'} },
+            4: { emoji:'🎩', start:{pt:'Com ordem e estratégia, venceremos.',en:'With order and strategy, we shall prevail.',es:'Con orden y estrategia, venceremos.',fr:'Avec ordre et stratégie, nous vaincrons.'}, catch:{pt:'Decreto aprovado.',en:'Decree approved.',es:'Decreto aprobado.',fr:'Décret approuvé.'} },
+            5: { emoji:'👑', start:{pt:'Curve-se diante do tabuleiro imperial.',en:'Bow before the imperial board.',es:'Inclínate ante el tablero imperial.',fr:'Incline-toi devant l’échiquier impérial.'}, catch:{pt:'O império não recua.',en:'The empire does not retreat.',es:'El imperio no retrocede.',fr:'L’empire ne recule pas.'} },
+            6: { emoji:'😄', start:{pt:'Boa partida! Quero ver seu melhor xadrez.',en:'Good game! Show me your best chess.',es:'¡Buena partida! Muéstrame tu mejor ajedrez.',fr:'Bonne partie ! Montre-moi ton meilleur jeu.'}, catch:{pt:'Boa, essa eu senti.',en:'Nice, I felt that one.',es:'Bien, esa la sentí.',fr:'Bien joué, je l’ai senti.'} },
+            7: { emoji:'🎯', start:{pt:'Cada casa importa. Não pisque.',en:'Every square matters. Do not blink.',es:'Cada casilla importa. No parpadees.',fr:'Chaque case compte. Ne cligne pas des yeux.'}, catch:{pt:'Precisão acima de tudo.',en:'Precision above all.',es:'Precisión ante todo.',fr:'La précision avant tout.'} },
+            8: { emoji:'🧊', start:{pt:'Sem ruído. Só cálculo.',en:'No noise. Only calculation.',es:'Sin ruido. Solo cálculo.',fr:'Pas de bruit. Seulement du calcul.'}, catch:{pt:'Calculado.',en:'Calculated.',es:'Calculado.',fr:'Calculé.'} },
+            9: { emoji:'🎭', start:{pt:'Você não sabe quem eu sou. Nem o que vem.',en:'You do not know who I am. Or what is coming.',es:'No sabes quién soy. Ni lo que viene.',fr:'Tu ne sais pas qui je suis. Ni ce qui arrive.'}, catch:{pt:'...',en:'...',es:'...',fr:'...'} },
+            10: { emoji:'🔥', start:{pt:'Pode vir. Eu não entrego partida fácil.',en:'Bring it on. I do not give easy games.',es:'Ven. No regalo partidas fáciles.',fr:'Viens. Je ne donne pas de partie facile.'}, catch:{pt:'É assim que se joga.',en:'That is how it is played.',es:'Así se juega.',fr:'C’est comme ça qu’on joue.'} },
+            11: { emoji:'🐟', start:{pt:'Avaliação inicial: posição jogável.',en:'Initial evaluation: playable position.',es:'Evaluación inicial: posición jugable.',fr:'Évaluation initiale : position jouable.'}, catch:{pt:'Linha calculada.',en:'Line calculated.',es:'Línea calculada.',fr:'Ligne calculée.'} },
+            12: { emoji:'🦫', start:{pt:'Sou a Rafachess. Vou te testar com carinho e força.',en:'I am Rafachess. I will test you with care and strength.',es:'Soy Rafachess. Te probaré con cariño y fuerza.',fr:'Je suis Rafachess. Je vais te tester avec douceur et force.'}, catch:{pt:'A capivara guia também compete.',en:'The guide capybara also competes.',es:'La capibara guía también compite.',fr:'Le capybara guide sait aussi rivaliser.'} }
+        };
+        const botEventLines = {
+            capture:{pt:'Essa peça agora é minha.',en:'That piece is mine now.',es:'Esa pieza ahora es mía.',fr:'Cette pièce est à moi maintenant.',ru:'Эта фигура теперь моя.',de:'Diese Figur gehört jetzt mir.',hi:'यह मोहरा अब मेरा है।'},
+            check:{pt:'Xeque! Quero ver sair dessa.',en:'Check! Let’s see you escape that.',es:'¡Jaque! A ver cómo sales de esta.',fr:'Échec ! Voyons comment tu t’en sors.',ru:'Шах! Посмотрим, как выберешься.',de:'Schach! Mal sehen, wie du da rauskommst.',hi:'शह! देखते हैं तुम कैसे बचते हो।'},
+            hurt:{pt:'Ai! Boa captura.',en:'Ouch! Nice capture.',es:'¡Ay! Buena captura.',fr:'Aïe ! Belle capture.',ru:'Ай! Хорошее взятие.',de:'Au! Guter Schlag.',hi:'आह! अच्छी कैप्चर।'},
+            thinking:{pt:'Hmm... interessante.',en:'Hmm... interesting.',es:'Hmm... interesante.',fr:'Hmm... intéressant.',ru:'Хм... интересно.',de:'Hmm... interessant.',hi:'हम्म... दिलचस्प है।'},
+            win:{pt:'Boa partida. Dessa vez eu levei.',en:'Good game. This time I took it.',es:'Buena partida. Esta vez gané yo.',fr:'Bonne partie. Cette fois, je l’emporte.',ru:'Хорошая партия. В этот раз я выиграл.',de:'Gute Partie. Diesmal habe ich gewonnen.',hi:'अच्छा खेल। इस बार मैं जीता।'},
+            lose:{pt:'Você venceu. Merecido!',en:'You won. Well deserved!',es:'Ganaste. ¡Merecido!',fr:'Tu as gagné. Bien mérité !',ru:'Ты выиграл. Заслуженно!',de:'Du hast gewonnen. Verdient!',hi:'तुम जीते। बिल्कुल हकदार!'},
+            draw:{pt:'Empate justo. Ninguém piscou.',en:'A fair draw. Nobody blinked.',es:'Empate justo. Nadie parpadeó.',fr:'Nulle équitable. Personne n’a cligné des yeux.',ru:'Честная ничья. Никто не дрогнул.',de:'Faires Remis. Niemand hat geblinzelt.',hi:'निष्पक्ष ड्रॉ। कोई नहीं झुका।'}
+        };
+        let currentGameIsBot = false;
+        let botSpeechTimer = null;
+        let botSpeechLastAt = 0;
+        let botSpeechGameId = null;
+        function botPersonality() {
+            const number = Number(activeGameMeta?.botNumber || preMatchBotNumber || 0);
+            if (botPersonalities[number]) return botPersonalities[number];
+            const byName = Object.values(botPersonalities).find((_, index) => {
+                const names = ['Capivarão','Pirata','Marinheiro','Governador','Imperador','Pedro','Dill','Erick','Anonimus','Camargo','Fish','Rafachess'];
+                return names[index] === currentBot.name;
+            });
+            return byName || botPersonalities[1];
+        }
+        function botSpeak(event, force = false) {
+            if (!currentGameIsBot || spectatorMode) return;
+            const now = Date.now();
+            if (!force && now - botSpeechLastAt < 8000) return;
+            const personality = botPersonality();
+            const lang = botEventLines[event]?.[currentLanguage] ? currentLanguage : 'en';
+            const base = event === 'start'
+                ? (personality.start[currentLanguage] || personality.start.en)
+                : (botEventLines[event]?.[lang] || botEventLines.thinking.en);
+            const catchphrase = personality.catch[currentLanguage] || personality.catch.en;
+            const text = event === 'thinking' || event === 'hurt' ? `${base} ${catchphrase}` : base;
+            const bubble = document.getElementById('bot-speech');
+            if (!bubble) return;
+            bubble.textContent = `${personality.emoji} ${currentBot.name}: ${text}`;
+            bubble.classList.remove('hidden');
+            bubble.classList.add('flex');
+            botSpeechLastAt = now;
+            clearTimeout(botSpeechTimer);
+            botSpeechTimer = setTimeout(() => {
+                bubble.classList.add('hidden');
+                bubble.classList.remove('flex');
+            }, event === 'start' || event === 'win' || event === 'lose' || event === 'draw' ? 6500 : 4200);
+        }
+
         let playerColorChoice = 'white';
         let timerInterval = null;
         let playerTime = 180;
@@ -1399,6 +1520,7 @@ let clockExpiredShown = false;
                 matchActive: matchActive
             };
         };
+        window.__capybaraStudyState = () => ({ language: currentLanguage, username: userData.username });
         let authIsLogin = false;
         let selectedMode = 'ranked';
         let customEngineRating = null;
@@ -1490,12 +1612,17 @@ let clockExpiredShown = false;
             banner_divine: { rarity: 'Mítica', mission: 'Vença de pretas 8 vezes um bot com rating 2000+' },
             // ITENS_MISSAO_LOJA_FIM
         };
+        const pieceGlyphs = { wK:'♔', wQ:'♕', wR:'♖', wB:'♗', wN:'♘', wP:'♙', bK:'♚', bQ:'♛', bR:'♜', bB:'♝', bN:'♞', bP:'♟' };
+        function skinPiecePreview(skinId, piece, alt = '') {
+            const color = piece.startsWith('w') ? 'white' : 'black';
+            return `<div><span class="skin-piece-fallback ${color}" aria-hidden="true">${pieceGlyphs[piece]}</span><img loading="eager" decoding="async" width="45" height="45" onload="this.previousElementSibling.style.display='none'" src="${skinPieceUrl(skinId, piece)}" alt="${escapeHtml(alt)}"></div>`;
+        }
         function renderSkinMiniBoard(skinId) {
             const el = document.getElementById('shop-skin-board');
             if (!el) return;
             const rows = [['bR', 'bN', 'bB', 'bQ', 'bK', 'bB', 'bN', 'bR'], Array(8).fill('bP'), Array(8).fill('wP'), ['wR', 'wN', 'wB', 'wQ', 'wK', 'wB', 'wN', 'wR']];
-            el.innerHTML = rows.map((row, r) => row.map((p, c) =>
-                `<div class="${(r + c) % 2 ? 'sq-d' : 'sq-l'}"><img src="${skinPieceUrl(skinId, p)}" alt=""></div>`
+            el.innerHTML = rows.map((row, r) => row.map((piece, c) =>
+                `<div class="${(r + c) % 2 ? 'sq-d' : 'sq-l'}"><span class="skin-piece-fallback ${piece.startsWith('w') ? 'white' : 'black'}" aria-hidden="true">${pieceGlyphs[piece]}</span><img loading="eager" decoding="async" width="45" height="45" onload="this.previousElementSibling.style.display='none'" src="${skinPieceUrl(skinId, piece)}" alt=""></div>`
             ).join('')).join('');
         }
         const avatarAssetBase = document.body.dataset.avatarAssetBase;
@@ -1529,7 +1656,7 @@ let clockExpiredShown = false;
                 ? `${avatarAssetBase}${assetPath.slice('avatars/'.length)}`
                 : `${pieceAssetBase}${assetPath.slice('pieces/'.length)}`;
         }
-        const BOARD_MOVE_SPEED = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 70;
+        const BOARD_MOVE_SPEED = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 170;
         const timeModes = { '60,0': 'bullet', '60,1': 'bullet', '120,0': 'bullet', '120,1': 'bullet', '180,0': 'blitz', '180,2': 'blitz', '300,0': 'blitz', '600,0': 'rapid', '600,5': 'rapid', '1800,0': 'classic', '1800,30': 'classic' };
         const classicModeNames = { classic: 'Clássico', rapid: 'Rápida', blitz: 'Blitz', bullet: 'Bullet' };
         const tutorialSteps = [
@@ -2935,7 +3062,7 @@ let clockExpiredShown = false;
             refreshNotifications();
             refreshMenuBadges();
             detectProfileCountry(true);
-            notificationPollInterval = setInterval(() => { if (document.hidden) return; refreshNotifications(); refreshMenuBadges(); }, 30000);
+            notificationPollInterval = setInterval(() => { if (document.hidden) return; refreshNotifications(); refreshMenuBadges(); }, 60000);
             startSocialRealtime();
             if (firstLoginInPage) {
                 tutorialGateActive = localStorage.getItem(tutorialCompletionKey()) !== 'complete';
@@ -3294,18 +3421,22 @@ let clockExpiredShown = false;
             document.getElementById('ranks-area').classList.toggle('hidden', area !== 'ranks');
             document.getElementById('clubs-area').classList.toggle('hidden', area !== 'clubs');
             document.getElementById('missions-area').classList.toggle('hidden', area !== 'missions');
+            document.getElementById('studies-area').classList.toggle('hidden', area !== 'studies');
             document.getElementById('achievements-area').classList.toggle('hidden', area !== 'achievements');
             document.getElementById('menu-bots').classList.toggle('active', area === 'bots');
             document.getElementById('menu-play').classList.toggle('active', area === 'play');
             document.getElementById('menu-ranks').classList.toggle('active', area === 'ranks');
             document.getElementById('menu-clubs').classList.toggle('active', area === 'clubs');
             document.getElementById('menu-missions').classList.toggle('active', area === 'missions');
+            document.getElementById('menu-studies').classList.toggle('active', area === 'studies');
             document.getElementById('menu-achievements').classList.toggle('active', area === 'achievements');
-            [['menu-bots', 'bots'], ['menu-play', 'play'], ['menu-ranks', 'ranks'], ['menu-clubs', 'clubs'], ['menu-missions', 'missions'], ['menu-achievements', 'achievements']].forEach(([id, name]) => {
+            [['menu-bots', 'bots'], ['menu-play', 'play'], ['menu-ranks', 'ranks'], ['menu-clubs', 'clubs'], ['menu-missions', 'missions'], ['menu-achievements', 'achievements'], ['menu-studies', 'studies']].forEach(([id, name]) => {
                 const el = document.getElementById(id);
                 if (area === name) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
             });
-            if (area === 'ranks') refreshActiveRanking();
+            if (area === 'studies' && window.CapybaraStudies) CapybaraStudies.open();
+            if (area !== 'studies' && window.CapybaraStudies) CapybaraStudies.pause();
+            if (area === 'ranks') { refreshActiveRanking(); clearInterval(window._rankTimer); window._rankTimer = setInterval(refreshActiveRanking, 15000); }
             if (area === 'clubs') loadClubs();
             if (area === 'achievements') loadAchievementsArea();
             if (area === 'missions') {
@@ -3377,7 +3508,7 @@ let clockExpiredShown = false;
             showOnlyScreen('friends-screen');
             loadFriends();
             clearInterval(friendsGamesPollInterval);
-            friendsGamesPollInterval = setInterval(loadFriendActiveGames, 5000);
+            friendsGamesPollInterval = setInterval(loadFriendActiveGames, 15000);
         }
 
         function closeFriends() {
@@ -3677,8 +3808,8 @@ let clockExpiredShown = false;
             clearInterval(directChallengePollInterval);
             pingPresence();
             pollDirectChallenges();
-            presenceHeartbeatInterval = setInterval(pingPresence, 20000);
-            directChallengePollInterval = setInterval(pollDirectChallenges, 4000);
+            presenceHeartbeatInterval = setInterval(pingPresence, 45000);
+            directChallengePollInterval = setInterval(pollDirectChallenges, 8000);
         }
 
         function pingPresence() {
@@ -4298,6 +4429,7 @@ let clockExpiredShown = false;
                     replayOrientation = orientation;
                     if (replayBoard && replayBoard.destroy) replayBoard.destroy();
                     replayBoard = Chessboard('replay-board', { position: data.fens[replayIndex], draggable: false, orientation, pieceTheme: pieceSrc });
+                    setTimeout(() => { if (replayBoard) replayBoard.resize(); }, 120);
                     setTimeout(() => { if (replayBoard) replayBoard.resize(); }, 60);
                     renderReplay();
                 })
@@ -5060,7 +5192,7 @@ let clockExpiredShown = false;
                     <div onclick="previewShopItem('${id}')" class="border ${isSelected ? 'border-amber-400 bg-amber-950/40 ring-1 ring-amber-400' : 'border-slate-700 bg-slate-900/80'} hover:border-amber-400 p-2.5 rounded-xl cursor-pointer transition flex flex-col justify-between">
                         <div>
                             <div class="mb-2 flex ${isBanner ? '' : 'h-20'} items-center justify-center rounded ${isFrame || isBanner ? 'bg-slate-800 overflow-hidden' : 'bg-amber-100'}">
-                                ${isSkin ? `<div class="skin-pair"><img loading="lazy" decoding="async" src="${skinPieceUrl(id, 'wN')}" alt="${escapeHtml(localizeStaticPhrase(name))}"><img loading="lazy" decoding="async" src="${skinPieceUrl(id, 'bQ')}" alt=""></div>` : `<img src="${shopItemImageUrl(id)}" alt="${escapeHtml(localizeStaticPhrase(name))}" class="${thumbnailShape} ${isFrame ? 'h-full w-full object-cover' : ''}">`}
+                                ${isSkin ? `<div class="skin-pair">${skinPiecePreview(id, 'wN', localizeStaticPhrase(name))}${skinPiecePreview(id, 'bQ')}</div>` : `<img src="${shopItemImageUrl(id)}" alt="${escapeHtml(localizeStaticPhrase(name))}" class="${thumbnailShape} ${isFrame ? 'h-full w-full object-cover' : ''}">`}
                             </div>
                             <div class="flex items-center justify-between gap-1 mb-1">
                                 <strong class="text-xs text-slate-100 truncate">${escapeHtml(name)}</strong>
@@ -5288,7 +5420,7 @@ let clockExpiredShown = false;
         function loadOnlineRanking() {
             const list = document.getElementById('online-ranking-list');
             list.innerHTML = '<div class="text-center py-6 text-xs text-slate-400">Carregando classificação online...</div>';
-            return fetch(`/ranking/online?username=${encodeURIComponent(userData.username)}`, { cache: 'no-store' })
+            return fetch(`/ranking/online?username=${encodeURIComponent(userData.username)}&t=${Date.now()}`, { cache: 'no-store' })
                 .then(async res => {
                     const data = await res.json();
                     if (!res.ok || !data.success || !data.ranking) throw new Error(data.error || 'Erro ao carregar o ranking.');
@@ -5797,6 +5929,21 @@ let clockExpiredShown = false;
             }
 
             currentGameIsPvp = (state.game_type === 'pvp');
+            currentGameIsBot = (state.game_type === 'bot' && !spectatorMode);
+            if (currentGameIsBot) {
+                currentBot.name = oppName.replace(/^Bot:\s*/i, '');
+                currentBot.rating = oppRating;
+            }
+            const botSpeech = document.getElementById('bot-speech');
+            if (botSpeech) {
+                botSpeech.classList.toggle('hidden', !currentGameIsBot);
+                botSpeech.classList.toggle('flex', currentGameIsBot);
+                if (!currentGameIsBot) botSpeech.textContent = '';
+            }
+            if (currentGameIsBot && botSpeechGameId !== state.game_id && (state.history || []).length <= 1) {
+                botSpeechGameId = state.game_id;
+                setTimeout(() => botSpeak('start', true), 350);
+            }
             tbLastGameId = null;
             renderDrawUi(state);
             updateChatBar();
@@ -5883,8 +6030,100 @@ let clockExpiredShown = false;
         let boardDragActive = false;
         let suppressBoardTapUntil = 0;
 
-        // Ponto único para reposicionar o tabuleiro: sem animação redundante e
-        // reaplicando pré-lances/destaques que o redesenho apaga.
+        // Animação própria das peças: só a peça que moveu desliza (com leve
+        // elevação). O Chessboard.js não anima mais a posição inteira, que era
+        // o que fazia peças sumirem/piscarem a cada lance.
+        let boardGlideClones = [];
+        function cancelBoardGlide() {
+            boardGlideClones.forEach(({ clone, destImg }) => {
+                if (clone) clone.remove();
+                if (destImg) destImg.style.visibility = '';
+            });
+            boardGlideClones = [];
+        }
+        function fenPieceMap(fen) {
+            const map = {};
+            const rows = String(fen || '').split(' ')[0].split('/');
+            rows.forEach((row, rowIndex) => {
+                let file = 0;
+                for (const ch of row) {
+                    if (/\d/.test(ch)) file += Number(ch);
+                    else {
+                        map[String.fromCharCode(97 + file) + (8 - rowIndex)] = ch;
+                        file++;
+                    }
+                }
+            });
+            return map;
+        }
+        function inferBoardMoves(beforeFen, afterFen) {
+            if (!beforeFen || !afterFen || beforeFen === afterFen) return [];
+            const before = fenPieceMap(beforeFen);
+            const after = fenPieceMap(afterFen);
+            const squares = new Set([...Object.keys(before), ...Object.keys(after)]);
+            const sources = [];
+            const destinations = [];
+            squares.forEach(square => {
+                if (before[square] === after[square]) return;
+                if (before[square] && !after[square]) sources.push(square);
+                else if (after[square]) destinations.push(square);
+            });
+            const moves = [];
+            const usedSources = new Set();
+            destinations.forEach(dest => {
+                const destPiece = after[dest];
+                const source = sources.find(square => {
+                    if (usedSources.has(square)) return false;
+                    const piece = before[square];
+                    const sameColor = piece.toLowerCase() === piece ? destPiece.toLowerCase() === destPiece : destPiece.toUpperCase() === destPiece;
+                    return sameColor && (piece.toLowerCase() === destPiece.toLowerCase() || piece.toLowerCase() === 'p');
+                });
+                if (source) {
+                    usedSources.add(source);
+                    moves.push({ from: source, to: dest });
+                }
+            });
+            return moves.length && moves.length <= 2 ? moves : [];
+        }
+        function glideBoardMoves(moves) {
+            const boardElement = document.getElementById('board');
+            const wrap = boardElement?.closest('.board-wrap') || boardElement;
+            if (!boardElement || !wrap || !moves.length) return;
+            const wrapRect = wrap.getBoundingClientRect();
+            moves.forEach(({ from, to }) => {
+                const sourceEl = boardElement.querySelector(`[data-square="${from}"]`);
+                const destEl = boardElement.querySelector(`[data-square="${to}"]`);
+                const destImg = destEl?.querySelector('img');
+                const sourceRect = sourceEl?.getBoundingClientRect();
+                const destRect = destEl?.getBoundingClientRect();
+                if (!destImg || !sourceRect || !destRect) return;
+                const clone = destImg.cloneNode();
+                clone.className = 'board-glide-piece';
+                clone.style.left = `${sourceRect.left - wrapRect.left}px`;
+                clone.style.top = `${sourceRect.top - wrapRect.top}px`;
+                clone.style.width = `${sourceRect.width}px`;
+                clone.style.height = `${sourceRect.height}px`;
+                destImg.style.visibility = 'hidden';
+                wrap.appendChild(clone);
+                const entry = { clone, destImg };
+                boardGlideClones.push(entry);
+                const dx = destRect.left - sourceRect.left;
+                const dy = destRect.top - sourceRect.top;
+                const animation = clone.animate([
+                    { transform: 'translate(0, 0) scale(1)', filter: 'drop-shadow(0 2px 2px rgba(0,0,0,.25))' },
+                    { transform: `translate(${dx * .55}px, ${dy * .55}px) scale(1.08)`, filter: 'drop-shadow(0 10px 10px rgba(0,0,0,.35))', offset: .55 },
+                    { transform: `translate(${dx}px, ${dy}px) scale(1)`, filter: 'drop-shadow(0 2px 2px rgba(0,0,0,.25))' }
+                ], { duration: 210, easing: 'cubic-bezier(.22,.8,.24,1)', fill: 'forwards' });
+                animation.onfinish = animation.oncancel = () => {
+                    clone.remove();
+                    destImg.style.visibility = '';
+                    boardGlideClones = boardGlideClones.filter(item => item !== entry);
+                };
+            });
+        }
+
+        // Ponto único para reposicionar o tabuleiro: atualização instantânea da
+        // posição + deslize só da peça movida, sem piscar o tabuleiro inteiro.
         function setBoardPosition(fen, animate = false) {
             if (!board || !fen) return;
             if (fen === lastBoardFen && !animate) {
@@ -5892,8 +6131,12 @@ let clockExpiredShown = false;
                 if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
                 return;
             }
-            board.position(fen, animate);
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const moves = animate && !reduced ? inferBoardMoves(lastBoardFen, fen) : [];
+            cancelBoardGlide();
+            board.position(fen, false);
             lastBoardFen = fen;
+            if (moves.length) requestAnimationFrame(() => glideBoardMoves(moves));
             requestAnimationFrame(() => {
                 cleanBoardTooltips();
                 renderPremoves();
@@ -5967,25 +6210,44 @@ let clockExpiredShown = false;
             if (!boardElement || boardElement._clickToMoveBound) return;
             boardElement._clickToMoveBound = true;
             let tapCandidate = null;
+            const squareFromPoint = (x, y) => {
+                const rect = boardElement.getBoundingClientRect();
+                if (x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom) return null;
+                let file = Math.floor((x - rect.left) / rect.width * 8);
+                let rankFromTop = Math.floor((y - rect.top) / rect.height * 8);
+                if (playerColorChoice === 'black') { file = 7 - file; rankFromTop = 7 - rankFromTop; }
+                return String.fromCharCode(97 + file) + (8 - rankFromTop);
+            };
+            const finishTap = (x, y) => {
+                if (spectatorMode || !tapCandidate) return;
+                const candidate = tapCandidate;
+                tapCandidate = null;
+                const square = squareFromPoint(x, y) || candidate.square;
+                const moved = Math.hypot(x - candidate.x, y - candidate.y);
+                if (!square || moved > 28 || performance.now() - candidate.at > 1000) return;
+                // Se o dedo escorregou para a casa vizinha, vale a casa onde tocou primeiro.
+                const tappedSquare = moved <= 12 ? square : candidate.square;
+                suppressBoardTapUntil = performance.now() + 700;
+                handleSquareTap(tappedSquare);
+            };
 
             boardElement.addEventListener('pointerdown', event => {
                 lastBoardButton = event.button || 0;
                 if (event.button !== 0) { tapCandidate = null; return; }
                 tapCandidate = {
                     x: event.clientX, y: event.clientY, at: performance.now(),
-                    square: event.target.closest('[data-square]')?.dataset.square || null
+                    square: event.target.closest('[data-square]')?.dataset.square || squareFromPoint(event.clientX, event.clientY)
                 };
             }, true);
             boardElement.addEventListener('pointerup', event => {
-                if (spectatorMode || event.button !== 0 || !tapCandidate) return;
-                const candidate = tapCandidate;
-                tapCandidate = null;
-                const square = event.target.closest('[data-square]')?.dataset.square || candidate.square;
-                const moved = Math.hypot(event.clientX - candidate.x, event.clientY - candidate.y);
-                if (!square || square !== candidate.square || moved > 14 || performance.now() - candidate.at > 600) return;
-                suppressBoardTapUntil = performance.now() + 700;
-                handleSquareTap(square);
+                if (event.button !== 0) return;
+                finishTap(event.clientX, event.clientY);
             }, true);
+            boardElement.addEventListener('touchend', event => {
+                if (performance.now() < suppressBoardTapUntil) return;
+                const touch = event.changedTouches && event.changedTouches[0];
+                if (touch) finishTap(touch.clientX, touch.clientY);
+            }, { capture: true, passive: true });
             boardElement.addEventListener('pointercancel', () => { tapCandidate = null; }, true);
             boardElement.addEventListener('mousedown', event => { lastBoardButton = event.button; }, true);
             boardElement.addEventListener('touchstart', () => { lastBoardButton = 0; }, { capture: true, passive: true });
@@ -6287,7 +6549,14 @@ let clockExpiredShown = false;
                 updateClocks();
 
                 if (data.bot_move) {
-                    playMoveSoundForSan(lastSanOf(data.history));
+                    const botSan = lastSanOf(data.history);
+                    playMoveSoundForSan(botSan);
+                    if (!data.game_over) {
+                        if (botSan.includes('#') || botSan.includes('+')) botSpeak('check');
+                        else if (botSan.includes('x')) botSpeak('capture');
+                        else if (localMove.san.includes('x') || localMove.san.includes('+')) botSpeak('hurt');
+                        else if ((data.history || []).length % 12 === 0) botSpeak('thinking');
+                    }
                 }
 
                 renderDrawUi(data);
@@ -6425,7 +6694,7 @@ let clockExpiredShown = false;
                 spectatorReturnToFriends = false;
                 document.getElementById('friends-screen').classList.remove('hidden');
                 loadFriendActiveGames();
-                friendsGamesPollInterval = setInterval(loadFriendActiveGames, 5000);
+                friendsGamesPollInterval = setInterval(loadFriendActiveGames, 15000);
             } else {
                 document.getElementById('lobby-screen').classList.remove('hidden');
                 updateLobbyUI();
@@ -6547,6 +6816,7 @@ let clockExpiredShown = false;
             document.getElementById('game-panel-title').innerText = 'Partida Concluída';
             document.getElementById('game-live-indicator').className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
 
+            if (!isAborted) botSpeak(isDraw ? 'draw' : (playerWon ? 'lose' : 'win'), true);
             if (window.CapybaraGuide) CapybaraGuide.gameOver({ playerWon, draw: isDraw, aborted: isAborted, checkmate: isCheckmate, missions: missionsCompleted.length > 0 });
             showRatingResult();
             fetch('/auth/me', { cache: 'no-store' })
@@ -6902,7 +7172,7 @@ let clockExpiredShown = false;
                 .catch(() => {})
                 .finally(() => { chatBusy = false; });
         }
-        setInterval(pollGameChat, 3000);
+        setInterval(pollGameChat, 6000);
 
         function openGameChat() {
             if (!chatAvailable()) return;
@@ -7315,6 +7585,18 @@ let clockExpiredShown = false;
                 })
                 .then(data => handleGameOverState('aborted', `${localizeStaticPhrase(data.reason)} ${translateFeaturePhrase('Abortos restantes: {remaining}/7', {remaining: data.remaining})}`))
                 .catch(error => alert(localizeStaticPhrase(error.message)));
+        }
+
+        function toggleBoardGlow(on) {
+            document.body.classList.toggle('beta-no-glow', !on);
+            localStorage.setItem('capybara-board-glow', on ? '1' : '0');
+        }
+        if (localStorage.getItem('capybara-board-glow') === '0') document.body.classList.add('beta-no-glow');
+
+        function nextMatch() {
+            if (currentGameIsPvp) { backToLobby(); showLobbyArea('play', true); setPlayType('ranked'); joinRankedQueue(); return; }
+            if (preMatchPlayType === 'classic') { executeStartGameFlow(); return; }
+            startBotMatch();
         }
 
         function startRematch() {
@@ -8531,6 +8813,7 @@ let clockExpiredShown = false;
         }
 
         setLanguage(currentLanguage);
+        document.getElementById('boot-loading')?.remove();
         refreshGoogleAuthOptions();
         restoreLoginSession();
         if ('serviceWorker' in navigator && location.protocol !== 'file:') {

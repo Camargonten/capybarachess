@@ -320,6 +320,7 @@
       '<div class="beta-nav-row">' +
       '<button type="button" data-beta-nav="play"><span class="beta-nav-icon" aria-hidden="true">▶</span>Jogar</button>' +
       '<button type="button" data-beta-nav="bots"><span class="beta-nav-icon" aria-hidden="true">♟</span>Bots</button>' +
+      "<button type=\"button\" data-beta-nav=\"studies\"><span class=\"beta-nav-icon\" aria-hidden=\"true\">📚</span>Estudos</button>" +
       '<button type="button" data-beta-nav="shop"><span class="beta-nav-icon" aria-hidden="true">♛</span>Loja</button>' +
       '<button type="button" data-beta-nav="friends"><span class="beta-nav-icon" aria-hidden="true">☻</span>Amigos</button>' +
       '<button type="button" data-beta-nav="more" aria-haspopup="dialog"><span class="beta-nav-icon" aria-hidden="true">☰</span>Mais</button>' +
@@ -355,6 +356,7 @@
       if (target === 'more') { sheet.classList.add('open'); return; }
       if (target === 'play') { ensureLobby(); callGlobal('showLobbyArea', 'play', true); }
       if (target === 'bots') { ensureLobby(); callGlobal('showLobbyArea', 'bots', true); }
+      if (target === 'studies') { ensureLobby(); callGlobal('showLobbyArea', 'studies', true); }
       if (target === 'shop') callGlobal('openShop');
       if (target === 'friends') callGlobal('openFriends');
       syncNav();
@@ -394,6 +396,7 @@
     else if (visible('lobby-screen')) {
       if (visible('play-area')) active = 'play';
       else if (visible('bots-area')) active = 'bots';
+      else if (visible('studies-area')) active = 'studies';
       else active = 'more';
     }
     document.querySelectorAll('#beta-bottom-nav [data-beta-nav]').forEach(function (button) {
@@ -405,7 +408,7 @@
   }
   function watchScreens() {
     var ids = ['lobby-screen', 'config-screen', 'friends-screen', 'game-screen', 'auth-screen', 'tutorial-screen',
-      'bots-area', 'play-area', 'shop-panel'];
+      'bots-area', 'play-area', 'studies-area', 'shop-panel'];
     var observer = new MutationObserver(syncNav);
     ids.forEach(function (id) {
       var el = $(id);
@@ -468,16 +471,12 @@
   }
   var lastSignature = '';
   function play(context, seed) {
-    if (!enabled() || reduced()) return;
-    var effect = EFFECTS[Math.abs(seed) % EFFECTS.length];
+    // Sem flash/zoom/balanço no tabuleiro: piscava a cada lance. A imersão
+    // fica só no nome do momento, sem mexer nas peças.
     var board = document.getElementById('board');
-    if (!board) return;
-    board.style.setProperty('--immersion-color', COLORS[context] || '#f59e0b');
-    EFFECTS.forEach(function (name) { board.classList.remove('immersion-fx-' + name); });
-    void board.offsetWidth;
-    board.classList.add('immersion-fx-' + effect);
+    if (board) EFFECTS.forEach(function (name) { board.classList.remove('immersion-fx-' + name); });
     var label = document.getElementById('beta-immersion-name');
-    if (label) label.textContent = '✨ ' + nameOf({ context: context, effect: effect });
+    if (label) label.textContent = '';
   }
   function contextOf(state, san) {
     if (state.over) return /#/.test(san) ? 'win' : 'draw';

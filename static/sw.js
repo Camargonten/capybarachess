@@ -1,14 +1,18 @@
-const CACHE_NAME = 'capybara-beta-shell-v14';
+const CACHE_NAME = 'capybara-beta-shell-v22';
 const APP_SHELL = [
   '/static/manifest.webmanifest',
   '/static/capybara-icon.svg',
-  '/static/capybara-custom.css?v=beta14',
-  '/static/capybara-beta.css?v=beta14',
-  '/static/capybara-beta.js?v=beta14',
+  '/static/capybara-custom.css?v=beta22',
+  '/static/capybara-beta.css?v=beta22',
+  '/static/capybara-beta.js?v=beta22',
+  '/static/capybara-puzzles.js?v=beta22',
+  '/static/capybara-studies.js?v=beta22',
   '/static/icons/icon-192.png',
   '/static/icons/icon-512.png',
   ...['wK','wQ','wR','wB','wN','wP','bK','bQ','bR','bB','bN','bP']
-    .map(piece => `/static/pieces/${piece}.svg`)
+    .map(piece => `/static/pieces/${piece}.svg`),
+  ...['emerald','ice','sunset','wood','candy','neon','pixel','gold','capy','meme','galaxy','magma','prism']
+    .flatMap(skin => [`/static/skins/${skin}/wN.svg`, `/static/skins/${skin}/bQ.svg`])
 ];
 
 self.addEventListener('install', event => {

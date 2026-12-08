@@ -37,6 +37,22 @@ manifest = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.a
 sizes = {(icon['sizes'], icon['purpose']) for icon in manifest['icons']}
 check(('512x512', 'any') in sizes and ('512x512', 'maskable') in sizes and ('192x192', 'any') in sizes, 'manifest com ícones PNG 192/512 e maskable')
 check(anon.get('/static/icons/icon-512.png').status_code == 200, 'ícone 512 é servido')
+for skin in ('emerald', 'ice', 'sunset', 'wood', 'candy', 'neon', 'pixel', 'gold'):
+    for piece in ('wN', 'bQ'):
+        response = anon.get(f'/static/skins/{skin}/{piece}.svg')
+        check(response.status_code == 200 and response.mimetype == 'image/svg+xml',
+              f'prévia da skin {skin}/{piece} é servida')
+home = anon.get('/').get_data(as_text=True)
+check('skin-piece-fallback' in home and 'skinPiecePreview' in home,
+      'loja tem peça reserva enquanto a skin carrega')
+check('apple-mobile-web-app-capable' in home and 'boot-loading' in home and '-webkit-fill-available' in home,
+      'iPhone/Safari tem carregamento e layout próprios')
+check('botPersonalities' in home and 'bot-speech' in home and "botSpeak('start'" in home,
+      'bots têm falas de personalidade')
+check('studies-area' in home and 'capybara-puzzles.js' in home and 'capybara-studies.js' in home,
+      'aba Estudos com puzzles está na página')
+check('board-glide-piece' in home and 'inferBoardMoves' in home,
+      'animação das peças é deslize próprio sem piscar')
 
 # exclusão de conta
 a, b = app.test_client(), app.test_client()
