@@ -32,8 +32,7 @@ def parse_inventory(raw) -> set:
         return set()
     return {item for item in parsed if isinstance(item, str)} if isinstance(parsed, list) else set()
 def user_is_calibrated(conn, username: str) -> bool:
-    row = conn.execute("SELECT calibrated FROM users WHERE username = ?", (username,)).fetchone()
-    return bool(row and row['calibrated'])
+    return True
 
 def classic_bot_rating(bot_number: int) -> int:
     if len(CLASSIC_LEGENDS) < bot_number <= len(CLASSIC_LEGENDS) + len(CLASSIC_OFFICIAL_BOTS):
@@ -47,7 +46,7 @@ def ensure_classic_profile(username: str):
         begin_scoped_transaction(conn, f"classic:{username}")
         cursor = conn.cursor()
         user = cursor.execute("SELECT rating, calibrated FROM users WHERE username = ?", (username,)).fetchone()
-        seed_rating = user['rating'] if user and user['calibrated'] else 1200
+        seed_rating = user['rating'] if user and user['calibrated'] else 400
         cursor.executemany(
             "INSERT OR IGNORE INTO classic_profiles (username, mode, rating) VALUES (?, ?, ?)",
             [(username, mode, seed_rating) for mode in CLASSIC_MODES]
@@ -382,7 +381,7 @@ def reset_account():
             valid = isinstance(supplied, str) and stored.startswith(('pbkdf2:', 'scrypt:')) and check_password_hash(stored, supplied)
             if not valid:
                 return jsonify({"error": "Digite sua senha para reiniciar a conta."}), 403
-        conn.execute("UPDATE users SET coins = 100, rating = 1200, promo_count = 0, display_name = username, display_name_changes = 0, inventory = '[]', is_admin = 0, calibrated = 0, calibration_games = 0, avatar = '', bio = '', active_frame = '', active_banner = '', active_piece_skin = '', calib1_results = '[]', calib_base_rating = 0, calib2_games = 0, auth_version = auth_version + 1 WHERE username = ?", (username,))
+        conn.execute("UPDATE users SET coins = 100, rating = 400, promo_count = 0, display_name = username, display_name_changes = 0, inventory = '[]', is_admin = 0, calibrated = 1, calibration_games = 0, avatar = '', bio = '', active_frame = '', active_banner = '', active_piece_skin = '', calib1_results = '[]', calib_base_rating = 0, calib2_games = 0, auth_version = auth_version + 1 WHERE username = ?", (username,))
         for table, column in (
             ('achievements', 'username'), ('missions', 'username'), ('mission_awards', 'username'),
             ('classic_profiles', 'username'), ('classic_bots', 'username'),
@@ -724,7 +723,7 @@ def classic_ranking():
 
     with get_db() as conn:
         p_row = conn.execute("SELECT rating FROM classic_profiles WHERE username = ? AND mode = ?", (username, mode)).fetchone()
-        player_rating = p_row['rating'] if p_row else 1200
+        player_rating = p_row['rating'] if p_row else 400
         col_name = LANGUAGE_COLUMN_WHITELIST.get(language, "name_pt")
         bot_rows = conn.execute(
             f"SELECT bot_number, {col_name} as bname, rating, style FROM classic_bots WHERE username = ? AND mode = ? ORDER BY rating DESC, bot_number ASC",
@@ -733,7 +732,12 @@ def classic_ranking():
         bots = [{"rank": idx, "number": r['bot_number'], "name": r['bname'], "rating": r['rating'], "style": r['style'], "country": classic_bot_country(r['bot_number'])} for idx, r in enumerate(bot_rows, 1)]
         player_rank = 1 + sum(b["rating"] > player_rating for b in bots)
 
-    return jsonify({"mode": mode, "player": {"name": username, "rating": player_rating, "rank": player_rank}, "bots": bots})
+    with get_db() as conn:
+        player_rows = conn.execute(
+            "SELECT username, rating FROM classic_profiles WHERE mode = ? ORDER BY rating DESC LIMIT 100",
+            (mode,)).fetchall()
+    players = [{"rank": i, "name": r['username'], "rating": r['rating']} for i, r in enumerate(player_rows, 1)]
+    return jsonify({"mode": mode, "player": {"name": username, "rating": player_rating, "rank": player_rank}, "bots": bots, "players": players})
 
 @user_bp.route('/classic/result', methods=['POST'])
 @rate_limit(max_requests=15, window_seconds=60)
@@ -767,7 +771,7 @@ def classic_matchmake():
     ensure_classic_profile(username)
     with get_db() as conn:
         p_row = conn.execute("SELECT rating FROM classic_profiles WHERE username = ? AND mode = ?", (username, mode)).fetchone()
-        player_rating = p_row['rating'] if p_row else 1200
+        player_rating = p_row['rating'] if p_row else 400
         col_name = LANGUAGE_COLUMN_WHITELIST.get(language, "name_pt")
         minimum_rating = 0 if open_below else max(0, player_rating + min_offset)
         maximum_rating = (

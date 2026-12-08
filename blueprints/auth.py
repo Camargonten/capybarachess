@@ -101,7 +101,7 @@ def register():
             initial_is_admin = 0
 
             cursor.execute(
-                "INSERT INTO users (username, password, coins, rating, is_admin, country_code, country_locked) VALUES (?, ?, ?, 1200, ?, '', 0)",
+                "INSERT INTO users (username, password, coins, rating, is_admin, country_code, country_locked) VALUES (?, ?, ?, 400, ?, '', 0)",
                 (username, pwd_hash, initial_coins, initial_is_admin)
             )
             user_id = cursor.lastrowid
@@ -109,7 +109,7 @@ def register():
             "success": True,
             "user_id": user_id,
             "coins": initial_coins,
-            "rating": 1200,
+            "rating": 400,
             "username": username,
             "is_admin": bool(initial_is_admin)
         })

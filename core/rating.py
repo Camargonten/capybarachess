@@ -19,11 +19,11 @@ import math
 
 MIN_RATING = 100            # nenhum jogador tem menos que isso
 CALIB1_GAMES = 2
-CALIB2_GAMES = 5
+CALIB2_GAMES = 10
 CALIB2_K = 100              # fator da 2ª calibração (limitado pelos valores abaixo)
 CALIB2_MIN_WIN = 20         # menor ganho possível numa vitória
-CALIB2_MAX_STEP = 100       # maior ganho/perda numa partida
-CALIB2_MAX_DROP_FROM_BASE = 100   # queda máxima em relação ao rating base
+CALIB2_MAX_STEP = 200       # maior ganho/perda numa partida
+CALIB2_MAX_DROP_FROM_BASE = 10000   # queda máxima em relação ao rating base
 OFFICIAL_BOT_NUMBERS = {1, 2, 3, 4, 5}
 
 # 1ª calibração: ajuste sobre o rating do bot enfrentado (vale para cada bot, então é
@@ -82,7 +82,7 @@ def compute_update(rating: int, base_rating: int, calib2_games: int, opponent_ra
     expected = expected_score(rating, opponent_rating)
     if calib2_games < CALIB2_GAMES:
         base = int(base_rating) if base_rating else rating
-        raw = CALIB2_K * (score - expected)
+        raw = max(40, 200 - 20 * calib2_games) * (score - expected)
         if score >= 1.0:
             delta = min(CALIB2_MAX_STEP, max(CALIB2_MIN_WIN, _round(raw)))
         elif score <= 0.0:
@@ -278,7 +278,7 @@ def _settle_bermuda_bot_rating(conn, player_user, classic_mode, bot_number, play
 def ensure_bermuda_profiles(conn, username, valid_modes):
     """Garante o rating Bermuda (Bullet/Blitz/Rápida) de um jogador, com a mesma semente usada no perfil clássico."""
     user = conn.execute("SELECT rating, calibrated FROM users WHERE username = ?", (username,)).fetchone()
-    seed_rating = user['rating'] if user and user['calibrated'] else 1200
+    seed_rating = user['rating'] if user and user['calibrated'] else 400
     for mode in valid_modes:
         conn.execute("INSERT OR IGNORE INTO classic_profiles (username, mode, rating) VALUES (?, ?, ?)",
                      (username, mode, seed_rating))

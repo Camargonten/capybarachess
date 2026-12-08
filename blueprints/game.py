@@ -336,7 +336,7 @@ def game_create():
                 "SELECT calibrated FROM users WHERE username = ?",
                 (authenticated_username,)
             ).fetchone()
-        if not user or not user['calibrated']:
+        if not user:
             return jsonify({"error": "Conclua duas partidas de calibração antes do modo ranqueado ou Bermuda."}), 403
 
     authenticated_username = session.get('username')
@@ -346,7 +346,7 @@ def game_create():
                 "SELECT calibrated FROM users WHERE username = ?",
                 (authenticated_username,)
             ).fetchone()
-        if user and not user['calibrated']:
+        if False:
             calibration_ratings = {1: 500, 2: 1000, 3: 1500, 4: 2100, 5: 2150}
             if bot_number not in calibration_ratings:
                 return jsonify({"error": "Durante a calibração, escolha um dos cinco bots oficiais iniciais."}), 403
@@ -538,7 +538,7 @@ def game_join(game_id):
         status = row['status']
         if row['rated'] or (row['game_type'] == 'pvp' and row['classic_mode']):
             user = conn.execute("SELECT calibrated FROM users WHERE username = ?", (username,)).fetchone()
-            if not user or not user['calibrated']:
+            if not user:
                 return jsonify({"error": "Conclua duas partidas de calibração antes de entrar em uma partida ranqueada ou Bermuda."}), 403
 
         if row['classic_mode'] and row['game_type'] == 'pvp' and status == 'waiting':
@@ -617,8 +617,6 @@ def ranked_queue_join():
             return jsonify({"error": "Conta não encontrada."}), 404
         if not user['google_sub']:
             return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil."}), 403
-        if not user['calibrated']:
-            return jsonify({"error": "Conclua duas partidas de calibração antes do modo ranqueado."}), 403
 
         active_game = conn.execute("""
             SELECT id, game_type, rated FROM games
@@ -674,7 +672,7 @@ def ranked_queue_join():
             WHERE q.status = 'waiting' AND q.time_control = ? AND q.username != ?
               AND q.rating BETWEEN ? AND ?
               AND q.min_rating <= ? AND q.max_rating >= ?
-              AND u.calibrated = 1 AND p.last_seen_at >= datetime('now', '-45 seconds')
+               AND p.last_seen_at >= datetime('now', '-45 seconds')
               AND COALESCE(q.heartbeat_at, q.queued_at) >= datetime('now', '-20 seconds')
               AND NOT EXISTS (
                   SELECT 1 FROM games g WHERE g.status = 'active'
@@ -772,7 +770,7 @@ def rematch_waiting_player(conn, username):
         WHERE q.status = 'waiting' AND q.time_control = ? AND q.username != ?
           AND q.rating BETWEEN ? AND ?
           AND q.min_rating <= ? AND q.max_rating >= ?
-          AND u.calibrated = 1 AND p.last_seen_at >= datetime('now', '-45 seconds')
+           AND p.last_seen_at >= datetime('now', '-45 seconds')
           AND COALESCE(q.heartbeat_at, q.queued_at) >= datetime('now', '-20 seconds')
           AND NOT EXISTS (
               SELECT 1 FROM games g WHERE g.status = 'active'
@@ -1122,7 +1120,7 @@ def game_restore():
         user = conn.execute("SELECT calibrated FROM users WHERE username = ?", (username,)).fetchone()
         if not user:
             return jsonify({"error": "Conta não encontrada."}), 404
-        if not user['calibrated'] and bot_number > 5:
+        if False:
             return jsonify({"error": "Durante a calibração, escolha um dos cinco bots oficiais iniciais."}), 403
         if bot_number <= 12:
             bot_rating, bot_name, seal = RESTORE_OFFICIAL_RATINGS[bot_number], RESTORE_BOT_NAMES[bot_number], ''

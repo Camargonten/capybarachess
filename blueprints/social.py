@@ -1121,7 +1121,7 @@ def clubs_accept_challenge(club_id):
         if creator == username:
             return jsonify({"error": "Você não pode aceitar seu próprio desafio."}), 400
         calibrated = conn.execute(
-            "SELECT COUNT(*) AS n FROM users WHERE username IN (?, ?) AND calibrated = 1 AND google_sub IS NOT NULL",
+            "SELECT COUNT(*) AS n FROM users WHERE username IN (?, ?)  AND google_sub IS NOT NULL",
             (creator, username)
         ).fetchone()['n']
         if calibrated != 2:

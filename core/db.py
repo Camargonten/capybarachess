@@ -127,7 +127,7 @@ def init_db():
                 bio TEXT DEFAULT '',
                 password TEXT NOT NULL,
                 coins INTEGER DEFAULT 100,
-                rating INTEGER DEFAULT 1200,
+                rating INTEGER DEFAULT 400,
                 promo_count INTEGER DEFAULT 0,
                 inventory TEXT DEFAULT '[]',
                 last_login TEXT DEFAULT CURRENT_TIMESTAMP,
@@ -496,7 +496,7 @@ def init_db():
             CREATE TABLE IF NOT EXISTS classic_profiles (
                 username TEXT NOT NULL,
                 mode TEXT NOT NULL DEFAULT 'blitz',
-                rating INTEGER NOT NULL DEFAULT 1200,
+                rating INTEGER NOT NULL DEFAULT 400,
                 games_played INTEGER NOT NULL DEFAULT 0,
                 last_simulation TEXT DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY (username, mode)
@@ -552,7 +552,7 @@ def init_db():
         cursor.execute("UPDATE users SET calib_base_rating = rating, calib2_games = 5 WHERE calibrated = 1 AND calib_base_rating = 0 AND calib2_games = 0")
         cursor.execute("UPDATE classic_profiles SET calib2_games = MIN(games_played, 5) WHERE games_played > 0 AND calib2_games = 0 AND calib_base_rating = 0")
         # Calibração inicial que estava no meio, sem o resultado das partidas guardado: recomeça.
-        cursor.execute("UPDATE users SET calibration_games = 0 WHERE calibrated = 0 AND calibration_games > 0 AND (calib1_results IS NULL OR calib1_results = '[]')")
+        cursor.execute("UPDATE users SET calibration_games = 0 WHERE calibrated = 1 AND calibration_games > 0 AND (calib1_results IS NULL OR calib1_results = '[]')")
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS classic_bots (
                 username TEXT NOT NULL,

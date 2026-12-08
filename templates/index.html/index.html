@@ -13,8 +13,8 @@
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta11">
-    <script src="/static/capybara-beta.js?v=beta11"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta13">
+    <script src="/static/capybara-beta.js?v=beta13"></script>
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -268,7 +268,7 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta11">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta13">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <h1 class="sr-only">Capybara Chess Beta</h1>
@@ -372,7 +372,7 @@
             </div>
         </div>
 
-        <div id="calibration-gate" class="hidden flex flex-col gap-3 rounded-lg border border-amber-700 bg-amber-950/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div id="calibration-gate" style="display:none" class="hidden flex flex-col gap-3 rounded-lg border border-amber-700 bg-amber-950/40 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div><h2 class="text-sm font-bold text-amber-300">Calibração obrigatória do rating</h2><p id="calibration-gate-progress" class="text-xs text-slate-300"></p></div>
             <button onclick="startCalibrationFlow()" class="shrink-0 rounded bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-500">Continuar calibração</button>
         </div>
@@ -393,7 +393,7 @@
         <div class="grid grid-cols-1 gap-4 flex-1 min-w-0">
             <div id="bots-area" class="surface p-5 rounded-lg flex flex-col gap-3">
                 <h3 class="text-lg font-bold text-amber-400">Bots Oficiais</h3>
-                <p id="calibration-note" class="text-xs text-slate-400">Conclua duas partidas contra os bots oficiais 1 a 5 para definir seu rating inicial.</p>
+                <p id="calibration-note" class="hidden"></p>
                 <select id="select-bot" onchange="clearCustomStrength()" class="hidden">
                     <option value="500" data-name="Capivarão" data-seal="C">Bot 1: Capivarão (500) - Selo C</option>
                     <option value="1000" data-name="Pirata" data-seal="P">Bot 2: Pirata (1000) - Selo P</option>
@@ -856,8 +856,14 @@
                     </div>
                     <span id="replay-eval-bottom" class="text-[9px] font-bold text-slate-100"></span>
                 </div>
-                <div class="relative min-w-0 flex-1"><div id="replay-board" class="w-full"></div><svg id="replay-best-arrow" class="hidden" style="position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="replay-arrow-head" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="rgba(34,197,94,.9)"/></marker></defs><line id="replay-arrow-line" stroke="rgba(34,197,94,.85)" stroke-width="2.2" stroke-linecap="round" marker-end="url(#replay-arrow-head)"/></svg><div id="replay-move-badge" class="hidden" style="position:absolute;z-index:31;width:34px;height:34px;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))" aria-hidden="true"></div></div>
+                <div class="relative min-w-0 flex-1"><div id="replay-board" class="w-full"></div><svg id="replay-best-arrow" class="hidden" style="position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><marker id="replay-arrow-head" markerWidth="36" markerHeight="36" refX="18" refY="18" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L36,18 L0,36 z" fill="rgba(34,197,94,.9)"/></marker></defs><line id="replay-arrow-line" stroke="rgba(34,197,94,.85)" stroke-width="16" stroke-linecap="round" marker-end="url(#replay-arrow-head)"/></svg><div id="replay-move-badge" class="hidden" style="position:absolute;z-index:31;width:22px;height:22px;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))" aria-hidden="true"></div></div>
             </div>
+            <div class="relative self-end"><button onclick="document.getElementById('review-menu').classList.toggle('hidden')" aria-label="Opções da avaliação" class="min-h-[40px] min-w-[44px] rounded-lg bg-slate-800 text-lg font-bold">☰</button>
+            <div id="review-menu" class="hidden absolute right-0 z-40 mt-1 w-52 rounded-lg border border-slate-600 bg-slate-900 p-3 text-xs flex flex-col gap-2">
+                <label class="flex items-center gap-2"><input type="checkbox" id="review-toggle-bar" checked onchange="applyReviewToggles()" class="accent-amber-500"><span data-review-toggle="bar">Barrinha</span></label>
+                <label class="flex items-center gap-2"><input type="checkbox" id="review-toggle-arrow" checked onchange="applyReviewToggles()" class="accent-amber-500"><span data-review-toggle="arrow">Seta</span></label>
+                <label class="flex items-center gap-2"><input type="checkbox" id="review-toggle-icon" checked onchange="applyReviewToggles()" class="accent-amber-500"><span data-review-toggle="icon">Ícone</span></label>
+            </div></div>
             <button id="replay-analyze" onclick="analyzeReplayGame()" class="min-h-[44px] w-full rounded-lg bg-orange-600 px-4 text-sm font-bold text-white hover:bg-orange-500">📊 Avaliar partida (precisão + barrinha)</button>
             <div id="replay-analysis-summary" class="hidden rounded-lg border border-slate-700 bg-slate-900/60 p-3 text-xs text-slate-200"></div>
             <div class="grid grid-cols-5 gap-2">
@@ -1051,6 +1057,10 @@
                             <button onclick="copySupportEmail()" id="btn-copy-support" class="bg-blue-600 hover:bg-blue-500 px-2.5 py-1 rounded text-xs font-bold text-white whitespace-nowrap">Copiar</button>
                         </div>
                     </div>
+
+                    
+                    <button onclick="toggleHelpSection()" class="w-full rounded-lg bg-amber-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-amber-500">❓ O que fazer?</button>
+                    <div id="help-section" class="hidden flex flex-col gap-2"></div>
 
                     <!-- Código Promocional -->
                     <div class="flex flex-col gap-1.5">
@@ -1518,7 +1528,7 @@ let clockExpiredShown = false;
                 ? `${avatarAssetBase}${assetPath.slice('avatars/'.length)}`
                 : `${pieceAssetBase}${assetPath.slice('pieces/'.length)}`;
         }
-        const BOARD_MOVE_SPEED = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 160;
+        const BOARD_MOVE_SPEED = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 70;
         const timeModes = { '60,0': 'bullet', '60,1': 'bullet', '120,0': 'bullet', '120,1': 'bullet', '180,0': 'blitz', '180,2': 'blitz', '300,0': 'blitz', '600,0': 'rapid', '600,5': 'rapid', '1800,0': 'classic', '1800,30': 'classic' };
         const classicModeNames = { classic: 'Clássico', rapid: 'Rápida', blitz: 'Blitz', bullet: 'Bullet' };
         const tutorialSteps = [
@@ -2900,7 +2910,7 @@ let clockExpiredShown = false;
             if (bgmSelect) bgmSelect.value = String(userData.bgm_choice);
             userData.calibrated = Boolean(data.calibrated);
             userData.calibration_games = Number(data.calibration_games) || 0;
-            calibrationAllowed = !userData.calibrated;
+            calibrationAllowed = false;
             profileAvatar = data.avatar || '';
             document.getElementById('google-link-status').innerText = data.google_linked
                 ? `Google vinculado: ${data.google_email}`
@@ -4333,12 +4343,33 @@ let clockExpiredShown = false;
 
         // Desenha o mineral da avaliação como gema facetada (SVG), na cor do mineral.
         function mineralSvg(category, color) {
-            if (category === 'livro') return '<span style="font-size:28px;line-height:34px">📖</span>';
+            if (category === 'livro') return '<span style="font-size:18px;line-height:22px">📖</span>';
             const rock = category === 'capivara' || category === 'gafe';
             const body = rock
                 ? `<polygon points="6,26 3,14 12,5 24,4 31,13 28,27" fill="${color}" stroke="#e5e7eb" stroke-width="1.6"/><polyline points="12,5 16,16 28,27" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.4"/>`
                 : `<polygon points="17,32 4,13 10,4 24,4 30,13" fill="${color}" stroke="#fff" stroke-width="1.6"/><polygon points="10,4 24,4 30,13 4,13" fill="rgba(255,255,255,.35)"/><polyline points="4,13 30,13 17,32 10,4 17,13 24,4" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.2"/><circle cx="12" cy="9" r="1.8" fill="#fff"/>`;
-            return `<svg viewBox="0 0 34 34" width="34" height="34">${body}</svg>`;
+            return `<svg viewBox="0 0 34 34" width="22" height="22">${body}</svg>`;
+        }
+
+        
+        const HELP_ITEMS = [["Como jogar online", "Entre com Google, vá em Jogar e escolha Rankeado. As cores são sorteadas."], ["Rating inicial", "Você começa com 400. Nas primeiras partidas o rating sobe e desce muito (até 200); depois normaliza."], ["Modo Bermuda", "Partidas contra bots com rating próprio por ritmo. O ranking Bermuda é público em Ranks."], ["Avaliação da partida", "No fim, toque em Revisar partida e Avaliar. A barrinha mostra quem está melhor."], ["Ícones de minerais", "Livro é teoria. Diamante rosa é o lance mais difícil de achar; pedra é capivarada. Quanto mais raro, melhor."], ["Desativar avaliação", "Na revisão, toque em ☰ e desligue barrinha, seta ou ícone."], ["Seta verde", "Mostra o melhor lance da posição, para brancas e pretas."], ["Pré-lance", "Fora da sua vez, toque na peça e no destino. Toque na peça de novo para cancelar."], ["Recapturar tocando", "Toque na sua peça e depois na peça adversária, sem arrastar."], ["Voltar ao menu", "Botão ← Menu nos controles da partida."], ["Empate", "Proponha empate ou reivindique quando a posição repetir 3 vezes."], ["Bots", "Grade 4x4 com foto, nome e rating. Toque num quadro para escolher."], ["Força da engine", "O controle deslizante muda a força; bot personalizado não dá selo."], ["Loja e capas", "Compre e equipe capas, molduras e peças na Loja."], ["Missões", "Complete missões e colete as recompensas em Missões."], ["Amigos e desafios", "Adicione amigos, converse e desafie direto ou por link."], ["Clubes", "Crie ou entre em clubes e jogue desafios de clube."], ["Configurações", "Foco, coordenadas, vibração e animações ficam em Acessibilidade."], ["Foto de perfil", "Qualquer foto do aparelho serve; ela é reduzida sozinha."], ["Conta e segurança", "Troque a senha, saia de todos os aparelhos ou exclua a conta em Suporte & Conta."]];
+        function toggleHelpSection() {
+            const el = document.getElementById('help-section');
+            el.classList.toggle('hidden');
+            if (!el.innerHTML) el.innerHTML = HELP_ITEMS.map(([t, b]) =>
+                `<div class="rounded-lg border border-slate-700 bg-slate-900/60 p-3"><p class="text-xs font-bold text-amber-300">${escapeHtml(t)}</p><p class="mt-1 text-[11px] text-slate-300">${escapeHtml(b)}</p></div>`).join('');
+        }
+
+        function applyReviewToggles() {
+            const bar = document.getElementById('review-toggle-bar').checked;
+            const arrow = document.getElementById('review-toggle-arrow').checked;
+            const icon = document.getElementById('review-toggle-icon').checked;
+            localStorage.setItem('capybara-review-toggles', JSON.stringify({ bar, arrow, icon }));
+            renderReplayEval();
+        }
+        function reviewToggles() {
+            try { return Object.assign({ bar: true, arrow: true, icon: true }, JSON.parse(localStorage.getItem('capybara-review-toggles') || '{}')); }
+            catch (e) { return { bar: true, arrow: true, icon: true }; }
         }
 
         function renderReplayEval() {
@@ -4346,7 +4377,8 @@ let clockExpiredShown = false;
             if (!replayAnalysis || !wrap) return;
             const pos = replayAnalysis.positions[replayIndex];
             if (!pos) return;
-            wrap.classList.remove('hidden'); wrap.classList.add('flex');
+            const toggles = reviewToggles();
+            wrap.classList.toggle('hidden', !toggles.bar); wrap.classList.toggle('flex', toggles.bar);
             document.getElementById('replay-eval-white').style.height = `${pos.win_white}%`;
             const label = pos.mate !== null && pos.mate !== undefined
                 ? `M${Math.abs(pos.mate)}` : (Math.abs(pos.cp) / 100).toFixed(1);
@@ -4354,7 +4386,7 @@ let clockExpiredShown = false;
             document.getElementById('replay-eval-bottom').textContent = pos.cp >= 0 ? label : '';
             const reviewed = replayIndex > 0 ? replayAnalysis.moves[replayIndex - 1] : null;
             const badge = document.getElementById('replay-move-badge');
-            if (badge && reviewed && reviewed.uci) {
+            if (badge && reviewed && reviewed.uci && toggles.icon) {
                 const file = reviewed.uci.charCodeAt(2) - 97;
                 const rank = Number(reviewed.uci[3]) - 1;
                 const col = replayOrientation === 'white' ? file : 7 - file;
@@ -4370,11 +4402,11 @@ let clockExpiredShown = false;
             } else if (badge) badge.classList.add('hidden');
             const arrow = document.getElementById('replay-best-arrow');
             const bestUci = pos.best_uci;
-            if (arrow && bestUci) {
+            if (arrow && bestUci && toggles.arrow) {
                 const sq = u => { const f = u.charCodeAt(0) - 97, r = Number(u[1]) - 1;
                     const c = replayOrientation === 'white' ? f : 7 - f;
                     const rw = replayOrientation === 'white' ? 7 - r : r;
-                    return [c * 12.5 + 6.25, rw * 12.5 + 6.25]; };
+                    return [c * 100 + 50, rw * 100 + 50]; };
                 const [x1, y1] = sq(bestUci.slice(0, 2)), [x2, y2] = sq(bestUci.slice(2, 4));
                 const line = document.getElementById('replay-arrow-line');
                 line.setAttribute('x1', x1); line.setAttribute('y1', y1);
@@ -4394,7 +4426,7 @@ let clockExpiredShown = false;
                 replayAnalysis = data.analysis;
                 const a = replayAnalysis.accuracy;
                 const counts = side => Object.entries(replayAnalysis.counts[side] || {})
-                    .map(([cat, n]) => `${replayAnalysis.categories[cat].icon} ${catLabel(cat)}: ${n}`).join(' · ');
+                    .map(([cat, n]) => `${replayAnalysis.categories[cat].icon} ${n}`).join(' · ');
                 const summary = document.getElementById('replay-analysis-summary');
                 summary.innerHTML = `<div class="flex justify-between gap-2 text-sm font-bold"><span>⚪ ${reviewText().precision} ${a.white ?? '—'}%</span><span>⚫ ${reviewText().precision} ${a.black ?? '—'}%</span></div>`
                     + `<p class="mt-1">⚪ ${escapeHtml(counts('white'))}</p><p>⚫ ${escapeHtml(counts('black'))}</p>`
@@ -6417,7 +6449,7 @@ let clockExpiredShown = false;
                     userData.calibrated = Boolean(data.calibrated);
                     userData.calibration_games = Number(data.calibration_games) || 0;
                     if (data.rating !== undefined) userData.rating = data.rating;
-                    calibrationAllowed = !userData.calibrated;
+                    calibrationAllowed = false;
                     updateCalibrationUI();
                     updateLobbyUI();
                 })
