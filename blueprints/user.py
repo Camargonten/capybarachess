@@ -170,6 +170,12 @@ def update_avatar():
     data = request.get_json(silent=True) or {}
     username = session.get('username') or ''
     avatar = data.get('avatar', '')
+    if avatar == '':
+        if not username:
+            return jsonify({"error": "Não autenticado."}), 401
+        with get_db() as conn:
+            conn.execute("UPDATE users SET avatar = '' WHERE username = ?", (username,))
+        return jsonify({"success": True, "avatar": ""})
     match = re.fullmatch(r'data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)', avatar) if isinstance(avatar, str) else None
     valid_image = False
     if match and len(avatar) <= 1_400_000:
@@ -202,7 +208,7 @@ def update_profile_name():
     display_name = str(data.get('display_name', '')).strip()
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
-    if not display_name or len(display_name) > 30 or any(ord(char) < 32 for char in display_name):
+    if not display_name or len(display_name) > 30 or any(ord(char) < 32 or 0x202A <= ord(char) <= 0x202E or 0x2066 <= ord(char) <= 0x2069 for char in display_name):
         return jsonify({"error": "O nome de perfil deve ter entre 1 e 30 caracteres."}), 400
 
     with get_db() as conn:
@@ -250,7 +256,7 @@ def update_profile_bio():
     bio = str(data.get('bio', '')).strip()
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
-    if len(bio) > 30 or any(ord(char) < 32 for char in bio):
+    if len(bio) > 30 or any(ord(char) < 32 or 0x202A <= ord(char) <= 0x202E or 0x2066 <= ord(char) <= 0x2069 for char in bio):
         return jsonify({"error": "A bio deve ter no máximo 30 caracteres."}), 400
 
     with get_db() as conn:
@@ -376,7 +382,7 @@ def reset_account():
             valid = isinstance(supplied, str) and stored.startswith(('pbkdf2:', 'scrypt:')) and check_password_hash(stored, supplied)
             if not valid:
                 return jsonify({"error": "Digite sua senha para reiniciar a conta."}), 403
-        conn.execute("UPDATE users SET coins = 100, rating = 1200, promo_count = 0, display_name = username, display_name_changes = 0, inventory = '[]', calibrated = 0, calibration_games = 0, avatar = '', bio = '', active_frame = '', active_banner = '', active_piece_skin = '', calib1_results = '[]', calib_base_rating = 0, calib2_games = 0, auth_version = auth_version + 1 WHERE username = ?", (username,))
+        conn.execute("UPDATE users SET coins = 100, rating = 1200, promo_count = 0, display_name = username, display_name_changes = 0, inventory = '[]', is_admin = 0, calibrated = 0, calibration_games = 0, avatar = '', bio = '', active_frame = '', active_banner = '', active_piece_skin = '', calib1_results = '[]', calib_base_rating = 0, calib2_games = 0, auth_version = auth_version + 1 WHERE username = ?", (username,))
         for table, column in (
             ('achievements', 'username'), ('missions', 'username'), ('mission_awards', 'username'),
             ('classic_profiles', 'username'), ('classic_bots', 'username'),
@@ -386,6 +392,13 @@ def reset_account():
         ):
             conn.execute(f"DELETE FROM {table} WHERE {column} = ?", (username,))
         conn.execute("DELETE FROM promo_redemptions WHERE username = ? AND code != 'adm'", (username,))
+        club_ids = [r['club_id'] for r in conn.execute(
+            "SELECT club_id FROM club_members WHERE username = ?", (username,)).fetchall()]
+        conn.execute("DELETE FROM club_members WHERE username = ?", (username,))
+        for club_id in club_ids:
+            conn.execute(
+                "UPDATE clubs SET member_count = (SELECT COUNT(*) FROM club_members WHERE club_id = ?) WHERE id = ?",
+                (club_id, club_id))
         for table, first, second in (
             ('friend_requests', 'sender', 'recipient'), ('messages', 'sender', 'recipient'),
             ('direct_challenges', 'sender', 'recipient'), ('gift_requests', 'sender', 'recipient'),
@@ -483,7 +496,7 @@ def purchase():
         coins = user['coins']
         inventory = parse_inventory(user['inventory'])
         if item in inventory:
-            return jsonify({"error": "Você já possui este item."}), 400
+            return jsonify({"success": True, "already_owned": True, "coins": coins, "inventory": sorted(inventory)})
         if coins < price:
             return jsonify({"error": "Camarcoins insuficientes."}), 400
         inventory.add(item)
@@ -535,9 +548,13 @@ def redeem_promo():
 
         if promo_config['type'] == 'unlock_all':
             owned_items = parse_inventory(user['inventory']) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys())
-            conn.execute("UPDATE users SET inventory = ? WHERE username = ?", (json.dumps(sorted(owned_items)), username))
+            if promo_config.get('grant_admin'):
+                conn.execute("UPDATE users SET inventory = ?, is_admin = 1 WHERE username = ?", (json.dumps(sorted(owned_items)), username))
+            else:
+                conn.execute("UPDATE users SET inventory = ? WHERE username = ?", (json.dumps(sorted(owned_items)), username))
             response_data['inventory'] = sorted(owned_items)
             response_data['message'] = "Todos os itens da loja foram liberados com sucesso!"
+            response_data['is_admin'] = bool(promo_config.get('grant_admin'))
         elif promo_config['type'] == 'coins':
             amount = promo_config['amount']
             new_coins = user['coins'] + amount
@@ -575,7 +592,7 @@ def _grant_mission_items(conn, username, mission_ids):
 def list_missions():
     username = session.get('username') or ''
     if not username:
-        return jsonify({"missions": []})
+        return jsonify({"error": "Não autenticado.", "missions": []}), 401
 
     ensure_classic_profile(username)
     with get_db() as conn:
@@ -597,7 +614,7 @@ def list_missions():
     return jsonify({"missions": [{
         "id": mission[0], "title": mission[1], "target": mission[2],
         "reward": mission[3], "difficulty": mission[4],
-        "progress": row_dict.get(mission[0], {}).get('progress', 0),
+        "progress": min(row_dict.get(mission[0], {}).get('progress', 0), mission[2]),
         "completed": row_dict.get(mission[0], {}).get('completed', 0),
         "claimed": row_dict.get(mission[0], {}).get('claimed', 0),
         "earned_note": earned_notes.get(mission[0], ""),
@@ -680,7 +697,7 @@ def claim_all_missions():
                 claimed_ids.append(mission_id)
 
         if count == 0:
-            return jsonify({"error": "Nenhuma recompensa disponível para coletar."}), 400
+            return jsonify({"success": True, "coins": u_row['coins'], "reward": 0, "count": 0, "items": []})
 
         conn.execute("UPDATE users SET coins = coins + ? WHERE username = ?", (total, username))
         coins = u_row['coins'] + total
@@ -789,3 +806,9 @@ def classic_matchmake():
 def classic_rematch():
     accepted = random.random() < 0.6
     return jsonify({"accepted": accepted})
+
+
+@user_bp.route('/shop/catalog', methods=['GET'])
+def shop_catalog():
+    return jsonify({"items": [{"id": k, "price": v} for k, v in sorted(SHOP_ITEMS.items())],
+                    "mission_items": sorted(MISSION_ITEMS)})

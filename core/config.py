@@ -11,7 +11,7 @@ APP_ENV = os.environ.get('APP_ENV', 'development').lower()
 APP_DEBUG = os.environ.get('APP_DEBUG', 'false').lower() == 'true'
 PORT = int(os.environ.get('PORT', 5000))
 APP_NAME = 'Capybara Chess Beta'
-APP_VERSION = '0.9.0-beta.4'
+APP_VERSION = '0.9.0-beta.7'
 
 def _bounded_env_int(name, default, minimum, maximum):
     try:
@@ -29,6 +29,12 @@ REQUIRE_PERSISTENT_DB = os.environ.get('REQUIRE_PERSISTENT_DB', 'false').lower()
 SECRET_KEY = os.environ.get('SECRET_KEY')
 if APP_ENV == 'production' and not SECRET_KEY:
     raise RuntimeError('FATAL: SECRET_KEY precisa ser configurada no ambiente de produção.')
+if APP_ENV == 'production' and APP_DEBUG:
+    raise RuntimeError('FATAL: APP_DEBUG não pode estar ligado em produção.')
+if APP_ENV == 'production' and SECRET_KEY and len(SECRET_KEY) < 32:
+    raise RuntimeError('FATAL: SECRET_KEY de produção precisa ter pelo menos 32 caracteres.')
+if not 1 <= PORT <= 65535:
+    raise RuntimeError('FATAL: PORT fora do intervalo válido.')
 SECRET_KEY = SECRET_KEY or secrets.token_hex(32)
 
 # Banco persistente (PostgreSQL: Neon, Supabase, Render Postgres...). Sem DATABASE_URL o app usa SQLite local.

@@ -249,6 +249,16 @@ def check_fide_end_conditions(board: chess.Board):
     if board.is_insufficient_material():
         return True, 'insufficient_material', 'draw', 'Empate por Material Insuficiente!'
 
+    # Posição morta segura: rei+bispo x rei+bispo com bispos da mesma cor.
+    pieces = board.piece_map()
+    if len(pieces) == 4:
+        bishops = [(sq, pc) for sq, pc in pieces.items() if pc.piece_type == chess.BISHOP]
+        kings = [pc for pc in pieces.values() if pc.piece_type == chess.KING]
+        if len(bishops) == 2 and len(kings) == 2 and bishops[0][1].color != bishops[1][1].color:
+            colors = {(chess.square_file(sq) + chess.square_rank(sq)) % 2 for sq, _ in bishops}
+            if len(colors) == 1:
+                return True, 'dead_position', 'draw', 'Empate por posição morta!'
+
     if board.is_seventyfive_moves():
         return True, 'seventy_five_moves', 'draw', 'Empate compulsório FIDE (Regra dos 75 lances)!'
 

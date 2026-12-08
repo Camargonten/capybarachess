@@ -513,9 +513,16 @@ def game_join(game_id):
 
     with get_db() as conn:
         begin_scoped_transaction(conn, f"game:{game_id}")
-        row = conn.execute("SELECT id, white_user, black_user, creator_user, creator_color, status, rated, game_type, classic_mode FROM games WHERE id = ?", (game_id,)).fetchone()
+        row = conn.execute("SELECT id, white_user, black_user, creator_user, creator_color, status, rated, game_type, classic_mode, created_at FROM games WHERE id = ?", (game_id,)).fetchone()
         if not row:
             return jsonify({"error": "Partida não encontrada."}), 404
+        if row['status'] == 'waiting':
+            expired = conn.execute(
+                "SELECT 1 FROM games WHERE id = ? AND created_at < datetime('now', '-1 day')", (game_id,)
+            ).fetchone()
+            if expired:
+                conn.execute("UPDATE games SET status = 'aborted', winner = 'aborted', termination_reason = 'Desafio expirado.' WHERE id = ? AND status = 'waiting'", (game_id,))
+                return jsonify({"error": "Este desafio expirou. Crie um novo link."}), 410
         if row['game_type'] == 'pvp':
             authenticated_username = session.get('username')
             if not authenticated_username:
@@ -721,7 +728,9 @@ def ranked_queue_status():
     with get_db() as conn:
         cleanup_ephemeral_sessions(conn, username)
         queued = conn.execute(
-            "SELECT status, game_id FROM ranked_queue WHERE username = ?",
+            "SELECT status, game_id, time_control, "
+            "CAST((julianday('now') - julianday(queued_at)) * 86400 AS INTEGER) AS queued_seconds "
+            "FROM ranked_queue WHERE username = ?",
             (username,)
         ).fetchone()
         if not queued:
@@ -737,7 +746,12 @@ def ranked_queue_status():
             matched_game = rematch_waiting_player(conn, username)
             if matched_game:
                 return jsonify({"status": "matched", "game_id": matched_game})
-        return jsonify({"status": queued['status']})
+        waiting = conn.execute(
+            "SELECT COUNT(*) AS n FROM ranked_queue WHERE status = 'waiting' AND time_control = ?",
+            (queued['time_control'],)).fetchone()['n']
+        return jsonify({"status": queued['status'],
+                        "queued_seconds": max(0, queued['queued_seconds'] or 0),
+                        "waiting_players": waiting})
 
 def rematch_waiting_player(conn, username):
     """Re-search on every status poll, so two players already waiting find each other."""
@@ -1042,12 +1056,18 @@ def game_active():
     """Partida ativa mais recente do jogador logado (para retomar após recarregar a página ou religar o servidor)."""
     username = session.get('username')
     with get_db() as conn:
-        row = conn.execute(
-            "SELECT id FROM games WHERE status = 'active' AND (white_user = ? OR black_user = ?) "
-            "ORDER BY updated_at DESC, created_at DESC LIMIT 1",
+        rows = conn.execute(
+            "SELECT id, white_user, black_user, game_type, time_initial, time_increment, turn "
+            "FROM games WHERE status = 'active' AND (white_user = ? OR black_user = ?) "
+            "ORDER BY updated_at DESC, created_at DESC LIMIT 3",
             (username, username)
-        ).fetchone()
-    return jsonify({"game_id": row['id'] if row else None})
+        ).fetchall()
+    games = [{"game_id": r['id'],
+              "opponent": r['black_user'] if r['white_user'] == username else r['white_user'],
+              "game_type": r['game_type'], "time_initial": r['time_initial'],
+              "time_increment": r['time_increment'],
+              "your_turn": (r['turn'] == 'w') == (r['white_user'] == username)} for r in rows]
+    return jsonify({"game_id": games[0]['game_id'] if games else None, "games": games})
 
 
 RESTORE_OFFICIAL_RATINGS = {1: 500, 2: 1000, 3: 1500, 4: 2100, 5: 2150, 6: 2300, 7: 2400, 8: 2500, 9: 2700, 10: 2850, 11: 3000, 12: 1900}
@@ -1736,7 +1756,14 @@ def game_draw_offer(game_id):
                 (draw_count + 1, len(history), game_id)
             )
             digest = hashlib.sha256(f"{game_id}:{fen}:{len(history)}".encode()).digest()
-            bot_accepts = board.is_insufficient_material() or len(board.piece_map()) <= 6 or digest[0] < 64
+            values = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3, chess.ROOK: 5, chess.QUEEN: 9}
+            material = sum(values.get(piece.piece_type, 0) * (1 if piece.color == chess.WHITE else -1)
+                           for piece in board.piece_map().values())
+            bot_is_white = white_user.startswith('Bot:')
+            bot_material = material if bot_is_white else -material
+            bot_accepts = (board.is_insufficient_material() or len(board.piece_map()) <= 6
+                           or bot_material <= -2 or (bot_material <= 0 and digest[0] < 128)
+                           or (bot_material <= 2 and digest[0] < 32))
             if bot_accepts:
                 reason = "Empate aceito pelo Bot por mútuo acordo."
                 conn.execute("UPDATE games SET status = 'draw_agreed', winner = 'draw', termination_reason = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (reason, game_id))
@@ -1773,6 +1800,12 @@ def game_draw_offer(game_id):
                 return jsonify({"success": True, "status": "draw_agreed", "reason": reason, "earned_coins": earned_coins})
             else:
                 return jsonify({"error": "Nenhuma proposta de empate pendente do adversário."}), 400
+
+        elif action == 'cancel':
+            if draw_offered_by != username:
+                return jsonify({"error": "Você não tem proposta de empate pendente."}), 400
+            conn.execute("UPDATE games SET draw_offered_by = NULL WHERE id = ?", (game_id,))
+            return jsonify({"success": True, "message": "Proposta de empate cancelada."})
 
         elif action == 'decline':
             if draw_offered_by != opponent:
@@ -1845,6 +1878,58 @@ def game_replay(game_id):
         },
         "moves": sans, "fens": fens, "pgn": pgn
     })
+
+
+@game_bp.route('/game/<game_id>/analysis', methods=['POST'])
+@rate_limit(max_requests=10, window_seconds=60)
+def game_analysis(game_id):
+    """Avaliação da partida com Stockfish: precisão, barrinha e classificação por lance."""
+    viewer = session.get('username')
+    if not viewer:
+        return jsonify({"error": "Entre na sua conta para avaliar partidas."}), 401
+    with get_db() as conn:
+        game = conn.execute(
+            "SELECT white_user, black_user, history, status FROM games WHERE id = ?", (game_id,)
+        ).fetchone()
+        if not game:
+            return jsonify({"error": "Partida não encontrada."}), 404
+        if game['status'] in ('waiting', 'active', 'pending'):
+            return jsonify({"error": "A partida ainda está em andamento."}), 409
+        if viewer not in (game['white_user'], game['black_user']):
+            friendship = conn.execute("""
+                SELECT 1 FROM friend_requests
+                WHERE status = 'accepted' AND (
+                    (sender = ? AND recipient IN (?, ?)) OR
+                    (recipient = ? AND sender IN (?, ?))
+                ) LIMIT 1
+            """, (viewer, game['white_user'], game['black_user'], viewer, game['white_user'], game['black_user'])).fetchone()
+            if not friendship:
+                return jsonify({"error": "Só os jogadores e amigos aceitos avaliam esta partida."}), 403
+        try:
+            history = json.loads(game['history'] or '[]')
+            moves_uci = [item['uci'] for item in history]
+        except (ValueError, KeyError, TypeError):
+            return jsonify({"error": "O registro desta partida está incompleto."}), 422
+        if not moves_uci:
+            return jsonify({"error": "Partida sem lances para avaliar."}), 400
+        if len(moves_uci) > 240:
+            return jsonify({"error": "Partida longa demais para avaliar de uma vez."}), 400
+        cached = conn.execute(
+            "SELECT payload FROM game_analysis WHERE game_id = ? AND history_len = ?",
+            (game_id, len(moves_uci))).fetchone()
+        if cached:
+            return jsonify({"success": True, "cached": True, "analysis": json.loads(cached['payload'])})
+    from core.analysis import analyze_game
+    try:
+        analysis = analyze_game(moves_uci)
+    except Exception:
+        return jsonify({"error": "O Stockfish não conseguiu avaliar esta partida agora. Tente de novo."}), 503
+    with get_db() as conn:
+        conn.execute(
+            "INSERT INTO game_analysis (game_id, history_len, payload) VALUES (?, ?, ?) "
+            "ON CONFLICT(game_id) DO UPDATE SET history_len = excluded.history_len, payload = excluded.payload",
+            (game_id, len(moves_uci), json.dumps(analysis)))
+    return jsonify({"success": True, "cached": False, "analysis": analysis})
 
 
 CHAT_MAX_LENGTH = 200

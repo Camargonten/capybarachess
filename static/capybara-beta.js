@@ -487,6 +487,7 @@
     return 'move';
   }
   function tick() {
+    if (document.hidden) return;
     var provided = typeof window.__capybaraBetaState === 'function' ? window.__capybaraBetaState() : null;
     if (!provided || !provided.matchActive) return;
     var history = provided.history || [];
@@ -518,4 +519,73 @@
     if (button) button.setAttribute('aria-pressed', String(enabled()));
     setInterval(tick, 600);
   });
+})();
+
+/* Capivara guia imersiva: aparece de vez em quando e nos momentos marcantes
+   (primeiro mate dado/levado, primeira vitória, missão concluída...),
+   comemorando ou apoiando, traduzida nos 7 idiomas. */
+(function () {
+  var MESSAGES = {
+    pt: { first_mate_given:'XEQUE-MATE! Seu primeiro mate, que orgulho! 🦫🏆', first_win:'Sua primeira vitória! Eu sabia que você conseguia! 🎉', first_mate_taken:'Levou mate dessa vez... acontece com todo mundo. Respira e vamos pra próxima, você consegue! 💪', mission:'Missão concluída! Você tá voando! ⭐', win:'Vitória! Jogou demais! 🎉', draw:'Empate lutado até o fim. Respeito! 🤝', loss:'Não foi dessa vez, mas cada partida ensina. Bora de novo? 🦫', hello:'Oi! Eu sou a capivara guia. Boa partida! 🦫' },
+    en: { first_mate_given:'CHECKMATE! Your first mate, so proud! 🦫🏆', first_win:'Your first win! I knew you could do it! 🎉', first_mate_taken:'You got mated this time... it happens to everyone. Breathe and let us go again, you got this! 💪', mission:'Mission complete! You are flying! ⭐', win:'Victory! Great game! 🎉', draw:'A hard-fought draw. Respect! 🤝', loss:'Not this time, but every game teaches. One more? 🦫', hello:'Hi! I am the capybara guide. Good game! 🦫' },
+    es: { first_mate_given:'¡JAQUE MATE! Tu primer mate, ¡qué orgullo! 🦫🏆', first_win:'¡Tu primera victoria! ¡Sabía que podías! 🎉', first_mate_taken:'Te dieron mate esta vez... le pasa a todo el mundo. Respira y vamos de nuevo, ¡tú puedes! 💪', mission:'¡Misión completada! ¡Estás volando! ⭐', win:'¡Victoria! ¡Gran partida! 🎉', draw:'Tablas luchadas hasta el final. ¡Respeto! 🤝', loss:'No fue esta vez, pero cada partida enseña. ¿Otra? 🦫', hello:'¡Hola! Soy la capibara guía. ¡Buena partida! 🦫' },
+    fr: { first_mate_given:'ÉCHEC ET MAT ! Ton premier mat, quelle fierté ! 🦫🏆', first_win:'Ta première victoire ! Je savais que tu pouvais ! 🎉', first_mate_taken:'Mat cette fois... ça arrive à tout le monde. Respire et on repart, tu vas y arriver ! 💪', mission:'Mission accomplie ! Tu voles ! ⭐', win:'Victoire ! Super partie ! 🎉', draw:'Nulle combattue jusqu au bout. Respect ! 🤝', loss:'Pas cette fois, mais chaque partie apprend. Encore une ? 🦫', hello:'Salut ! Je suis le capybara guide. Bonne partie ! 🦫' },
+    ru: { first_mate_given:'МАТ! Твой первый мат, горжусь! 🦫🏆', first_win:'Твоя первая победа! Я знала, что получится! 🎉', first_mate_taken:'В этот раз мат тебе... бывает со всеми. Выдохни и давай ещё, ты сможешь! 💪', mission:'Миссия выполнена! Ты летишь! ⭐', win:'Победа! Отличная партия! 🎉', draw:'Боевая ничья. Уважение! 🤝', loss:'Не в этот раз, но каждая партия учит. Ещё одну? 🦫', hello:'Привет! Я капибара-гид. Хорошей партии! 🦫' },
+    de: { first_mate_given:'SCHACHMATT! Dein erstes Matt, so stolz! 🦫🏆', first_win:'Dein erster Sieg! Ich wusste, du schaffst es! 🎉', first_mate_taken:'Diesmal matt... passiert jedem. Atme durch und weiter, du schaffst das! 💪', mission:'Mission erfüllt! Du fliegst! ⭐', win:'Sieg! Starke Partie! 🎉', draw:'Hart umkämpftes Remis. Respekt! 🤝', loss:'Diesmal nicht, aber jede Partie lehrt. Noch eine? 🦫', hello:'Hallo! Ich bin das Capybara-Maskottchen. Gute Partie! 🦫' },
+    hi: { first_mate_given:'शह-मात! तुम्हारी पहली मात, गर्व है! 🦫🏆', first_win:'तुम्हारी पहली जीत! मुझे पता था तुम कर सकते हो! 🎉', first_mate_taken:'इस बार मात मिली... सबके साथ होता है। साँस लो और फिर कोशिश करो, तुम कर सकते हो! 💪', mission:'मिशन पूरा! तुम उड़ रहे हो! ⭐', win:'जीत! शानदार खेल! 🎉', draw:'अंत तक लड़ी बराबरी। सम्मान! 🤝', loss:'इस बार नहीं, लेकिन हर खेल सिखाता है। एक और? 🦫', hello:'नमस्ते! मैं कैपिबारा गाइड हूँ। अच्छा खेल! 🦫' }
+  };
+  var timer = null;
+  function lang() {
+    try { return localStorage.getItem('capybara-language') || 'pt'; } catch (e) { return 'pt'; }
+  }
+  function ensureEl() {
+    var el = document.getElementById('capybara-guide');
+    if (el) return el;
+    el = document.createElement('div');
+    el.id = 'capybara-guide';
+    el.setAttribute('role', 'status');
+    el.innerHTML = '<img src="/static/capybara-icon.svg" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"></div>';
+    el.addEventListener('click', hide);
+    document.body.appendChild(el);
+    return el;
+  }
+  function hide() {
+    var el = document.getElementById('capybara-guide');
+    if (el) el.classList.remove('capybara-guide-show');
+    clearTimeout(timer);
+  }
+  function show(event, mood) {
+    var texts = MESSAGES[lang()] || MESSAGES.pt;
+    var text = texts[event] || texts.hello;
+    var el = ensureEl();
+    el.querySelector('.capybara-guide-bubble').textContent = text;
+    el.className = 'capybara-guide-show capybara-guide-' + (mood || 'happy');
+    el.id = 'capybara-guide';
+    clearTimeout(timer);
+    timer = setTimeout(hide, 6000);
+    if (navigator.vibrate) navigator.vibrate(mood === 'support' ? [30, 60, 30] : [40, 60, 90]);
+  }
+  function firstTime(key) {
+    try {
+      if (localStorage.getItem('capybara-guide-' + key)) return false;
+      localStorage.setItem('capybara-guide-' + key, '1');
+      return true;
+    } catch (e) { return true; }
+  }
+  window.CapybaraGuide = {
+    show: show,
+    gameOver: function (opts) {
+      opts = opts || {};
+      if (opts.missions) { show('mission', 'happy'); return; }
+      if (opts.playerWon && opts.checkmate && firstTime('first-mate-given')) { show('first_mate_given', 'party'); return; }
+      if (opts.playerWon && firstTime('first-win')) { show('first_win', 'party'); return; }
+      if (!opts.playerWon && !opts.draw && opts.checkmate && firstTime('first-mate-taken')) { show('first_mate_taken', 'support'); return; }
+      if (opts.playerWon) show('win', 'happy');
+      else if (opts.draw) show('draw', 'happy');
+      else if (!opts.aborted) show('loss', 'support');
+    },
+    helloSometimes: function () {
+      if (Math.random() < 0.25) show('hello', 'happy');
+    }
+  };
 })();

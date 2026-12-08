@@ -1,10 +1,10 @@
-const CACHE_NAME = 'capybara-beta-shell-v4';
+const CACHE_NAME = 'capybara-beta-shell-v7';
 const APP_SHELL = [
   '/static/manifest.webmanifest',
   '/static/capybara-icon.svg',
-  '/static/capybara-custom.css?v=beta4',
-  '/static/capybara-beta.css?v=beta4',
-  '/static/capybara-beta.js?v=beta4',
+  '/static/capybara-custom.css?v=beta7',
+  '/static/capybara-beta.css?v=beta7',
+  '/static/capybara-beta.js?v=beta7',
   '/static/icons/icon-192.png',
   '/static/icons/icon-512.png',
   ...['wK','wQ','wR','wB','wN','wP','bK','bQ','bR','bB','bN','bP']
@@ -14,7 +14,7 @@ const APP_SHELL = [
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL)).catch(() => {})
+    caches.open(CACHE_NAME).then(cache => Promise.allSettled(APP_SHELL.map(u => cache.add(u))))
   );
 });
 

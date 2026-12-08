@@ -68,15 +68,24 @@ def ranking_online():
             })
             if current_user and uname == current_user:
                 user_rank = idx
+        total_players = conn.execute("SELECT COUNT(*) AS n FROM users WHERE rating IS NOT NULL").fetchone()['n']
+        if current_user and user_rank is None:
+            mine = conn.execute("SELECT rating FROM users WHERE username = ?", (current_user,)).fetchone()
+            if mine and mine['rating'] is not None:
+                ahead = conn.execute(
+                    "SELECT COUNT(*) AS n FROM users WHERE rating > ?", (mine['rating'],)
+                ).fetchone()['n']
+                user_rank = ahead + 1
 
     return jsonify({
         "success": True,
         "ranking": ranking,
         "current_user_rank": user_rank,
-        "total_players": len(ranking)
+        "total_players": total_players
     })
 
 @social_bp.route('/users/search', methods=['GET'])
+@rate_limit(max_requests=30, window_seconds=60)
 def search_users():
     username = session.get('username') or ''
     query = request.args.get('query', '').strip()
@@ -102,13 +111,15 @@ def search_users():
                 ORDER BY u.id ASC LIMIT 10
             """, (username, int(id_match.group(1)), query, query)).fetchall()
         else:
+            prefix = query.replace(chr(92), chr(92)*2).replace('%', chr(92)+'%').replace('_', chr(92)+'_') + '%'
             rows = conn.execute("""
                 SELECT u.id, u.username, u.display_name, u.rating, u.avatar,
                        CASE WHEN p.last_seen_at >= datetime('now', '-45 seconds') THEN 1 ELSE 0 END AS online
                 FROM users u LEFT JOIN user_presence p ON p.username = u.username
-                WHERE u.username != ? AND (u.username = ? COLLATE NOCASE OR u.display_name = ? COLLATE NOCASE)
-                ORDER BY u.id ASC LIMIT 10
-            """, (username, query, query)).fetchall()
+                WHERE u.username != ? AND (u.username LIKE ? ESCAPE '\\' COLLATE NOCASE
+                      OR u.display_name LIKE ? ESCAPE '\\' COLLATE NOCASE)
+                ORDER BY u.rating DESC LIMIT 10
+            """, (username, prefix, prefix)).fetchall()
         users = [{
             "user_id": row['id'],
             "formatted_id": format_user_id(row['id']),
@@ -122,6 +133,7 @@ def search_users():
     return jsonify({"users": users})
 
 @social_bp.route('/players/<username>', methods=['GET'])
+@rate_limit(max_requests=60, window_seconds=60)
 def player_profile(username):
     viewer = session.get('username') or ''
     with get_db() as conn:
@@ -155,8 +167,8 @@ def player_profile(username):
                    game_type, time_initial, time_increment, rated, classic_mode
             FROM games
             WHERE (white_user = ? OR black_user = ?) AND status NOT IN ('waiting', 'active', 'pending')
-            ORDER BY created_at DESC LIMIT 25
-        """, (username, username)).fetchall()
+            ORDER BY created_at DESC LIMIT 25 OFFSET ?
+        """, (username, username, parse_bounded_integer(request.args.get('offset'), 0, 100000) or 0)).fetchall()
         stats = conn.execute("""
             SELECT COUNT(*) AS played,
                    SUM(CASE WHEN (white_user = ? AND winner = 'white') OR (black_user = ? AND winner = 'black') THEN 1 ELSE 0 END) AS wins,
@@ -280,7 +292,7 @@ def list_direct_challenges():
             WHERE status = 'pending' AND created_at < datetime('now', '-2 minutes')
         """)
         incoming_rows = conn.execute("""
-            SELECT c.id, c.sender, u.id AS user_id, u.display_name
+            SELECT c.id, c.sender, c.time_control, u.id AS user_id, u.display_name
             FROM direct_challenges c JOIN users u ON u.username = c.sender
             WHERE c.recipient = ? AND c.status = 'pending'
             ORDER BY c.created_at ASC LIMIT 10
@@ -295,6 +307,7 @@ def list_direct_challenges():
         "incoming": [{
             "id": row['id'], "sender": row['sender'],
             "display_name": row['display_name'] or row['sender'],
+            "time_control": row['time_control'],
             "formatted_id": format_user_id(row['user_id'])
         } for row in incoming_rows],
         "outgoing": [{
@@ -664,13 +677,26 @@ def list_friends():
             WHERE status = 'accepted' AND (sender = ? OR recipient = ?)
         """, (username, username, username)).fetchall()
         friends = [r['friend'] for r in f_rows]
+        friend_details = []
+        for name in friends:
+            row = conn.execute("""
+                SELECT u.username, u.display_name, u.rating, u.avatar,
+                       CASE WHEN p.last_seen_at >= datetime('now', '-45 seconds') THEN 1 ELSE 0 END AS online
+                FROM users u LEFT JOIN user_presence p ON p.username = u.username
+                WHERE u.username = ?
+            """, (name,)).fetchone()
+            if row:
+                friend_details.append({"username": row['username'],
+                    "display_name": row['display_name'] or row['username'],
+                    "rating": row['rating'], "avatar": row['avatar'] or '',
+                    "online": bool(row['online'])})
 
         inc_rows = conn.execute(
             "SELECT sender FROM friend_requests WHERE recipient = ? AND status = 'pending'", (username,)
         ).fetchall()
         incoming = [r['sender'] for r in inc_rows]
 
-    return jsonify({"friends": friends, "incoming": incoming})
+    return jsonify({"friends": friends, "friend_details": friend_details, "incoming": incoming})
 
 @social_bp.route('/friends/active_games', methods=['GET'])
 def friend_active_games():
@@ -738,17 +764,18 @@ def messages():
 
     user = session.get('username')
     friend = request.args.get('friend', '').strip()
+    after_id = parse_bounded_integer(request.args.get('after'), 0, 2_147_483_647) or 0
     if not user:
         return jsonify({"error": "Não autenticado."}), 401
     with get_db() as conn:
         if not are_friends(conn, user, friend):
             return jsonify({"error": "Você só pode conversar com amigos confirmados."}), 403
         rows = conn.execute("""
-            SELECT sender, content, sent_at FROM messages
-            WHERE (sender = ? AND recipient = ?) OR (sender = ? AND recipient = ?)
+            SELECT id, sender, content, sent_at FROM messages
+            WHERE ((sender = ? AND recipient = ?) OR (sender = ? AND recipient = ?)) AND id > ?
             ORDER BY id DESC LIMIT 50
-        """, (user, friend, friend, user)).fetchall()
-        messages_list = [{"sender": r['sender'], "content": r['content'], "sent_at": r['sent_at']} for r in reversed(rows)]
+        """, (user, friend, friend, user, after_id)).fetchall()
+        messages_list = [{"id": r['id'], "sender": r['sender'], "content": r['content'], "sent_at": r['sent_at']} for r in reversed(rows)]
 
     return jsonify({"messages": messages_list})
 
@@ -1071,6 +1098,7 @@ def clubs_accept_challenge(club_id):
         if not member:
             return jsonify({"error": "Você precisa ser membro do clube para aceitar desafios."}), 403
 
+        conn.execute("UPDATE club_challenges SET status = 'expired' WHERE club_id = ? AND status = 'open' AND created_at < datetime('now', '-1 day')", (club_id,))
         ch = conn.execute(
             "SELECT creator, time_control, mode, status, game_id FROM club_challenges WHERE id = ? AND club_id = ?",
             (challenge_id, club_id)
@@ -1171,3 +1199,53 @@ def clubs_leave(club_id):
             conn.execute("UPDATE clubs SET member_count = (SELECT COUNT(*) FROM club_members WHERE club_id = ?) WHERE id = ?", (club_id, club_id))
 
     return jsonify({"success": True, "message": "Você saiu do clube."})
+
+
+@social_bp.route('/challenges/direct/cancel', methods=['POST'])
+@rate_limit(max_requests=15, window_seconds=60)
+def cancel_direct_challenge():
+    sender = session.get('username')
+    data = request.get_json(silent=True) or {}
+    challenge_id = parse_bounded_integer(data.get('challenge_id'), 1, 2_147_483_647)
+    if not sender or challenge_id is None:
+        return jsonify({"error": "Convite inválido."}), 400
+    with get_db() as conn:
+        updated = conn.execute(
+            "UPDATE direct_challenges SET status = 'cancelled', responded_at = CURRENT_TIMESTAMP "
+            "WHERE id = ? AND sender = ? AND status = 'pending'", (challenge_id, sender))
+        if updated.rowcount != 1:
+            return jsonify({"error": "Convite não encontrado ou já respondido."}), 404
+    return jsonify({"success": True})
+
+
+@social_bp.route('/friends/remove', methods=['POST'])
+@rate_limit(max_requests=15, window_seconds=60)
+def remove_friend():
+    username = session.get('username')
+    data = request.get_json(silent=True) or {}
+    friend = str(data.get('friend', '')).strip()
+    if not username or not friend:
+        return jsonify({"error": "Amigo inválido."}), 400
+    with get_db() as conn:
+        conn.execute(
+            "DELETE FROM friend_requests WHERE status = 'accepted' AND "
+            "((sender = ? AND recipient = ?) OR (sender = ? AND recipient = ?))",
+            (username, friend, friend, username))
+    return jsonify({"success": True})
+
+
+@social_bp.route('/clubs/<int:club_id>/cancel_challenge', methods=['POST'])
+@rate_limit(max_requests=15, window_seconds=60)
+def clubs_cancel_challenge(club_id):
+    username = session.get('username') or ''
+    data = request.get_json(silent=True) or {}
+    challenge_id = parse_bounded_integer(data.get('challenge_id'), 1, 2_147_483_647)
+    if not username or challenge_id is None:
+        return jsonify({"error": "Dados inválidos."}), 400
+    with get_db() as conn:
+        updated = conn.execute(
+            "UPDATE club_challenges SET status = 'cancelled' WHERE id = ? AND club_id = ? "
+            "AND creator = ? AND status = 'open'", (challenge_id, club_id, username))
+        if updated.rowcount != 1:
+            return jsonify({"error": "Desafio não encontrado ou já aceito."}), 404
+    return jsonify({"success": True})

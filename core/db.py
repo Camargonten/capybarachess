@@ -271,6 +271,8 @@ def init_db():
             )
         ''')
         cursor.execute("CREATE INDEX IF NOT EXISTS user_presence_last_seen_idx ON user_presence (last_seen_at)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_users_rating ON users (rating DESC, id)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username))")
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS direct_challenges (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -522,6 +524,14 @@ def init_db():
         }.items():
             if column not in rating_profile_columns:
                 cursor.execute(f"ALTER TABLE classic_profiles ADD COLUMN {column} {definition}")
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS game_analysis (
+                game_id TEXT PRIMARY KEY,
+                history_len INTEGER NOT NULL,
+                payload TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS game_rating_results (
                 game_id TEXT NOT NULL,

@@ -1,4 +1,129 @@
-# Capybara Chess Beta 0.9.0-beta.4
+# Capybara Chess Beta 0.9.0-beta.7
+
+## Revisar partida: avaliação real com Stockfish (só no final)
+
+- Botão **Revisar partida** no fim da partida (e no histórico do perfil):
+  abre o replay e o botão **Avaliar partida** roda o Stockfish de
+  verdade, posição a posição, com MultiPV=3 (top 3 lances). Nada é
+  aleatório; o resultado fica salvo no banco (cache por partida).
+- **Barrinha lateral** ao lado do tabuleiro mostrando a chance de
+  vitória (branco embaixo, preto em cima), derivada da avaliação do
+  Stockfish pela fórmula do Lichess — a barrinha sobe/desce exatamente
+  conforme a vantagem muda a cada lance, com o valor (ex.: 1.5 ou M3).
+- **Precisão** de cada jogador (%) pela queda de chance de vitória de
+  cada lance (modelo Lichess), com contagem de cada categoria.
+- Classificação de cada lance com ícone e cor próprios:
+  **!! Super brilhante** (laranja, sacrifício que salva posição
+  perdida), **! Brilhante** (sacrifício que funciona), **★ Wow**
+  (lance único, qualquer outro perdia), **✓ Melhor lance** (1º do
+  Stockfish), **2 Segundo melhor**, **3 Ok**, **?! Loucura** (perde
+  vantagem) e **🦫 Capivara** (extremamente perdedor). Sacrifício é
+  detectado por material entregue com a peça atacada.
+- Tudo traduzido nos 7 idiomas (pt, en, es, fr, ru, de, hi).
+
+## Capivara guia imersiva
+
+- A capivara aparece animada (sobe, balança, pula na festa, abraça no
+  apoio) com balão de fala traduzido nos 7 idiomas: primeiro mate
+  dado (elogio), primeira vitória, primeiro mate levado (apoio e
+  incentivo), missão concluída, vitória, empate e derrota. Tocar nela
+  dispensa. Momentos de "primeira vez" são lembrados no aparelho.
+
+# Capybara Chess Beta 0.9.0-beta.6
+
+## 67 melhorias em todas as áreas
+
+1. Cancelar proposta de empate PvP (servidor)
+2. Botão 'Cancelar proposta' no lugar do empate proposto
+3. Bot avalia material ao aceitar empate
+4. Replay começa na posição inicial
+5. Posição morta rei+bispo x rei+bispo mesma cor
+6. Desafio por link expira em 24h
+7. Lista de até 3 partidas ativas para retomar
+8. Fila ranqueada informa segundos e quantos aguardam
+9. Convite direto carrega o ritmo da partida
+10. Cancelar desafio direto enviado
+11. Cancelar desafio de clube
+12. Desafio de clube expira em 24h
+13. Ranking com total e posição reais (fora do top 100)
+14. Busca de jogadores por início do nome
+15. Busca com limite anti-spam
+16. Perfil público com limite anti-spam
+17. Amigos retornam presença, rating e foto
+18. Desfazer amizade (servidor)
+19. Chat de amigos incremental (só mensagens novas)
+20. Histórico do perfil paginado
+21. Trocar senha exigindo a atual
+22. Sair de todos os aparelhos
+23. Remover foto de perfil
+24. Bloco Segurança da conta em Suporte & Conta
+25. Compra repetida não cobra de novo (idempotente)
+26. Catálogo da loja pelo servidor (/shop/catalog)
+27. Missões sem login retornam 401
+28. Progresso de missão limitado à meta
+29. Resgatar tudo sem recompensa é sucesso com count 0
+30. Promo retorna is_admin atualizado
+31. Reset de conta remove admin
+32. Reset sai dos clubes e ajusta contadores
+33. Bloqueio de caracteres invisíveis/bidi em nome e bio
+34. Rate limit por usuário com Retry-After
+35. Índices de banco para ranking e busca de nome
+36. Produção recusa debug, segredo curto e porta inválida
+37. Erros JSON em mais rotas e request_id no erro 500
+38. Campos sem zoom automático no iPhone (16px)
+39. Login com autocomplete e tecla Enter certa
+40. Código promo com maiúsculas automáticas
+41. Modais usam dvh (não cortam com barra do celular)
+42. Tabuleiro cabe com celular deitado
+43. Safe-area no topo e laterais (notch)
+44. Listas não arrastam a página junto
+45. Alvos de toque maiores em notificações/checkbox
+46. Título h1 para leitor de tela
+47. Anunciador de lances aria-live
+48. Relógios com rótulo acessível
+49. Modais de promoção/desafio com semântica dialog
+50. Esc fecha modais e menus
+51. Tocar fora fecha os menus
+52. Movimento reduzido respeitado no jogo todo
+53. Contraste do texto apagado melhorado
+54. Slider de força com rótulo acessível
+55. Idioma inicial pelo navegador do jogador
+56. Animações pausam com aba oculta
+57. Listas longas renderizam sob demanda
+58. Imagem da loja com carregamento preguiçoso
+59. CSS customizado versionado (cache certo)
+60. Preconnect do CDN de confete
+61. Service worker não perde tudo se um arquivo falhar
+62. Assets renovados beta6 (sem cache velho)
+63. Versão 0.9.0-beta.6
+64. Nova suíte de testes das melhorias
+65. Troca de senha revoga sessões antigas
+66. Sair de todos invalida cookies antigos
+67. Busca ordenada por rating
+
+# Capybara Chess Beta 0.9.0-beta.5
+
+## Menu de bots em quadros (desenho do Gabriel)
+
+- Um único menu de bots: grade de quadros 2 por linha, com foto, nome e
+  rating, do maior rating para o menor. Removidos o botão seletor
+  duplicado e o menu nativo feio sem fotos da tela Jogar; lá ficou um
+  botão só, mostrando o bot escolhido e levando à grade.
+
+## Calibração, foto e código ADM
+
+- Ao terminar a partida, o estado da calibração é recarregado do
+  servidor: acabou a calibração, o aviso some sem precisar relogar.
+- Foto de perfil: qualquer foto do aparelho é reduzida/comprimida no
+  próprio celular antes de enviar (antes foto de câmera passava de
+  1 MB e era recusada).
+- Código ADM volta a funcionar: libera todo o catálogo e o admin para
+  a primeira conta que resgatar, uma única vez no total. Resgate na
+  sua conta antes de divulgar o jogo.
+
+---
+
+## Beta 4 (histórico)
 
 ## Botões Atualizar de verdade
 

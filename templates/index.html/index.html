@@ -12,8 +12,9 @@
     <link rel="preconnect" href="https://code.jquery.com">
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
-    <link rel="stylesheet" href="/static/capybara-custom.css">
-    <script src="/static/capybara-beta.js?v=beta4"></script>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net">
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta7">
+    <script src="/static/capybara-beta.js?v=beta7"></script>
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -268,9 +269,10 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta4">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta7">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
+    <h1 class="sr-only">Capybara Chess Beta</h1>
 
     <div id="connection-toast" class="hidden" role="status"></div>
     <button type="button" id="beta-exit-focus" onclick="CapybaraBeta.exitFocus()">Sair do foco</button>
@@ -315,9 +317,9 @@
         <h2 class="text-2xl font-bold text-center text-amber-400">Capybara Chess <span class="align-middle text-xs font-extrabold uppercase tracking-wider text-emerald-300">Beta</span></h2>
         <p class="text-center text-[11px] text-slate-400">Versão {{ app_version }} · sessão salva neste aparelho</p>
         <p id="auth-note" class="text-xs text-slate-400 text-center">O nick é grátis uma única vez. Contas inativas por mais de 1 mês são deletadas conforme os termos.</p>
-        <input type="text" id="reg-username" placeholder="Nome de usuário único" class="bg-slate-900 border border-slate-700 p-3 rounded-lg text-sm">
+        <input type="text" id="reg-username" autocomplete="username" enterkeyhint="next" placeholder="Nome de usuário único" class="bg-slate-900 border border-slate-700 p-3 rounded-lg text-sm">
         <div class="flex w-full gap-2">
-            <input type="password" id="reg-password" maxlength="128" oninput="updatePasswordFeedback()" placeholder="Senha (mínimo 7 caracteres e 1 símbolo)" class="min-w-0 flex-1 bg-slate-900 border border-slate-700 p-3 rounded-lg text-sm">
+            <input type="password" id="reg-password" autocomplete="current-password" enterkeyhint="go" maxlength="128" oninput="updatePasswordFeedback()" placeholder="Senha (mínimo 7 caracteres e 1 símbolo)" class="min-w-0 flex-1 bg-slate-900 border border-slate-700 p-3 rounded-lg text-sm">
             <button type="button" id="password-visibility-toggle" onclick="togglePasswordVisibility()" aria-controls="reg-password" aria-pressed="false" class="shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs font-semibold text-amber-200 hover:bg-slate-800">Mostrar senha</button>
         </div>
         <p id="auth-password-feedback" class="hidden flex items-start gap-2 rounded-lg border border-amber-700/50 bg-amber-950/30 px-3 py-2 text-xs text-amber-200" role="status" aria-live="polite">
@@ -359,7 +361,7 @@
                     <button id="notifications-toggle" onclick="toggleNotifications()" aria-expanded="false" aria-label="Notificações" title="Notificações" class="relative bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-sm">
                         <span aria-hidden="true">🔔</span><span id="notifications-count" class="hidden absolute -right-1 -top-1 min-w-4 rounded-full bg-red-600 px-1 text-[9px] font-bold text-white">0</span>
                     </button>
-                    <div id="notifications-panel" role="dialog" aria-label="Notificações" class="hidden fixed inset-x-3 top-16 z-40 flex max-h-[70vh] flex-col rounded-xl border border-slate-700 bg-slate-900 p-3 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-72 sm:max-h-[28rem]">
+                    <div id="notifications-panel" role="dialog" aria-label="Notificações" class="hidden fixed inset-x-3 top-16 z-40 flex max-h-[70dvh] flex-col rounded-xl border border-slate-700 bg-slate-900 p-3 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-72 sm:max-h-[28rem]">
                         <div class="mb-2 flex shrink-0 items-center justify-between gap-2"><strong class="text-xs text-amber-300">Notificações</strong><div class="flex items-center gap-1"><button onclick="runRefresh(this, refreshNotifications, 'Notificações atualizadas.')" title="Atualizar notificações" aria-label="Atualizar notificações" class="min-h-9 min-w-9 rounded-lg text-sm text-slate-300 hover:text-white">↻</button><button onclick="closeNotifications()" title="Fechar" aria-label="Fechar notificações" class="min-h-9 min-w-9 rounded-lg text-sm text-slate-300 hover:text-white">✕</button></div></div>
                         <div id="notifications-list" class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain text-xs"><span class="text-slate-400">Carregando...</span></div>
                     </div>
@@ -410,10 +412,9 @@
                     {% for bot in bonus_bots %}<option value="{{ bot.rating }}" data-name="{{ bot.name }}" data-seal="" data-number="{{ bot.number }}" data-country="{{ bot.country }}">Desafio: {{ bot.name }} ({{ bot.rating }})</option>
                     {% endfor %}
                 </select>
-                <button id="bot-picker" aria-haspopup="listbox" aria-expanded="false" onclick="toggleBotList()" class="bg-slate-900 border border-slate-700 hover:border-amber-400 p-2.5 rounded-lg text-sm text-left"><span class="picker-label">Bot 1: Capivarão (500) - Selo C</span><span class="picker-chevron" aria-hidden="true">▾</span></button>
-                <div id="bot-list" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto"></div>
+                <div id="bot-list" class="bot-grid" role="listbox" aria-label="Bots oficiais"></div>
                 <label class="text-xs text-slate-300" for="engine-strength">Força da engine: <span id="engine-strength-label">500</span></label>
-                <input id="engine-strength" type="range" min="500" max="3000" step="50" value="500" oninput="setCustomStrength(this.value)" class="accent-amber-500">
+                <input id="engine-strength" aria-label="Força do bot" type="range" min="500" max="3000" step="50" value="500" oninput="setCustomStrength(this.value)" class="accent-amber-500">
                 <p id="calibration-bot-tier" class="text-[11px] text-slate-400">Tier Stockfish 1/16</p>
 
                 <div class="flex flex-col gap-1 relative">
@@ -541,21 +542,8 @@
                     </div>
 
                     <div id="official-bot-picker">
-                        <label class="text-xs font-bold text-slate-300 block mb-1">Ou Escolha o Bot Oficial:</label>
-                        <select id="play-bot-select" onchange="syncBotSelection(this.value)" class="bg-slate-900 border border-slate-700 p-2 rounded-lg text-xs text-amber-300 font-semibold w-full">
-                            <option value="1">Bot 1: Capivarão (500) - Selo C</option>
-                            <option value="2">Bot 2: Pirata (1000) - Selo P</option>
-                            <option value="3">Bot 3: Marinheiro (1500) - Selo M</option>
-                            <option value="4">Bot 4: Governador (2100) - Selo G</option>
-                            <option value="5">Bot 5: Imperador (2150) - Selo I</option>
-                            <option value="6">Bot 6: Pedro (2300) - Mestre Nacional</option>
-                            <option value="7">Bot 7: Dill (2400) - Mestre FIDE</option>
-                            <option value="8">Bot 8: Erick (2500) - Mestre Internacional</option>
-                            <option value="9">Bot 9: Anonimus (2700) - Grande Mestre</option>
-                            <option value="10">Bot 10: Camargo (2850) - Super GM</option>
-                            <option value="11">Bot 11: Fish Stockfish (3000) - Selo ST</option>
-                            <option value="12">Bot 12: Rafachess (1900) - Selo RF</option>
-                        </select>
+                        <label class="text-xs font-bold text-slate-300 block mb-1">Bot Oficial:</label>
+                        <button type="button" id="play-bot-button" onclick="showLobbyArea('bots', true)" class="w-full bg-slate-900 border border-slate-700 hover:border-amber-400 p-2.5 rounded-lg text-sm text-left text-amber-300 font-semibold">Escolher bot</button>
                     </div>
                     <p id="play-bot-tier" class="text-[11px] text-slate-400" aria-live="polite">Tier Stockfish 1/16</p>
                 </div>
@@ -833,7 +821,7 @@
     </div>
 
     <div id="player-profile-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-labelledby="player-profile-name">
-        <div class="surface flex max-h-[90vh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-lg border border-slate-700 p-5">
+        <div class="surface flex max-h-[90dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-lg border border-slate-700 p-5">
             <div id="player-profile-cover" class="hidden -mx-5 -mt-5 mb-1 items-center justify-center bg-slate-800" style="background-color:#1e293b;">
                 <img id="player-profile-cover-img" class="banner-art" alt="" loading="lazy">
             </div>
@@ -856,12 +844,23 @@
 
     <!-- REPLAY DE PARTIDA (histórico do perfil): tabuleiro, lances e PGN -->
     <div id="game-replay-modal" class="hidden fixed inset-0 z-[65] flex items-end justify-center bg-black/85 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="replay-title">
-        <div class="surface flex max-h-[96vh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-2xl border border-slate-700 p-4 sm:rounded-2xl" style="padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));">
+        <div class="surface flex max-h-[96dvh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-t-2xl border border-slate-700 p-4 sm:rounded-2xl" style="padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));">
             <div class="flex items-start justify-between gap-2">
                 <div class="min-w-0"><h2 id="replay-title" class="truncate text-sm font-bold text-amber-300"></h2><p id="replay-subtitle" class="text-[11px] text-slate-400"></p></div>
                 <button onclick="closeGameReplay()" aria-label="Fechar replay" class="min-h-[44px] min-w-[44px] shrink-0 rounded bg-slate-800 text-slate-300 hover:bg-slate-700">✕</button>
             </div>
-            <div id="replay-board" class="mx-auto w-full max-w-[420px]"></div>
+            <div class="mx-auto flex w-full max-w-[452px] items-stretch gap-2">
+                <div id="replay-eval-wrap" class="hidden w-6 shrink-0 flex-col items-center gap-1" title="Vantagem: branco embaixo, preto em cima">
+                    <span id="replay-eval-top" class="text-[9px] font-bold text-slate-300"></span>
+                    <div class="relative w-4 flex-1 overflow-hidden rounded bg-slate-950 ring-1 ring-slate-600">
+                        <div id="replay-eval-white" class="absolute bottom-0 left-0 w-full bg-slate-100 transition-all duration-500" style="height:50%"></div>
+                    </div>
+                    <span id="replay-eval-bottom" class="text-[9px] font-bold text-slate-100"></span>
+                </div>
+                <div id="replay-board" class="min-w-0 flex-1"></div>
+            </div>
+            <button id="replay-analyze" onclick="analyzeReplayGame()" class="min-h-[44px] w-full rounded-lg bg-orange-600 px-4 text-sm font-bold text-white hover:bg-orange-500">📊 Avaliar partida (precisão + barrinha)</button>
+            <div id="replay-analysis-summary" class="hidden rounded-lg border border-slate-700 bg-slate-900/60 p-3 text-xs text-slate-200"></div>
             <div class="grid grid-cols-5 gap-2">
                 <button onclick="replayGo(0)" aria-label="Início" class="min-h-[44px] rounded-lg bg-slate-700 text-base font-bold hover:bg-slate-600">⏮</button>
                 <button onclick="replayStep(-1)" aria-label="Lance anterior" class="min-h-[44px] rounded-lg bg-slate-700 text-base font-bold hover:bg-slate-600">◀</button>
@@ -950,10 +949,10 @@
                         </div>
                         <label class="bg-slate-700 hover:bg-slate-600 px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition">
                             📷 Escolher foto
-                            <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" onchange="uploadAvatar(this.files[0])" class="hidden">
+                            <input id="avatar-file" type="file" accept="image/*" onchange="uploadAvatar(this.files[0])" class="hidden">
                         </label>
                     </div>
-                    <p id="avatar-status" class="text-xs text-slate-400">PNG, JPEG ou WebP, até 1 MB.</p>
+                    <p id="avatar-status" class="text-xs text-slate-400">Qualquer foto do aparelho; ela é reduzida automaticamente.</p>
                     <button id="google-link-button" onclick="startGoogleAuth()" class="hidden bg-white hover:bg-slate-100 text-slate-900 px-3 py-2 rounded-lg text-xs font-bold transition">Vincular conta Google</button>
                     <p id="google-link-status" class="text-xs text-slate-400"></p>
 
@@ -1042,9 +1041,18 @@
                     <div class="flex flex-col gap-1.5">
                         <label class="text-xs font-bold text-amber-400">🎁 Código Promocional:</label>
                         <div class="flex gap-2">
-                            <input type="text" id="promo-code-input" placeholder="Digite o código promocional" class="bg-slate-900 border border-slate-700 p-2 rounded-lg text-xs flex-grow">
+                            <input type="text" id="promo-code-input" autocapitalize="characters" spellcheck="false" placeholder="Digite o código promocional" class="bg-slate-900 border border-slate-700 p-2 rounded-lg text-xs flex-grow">
                             <button onclick="redeemCode()" class="bg-amber-600 hover:bg-amber-500 px-3 py-2 rounded-lg text-xs font-bold text-white">Resgatar</button>
                         </div>
+                    </div>
+
+                    <div class="border border-slate-600/60 bg-slate-900/40 p-3 rounded-xl mt-2 flex flex-col gap-2">
+                        <h5 class="font-bold text-xs text-slate-200">🔐 Segurança da conta</h5>
+                        <input type="password" id="current-password-input" autocomplete="current-password" placeholder="Senha atual" class="bg-slate-900 border border-slate-700 p-2 rounded-lg text-xs">
+                        <input type="password" id="new-password-input" autocomplete="new-password" placeholder="Nova senha (8+ caracteres)" class="bg-slate-900 border border-slate-700 p-2 rounded-lg text-xs">
+                        <button onclick="changeMyPassword()" class="min-h-[44px] w-full bg-amber-700 hover:bg-amber-600 py-1.5 rounded-lg text-xs font-bold text-white">Trocar senha</button>
+                        <button onclick="logoutAllDevices()" class="min-h-[44px] w-full bg-slate-700 hover:bg-slate-600 py-1.5 rounded-lg text-xs font-bold text-white">Sair de todos os aparelhos</button>
+                        <button onclick="removeMyAvatar()" class="min-h-[44px] w-full bg-slate-700 hover:bg-slate-600 py-1.5 rounded-lg text-xs font-bold text-white">Remover foto de perfil</button>
                     </div>
 
                     <!-- Perigo: Reiniciar Conta -->
@@ -1132,7 +1140,7 @@
                         <span id="match-opp-rating" class="text-xs text-slate-400">1200</span>
                     </div>
                 </div>
-                <div id="clock-opponent" class="clock-display"><span class="clock-main">03:00</span><span class="clock-ms">.000</span></div>
+                <div id="clock-opponent" role="timer" aria-label="Relógio do adversário" class="clock-display"><span class="clock-main">03:00</span><span class="clock-ms">.000</span></div>
             </div>
 
             <!-- Tabuleiro Central Maximizado -->
@@ -1164,7 +1172,7 @@
                         <span id="match-player-rating" class="text-xs text-slate-400">1200</span>
                     </div>
                 </div>
-                <div id="clock-player" class="clock-display active-turn"><span class="clock-main">03:00</span><span class="clock-ms">.000</span></div>
+                <div id="clock-player" role="timer" aria-label="Seu relógio" class="clock-display active-turn"><span class="clock-main">03:00</span><span class="clock-ms">.000</span></div>
             </div>
 
             <div id="illegal-warning" class="text-amber-400 text-xs font-bold text-center h-4 transition-all" role="status" aria-live="polite"></div>
@@ -1226,6 +1234,7 @@
                         <button onclick="respondTakeback('decline')" class="min-h-[44px] flex-1 rounded-lg bg-red-700 px-4 text-sm font-bold hover:bg-red-600">✗ Recusar</button>
                     </div>
                 </div>
+                <p id="move-announcer" class="sr-only" aria-live="polite"></p>
                 <div id="draw-offer-bar" class="hidden flex flex-col gap-2 rounded-lg border border-sky-500/50 bg-sky-950/40 p-3">
                     <span class="text-center text-xs font-bold text-sky-200">🤝 O adversário propôs empate. Aceitar?</span>
                     <div class="flex gap-2">
@@ -1254,6 +1263,7 @@
                 </div>
 
                 <div id="post-game-controls" class="hidden flex flex-col gap-2">
+                    <button id="btn-review-game" onclick="openGameReplay(currentGameId)" class="bg-orange-600 hover:bg-orange-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">📊 Revisar partida</button>
                     <button id="btn-rematch" onclick="startRematch()" class="bg-amber-600 hover:bg-amber-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">Jogar Revanche</button>
                     <div class="grid grid-cols-2 gap-2">
                         <button id="btn-copy-pgn" onclick="copyPGN()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Copiar PGN</button>
@@ -1285,7 +1295,7 @@
     </div>
 
     <!-- CHAT DA PARTIDA (folha na parte de baixo da tela, boa para o polegar) -->
-    <div id="game-chat-panel" class="hidden fixed inset-x-0 bottom-0 z-[60] flex max-h-[65vh] flex-col rounded-t-2xl border border-slate-600 bg-slate-900 shadow-2xl" role="dialog" aria-label="Chat da partida" style="padding-bottom: env(safe-area-inset-bottom, 0px);">
+    <div id="game-chat-panel" class="hidden fixed inset-x-0 bottom-0 z-[60] flex max-h-[65dvh] flex-col rounded-t-2xl border border-slate-600 bg-slate-900 shadow-2xl" role="dialog" aria-label="Chat da partida" style="padding-bottom: env(safe-area-inset-bottom, 0px);">
         <div class="flex shrink-0 items-center justify-between gap-2 px-4 pt-3 pb-2">
             <strong class="text-sm text-amber-300">💬 Chat da partida</strong>
             <button onclick="closeGameChat()" aria-label="Fechar chat" class="min-h-10 min-w-10 rounded-lg text-slate-300 hover:text-white">✕</button>
@@ -1298,7 +1308,7 @@
     </div>
 
     <!-- MODAL DE PROMOÇÃO DE PEÃO FIDE -->
-    <div id="promotion-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
+    <div id="promotion-modal" role="dialog" aria-modal="true" aria-label="Promoção" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
         <div class="surface p-6 rounded-2xl max-w-sm w-full mx-4 flex flex-col items-center gap-4 border border-amber-500/40 shadow-2xl animate-fade-in">
             <h3 class="text-lg font-bold text-amber-400">Promoção de Peão FIDE</h3>
             <p class="text-xs text-slate-300 text-center">Seu peão chegou à última fileira. Escolha a peça:</p>
@@ -1324,7 +1334,7 @@
     </div>
 
     <!-- MODAL DE DESAFIO ONLINE DIRETO -->
-    <div id="challenge-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
+    <div id="challenge-modal" role="dialog" aria-modal="true" aria-label="Desafio" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
         <div class="surface p-6 rounded-2xl max-w-md w-full mx-4 flex flex-col gap-4 border border-blue-500/40 shadow-2xl animate-fade-in">
             <div class="flex justify-between items-center border-b border-slate-700 pb-2">
                 <h3 class="text-lg font-bold text-blue-400">Desafio Online Direto</h3>
@@ -1405,7 +1415,9 @@ let clockExpiredShown = false;
         let tutorialGateActive = false;
         let tutorialDestinationOpen = false;
         let tutorialNavigationAllowed = false;
-        let currentLanguage = localStorage.getItem('capybara-language') || 'pt';
+        let currentLanguage = localStorage.getItem('capybara-language')
+            || (navigator.languages || [navigator.language || 'pt']).map(l => String(l).slice(0, 2))
+                .find(l => ['pt','en','es','fr','ru','de','hi'].includes(l)) || 'pt';
         let musicEnabled = localStorage.getItem('capybara-music') === 'true';
         document.getElementById('toggle-music').checked = musicEnabled;
         document.getElementById('toggle-sound').checked = soundEnabled;
@@ -3120,24 +3132,37 @@ let clockExpiredShown = false;
 
         function uploadAvatar(file) {
             if (!file) return;
-            if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type) || file.size > 1_000_000) {
-                document.getElementById('avatar-status').innerText = 'Use PNG, JPEG ou WebP de até 1 MB.';
-                return;
-            }
-            const reader = new FileReader();
-            reader.onload = () => fetch('/profile/avatar', {
-                method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ username: userData.username, avatar: reader.result })
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (!data.success) throw new Error(data.error);
-                profileAvatar = data.avatar;
-                updateAvatarUI();
-                document.getElementById('avatar-status').innerText = 'Foto de perfil atualizada.';
-            })
-            .catch(error => document.getElementById('avatar-status').innerText = error.message || 'Não foi possível atualizar a foto.');
-            reader.readAsDataURL(file);
+            const status = document.getElementById('avatar-status');
+            status.innerText = 'Preparando foto…';
+            const objectUrl = URL.createObjectURL(file);
+            const image = new Image();
+            image.onload = () => {
+                URL.revokeObjectURL(objectUrl);
+                const size = 512;
+                const scale = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight));
+                const canvas = document.createElement('canvas');
+                canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+                canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+                const avatar = canvas.toDataURL('image/jpeg', 0.85);
+                fetch('/profile/avatar', {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ username: userData.username, avatar })
+                })
+                .then(async response => {
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível atualizar a foto.');
+                    profileAvatar = data.avatar;
+                    updateAvatarUI();
+                    status.innerText = 'Foto de perfil atualizada.';
+                })
+                .catch(error => { status.innerText = error.message || 'Não foi possível atualizar a foto.'; });
+            };
+            image.onerror = () => {
+                URL.revokeObjectURL(objectUrl);
+                status.innerText = 'Não consegui ler essa foto. Tente outra imagem.';
+            };
+            image.src = objectUrl;
         }
 
         async function advanceAccountReset() {
@@ -4227,6 +4252,8 @@ let clockExpiredShown = false;
         let replayIndex = 0;
         let replayBoard = null;
         let replayTimer = null;
+        let replayAnalysis = null;
+        let replayGameId = null;
 
         function openGameReplay(gameId) {
             fetch(`/game/${encodeURIComponent(gameId)}/replay`)
@@ -4237,7 +4264,12 @@ let clockExpiredShown = false;
                 })
                 .then(data => {
                     replayData = data;
-                    replayIndex = data.fens.length - 1;
+                    replayGameId = gameId;
+                    replayAnalysis = null;
+                    document.getElementById('replay-eval-wrap').classList.add('hidden');
+                    document.getElementById('replay-eval-wrap').classList.remove('flex');
+                    document.getElementById('replay-analysis-summary').classList.add('hidden');
+                    replayIndex = 0;
                     const game = data.game;
                     const resultText = { '1-0': 'Brancas venceram', '0-1': 'Pretas venceram', '1/2-1/2': 'Empate' }[game.result] || 'Sem resultado';
                     document.getElementById('replay-title').textContent = `${game.white} × ${game.black}`;
@@ -4268,12 +4300,70 @@ let clockExpiredShown = false;
                 button.type = 'button';
                 button.dataset.ply = String(index + 1);
                 button.className = `min-h-[32px] rounded px-2 ${index + 1 === replayIndex ? 'bg-amber-600 text-white font-bold' : 'bg-slate-800 text-slate-300'}`;
-                button.textContent = `${index % 2 === 0 ? `${index / 2 + 1}. ` : ''}${san}`;
+                const reviewed = replayAnalysis && replayAnalysis.moves[index];
+                button.textContent = `${index % 2 === 0 ? `${index / 2 + 1}. ` : ''}${san}${reviewed ? ' ' + reviewed.icon : ''}`;
+                if (reviewed) { button.title = `${catLabel(reviewed.category)} · ${reviewText().precision} ${reviewed.accuracy}%`; button.style.boxShadow = `inset 0 -3px 0 ${reviewed.color_hex}`; }
                 button.onclick = () => { stopReplayAuto(); replayGo(index + 1); };
                 list.appendChild(button);
             });
+            renderReplayEval();
             const current = list.querySelector('.bg-amber-600');
             if (current && current.scrollIntoView) current.scrollIntoView({ block: 'nearest' });
+        }
+
+        const REVIEW_TEXTS = {
+            pt: { analyze:'📊 Avaliar partida (precisão + barrinha)', loading:'⏳ Stockfish avaliando lance a lance...', done:'📊 Avaliação pronta', precision:'Precisão', best:'melhor', note:'Avaliação real do Stockfish (top 3 por posição). A barrinha mostra a chance de vitória: branco embaixo, preto em cima.', cats:{super_brilhante:'Super brilhante',brilhante:'Brilhante',wow:'Wow',melhor:'Melhor lance',segundo:'Segundo melhor',ok:'Ok',loucura:'Loucura',capivara:'Capivara'} },
+            en: { analyze:'📊 Review game (accuracy + eval bar)', loading:'⏳ Stockfish reviewing move by move...', done:'📊 Review ready', precision:'Accuracy', best:'best', note:'Real Stockfish evaluation (top 3 per position). The bar shows win chance: white at the bottom, black on top.', cats:{super_brilhante:'Super brilliant',brilhante:'Brilliant',wow:'Wow',melhor:'Best move',segundo:'Second best',ok:'Ok',loucura:'Madness',capivara:'Capybara'} },
+            es: { analyze:'📊 Revisar partida (precisión + barra)', loading:'⏳ Stockfish revisando jugada a jugada...', done:'📊 Revisión lista', precision:'Precisión', best:'mejor', note:'Evaluación real de Stockfish (top 3 por posición). La barra muestra la probabilidad de victoria: blancas abajo, negras arriba.', cats:{super_brilhante:'Súper brillante',brilhante:'Brillante',wow:'Wow',melhor:'Mejor jugada',segundo:'Segunda mejor',ok:'Ok',loucura:'Locura',capivara:'Capibara'} },
+            fr: { analyze:'📊 Revoir la partie (précision + barre)', loading:'⏳ Stockfish analyse coup par coup...', done:'📊 Analyse prête', precision:'Précision', best:'meilleur', note:'Évaluation réelle de Stockfish (top 3 par position). La barre montre les chances de gain : blancs en bas, noirs en haut.', cats:{super_brilhante:'Super brillant',brilhante:'Brillant',wow:'Wow',melhor:'Meilleur coup',segundo:'Deuxième meilleur',ok:'Ok',loucura:'Folie',capivara:'Capybara'} },
+            ru: { analyze:'📊 Разбор партии (точность + шкала)', loading:'⏳ Stockfish разбирает ход за ходом...', done:'📊 Разбор готов', precision:'Точность', best:'лучший', note:'Настоящая оценка Stockfish (топ-3 в каждой позиции). Шкала показывает шанс победы: белые внизу, чёрные вверху.', cats:{super_brilhante:'Супер блестящий',brilhante:'Блестящий',wow:'Вау',melhor:'Лучший ход',segundo:'Второй лучший',ok:'Ок',loucura:'Безумие',capivara:'Капибара'} },
+            de: { analyze:'📊 Partie prüfen (Genauigkeit + Balken)', loading:'⏳ Stockfish prüft Zug für Zug...', done:'📊 Prüfung fertig', precision:'Genauigkeit', best:'bester', note:'Echte Stockfish-Bewertung (Top 3 pro Stellung). Der Balken zeigt die Gewinnchance: Weiß unten, Schwarz oben.', cats:{super_brilhante:'Super brillant',brilhante:'Brillant',wow:'Wow',melhor:'Bester Zug',segundo:'Zweitbester',ok:'Ok',loucura:'Wahnsinn',capivara:'Capybara'} },
+            hi: { analyze:'📊 खेल की समीक्षा (सटीकता + बार)', loading:'⏳ Stockfish हर चाल की समीक्षा कर रहा है...', done:'📊 समीक्षा तैयार', precision:'सटीकता', best:'सर्वश्रेष्ठ', note:'असली Stockfish मूल्यांकन (हर स्थिति में शीर्ष 3)। बार जीत की संभावना दिखाता है: सफेद नीचे, काला ऊपर।', cats:{super_brilhante:'सुपर शानदार',brilhante:'शानदार',wow:'वाह',melhor:'सर्वश्रेष्ठ चाल',segundo:'दूसरी सर्वश्रेष्ठ',ok:'ठीक',loucura:'पागलपन',capivara:'कैपिबारा'} }
+        };
+        function reviewText() { return REVIEW_TEXTS[currentLanguage] || REVIEW_TEXTS.pt; }
+        function catLabel(cat) { return reviewText().cats[cat] || cat; }
+
+        function renderReplayEval() {
+            const wrap = document.getElementById('replay-eval-wrap');
+            if (!replayAnalysis || !wrap) return;
+            const pos = replayAnalysis.positions[replayIndex];
+            if (!pos) return;
+            wrap.classList.remove('hidden'); wrap.classList.add('flex');
+            document.getElementById('replay-eval-white').style.height = `${pos.win_white}%`;
+            const label = pos.mate !== null && pos.mate !== undefined
+                ? `M${Math.abs(pos.mate)}` : (Math.abs(pos.cp) / 100).toFixed(1);
+            document.getElementById('replay-eval-top').textContent = pos.cp < 0 ? label : '';
+            document.getElementById('replay-eval-bottom').textContent = pos.cp >= 0 ? label : '';
+            const reviewed = replayIndex > 0 ? replayAnalysis.moves[replayIndex - 1] : null;
+            if (reviewed) {
+                const el = document.getElementById('replay-move-label');
+                el.innerHTML = `${escapeHtml(el.textContent)} · <span style="color:${reviewed.color_hex};font-weight:800">${escapeHtml(reviewed.icon)} ${escapeHtml(catLabel(reviewed.category))}</span> · ${reviewText().precision} ${reviewed.accuracy}%${reviewed.best_san && reviewed.category !== 'melhor' ? ` · ${reviewText().best}: ${escapeHtml(reviewed.best_san)}` : ''}`;
+            }
+        }
+
+        async function analyzeReplayGame() {
+            if (!replayGameId) return;
+            const btn = document.getElementById('replay-analyze');
+            btn.disabled = true; btn.textContent = reviewText().loading;
+            try {
+                const res = await fetch(`/game/${encodeURIComponent(replayGameId)}/analysis`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.error || 'Não foi possível avaliar.');
+                replayAnalysis = data.analysis;
+                const a = replayAnalysis.accuracy;
+                const counts = side => Object.entries(replayAnalysis.counts[side] || {})
+                    .map(([cat, n]) => `${replayAnalysis.categories[cat].icon} ${catLabel(cat)}: ${n}`).join(' · ');
+                const summary = document.getElementById('replay-analysis-summary');
+                summary.innerHTML = `<div class="flex justify-between gap-2 text-sm font-bold"><span>⚪ ${reviewText().precision} ${a.white ?? '—'}%</span><span>⚫ ${reviewText().precision} ${a.black ?? '—'}%</span></div>`
+                    + `<p class="mt-1">⚪ ${escapeHtml(counts('white'))}</p><p>⚫ ${escapeHtml(counts('black'))}</p>`
+                    + `<p class="mt-1 text-[10px] text-slate-400">${reviewText().note}</p>`;
+                summary.classList.remove('hidden');
+                btn.textContent = reviewText().done;
+                renderReplay();
+            } catch (error) {
+                btn.disabled = false; btn.textContent = reviewText().analyze;
+                alert(error.message || 'Erro ao avaliar a partida.');
+            }
         }
 
         function replayGo(index) { replayIndex = index; renderReplay(); }
@@ -4802,46 +4892,35 @@ let clockExpiredShown = false;
         function botCardHtml(option, index, selected) {
             const name = option.dataset.name || option.text;
             const seal = option.dataset.seal || '';
-            const border = selected ? 'border-amber-400' : 'border-slate-700';
-            return `<button type="button" onclick="selectBot(${index})" class="flex items-center gap-2.5 min-h-[56px] text-left p-2 rounded-lg bg-slate-900 border ${border} hover:border-amber-400">` +
-                `<img src="${botAvatarFor(option, index)}" alt="" loading="lazy" class="h-11 w-11 shrink-0 rounded-full object-cover bg-slate-800 border border-slate-600">` +
-                `<span class="min-w-0 flex-1"><span class="flex items-center gap-1.5 text-sm font-bold text-slate-100"><span class="truncate">${name}</span>${flagHtml(optionBotCountry(option, index))}</span>` +
-                `<span class="block text-[11px] text-slate-400">${option.dataset.number ? escapeHtml(localizeStaticPhrase('Desafio')) : 'Bot ' + (index + 1)} · ${option.value} Elo${seal ? ' · Selo ' + seal : ''}</span></span></button>`;
+            return `<button type="button" role="option" aria-selected="${selected}" onclick="selectBot(${index})" class="bot-card${selected ? ' bot-card-selected' : ''}">` +
+                `<img src="${botAvatarFor(option, index)}" alt="" loading="lazy" class="bot-card-img">` +
+                `<span class="bot-card-name">${escapeHtml(name)} ${flagHtml(optionBotCountry(option, index))}</span>` +
+                `<span class="bot-card-rating">${option.value} Elo${seal ? ' · Selo ' + seal : ''}</span></button>`;
         }
 
         function renderBotPicker() {
             const select = document.getElementById('select-bot');
-            const picker = document.getElementById('bot-picker');
-            if (!select || !picker || select.selectedIndex < 0) return;
-            const option = select.options[select.selectedIndex];
-            const name = option.dataset.name || option.text;
-            picker.innerHTML = `<span class="flex items-center gap-2.5">` +
-                `<img src="${botAvatarFor(option, select.selectedIndex)}" alt="" class="h-9 w-9 shrink-0 rounded-full object-cover bg-slate-800 border border-slate-600">` +
-                `<span class="min-w-0 flex-1"><span class="flex items-center gap-1.5 text-sm font-bold"><span class="truncate">${name}</span>${flagHtml(optionBotCountry(option, select.selectedIndex))}</span>` +
-                `<span class="block text-[11px] text-slate-400">${option.dataset.number ? escapeHtml(localizeStaticPhrase('Desafio')) : 'Bot ' + (select.selectedIndex + 1)} · ${option.value} Elo</span></span>` +
-                `<span aria-hidden="true" class="text-slate-400">▾</span></span>`;
+            const list = document.getElementById('bot-list');
+            if (!select || !list) return;
+            list.innerHTML = Array.from(select.options).map((option, index) => ({ option, index }))
+                .filter(({ index }) => !calibrationAllowed || index < 5)
+                .sort((a, b) => Number(b.option.value) - Number(a.option.value))
+                .map(({ option, index }) => botCardHtml(option, index, index === select.selectedIndex))
+                .join('');
+            const button = document.getElementById('play-bot-button');
+            const current = select.options[select.selectedIndex];
+            if (button && current) {
+                button.innerText = `${current.dataset.name || current.text} · ${current.value} Elo ▸`;
+            }
         }
 
-        function toggleBotList() {
-            const list = document.getElementById('bot-list');
-            document.getElementById('color-menu').classList.add('hidden');
-            document.getElementById('time-menu').classList.add('hidden');
-            if (list.classList.contains('hidden')) {
-                const select = document.getElementById('select-bot');
-                list.innerHTML = Array.from(select.options).map((option, index) => ({ option, index }))
-                    .filter(({ index }) => !calibrationAllowed || index < 5)
-                    .map(({ option, index }) => botCardHtml(option, index, index === select.selectedIndex))
-                    .join('');
-            }
-            list.classList.toggle('hidden');
-            renderBotPicker();
-        }
+        function toggleBotList() { renderBotPicker(); }
 
         function selectBot(index) {
             const select = document.getElementById('select-bot');
             select.selectedIndex = index;
             clearCustomStrength();
-            document.getElementById('bot-list').classList.add('hidden');
+            renderBotPicker();
         }
 
         function switchShopCategory(category) {
@@ -6287,7 +6366,24 @@ let clockExpiredShown = false;
                 .catch(() => {});
         }
 
+        function refreshCalibrationState() {
+            if (!userData.username) return;
+            fetch('/auth/me', { cache: 'no-store' })
+                .then(response => response.ok ? response.json() : null)
+                .then(data => {
+                    if (!data) return;
+                    userData.calibrated = Boolean(data.calibrated);
+                    userData.calibration_games = Number(data.calibration_games) || 0;
+                    if (data.rating !== undefined) userData.rating = data.rating;
+                    calibrationAllowed = !userData.calibrated;
+                    updateCalibrationUI();
+                    updateLobbyUI();
+                })
+                .catch(() => {});
+        }
+
         function handleGameOverState(winner, reason, coinsWon = 0, eloChange = 0, newElo = null, missionsCompleted = []) {
+            refreshCalibrationState();
             hideClockExpiredState();
             document.getElementById('draw-offer-bar').classList.add('hidden');
             clearActiveGameSnapshot();
@@ -6343,6 +6439,7 @@ let clockExpiredShown = false;
             document.getElementById('game-panel-title').innerText = 'Partida Concluída';
             document.getElementById('game-live-indicator').className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
 
+            if (window.CapybaraGuide) CapybaraGuide.gameOver({ playerWon, draw: isDraw, aborted: isAborted, checkmate: isCheckmate, missions: missionsCompleted.length > 0 });
             showRatingResult();
             fetch('/auth/me', { cache: 'no-store' })
                 .then(r => r.json())
@@ -6740,7 +6837,20 @@ let clockExpiredShown = false;
                     uiToast(error.message, 'error');
                 });
         }
-        document.addEventListener('keydown', event => { if (event.key === 'Escape' && chatOpen) closeGameChat(); });
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            if (chatOpen) closeGameChat();
+            ['promotion-modal','challenge-modal','player-profile-modal','gift-modal'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
+            });
+            document.querySelectorAll('[id$="-menu"]').forEach(el => el.classList.add('hidden'));
+        });
+        document.addEventListener('pointerdown', event => {
+            document.querySelectorAll('[id$="-menu"]:not(.hidden)').forEach(el => {
+                if (!el.contains(event.target) && !event.target.closest('button')) el.classList.add('hidden');
+            });
+        });
 
         // Empate online: quem recebe a proposta vê um aviso com Aceitar/Recusar; quem propôs vê "aguardando" e a resposta.
         let drawWasMine = false;
@@ -6762,9 +6872,10 @@ let clockExpiredShown = false;
                 if (canClaim && state.draw_claim_reason) claimBtn.title = state.draw_claim_reason;
             }
             if (btn) {
-                btn.innerText = mine ? '⏳ Empate proposto' : localizeStaticPhrase('Propor Empate');
-                btn.disabled = spectatorMode || mine;
-                btn.classList.toggle('opacity-50', spectatorMode || mine);
+                btn.innerText = mine ? '✗ Cancelar proposta' : localizeStaticPhrase('Propor Empate');
+                btn.disabled = spectatorMode;
+                btn.dataset.mine = mine ? '1' : '';
+                btn.classList.toggle('opacity-50', spectatorMode);
             }
             if (theirs) {
                 const key = `${currentGameId}:${offerer}:${((state && state.history) || []).length}`;
@@ -6928,12 +7039,34 @@ let clockExpiredShown = false;
             .catch(() => alert('Erro de conexão ao reivindicar empate.'));
         }
 
+        async function changeMyPassword() {
+            const cur = document.getElementById('current-password-input').value;
+            const nxt = document.getElementById('new-password-input').value;
+            const res = await fetch('/account/password', { method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ current_password: cur, new_password: nxt }) });
+            const data = await res.json().catch(() => ({}));
+            if (data.success) { uiToast('Senha alterada. Entre novamente.', 'success'); setTimeout(() => location.reload(), 800); }
+            else uiToast(data.error || 'Não foi possível trocar a senha.', 'error');
+        }
+        async function logoutAllDevices() {
+            if (!(await uiConfirm('Sair de todos os aparelhos?', { okText: 'Sair de todos' }))) return;
+            await fetch('/account/logout_all', { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}' });
+            location.reload();
+        }
+        async function removeMyAvatar() {
+            const res = await fetch('/profile/avatar', { method: 'POST', headers: {'Content-Type':'application/json'},
+                body: JSON.stringify({ avatar: '' }) });
+            const data = await res.json().catch(() => ({}));
+            if (data.success) { userData.avatar = ''; uiToast('Foto removida.', 'success'); }
+            else uiToast(data.error || 'Não foi possível remover a foto.', 'error');
+        }
+
         function offerDraw() {
             if (spectatorMode || !currentGameId || !matchActive) return;
             fetch(`/game/${currentGameId}/draw_offer`, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ username: userData.username, action: 'offer' })
+                body: JSON.stringify({ username: userData.username, action: (document.getElementById('btn-offer-draw')||{}).dataset?.mine ? 'cancel' : 'offer' })
             })
             .then(res => res.json())
             .then(data => {

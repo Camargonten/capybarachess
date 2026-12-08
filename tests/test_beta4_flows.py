@@ -139,6 +139,21 @@ check(deleted.status_code == 200, f"exclui a conta ({deleted.status_code} {delet
 check(app.test_client().post('/login', json={'username': 'b4_carol', 'password': PASSWORD}).status_code in (400, 401),
       'conta excluída não loga mais')
 
+# Foto de perfil (PNG pequeno válido) e código ADM uma única vez.
+import base64 as _b64
+_png = _b64.b64encode(bytes.fromhex(
+    '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489'
+    '0000000a49444154789c6360000000020001e221bc330000000049454e44ae426082')).decode()
+limiter._requests.clear()
+check(alice.post('/profile/avatar', json={'avatar': f'data:image/png;base64,{_png}'}).status_code == 200,
+      'foto de perfil é aceita')
+limiter._requests.clear()
+adm = alice.post('/redeem_promo', json={'code': 'ADM'})
+check(adm.status_code == 200 and adm.get_json().get('inventory'), 'código ADM libera o catálogo')
+limiter._requests.clear()
+check(bob.post('/redeem_promo', json={'code': 'adm'}).status_code == 400,
+      'código ADM só funciona uma vez no total')
+
 print()
 if errors:
     print(f'{len(errors)} FALHA(S)')

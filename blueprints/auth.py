@@ -6,7 +6,7 @@ from flask import Blueprint, jsonify, request, session, redirect, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
 from core.db import IntegrityError, get_db
 from core.config import APP_NAME, APP_VERSION, DATABASE_PERSISTENCE, DATABASE_PERSISTENT_EXPECTED, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_USERS
-from core.auth_sessions import clear_remember_cookie, establish_authenticated_session, revoke_remember_token
+from core.auth_sessions import clear_remember_cookie, establish_authenticated_session, revoke_remember_token, revoke_user_sessions
 from core.security import country_from_accept_language, get_csrf_token, login_throttle, rate_limit, validate_username
 
 auth_bp = Blueprint('auth', __name__)
@@ -205,3 +205,39 @@ def auth_config():
         "database_persistent_expected": DATABASE_PERSISTENT_EXPECTED,
         "csrf_token": get_csrf_token(),
     })
+
+
+@auth_bp.route('/account/password', methods=['POST'])
+def change_password():
+    username = session.get('username')
+    data = request.get_json(silent=True) or {}
+    current = data.get('current_password', '')
+    new = data.get('new_password', '')
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    if not isinstance(new, str) or len(new) < 8 or len(new) > 128:
+        return jsonify({"error": "A nova senha precisa ter de 8 a 128 caracteres."}), 400
+    with get_db() as conn:
+        user = conn.execute("SELECT password FROM users WHERE username = ?", (username,)).fetchone()
+        stored = (user['password'] or '') if user else ''
+        valid = isinstance(current, str) and stored.startswith(('pbkdf2:', 'scrypt:')) and check_password_hash(stored, current)
+        if not valid:
+            return jsonify({"error": "Senha atual incorreta."}), 403
+        conn.execute(
+            "UPDATE users SET password = ?, auth_version = auth_version + 1 WHERE username = ?",
+            (generate_password_hash(new), username))
+    revoke_user_sessions(username)
+    session.clear()
+    return clear_remember_cookie(jsonify({"success": True, "message": "Senha alterada. Entre novamente."}))
+
+
+@auth_bp.route('/account/logout_all', methods=['POST'])
+def logout_all():
+    username = session.get('username')
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        conn.execute("UPDATE users SET auth_version = auth_version + 1 WHERE username = ?", (username,))
+    revoke_user_sessions(username)
+    session.clear()
+    return clear_remember_cookie(jsonify({"success": True}))

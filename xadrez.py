@@ -195,7 +195,7 @@ def create_app():
 
     @app.errorhandler(404)
     def not_found_error(e):
-        if request.path.startswith(("/api", "/game", "/clubs", "/auth", "/profile")):
+        if request.path.startswith(("/api", "/game", "/clubs", "/auth", "/profile", "/missions", "/ranking", "/purchase", "/players", "/friends", "/challenges", "/shop", "/account")):
             return jsonify({"error": "Recurso não encontrado."}), 404
         return redirect("/")
 
@@ -206,7 +206,7 @@ def create_app():
     @app.errorhandler(500)
     def internal_server_error(e):
         logger.error(f"Internal error on {request.path}: {e}", exc_info=True)
-        return jsonify({"error": "Erro interno no servidor. Tente novamente mais tarde."}), 500
+        return jsonify({"error": "Erro interno no servidor. Tente novamente mais tarde.", "request_id": secrets.token_hex(6)}), 500
 
     @app.errorhandler(Exception)
     def unhandled_exception(e):

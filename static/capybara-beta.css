@@ -280,3 +280,57 @@ body.beta-focus #beta-exit-focus {
   background: rgba(15,23,42,.92); color: #fde68a; border: 1px solid #b45309;
   border-radius: 999px; padding: 10px 16px; font-size: 13px; font-weight: 700;
 }
+
+/* Beta 5: grade de bots em quadros (desenho do Gabriel) */
+.bot-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bot-card {
+  aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 6px; padding: 12px; border-radius: 16px;
+  background: rgba(2,6,23,.72); border: 2px solid var(--beta-border); color: #f8fafc;
+  cursor: pointer; transition: border-color .15s ease, transform .15s ease;
+}
+.bot-card:active { transform: scale(.98); }
+.bot-card-selected { border-color: #f59e0b; box-shadow: 0 0 0 2px rgba(245,158,11,.35); }
+.bot-card-img { width: 46%; aspect-ratio: 1/1; border-radius: 999px; object-fit: cover; background: #1e293b; }
+.bot-card-name { font-weight: 800; font-size: 15px; text-align: center; line-height: 1.15; }
+.bot-card-rating { font-size: 12px; color: #fcd34d; font-weight: 700; }
+
+/* Beta.6: 67 melhorias (UX/acessibilidade/performance) */
+@media (max-width: 767px) {
+  input, select, textarea { font-size: 16px !important; }
+  #notifications-panel button { min-width: 44px; min-height: 44px; }
+  input[type="checkbox"] { width: 20px; height: 20px; }
+}
+body { padding-top: max(.5rem, env(safe-area-inset-top));
+       padding-left: max(1rem, env(safe-area-inset-left));
+       padding-right: max(1rem, env(safe-area-inset-right)); }
+[class*="overflow-y-auto"] { overscroll-behavior: contain; }
+.text-slate-500 { color: #94a3b8 !important; }
+@media (orientation: landscape) and (max-height: 500px) {
+  #game-screen > div:first-child { max-width: min(96vw, 72dvh) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+#ranking-list > *, #missions-list > *, #shop-grid > * {
+  content-visibility: auto; contain-intrinsic-size: auto 48px;
+}
+
+/* Capivara guia imersiva */
+#capybara-guide { position: fixed; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom));
+  z-index: 80; display: flex; align-items: flex-end; gap: 8px; max-width: min(86vw, 340px);
+  transform: translateY(140%); opacity: 0; pointer-events: none;
+  transition: transform .55s cubic-bezier(.2,1.4,.4,1), opacity .4s; }
+#capybara-guide.capybara-guide-show { transform: translateY(0); opacity: 1; pointer-events: auto; }
+.capybara-guide-img { width: 72px; height: 72px; filter: drop-shadow(0 6px 12px rgba(0,0,0,.45));
+  animation: capybara-bob 1.6s ease-in-out infinite; }
+#capybara-guide.capybara-guide-party .capybara-guide-img { animation: capybara-party .55s ease-in-out infinite; }
+#capybara-guide.capybara-guide-support .capybara-guide-img { animation: capybara-hug 2.2s ease-in-out infinite; }
+.capybara-guide-bubble { background: #fff7e6; color: #3b2f1d; border: 2px solid #d69629;
+  border-radius: 16px 16px 16px 4px; padding: 10px 12px; font-size: 14px; font-weight: 700;
+  box-shadow: 0 10px 24px rgba(0,0,0,.35); animation: capybara-bubble .5s ease-out; }
+@keyframes capybara-bob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(2deg); } }
+@keyframes capybara-party { 0%,100% { transform: translateY(0) rotate(-7deg) scale(1); } 50% { transform: translateY(-14px) rotate(7deg) scale(1.08); } }
+@keyframes capybara-hug { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-3px); } }
+@keyframes capybara-bubble { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }

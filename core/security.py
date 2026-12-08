@@ -120,12 +120,15 @@ def rate_limit(max_requests: int, window_seconds: int = 60):
         @wraps(f)
         def decorated_function(*args, **kwargs):
             ip = request.remote_addr or 'unknown'
-            key = f"{ip}:{request.endpoint}"
+            who = session.get('username') or ip
+            key = f"{who}:{request.endpoint}"
             if not limiter.is_allowed(key, max_requests, window_seconds):
                 logger.warning(f"Rate limit exceeded for {key}")
-                return jsonify({
+                response = jsonify({
                     "error": "Muitas requisições em curto intervalo. Aguarde alguns instantes."
-                }), 429
+                })
+                response.headers['Retry-After'] = str(window_seconds)
+                return response, 429
             return f(*args, **kwargs)
         return decorated_function
     return decorator
