@@ -170,7 +170,8 @@ def update_avatar():
         with get_db() as conn:
             conn.execute("UPDATE users SET avatar = '' WHERE username = ?", (username,))
         return jsonify({"success": True, "avatar": ""})
-    match = re.fullmatch(r'data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)', avatar) if isinstance(avatar, str) else None
+    avatar = ''.join(avatar.split()) if isinstance(avatar, str) else avatar
+    match = re.fullmatch(r'data:image/(png|jpe?g|webp);base64,([A-Za-z0-9+/=]+)', avatar) if isinstance(avatar, str) else None
     valid_image = False
     if match and len(avatar) <= 1_400_000:
         try:
@@ -180,7 +181,7 @@ def update_avatar():
         kind = match.group(1)
         valid_image = (
             (kind == 'png' and raw.startswith(b'\x89PNG\r\n\x1a\n')) or
-            (kind == 'jpeg' and raw.startswith(b'\xff\xd8\xff')) or
+            (kind in ('jpeg', 'jpg') and raw.startswith(b'\xff\xd8\xff')) or
             (kind == 'webp' and len(raw) >= 12 and raw[:4] == b'RIFF' and raw[8:12] == b'WEBP')
         ) and 0 < len(raw) <= 1_048_576
     if not username or not valid_image:
@@ -188,7 +189,7 @@ def update_avatar():
 
     with get_db() as conn:
         cursor = conn.cursor()
-        cursor.execute("UPDATE users SET avatar = ? WHERE username = ?", (avatar, username))
+        cursor.execute("UPDATE users SET avatar = ? WHERE username = ? COLLATE NOCASE", (avatar, username))
         if cursor.rowcount != 1:
             return jsonify({"error": "Conta não encontrada."}), 404
 

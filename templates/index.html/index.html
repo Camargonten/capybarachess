@@ -18,7 +18,12 @@
         #boot-loading { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; align-items: center; gap: .6rem; max-width: calc(100vw - 24px); padding: .65rem .8rem; border: 1px solid rgba(248,214,130,.45); border-radius: 999px; background: rgba(15,23,42,.94); color: #fef3c7; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
         #boot-loading button { border: 0; border-radius: 999px; padding: .35rem .65rem; background: #d69629; color: #1c211c; font-weight: 700; }
         #auth-screen { box-sizing: border-box; width: min(100% - 24px, 448px); margin: 24px auto; padding: 24px; border-radius: 16px; background: rgba(25,38,33,.96); }
-        #auth-screen input, #auth-screen button, #auth-screen select { box-sizing: border-box; width: 100%; min-height: 48px; margin-top: 10px; border-radius: 10px; font-size: 16px; }
+        #auth-screen input[type="text"], #auth-screen input[type="password"], #auth-screen select { box-sizing: border-box; min-height: 48px; border-radius: 10px; font-size: 16px; }
+        #auth-screen #reg-username { width: 100%; }
+        #auth-screen #reg-password { flex: 1 1 auto; min-width: 0; width: auto; }
+        #auth-screen #password-visibility-toggle { flex: 0 0 auto; width: auto; min-height: 48px; }
+        #auth-screen #auth-submit, #auth-screen #auth-google, #auth-screen #auth-language-trigger { width: 100%; min-height: 48px; }
+        #auth-screen input[type="checkbox"] { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; }
         input, select, textarea { font-size: 16px; }
         @supports not (height: 100dvh) { #tutorial-screen { max-height: calc(100vh - 1rem); } }
     </style>
@@ -29,10 +34,10 @@
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta22">
-    <script src="/static/capybara-beta.js?v=beta22"></script>
-    <script src="/static/capybara-puzzles.js?v=beta22"></script>
-    <script src="/static/capybara-studies.js?v=beta22"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta23">
+    <script src="/static/capybara-beta.js?v=beta23"></script>
+    <script src="/static/capybara-puzzles.js?v=beta23"></script>
+    <script src="/static/capybara-studies.js?v=beta23"></script>
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -292,7 +297,7 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta22">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta23">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><span>🦫 Carregando Capybara Chess…</span><button type="button" onclick="location.reload()">Recarregar</button></div>
@@ -350,7 +355,7 @@
             <span aria-hidden="true">🦫</span><span id="auth-password-feedback-text"></span>
         </p>
         <label id="terms-label" class="flex items-center gap-2 text-xs text-slate-300">
-            <input type="checkbox" id="terms-check" class="accent-amber-500"> Li e aceito os termos de exclusão por inatividade.
+            <input type="checkbox" id="terms-check" class="accent-amber-500"> <span>Li e aceito os termos de exclusão por inatividade.</span>
         </label>
         <button id="auth-submit" onclick="submitAuth()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 rounded-lg transition">Criar Conta e Jogar</button>
         <button id="auth-google" onclick="startGoogleAuth()" disabled class="bg-white hover:bg-slate-100 text-slate-900 font-bold py-3 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed">Google: configuração necessária</button>
@@ -1006,10 +1011,8 @@
                             <img id="profile-preview" class="profile-photo hidden" alt="Prévia da foto de perfil">
                             <span id="profile-preview-initial" class="text-xl font-bold">C</span>
                         </div>
-                        <label class="bg-slate-700 hover:bg-slate-600 px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition">
-                            📷 Escolher foto
-                            <input id="avatar-file" type="file" accept="image/*" onchange="uploadAvatar(this.files[0])" class="hidden">
-                        </label>
+                        <button type="button" onclick="document.getElementById('avatar-file').click()" class="bg-slate-700 hover:bg-slate-600 px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition">📷 Escolher foto</button>
+                        <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,image/*" onchange="uploadAvatar(this.files[0]); this.value='';" class="sr-only" aria-label="Escolher foto de perfil">
                     </div>
                     <p id="avatar-status" class="text-xs text-slate-400">Qualquer foto do aparelho; ela é reduzida automaticamente.</p>
                     <button id="google-link-button" onclick="startGoogleAuth()" class="hidden bg-white hover:bg-slate-100 text-slate-900 px-3 py-2 rounded-lg text-xs font-bold transition">Vincular conta Google</button>
@@ -1231,6 +1234,7 @@
             <!-- Tabuleiro Central Maximizado -->
             <div class="board-wrap w-full aspect-square relative rounded-xl overflow-hidden shadow-2xl border-4 border-slate-800 bg-slate-900">
                 <div id="board" class="w-full h-full" role="application" tabindex="0" aria-label="Tabuleiro de xadrez. Toque numa peça e depois na casa de destino, ou arraste a peça."></div>
+                <div id="board-piece-layer" aria-hidden="true"></div>
                 <div id="arrow-layer"></div>
             </div>
 
@@ -1512,9 +1516,7 @@ let clockExpiredShown = false;
         window.__capybaraBetaState = function () {
             return {
                 game: game,
-                history: game.history({ verbose: true }).map(function (m) {
-                    return { san: m.san, uci: m.from + m.to + (m.promotion || '') };
-                }),
+                history: currentGameHistory || [],
                 playerColorChoice: playerColorChoice,
                 playerTime: playerTime,
                 matchActive: matchActive
@@ -3206,21 +3208,29 @@ let clockExpiredShown = false;
         }
 
         function updateAvatarUI() {
-            const headerImage = document.getElementById('user-avatar-image');
-            const headerLetter = document.getElementById('user-avatar-letter');
-            const preview = document.getElementById('profile-preview');
-            if (profileAvatar) {
-                headerImage.src = profileAvatar;
-                preview.src = profileAvatar;
-                headerImage.classList.remove('hidden');
-                preview.classList.remove('hidden');
-                headerLetter.classList.add('hidden');
-            } else {
-                headerImage.classList.add('hidden');
-                preview.classList.add('hidden');
-                headerLetter.classList.remove('hidden');
-                headerLetter.innerText = (userData.display_name || userData.username).charAt(0).toUpperCase() || 'C';
-            }
+            const pairs = [
+                ['user-avatar-image', 'user-avatar-letter'],
+                ['profile-preview', 'profile-preview-initial'],
+                ['shop-preview-img', 'shop-preview-initial'],
+                ['match-player-img', 'match-player-letter']
+            ];
+            pairs.forEach(([imgId, letterId]) => {
+                const img = document.getElementById(imgId);
+                const letter = document.getElementById(letterId);
+                if (!img) return;
+                if (profileAvatar) {
+                    if (img.src !== profileAvatar) img.src = profileAvatar;
+                    img.classList.remove('hidden');
+                    if (letter) letter.classList.add('hidden');
+                } else {
+                    img.classList.add('hidden');
+                    img.removeAttribute('src');
+                    if (letter) {
+                        letter.classList.remove('hidden');
+                        letter.innerText = (userData.display_name || userData.username || 'C').charAt(0).toUpperCase();
+                    }
+                }
+            });
         }
 
         function saveProfileName() {
@@ -3274,39 +3284,60 @@ let clockExpiredShown = false;
             .catch(error => { status.innerText = error.message || 'Não foi possível salvar a bio.'; });
         }
 
-        function uploadAvatar(file) {
+        async function uploadAvatar(file) {
             if (!file) return;
             const status = document.getElementById('avatar-status');
             status.innerText = 'Preparando foto…';
-            const objectUrl = URL.createObjectURL(file);
-            const image = new Image();
-            image.onload = () => {
-                URL.revokeObjectURL(objectUrl);
-                const size = 512;
-                const scale = Math.min(1, size / Math.max(image.naturalWidth, image.naturalHeight));
-                const canvas = document.createElement('canvas');
-                canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
-                canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
-                canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
-                const avatar = canvas.toDataURL('image/jpeg', 0.85);
-                fetch('/profile/avatar', {
+            try {
+                let bitmap = null;
+                if (window.createImageBitmap) {
+                    try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+                    catch (e) { try { bitmap = await createImageBitmap(file); } catch (e2) { bitmap = null; } }
+                }
+                if (!bitmap) {
+                    bitmap = await new Promise((resolve, reject) => {
+                        const objectUrl = URL.createObjectURL(file);
+                        const image = new Image();
+                        image.onload = () => { URL.revokeObjectURL(objectUrl); resolve(image); };
+                        image.onerror = () => { URL.revokeObjectURL(objectUrl); reject(new Error('Não consegui ler essa foto neste aparelho. Tente uma foto JPG ou PNG.')); };
+                        image.src = objectUrl;
+                    });
+                }
+                const sourceWidth = bitmap.naturalWidth || bitmap.width;
+                const sourceHeight = bitmap.naturalHeight || bitmap.height;
+                if (!sourceWidth || !sourceHeight) throw new Error('Não consegui ler essa foto. Tente outra imagem.');
+                const side = Math.min(sourceWidth, sourceHeight);
+                const sx = Math.round((sourceWidth - side) / 2);
+                const sy = Math.round((sourceHeight - side) / 2);
+                let avatar = '';
+                for (const [size, quality] of [[512, .85], [384, .8], [256, .75]]) {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+                    ctx.fillStyle = '#17221e';
+                    ctx.fillRect(0, 0, size, size);
+                    ctx.drawImage(bitmap, sx, sy, side, side, 0, 0, size, size);
+                    avatar = canvas.toDataURL('image/jpeg', quality);
+                    if (avatar.length <= 900000) break;
+                }
+                if (bitmap.close) bitmap.close();
+                // Prévia imediata em todos os lugares enquanto salva.
+                profileAvatar = avatar;
+                updateAvatarUI();
+                status.innerText = 'Salvando foto…';
+                const response = await fetch('/profile/avatar', {
                     method: 'POST', headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ username: userData.username, avatar })
-                })
-                .then(async response => {
-                    const data = await response.json().catch(() => ({}));
-                    if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível atualizar a foto.');
-                    profileAvatar = data.avatar;
-                    updateAvatarUI();
-                    status.innerText = 'Foto de perfil atualizada.';
-                })
-                .catch(error => { status.innerText = error.message || 'Não foi possível atualizar a foto.'; });
-            };
-            image.onerror = () => {
-                URL.revokeObjectURL(objectUrl);
-                status.innerText = 'Não consegui ler essa foto. Tente outra imagem.';
-            };
-            image.src = objectUrl;
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || !data.success) throw new Error(data.error || 'Não foi possível atualizar a foto.');
+                profileAvatar = data.avatar || avatar;
+                updateAvatarUI();
+                status.innerText = 'Foto de perfil atualizada.';
+            } catch (error) {
+                status.innerText = error.message || 'Não foi possível atualizar a foto.';
+            }
         }
 
         async function advanceAccountReset() {
@@ -5871,6 +5902,10 @@ let clockExpiredShown = false;
                 oppImg.src = getBotAvatar(state.bot_number, oppName, state.bot_seal);
                 oppImg.classList.remove('hidden');
                 oppLetter.classList.add('hidden');
+            } else if (state.opponent_avatar) {
+                oppImg.src = state.opponent_avatar;
+                oppImg.classList.remove('hidden');
+                oppLetter.classList.add('hidden');
             } else {
                 oppImg.classList.add('hidden');
                 oppLetter.classList.remove('hidden');
@@ -5976,11 +6011,11 @@ let clockExpiredShown = false;
 
             // Configuração do Tabuleiro sem bug de tela preta e com peças locais SVG ultraleves
             let cfg = {
-                draggable: !spectatorMode,
+                draggable: false,
                 onDragStart: onDragStart,
                 onDrop: onDrop,
                 onSnapEnd: onSnapEnd,
-                moveSpeed: BOARD_MOVE_SPEED,
+                moveSpeed: 0,
                 position: state.fen || 'start',
                 orientation: playerColorChoice,
                 pieceTheme: pieceSrc
@@ -5990,6 +6025,9 @@ let clockExpiredShown = false;
             requestAnimationFrame(() => {
                 if (board && typeof board.destroy === 'function') { try { board.destroy(); } catch (e) {} }
                 board = Chessboard('board', cfg);
+                boardPieceEls = {};
+                document.getElementById('board-piece-layer').innerHTML = '';
+                syncPieceLayer(state.fen || game.fen(), []);
                 lastBoardFen = state.fen || null;
                 lastBoardWidth = document.getElementById('board')?.clientWidth || 0;
                 cleanBoardTooltips();
@@ -6030,16 +6068,51 @@ let clockExpiredShown = false;
         let boardDragActive = false;
         let suppressBoardTapUntil = 0;
 
-        // Animação própria das peças: só a peça que moveu desliza (com leve
-        // elevação). O Chessboard.js não anima mais a posição inteira, que era
-        // o que fazia peças sumirem/piscarem a cada lance.
-        let boardGlideClones = [];
-        function cancelBoardGlide() {
-            boardGlideClones.forEach(({ clone, destImg }) => {
-                if (clone) clone.remove();
-                if (destImg) destImg.style.visibility = '';
+        // Camada própria e persistente de peças: o Chessboard.js desenha só as
+        // casas. Cada peça é um <img> que nunca é recriado num lance normal;
+        // ela desliza com transform (GPU), sem reconstruir o tabuleiro e sem piscar.
+        let boardPieceEls = {};
+        let pendingPieceAnimations = [];
+        function squareXY(square) {
+            let file = square.charCodeAt(0) - 97;
+            let rankFromTop = 8 - Number(square[1]);
+            if (playerColorChoice === 'black') { file = 7 - file; rankFromTop = 7 - rankFromTop; }
+            return { x: file, y: rankFromTop };
+        }
+        function pieceCode(pieceChar) {
+            return (pieceChar === pieceChar.toUpperCase() ? 'w' : 'b') + pieceChar.toUpperCase();
+        }
+        function createBoardPiece(pieceChar, square) {
+            const layer = document.getElementById('board-piece-layer');
+            const img = document.createElement('img');
+            const pos = squareXY(square);
+            img.className = 'board-piece';
+            img.dataset.square = square;
+            img.dataset.piece = pieceChar;
+            img.src = pieceSrc(pieceCode(pieceChar));
+            img.alt = '';
+            img.draggable = false;
+            img.style.left = (pos.x * 12.5) + '%';
+            img.style.top = (pos.y * 12.5) + '%';
+            layer.appendChild(img);
+            return img;
+        }
+        function finishPendingPieceAnimations() {
+            pendingPieceAnimations.forEach(({ el, to, pieceChar, timer }) => {
+                clearTimeout(timer);
+                const pos = squareXY(to);
+                el.style.transition = 'none';
+                el.style.transform = 'none';
+                el.style.left = (pos.x * 12.5) + '%';
+                el.style.top = (pos.y * 12.5) + '%';
+                el.style.zIndex = '';
+                el.dataset.square = to;
+                if (pieceChar && el.dataset.piece !== pieceChar) {
+                    el.dataset.piece = pieceChar;
+                    el.src = pieceSrc(pieceCode(pieceChar));
+                }
             });
-            boardGlideClones = [];
+            pendingPieceAnimations = [];
         }
         function fenPieceMap(fen) {
             const map = {};
@@ -6085,63 +6158,96 @@ let clockExpiredShown = false;
             });
             return moves.length && moves.length <= 2 ? moves : [];
         }
-        function glideBoardMoves(moves) {
-            const boardElement = document.getElementById('board');
-            const wrap = boardElement?.closest('.board-wrap') || boardElement;
-            if (!boardElement || !wrap || !moves.length) return;
-            const wrapRect = wrap.getBoundingClientRect();
-            moves.forEach(({ from, to }) => {
-                const sourceEl = boardElement.querySelector(`[data-square="${from}"]`);
-                const destEl = boardElement.querySelector(`[data-square="${to}"]`);
-                const destImg = destEl?.querySelector('img');
-                const sourceRect = sourceEl?.getBoundingClientRect();
-                const destRect = destEl?.getBoundingClientRect();
-                if (!destImg || !sourceRect || !destRect) return;
-                const clone = destImg.cloneNode();
-                clone.className = 'board-glide-piece';
-                clone.style.left = `${sourceRect.left - wrapRect.left}px`;
-                clone.style.top = `${sourceRect.top - wrapRect.top}px`;
-                clone.style.width = `${sourceRect.width}px`;
-                clone.style.height = `${sourceRect.height}px`;
-                destImg.style.visibility = 'hidden';
-                wrap.appendChild(clone);
-                const entry = { clone, destImg };
-                boardGlideClones.push(entry);
-                const dx = destRect.left - sourceRect.left;
-                const dy = destRect.top - sourceRect.top;
-                const animation = clone.animate([
-                    { transform: 'translate(0, 0) scale(1)', filter: 'drop-shadow(0 2px 2px rgba(0,0,0,.25))' },
-                    { transform: `translate(${dx * .55}px, ${dy * .55}px) scale(1.08)`, filter: 'drop-shadow(0 10px 10px rgba(0,0,0,.35))', offset: .55 },
-                    { transform: `translate(${dx}px, ${dy}px) scale(1)`, filter: 'drop-shadow(0 2px 2px rgba(0,0,0,.25))' }
-                ], { duration: 210, easing: 'cubic-bezier(.22,.8,.24,1)', fill: 'forwards' });
-                animation.onfinish = animation.oncancel = () => {
-                    clone.remove();
-                    destImg.style.visibility = '';
-                    boardGlideClones = boardGlideClones.filter(item => item !== entry);
-                };
+        function syncPieceLayer(fen, moves = []) {
+            const layer = document.getElementById('board-piece-layer');
+            if (!layer) return;
+            finishPendingPieceAnimations();
+            const after = fenPieceMap(fen);
+            const movingFrom = new Set(moves.map(move => move.from));
+            const movingTo = new Set(moves.map(move => move.to));
+            const nextEls = {};
+
+            // Peças capturadas somem com fade curto, sem travar o deslize.
+            Object.entries(boardPieceEls).forEach(([square, el]) => {
+                if (movingFrom.has(square)) return;
+                if (!after[square] || movingTo.has(square)) {
+                    if (moves.length) {
+                        el.style.transition = 'opacity 140ms ease-out';
+                        el.style.opacity = '0';
+                        setTimeout(() => el.remove(), 150);
+                    } else el.remove();
+                }
             });
+
+            // Peças paradas: reaproveita o mesmo elemento.
+            Object.entries(after).forEach(([square, pieceChar]) => {
+                if (movingTo.has(square)) return;
+                let el = boardPieceEls[square];
+                if (!el || movingFrom.has(square)) el = createBoardPiece(pieceChar, square);
+                else if (el.dataset.piece !== pieceChar) {
+                    el.dataset.piece = pieceChar;
+                    el.src = pieceSrc(pieceCode(pieceChar));
+                }
+                const pos = squareXY(square);
+                el.style.transition = 'none';
+                el.style.transform = 'none';
+                el.style.opacity = '1';
+                el.style.left = (pos.x * 12.5) + '%';
+                el.style.top = (pos.y * 12.5) + '%';
+                el.dataset.square = square;
+                nextEls[square] = el;
+            });
+
+            // Peça(s) do lance: deslize suave com transform.
+            moves.forEach(({ from, to }) => {
+                const el = boardPieceEls[from] || createBoardPiece(after[to], from);
+                const fromPos = squareXY(from);
+                const toPos = squareXY(to);
+                el.style.transition = 'none';
+                el.style.transform = 'none';
+                el.style.opacity = '1';
+                el.style.left = (fromPos.x * 12.5) + '%';
+                el.style.top = (fromPos.y * 12.5) + '%';
+                el.style.zIndex = '6';
+                el.dataset.square = to;
+                nextEls[to] = el;
+                void el.offsetWidth;
+                el.style.transition = 'transform 260ms cubic-bezier(.22,.8,.24,1)';
+                el.style.transform = `translate(${(toPos.x - fromPos.x) * 100}%, ${(toPos.y - fromPos.y) * 100}%) scale(1.04)`;
+                const entry = { el, to, pieceChar: after[to], timer: null };
+                entry.timer = setTimeout(() => {
+                    pendingPieceAnimations = pendingPieceAnimations.filter(item => item !== entry);
+                    finishPendingPieceAnimations();
+                    const pos = squareXY(to);
+                    el.style.transition = 'none';
+                    el.style.transform = 'none';
+                    el.style.left = (pos.x * 12.5) + '%';
+                    el.style.top = (pos.y * 12.5) + '%';
+                    el.style.zIndex = '';
+                    if (el.dataset.piece !== after[to]) {
+                        el.dataset.piece = after[to];
+                        el.src = pieceSrc(pieceCode(after[to]));
+                    }
+                }, 275);
+                pendingPieceAnimations.push(entry);
+            });
+            boardPieceEls = nextEls;
         }
 
-        // Ponto único para reposicionar o tabuleiro: atualização instantânea da
-        // posição + deslize só da peça movida, sem piscar o tabuleiro inteiro.
+        // Ponto único para reposicionar o tabuleiro.
         function setBoardPosition(fen, animate = false) {
             if (!board || !fen) return;
             if (fen === lastBoardFen && !animate) {
                 renderPremoves();
-                if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
                 return;
             }
             const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             const moves = animate && !reduced ? inferBoardMoves(lastBoardFen, fen) : [];
-            cancelBoardGlide();
             board.position(fen, false);
+            syncPieceLayer(fen, moves);
             lastBoardFen = fen;
-            if (moves.length) requestAnimationFrame(() => glideBoardMoves(moves));
-            requestAnimationFrame(() => {
-                cleanBoardTooltips();
-                renderPremoves();
-                if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
-            });
+            renderPremoves();
+            if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
         }
 
         // Peça "virtual": destino do pré-lance anterior (para encadear o 2º pré-lance).
@@ -6210,6 +6316,7 @@ let clockExpiredShown = false;
             if (!boardElement || boardElement._clickToMoveBound) return;
             boardElement._clickToMoveBound = true;
             let tapCandidate = null;
+            let dragState = null;
             const squareFromPoint = (x, y) => {
                 const rect = boardElement.getBoundingClientRect();
                 if (x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom) return null;
@@ -6233,14 +6340,49 @@ let clockExpiredShown = false;
 
             boardElement.addEventListener('pointerdown', event => {
                 lastBoardButton = event.button || 0;
-                if (event.button !== 0) { tapCandidate = null; return; }
-                tapCandidate = {
-                    x: event.clientX, y: event.clientY, at: performance.now(),
-                    square: event.target.closest('[data-square]')?.dataset.square || squareFromPoint(event.clientX, event.clientY)
-                };
+                if (event.button !== 0) { tapCandidate = null; dragState = null; return; }
+                const square = event.target.closest('[data-square]')?.dataset.square || squareFromPoint(event.clientX, event.clientY);
+                tapCandidate = { x: event.clientX, y: event.clientY, at: performance.now(), square };
+                const piece = square && game.get(square);
+                const myColor = playerColorChoice === 'white' ? 'w' : 'b';
+                if (!spectatorMode && matchActive && piece && piece.color === myColor && boardPieceEls[square]) {
+                    dragState = { square, x: event.clientX, y: event.clientY, el: boardPieceEls[square], active: false };
+                } else dragState = null;
+            }, true);
+            boardElement.addEventListener('pointermove', event => {
+                if (!dragState) return;
+                const dx = event.clientX - dragState.x;
+                const dy = event.clientY - dragState.y;
+                if (!dragState.active && Math.hypot(dx, dy) < 10) return;
+                if (!dragState.active) {
+                    dragState.active = true;
+                    boardDragActive = true;
+                    highlightSquare(dragState.square);
+                    dragState.el.classList.add('board-piece-dragging');
+                }
+                dragState.el.style.transition = 'none';
+                dragState.el.style.transform = `translate(${dx}px, ${dy}px) scale(1.1)`;
             }, true);
             boardElement.addEventListener('pointerup', event => {
                 if (event.button !== 0) return;
+                if (dragState && dragState.active) {
+                    const drag = dragState;
+                    dragState = null;
+                    tapCandidate = null;
+                    boardDragActive = false;
+                    drag.el.classList.remove('board-piece-dragging');
+                    drag.el.style.transition = 'transform 180ms cubic-bezier(.22,.8,.24,1)';
+                    drag.el.style.transform = 'none';
+                    suppressBoardTapUntil = performance.now() + 700;
+                    const target = squareFromPoint(event.clientX, event.clientY);
+                    clearSelectedSquare();
+                    if (target && target !== drag.square) {
+                        if (isMyTurnNow()) requestPlayerMove(drag.square, target, true);
+                        else queuePremove(drag.square, target);
+                    }
+                    return;
+                }
+                dragState = null;
                 finishTap(event.clientX, event.clientY);
             }, true);
             boardElement.addEventListener('touchend', event => {
@@ -6248,7 +6390,7 @@ let clockExpiredShown = false;
                 const touch = event.changedTouches && event.changedTouches[0];
                 if (touch) finishTap(touch.clientX, touch.clientY);
             }, { capture: true, passive: true });
-            boardElement.addEventListener('pointercancel', () => { tapCandidate = null; }, true);
+            boardElement.addEventListener('pointercancel', () => { tapCandidate = null; if (dragState) { dragState.el.classList.remove('board-piece-dragging'); dragState.el.style.transform = 'none'; dragState = null; boardDragActive = false; } }, true);
             boardElement.addEventListener('mousedown', event => { lastBoardButton = event.button; }, true);
             boardElement.addEventListener('touchstart', () => { lastBoardButton = 0; }, { capture: true, passive: true });
             boardElement.addEventListener('click', (event) => {
@@ -6509,8 +6651,7 @@ let clockExpiredShown = false;
 
             // Render the player's move locally before waiting for the server response.
             // Arrastando, a peça já está na casa de destino: reposicionar aqui sobreporia uma segunda animação.
-            if (!viaDrag) setBoardPosition(game.fen(), true);
-            else lastBoardFen = game.fen();
+            setBoardPosition(game.fen(), true);
             playMoveSoundForSan(localMove.san);
             if (window.CapybaraBeta) {
                 CapybaraBeta.vibrate(localMove.san.includes('#') ? [50, 50, 90]

@@ -51,8 +51,10 @@ check('botPersonalities' in home and 'bot-speech' in home and "botSpeak('start'"
       'bots têm falas de personalidade')
 check('studies-area' in home and 'capybara-puzzles.js' in home and 'capybara-studies.js' in home,
       'aba Estudos com puzzles está na página')
-check('board-glide-piece' in home and 'inferBoardMoves' in home,
-      'animação das peças é deslize próprio sem piscar')
+check('board-piece-layer' in home and 'syncPieceLayer' in home and 'legal-move-square' in home,
+      'animação das peças é camada persistente com bolinhas de lance')
+check('terms-check' in home and 'password-visibility-toggle' in home,
+      'login tem senha e termos no layout')
 
 # exclusão de conta
 a, b = app.test_client(), app.test_client()

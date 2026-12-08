@@ -11,7 +11,7 @@ APP_ENV = os.environ.get('APP_ENV', 'development').lower()
 APP_DEBUG = os.environ.get('APP_DEBUG', 'false').lower() == 'true'
 PORT = int(os.environ.get('PORT', 5000))
 APP_NAME = 'Capybara Chess Beta'
-APP_VERSION = '0.9.0-beta.22'
+APP_VERSION = '0.9.0-beta.23'
 
 def _bounded_env_int(name, default, minimum, maximum):
     try:

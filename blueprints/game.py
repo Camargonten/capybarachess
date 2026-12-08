@@ -1194,6 +1194,7 @@ def game_state(game_id):
         classic_bot_number = row['classic_bot_number']
         bot_seal = row['bot_seal']
         opponent_country = ''
+        opponent_avatar = ''
         if game_type == 'bot':
             opponent_country = (
                 classic_bot_country(classic_bot_number or bot_number) if (classic_bot_number or bot_number > 12)
@@ -1203,8 +1204,9 @@ def game_state(game_id):
             # Partida entre jogadores: a bandeira do adversário (vem do país da conta Google dele).
             opponent_name = black_user if current_user == white_user else white_user
             if opponent_name:
-                opponent_row = conn.execute("SELECT country_code FROM users WHERE username = ?", (opponent_name,)).fetchone()
+                opponent_row = conn.execute("SELECT country_code, avatar FROM users WHERE username = ?", (opponent_name,)).fetchone()
                 opponent_country = (opponent_row['country_code'] if opponent_row else '') or ''
+                opponent_avatar = (opponent_row['avatar'] if opponent_row else '') or ''
         rated = row['rated']
         draw_offered_by = row['draw_offered_by']
         takeback_requested_by = row['takeback_requested_by'] if 'takeback_requested_by' in row.keys() else None
@@ -1331,6 +1333,7 @@ def game_state(game_id):
         "bot_strength_level": get_bot_strength_profile(bot_rating)['level'] if game_type == 'bot' else None,
         "bot_seal": bot_seal,
         "opponent_country": opponent_country,
+        "opponent_avatar": opponent_avatar,
         "rated": bool(rated),
         "classic_mode": classic_mode or "",
         "draw_offered_by": draw_offered_by,
