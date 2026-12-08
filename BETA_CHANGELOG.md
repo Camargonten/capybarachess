@@ -400,3 +400,28 @@ JavaScript/CSS atual, preservando IDs e funções existentes.
 - Corrige a leitura do estado da partida para abertura, material, dicas e destaques atualizarem de verdade.
 - Vibração mais perceptível e independente da preferência de movimento reduzido; continua desligável no painel da partida.
 - Cache/assets renovados para o celular não manter a interface antiga.
+
+## Beta 31 (correções de segurança e tabuleiro)
+
+- Código promocional de liberação total saiu do código-fonte: agora vem só da variável `ADM_PROMO_CODE`, sem conceder admin.
+- Senha: mesma regra no cadastro e na troca (7 a 128 caracteres com um símbolo).
+- Senhas antigas gravadas em texto puro são trocadas por hash na inicialização.
+- `/analysis/position` valida o FEN antes de enviar ao Stockfish.
+- CSP: `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`.
+- Service worker não guarda o token CSRF da sessão no cache do aparelho.
+- Calibração contra bots desligada (faixa, fluxo e código morto removidos).
+- Peças centralizadas nas casas reais do tabuleiro, com ajuste por tipo e por skin (capy, meme e pixel têm arte própria).
+- Script `scripts/aplicar_sri.py` adiciona integridade (SRI) às bibliotecas de CDN (rodar uma vez com internet).
+
+## Beta 32 (experiência e limpeza visual)
+
+- Partida: botão Foco visível (antes só existia nas configurações), e atalho F.
+- Dica da Rafachess (tecla H ou botão Dica): destaca o melhor lance. Só em treino contra bot, sem rating e fora do Bermuda, para o motor não ajudar partida que vale rating.
+- Tela de partida mais limpa: sem botão de voltar duplicado, sem caixas vazias, sem emojis nas mensagens; abertura em uma linha discreta.
+- Lobby: ícones SVG consistentes na barra lateral e no cabeçalho; cabeçalho numa linha só no celular.
+
+## Beta 33 (setas retas, ameaças e traduções)
+
+- Setas do motor (replay) e setas desenhadas com o botão direito: agora são retas e alinhadas às casas reais do tabuleiro. A cabeça é um triângulo na direção da linha, em vez de um marcador com escala fixa.
+- Nova função: Ameaças (tecla T). Mostra em vermelho as suas peças que o adversário pode capturar agora. Cálculo local, sem motor.
+- Traduções: todas as frases novas (dica, foco, ameaças, mensagens de empate, pedido de desfazer e tempo esgotado) em português, inglês, espanhol, francês, russo, alemão e hindi.

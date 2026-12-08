@@ -386,7 +386,10 @@ def reset_account():
             ('club_join_requests', 'username'),
         ):
             conn.execute(f"DELETE FROM {table} WHERE {column} = ?", (username,))
-        conn.execute("DELETE FROM promo_redemptions WHERE username = ? AND code != 'adm'", (username,))
+        # Códigos de uso limitado (max_global_uses) guardam o resgate, anonimizado, para o limite global valer mesmo após excluir a conta.
+        limited_codes = [code for code, cfg in PROMO_CODES.items() if cfg.get('max_global_uses') is not None]
+        marks = ','.join(['?'] * len(limited_codes)) or "''"
+        conn.execute(f"DELETE FROM promo_redemptions WHERE username = ? AND code NOT IN ({marks})", (username, *limited_codes))
         club_ids = [r['club_id'] for r in conn.execute(
             "SELECT club_id FROM club_members WHERE username = ?", (username,)).fetchall()]
         conn.execute("DELETE FROM club_members WHERE username = ?", (username,))
@@ -544,11 +547,7 @@ def redeem_promo():
         if promo_config['type'] == 'unlock_all':
             owned_items = parse_inventory(user['inventory']) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys())
             set_coins = promo_config.get('set_coins')
-            if promo_config.get('grant_admin') and set_coins is not None:
-                conn.execute("UPDATE users SET inventory = ?, is_admin = 1, coins = ? WHERE username = ?", (json.dumps(sorted(owned_items)), int(set_coins), username))
-            elif promo_config.get('grant_admin'):
-                conn.execute("UPDATE users SET inventory = ?, is_admin = 1 WHERE username = ?", (json.dumps(sorted(owned_items)), username))
-            elif set_coins is not None:
+            if set_coins is not None:
                 conn.execute("UPDATE users SET inventory = ?, coins = ? WHERE username = ?", (json.dumps(sorted(owned_items)), int(set_coins), username))
             else:
                 conn.execute("UPDATE users SET inventory = ? WHERE username = ?", (json.dumps(sorted(owned_items)), username))
@@ -556,7 +555,6 @@ def redeem_promo():
             if set_coins is not None:
                 response_data['coins'] = int(set_coins)
             response_data['message'] = "Todos os itens da loja foram liberados com sucesso!"
-            response_data['is_admin'] = bool(promo_config.get('grant_admin'))
         elif promo_config['type'] == 'coins':
             amount = promo_config['amount']
             new_coins = user['coins'] + amount

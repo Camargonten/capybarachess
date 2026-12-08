@@ -64,7 +64,8 @@ call(alice, 'post', '/profile/bio', json={'bio': 'ola mundo'})
 call(alice, 'post', '/profile/name', json={'display_name': 'Alice Smoke'})
 with get_db() as conn:
     conn.execute("UPDATE users SET is_admin = 1 WHERE username = 'smoke_alice'")
-call(alice, 'post', '/redeem_promo', json={'code': 'adm'})
+with get_db() as conn:
+    conn.execute("UPDATE users SET coins = 2000 WHERE username = 'smoke_alice'")
 call(alice, 'post', '/purchase', json={'item': 'frame_oak'})
 call(alice, 'post', '/profile/equip', json={'item': 'frame_oak'})
 call(alice, 'get', '/missions', expect=200)

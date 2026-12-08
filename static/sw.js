@@ -1,12 +1,12 @@
-const CACHE_NAME = 'capybara-beta-shell-v30';
+const CACHE_NAME = 'capybara-beta-shell-v33';
 const APP_SHELL = [
   '/static/manifest.webmanifest',
   '/static/capybara-icon.svg',
-  '/static/capybara-custom.css?v=beta30',
-  '/static/capybara-beta.css?v=beta30',
-  '/static/capybara-beta.js?v=beta30',
-  '/static/capybara-puzzles.js?v=beta30',
-  '/static/capybara-studies.js?v=beta30',
+  '/static/capybara-custom.css?v=beta33',
+  '/static/capybara-beta.css?v=beta33',
+  '/static/capybara-beta.js?v=beta33',
+  '/static/capybara-puzzles.js?v=beta33',
+  '/static/capybara-studies.js?v=beta33',
   '/static/icons/icon-192.png',
   '/static/icons/icon-512.png',
   ...['wK','wQ','wR','wB','wN','wP','bK','bQ','bR','bB','bN','bP']
@@ -41,8 +41,17 @@ self.addEventListener('fetch', event => {
     event.respondWith(
       fetch(request)
         .then(response => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put('/', copy)).catch(() => {});
+          if (response.ok) {
+            // O HTML traz o token CSRF da sessão: a cópia guardada no aparelho recebe o token vazio.
+            response.clone().text().then(html => {
+              const safe = html.replace(/(<meta name="csrf-token" content=")[^"]*(")/, '$1$2');
+              const headers = new Headers(response.headers);
+              headers.delete('content-length');
+              headers.delete('content-encoding');
+              const copy = new Response(safe, { status: response.status, statusText: response.statusText, headers });
+              return caches.open(CACHE_NAME).then(cache => cache.put('/', copy));
+            }).catch(() => {});
+          }
           return response;
         })
         .catch(async () => (await caches.match('/')) || Response.error())

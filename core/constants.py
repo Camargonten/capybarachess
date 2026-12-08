@@ -1,3 +1,8 @@
+import os
+
+# Calibração contra bots desligada (decisão do dono do projeto).
+CALIBRATION_ENABLED = False
+
 BOT_SEALS = {
     'C': 'Capivarão', 'P': 'Pirata', 'M': 'Marinheiro', 'G': 'Governador',
     'I': 'Imperador', 'NM': 'Pedro', 'FM': 'Dill', 'IM': 'Erick',
@@ -43,13 +48,6 @@ MISSION_ITEMS = {
 MISSION_ITEM_BY_MISSION = {_mid: _item for _item, (_n, _mid, _r) in MISSION_ITEMS.items()}
 
 PROMO_CODES = {
-    'adm': {
-        'type': 'unlock_all',
-        'max_global_uses': 1,
-        'grant_admin': True,
-        'set_coins': 2000,
-        'description': 'Desbloqueia todo o catálogo da loja para uma única conta'
-    },
     'capybara123': {
         'type': 'coins',
         'amount': 100,
@@ -65,6 +63,17 @@ PROMO_CODES = {
         'description': '+1000 Moedas e Selo Especial de Natal'
     },
 }
+
+# Código de liberação total (catálogo + 2000 moedas), de uso único. Vem só da variável de ambiente
+# ADM_PROMO_CODE (Render), nunca do código-fonte. Não concede privilégio de administrador.
+_ADM_PROMO_CODE = os.environ.get('ADM_PROMO_CODE', '').strip().lower()
+if _ADM_PROMO_CODE and _ADM_PROMO_CODE not in PROMO_CODES:
+    PROMO_CODES[_ADM_PROMO_CODE] = {
+        'type': 'unlock_all',
+        'max_global_uses': 1,
+        'set_coins': 2000,
+        'description': 'Desbloqueia todo o catálogo da loja para uma única conta'
+    }
 
 CLAN_BADGES = {
     1: {"name": "Capivara Dourada", "icon": "🛡️"},

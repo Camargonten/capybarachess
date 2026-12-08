@@ -8,6 +8,8 @@ import chess
 import chess.pgn
 from flask import Blueprint, jsonify, request, session
 from core.db import begin_scoped_transaction, get_db, cleanup_ephemeral_sessions
+from core.constants import CALIBRATION_ENABLED
+from core.security import validate_fen
 from core.security import (
     rate_limit, validate_uci_move, validate_fen, parse_bounded_integer,
     google_account_is_linked,
@@ -163,7 +165,7 @@ def update_initial_calibration_result(
     conn, game_type: str, white_user: str, black_user: str, bot_number: int,
     bot_rating: int, winner: str
 ) -> tuple[int, int | None]:
-    if _current_game_is_restored(conn) or not claim_result_settlement(conn, 'bot_calibration'):
+    if not CALIBRATION_ENABLED or _current_game_is_restored(conn) or not claim_result_settlement(conn, 'bot_calibration'):
         return 0, None
     return settle_bot_calibration(
         conn, _current_game_id(), game_type, white_user, black_user, bot_number, bot_rating, winner
@@ -346,11 +348,6 @@ def game_create():
                 "SELECT calibrated FROM users WHERE username = ?",
                 (authenticated_username,)
             ).fetchone()
-        if False:
-            calibration_ratings = {1: 500, 2: 1000, 3: 1500, 4: 2100, 5: 2150}
-            if bot_number not in calibration_ratings:
-                return jsonify({"error": "Durante a calibração, escolha um dos cinco bots oficiais iniciais."}), 403
-            bot_rating = calibration_ratings[bot_number]
 
     time_initial, time_increment = (int(part) for part in time_control.split(',', 1))
 
@@ -1162,8 +1159,6 @@ def game_restore():
         user = conn.execute("SELECT calibrated FROM users WHERE username = ?", (username,)).fetchone()
         if not user:
             return jsonify({"error": "Conta não encontrada."}), 404
-        if False:
-            return jsonify({"error": "Durante a calibração, escolha um dos cinco bots oficiais iniciais."}), 403
         if bot_number <= 12:
             bot_rating, bot_name, seal = RESTORE_OFFICIAL_RATINGS[bot_number], RESTORE_BOT_NAMES[bot_number], ''
         else:
@@ -1947,6 +1942,8 @@ def analysis_position():
         return jsonify({"error": "Entre na sua conta para continuar."}), 401
     data = request.get_json(silent=True) or {}
     fen = str(data.get('fen') or '')
+    if not validate_fen(fen):
+        return jsonify({"error": "Posição inválida."}), 400
     try:
         board = chess.Board(fen)
     except (ValueError, AssertionError):

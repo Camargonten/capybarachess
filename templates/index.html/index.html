@@ -34,10 +34,10 @@
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta30">
-    <script src="/static/capybara-beta.js?v=beta30"></script>
-    <script src="/static/capybara-puzzles.js?v=beta30"></script>
-    <script src="/static/capybara-studies.js?v=beta30"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta33">
+    <script src="/static/capybara-beta.js?v=beta33"></script>
+    <script src="/static/capybara-puzzles.js?v=beta33"></script>
+    <script src="/static/capybara-studies.js?v=beta33"></script>
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -297,7 +297,7 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta30">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta33">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><span>🦫 Carregando Capybara Chess…</span><button type="button" onclick="location.reload()">Recarregar</button></div>
@@ -388,37 +388,33 @@
                 <div class="relative"><button id="language-trigger" aria-haspopup="listbox" aria-expanded="false" onclick="toggleLanguageMenu('lobby')" class="bg-slate-900 border border-slate-700 px-2 py-1.5 rounded-lg text-xs"><span class="picker-label">Português</span><span class="picker-chevron" aria-hidden="true">▾</span></button><div id="lobby-language-menu" class="hidden absolute right-0 z-20 mt-1 w-32 bg-slate-900 border border-slate-700 rounded-lg overflow-hidden"><button onclick="setLanguage('pt')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">Português</button><button onclick="setLanguage('en')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">English</button><button onclick="setLanguage('es')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">Español</button><button onclick="setLanguage('fr')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">Français</button><button onclick="setLanguage('ru')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">Русский</button><button onclick="setLanguage('de')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">Deutsch</button><button onclick="setLanguage('hi')" class="block w-full text-left p-2 text-xs hover:bg-slate-700">हिन्दी</button></div></div>
                 <div class="relative">
                     <button id="notifications-toggle" onclick="toggleNotifications()" aria-expanded="false" aria-label="Notificações" title="Notificações" class="relative bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-sm">
-                        <span aria-hidden="true">🔔</span><span id="notifications-count" class="hidden absolute -right-1 -top-1 min-w-4 rounded-full bg-red-600 px-1 text-[9px] font-bold text-white">0</span>
+                        <svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 16V11a6 6 0 0 0-12 0v5l-2 2h16z"/><path d="M10 21h4"/></svg><span id="notifications-count" class="hidden absolute -right-1 -top-1 min-w-4 rounded-full bg-red-600 px-1 text-[9px] font-bold text-white">0</span>
                     </button>
                     <div id="notifications-panel" role="dialog" aria-label="Notificações" class="hidden fixed inset-x-3 top-16 z-40 flex max-h-[70dvh] flex-col rounded-xl border border-slate-700 bg-slate-900 p-3 shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-72 sm:max-h-[28rem]">
                         <div class="mb-2 flex shrink-0 items-center justify-between gap-2"><strong class="text-xs text-amber-300">Notificações</strong><div class="flex items-center gap-1"><button onclick="runRefresh(this, refreshNotifications, 'Notificações atualizadas.')" title="Atualizar notificações" aria-label="Atualizar notificações" class="min-h-9 min-w-9 rounded-lg text-sm text-slate-300 hover:text-white">↻</button><button onclick="closeNotifications()" title="Fechar" aria-label="Fechar notificações" class="min-h-9 min-w-9 rounded-lg text-sm text-slate-300 hover:text-white">✕</button></div></div>
                         <div id="notifications-list" class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain text-xs"><span class="text-slate-400">Carregando...</span></div>
                     </div>
                 </div>
-                <button id="menu-accessibility" onclick="openAccessibility()" aria-label="Acessibilidade" title="Acessibilidade" class="bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-sm">♿</button>
-                <button id="menu-support" onclick="openSupport()" aria-label="Suporte" title="Suporte" class="bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-sm">❓</button>
-                <button id="menu-settings" onclick="openConfig()" aria-label="Abrir configurações" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-sm font-semibold">⚙️ Configurações</button>
+                <button id="menu-accessibility" onclick="openAccessibility()" aria-label="Acessibilidade" title="Acessibilidade" class="bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-sm"><svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.8" r="1.6"/><path d="M4.5 8.6l7.5 1.4 7.5-1.4M12 10v4.5l-2.8 5.5M12 14.5l2.8 5.5"/></svg></button>
+                <button id="menu-support" onclick="openSupport()" aria-label="Suporte" title="Suporte" class="bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-sm"><svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg></button>
+                <button id="menu-settings" onclick="openConfig()" aria-label="Abrir configurações" class="bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-sm font-semibold">Configurações</button>
                 <button onclick="logout()" title="Sair da conta" class="bg-red-700/60 hover:bg-red-700 px-3 py-1.5 rounded-lg text-sm font-semibold">Sair</button>
             </div>
         </div>
 
-        <div id="calibration-gate" style="display:none" class="hidden flex flex-col gap-3 rounded-lg border border-amber-700 bg-amber-950/40 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div><h2 class="text-sm font-bold text-amber-300">Calibração obrigatória do rating</h2><p id="calibration-gate-progress" class="text-xs text-slate-300"></p></div>
-            <button onclick="startCalibrationFlow()" class="shrink-0 rounded bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-500">Continuar calibração</button>
-        </div>
 
         <div class="flex flex-col md:flex-row gap-4">
         <nav class="surface w-full md:w-36 shrink-0 flex flex-col gap-2 p-2 self-start" aria-label="Menu principal">
-            <button id="menu-bots" onclick="playMenuSound(); showLobbyArea('bots', true)" class="choice active border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><span aria-hidden="true">♟</span> <span id="menu-bots-label">Bots</span></button>
-            <button id="menu-studies" onclick="playMenuSound(); showLobbyArea('studies', true)" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><span aria-hidden="true">📚</span> <span id="menu-studies-label">Estudos</span></button>
-            <button id="menu-play" onclick="playMenuSound(); showLobbyArea('play', true)" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><span aria-hidden="true">▶</span> <span id="menu-play-label">Partidas</span></button>
-            <button id="menu-ranks" onclick="playMenuSound(); showLobbyArea('ranks', true)" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><span aria-hidden="true">#</span> <span id="menu-ranks-label">Ranks</span></button>
-            <button id="menu-clubs" onclick="playMenuSound(); showLobbyArea('clubs', true)" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><span aria-hidden="true">🛡️</span> <span id="menu-clubs-label">Clubes</span></button>
-            <button id="menu-shop" onclick="playMenuSound(); openShop()" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><span aria-hidden="true">♛</span> <span id="menu-shop-label">Loja</span></button>
-            <button id="menu-missions" onclick="playMenuSound(); openMissions()" class="choice relative border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><span aria-hidden="true">★</span> <span id="menu-missions-label">Missões</span><span id="menu-missions-badge" class="menu-badge hidden" aria-hidden="true">0</span></button>
-            <button id="menu-achievements" onclick="playMenuSound(); showLobbyArea('achievements', true)" class="choice relative border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><span aria-hidden="true">🏆</span> <span id="menu-achievements-label">Conquistas</span><span id="menu-achievements-badge" class="menu-badge hidden" aria-hidden="true">0</span></button>
-            <button id="menu-friends" onclick="playMenuSound(); openFriends()" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><span aria-hidden="true">☻</span> <span id="menu-friends-label">Amigos</span></button>
-            <button id="menu-guide" onclick="playMenuSound(); showTutorial(false)" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><span aria-hidden="true">?</span> <span id="menu-guide-label">Guia</span></button>
+            <button id="menu-bots" onclick="playMenuSound(); showLobbyArea('bots', true)" class="choice active border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a3 3 0 0 0-1.5 5.6V10h3V8.6A3 3 0 0 0 12 3z"/><path d="M9 10h6l1.5 8h-9z"/><path d="M6.5 21h11"/></svg> <span id="menu-bots-label">Bots</span></button>
+            <button id="menu-studies" onclick="playMenuSound(); showLobbyArea('studies', true)" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5c3.4-1.4 6.6-1.2 10 1.2 3.4-2.4 6.6-2.6 10-1.2V19c-3.4-1.4-6.6-1.2-10 1.2-3.4-2.4-6.6-2.6-10-1.2z"/><path d="M12 6.7V20.2"/></svg> <span id="menu-studies-label">Estudos</span></button>
+            <button id="menu-play" onclick="playMenuSound(); showLobbyArea('play', true)" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg> <span id="menu-play-label">Partidas</span></button>
+            <button id="menu-ranks" onclick="playMenuSound(); showLobbyArea('ranks', true)" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg> <span id="menu-ranks-label">Ranks</span></button>
+            <button id="menu-clubs" onclick="playMenuSound(); showLobbyArea('clubs', true)" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/></svg> <span id="menu-clubs-label">Clubes</span></button>
+            <button id="menu-shop" onclick="playMenuSound(); openShop()" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg> <span id="menu-shop-label">Loja</span></button>
+            <button id="menu-missions" onclick="playMenuSound(); openMissions()" class="choice relative border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg> <span id="menu-missions-label">Missões</span><span id="menu-missions-badge" class="menu-badge hidden" aria-hidden="true">0</span></button>
+            <button id="menu-achievements" onclick="playMenuSound(); showLobbyArea('achievements', true)" class="choice relative border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/></svg> <span id="menu-achievements-label">Conquistas</span><span id="menu-achievements-badge" class="menu-badge hidden" aria-hidden="true">0</span></button>
+            <button id="menu-friends" onclick="playMenuSound(); openFriends()" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c1.8.9 3 3.1 3 5.7"/></svg> <span id="menu-friends-label">Amigos</span></button>
+            <button id="menu-guide" onclick="playMenuSound(); showTutorial(false)" class="choice border border-slate-600 p-3 rounded-lg text-left text-xs font-bold"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg> <span id="menu-guide-label">Guia</span></button>
         </nav>
 
         <div class="grid grid-cols-1 gap-4 flex-1 min-w-0">
@@ -914,7 +910,7 @@
                     </div>
                     <span id="replay-eval-bottom" class="text-[9px] font-bold text-slate-100"></span>
                 </div>
-                <div class="relative min-w-0 flex-1" style="aspect-ratio:1/1;flex-shrink:0;width:min(88vw,420px);height:min(88vw,420px)"><div id="replay-board" class="w-full" style="width:100%;height:100%"></div><svg id="replay-best-arrow" class="hidden" style="position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><defs><marker id="replay-arrow-head" markerWidth="36" markerHeight="36" refX="18" refY="18" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0 L36,18 L0,36 z" fill="rgba(34,197,94,.9)"/></marker></defs><line id="replay-arrow-line" stroke="rgba(34,197,94,.85)" stroke-width="16" stroke-linecap="round" marker-end="url(#replay-arrow-head)"/></svg><div id="replay-move-badge" class="hidden" style="position:absolute;z-index:31;width:22px;height:22px;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))" aria-hidden="true"></div></div>
+                <div class="relative min-w-0 flex-1" style="aspect-ratio:1/1;flex-shrink:0;width:min(88vw,420px);height:min(88vw,420px)"><div id="replay-board" class="w-full" style="width:100%;height:100%"></div><svg id="replay-best-arrow" class="hidden" style="position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle id="replay-arrow-tail" r="13" fill="rgba(34,197,94,.85)"/><line id="replay-arrow-line" stroke="rgba(34,197,94,.85)" stroke-width="24"/><polygon id="replay-arrow-head" fill="rgba(34,197,94,.9)"/></svg><div id="replay-move-badge" class="hidden" style="position:absolute;z-index:31;width:22px;height:22px;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))" aria-hidden="true"></div></div>
             </div>
             <div class="relative self-end"><button onclick="document.getElementById('review-menu').classList.toggle('hidden')" aria-label="Opções da avaliação" class="min-h-[40px] min-w-[44px] rounded-lg bg-slate-800 text-lg font-bold">☰</button>
             <div id="review-menu" class="hidden absolute right-0 z-40 mt-1 w-52 rounded-lg border border-slate-600 bg-slate-900 p-3 text-xs flex flex-col gap-2">
@@ -1265,6 +1261,7 @@
             </div>
 
             <div id="illegal-warning" class="text-amber-400 text-xs font-bold text-center h-4 transition-all" role="status" aria-live="polite"></div>
+            <p id="hint-line" class="hidden text-center text-xs font-semibold text-sky-300" role="status" aria-live="polite"></p>
             <p id="premove-status" class="hidden text-center text-[11px] text-slate-400" role="status" aria-live="polite"></p>
             <section id="beta-immersion" aria-label="Recursos da partida">
                 <div id="beta-opening">♟ Posição inicial</div>
@@ -1306,7 +1303,7 @@
                     <button onclick="exitSpectatorGame()" class="rounded bg-slate-700 px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-600">Sair da partida</button>
                 </div>
                 <div id="takeback-request-bar" class="hidden flex flex-col gap-2 rounded-lg border border-amber-500/50 bg-amber-950/40 p-3">
-                    <span class="text-center text-xs font-bold text-amber-200">⏪ O adversário pediu para voltar o lance dele. Aceitar?</span>
+                    <span class="text-center text-xs font-bold text-amber-200">O adversário pediu para voltar o lance dele. Aceitar?</span>
                     <div class="flex gap-2">
                         <button onclick="respondTakeback('accept')" class="min-h-[44px] flex-1 rounded-lg bg-green-700 px-4 text-sm font-bold hover:bg-green-600">✓ Aceitar</button>
                         <button onclick="respondTakeback('decline')" class="min-h-[44px] flex-1 rounded-lg bg-red-700 px-4 text-sm font-bold hover:bg-red-600">✗ Recusar</button>
@@ -1314,30 +1311,31 @@
                 </div>
                 <p id="move-announcer" class="sr-only" aria-live="polite"></p>
                 <div id="draw-offer-bar" class="hidden flex flex-col gap-2 rounded-lg border border-sky-500/50 bg-sky-950/40 p-3">
-                    <span class="text-center text-xs font-bold text-sky-200">🤝 O adversário propôs empate. Aceitar?</span>
+                    <span class="text-center text-xs font-bold text-sky-200">O adversário propôs empate. Aceitar?</span>
                     <div class="flex gap-2">
                         <button onclick="respondDraw('accept')" class="min-h-[44px] flex-1 rounded-lg bg-green-700 px-4 text-sm font-bold hover:bg-green-600">✓ Aceitar empate</button>
                         <button onclick="respondDraw('decline')" class="min-h-[44px] flex-1 rounded-lg bg-red-700 px-4 text-sm font-bold hover:bg-red-600">✗ Recusar</button>
                     </div>
                 </div>
                 <div id="timeout-back-bar" class="hidden flex flex-col gap-2 rounded-lg border border-red-500/50 bg-red-950/40 p-3">
-                    <span id="timeout-back-text" class="text-center text-xs font-bold text-red-200">⏱️ Seu tempo acabou. Você perdeu a partida.</span>
+                    <span id="timeout-back-text" class="text-center text-xs font-bold text-red-200">Seu tempo acabou. Você perdeu a partida.</span>
                     <button onclick="leaveAfterTimeout()" class="min-h-[44px] rounded-lg bg-slate-700 px-4 text-sm font-bold text-white hover:bg-slate-600">Voltar ao Menu</button>
                 </div>
                 <div id="first-move-timer" class="hidden items-center gap-2 rounded-lg border border-orange-400/40 bg-orange-950/60 px-3 py-2 text-xs text-orange-100" role="timer" aria-live="polite">
-                    <span aria-hidden="true">⏱️</span>
                     <span id="first-move-timer-text" class="flex-1">Faça seu primeiro lance</span>
                     <strong id="first-move-timer-count" class="tabular-nums text-sm">20</strong>
                 </div>
                 <div id="game-chat-bar" class="hidden">
                     <button id="btn-chat-toggle" onclick="toggleGameChat()" class="relative min-h-[44px] w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700">💬 Chat da partida<span id="game-chat-unread-badge" class="menu-badge hidden" aria-hidden="true">0</span></button>
                 </div>
-                <button id="btn-back-menu-top" onclick="backToLobby()" class="mb-1 self-start rounded-lg bg-slate-700 px-3 py-2 text-xs font-bold hover:bg-slate-600">← Voltar ao Menu</button>
                 <div id="in-game-controls" class="flex flex-wrap gap-2">
                     <button id="btn-back-menu" onclick="backToLobby()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg text-xs font-semibold">← Menu</button>
                     <button id="btn-takeback" onclick="takeBackMove()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg text-xs font-semibold flex-1">Voltar Lance</button>
                     <button id="btn-offer-draw" onclick="offerDraw()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg text-xs font-semibold flex-1">Propor Empate</button>
-                    <button id="btn-claim-draw" onclick="claimDraw()" class="hidden bg-emerald-700 hover:bg-emerald-600 px-3 py-2 rounded-lg text-xs font-bold flex-1">Reivindicar Empate</button>
+                    <button id="btn-hint" onclick="requestHint()" title="Dica da Rafachess (tecla H). Só em partidas de treino." class="hidden bg-emerald-800 hover:bg-emerald-700 px-3 py-2 rounded-lg text-xs font-semibold flex-1">Dica</button>
+                <button id="btn-focus" onclick="CapybaraBeta.toggleFocus()" title="Modo foco (tecla F)" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg text-xs font-semibold">Foco</button>
+                <button id="btn-threats" onclick="toggleThreats()" aria-pressed="false" title="Mostrar peças ameaçadas (tecla T)" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg text-xs font-semibold flex-1">Ameaças</button>
+                <button id="btn-claim-draw" onclick="claimDraw()" class="hidden bg-emerald-700 hover:bg-emerald-600 px-3 py-2 rounded-lg text-xs font-bold flex-1">Reivindicar Empate</button>
                     <button id="btn-claim-victory" onclick="claimVictoryByTimeout()" class="hidden bg-emerald-600 hover:bg-emerald-500 px-3 py-2 rounded-lg text-xs font-bold flex-1">🏆 Reivindicar vitória</button>
                     <button id="btn-abort-match" onclick="abortCurrentGame()" class="bg-orange-800/80 hover:bg-orange-700 px-3 py-2 rounded-lg text-xs font-semibold">Abortar (7/24h)</button>
                     <button id="btn-cancel-match" onclick="cancelOrResign()" class="bg-red-700/60 hover:bg-red-700 px-3 py-2 rounded-lg text-xs font-semibold">Desistir</button>
@@ -1467,6 +1465,8 @@
             draw:{pt:'Empate justo. Ninguém piscou.',en:'A fair draw. Nobody blinked.',es:'Empate justo. Nadie parpadeó.',fr:'Nulle équitable. Personne n’a cligné des yeux.',ru:'Честная ничья. Никто не дрогнул.',de:'Faires Remis. Niemand hat geblinzelt.',hi:'निष्पक्ष ड्रॉ। कोई नहीं झुका।'}
         };
         let currentGameIsBot = false;
+        let currentGameHintAllowed = false;
+        let hintBusy = false;
         let botSpeechTimer = null;
         let botSpeechLastAt = 0;
         let botSpeechGameId = null;
@@ -1535,7 +1535,7 @@ let clockExpiredShown = false;
         let achievements = [];
         let isCustomEngineMatch = false;
         let resultReported = false;
-        let calibrationAllowed = true;
+        let calibrationAllowed = false;
         let isCalibrationMatch = false;
         let rankedQueuePollInterval = null;
         let friendsGamesPollInterval = null;
@@ -2731,6 +2731,103 @@ let clockExpiredShown = false;
             }
         };
 
+        // Frases da versão 33 (dica, foco, ameaças e mensagens de partida), em todos os idiomas do site.
+        const v33Phrases = {
+          "en": {
+            "Foco": "Focus",
+            "Dica": "Hint",
+            "Ameaças": "Threats",
+            "Modo foco (tecla F)": "Focus mode (F key)",
+            "Dica da Rafachess (tecla H). Só em partidas de treino.": "Rafachess hint (H key). Training games only.",
+            "Mostrar peças ameaçadas (tecla T)": "Show threatened pieces (T key)",
+            "Calculando dica...": "Calculating hint...",
+            "Aguarde a sua vez para pedir uma dica.": "Wait for your turn to ask for a hint.",
+            "Dica indisponível agora.": "Hint unavailable right now.",
+            "Dica: {move}": "Hint: {move}",
+            "O adversário pediu para voltar o lance dele. Aceitar?": "Your opponent asked to take back their move. Accept?",
+            "O adversário propôs empate. Aceitar?": "Your opponent offers a draw. Accept?",
+            "Seu tempo acabou. Você perdeu a partida.": "Your time is up. You lost the game."
+          },
+          "es": {
+            "Foco": "Foco",
+            "Dica": "Pista",
+            "Ameaças": "Amenazas",
+            "Modo foco (tecla F)": "Modo concentración (tecla F)",
+            "Dica da Rafachess (tecla H). Só em partidas de treino.": "Pista de Rafachess (tecla H). Solo en partidas de entrenamiento.",
+            "Mostrar peças ameaçadas (tecla T)": "Mostrar piezas amenazadas (tecla T)",
+            "Calculando dica...": "Calculando pista...",
+            "Aguarde a sua vez para pedir uma dica.": "Espera tu turno para pedir una pista.",
+            "Dica indisponível agora.": "Pista no disponible ahora.",
+            "Dica: {move}": "Pista: {move}",
+            "O adversário pediu para voltar o lance dele. Aceitar?": "Tu rival pidió deshacer su jugada. ¿Aceptar?",
+            "O adversário propôs empate. Aceitar?": "Tu rival propone tablas. ¿Aceptar?",
+            "Seu tempo acabou. Você perdeu a partida.": "Se acabó tu tiempo. Perdiste la partida."
+          },
+          "fr": {
+            "Foco": "Focus",
+            "Dica": "Indice",
+            "Ameaças": "Menaces",
+            "Modo foco (tecla F)": "Mode concentration (touche F)",
+            "Dica da Rafachess (tecla H). Só em partidas de treino.": "Indice de Rafachess (touche H). Parties d’entraînement uniquement.",
+            "Mostrar peças ameaçadas (tecla T)": "Afficher les pièces menacées (touche T)",
+            "Calculando dica...": "Calcul de l’indice...",
+            "Aguarde a sua vez para pedir uma dica.": "Attendez votre tour pour demander un indice.",
+            "Dica indisponível agora.": "Indice indisponible pour le moment.",
+            "Dica: {move}": "Indice : {move}",
+            "O adversário pediu para voltar o lance dele. Aceitar?": "Votre adversaire demande à reprendre son coup. Accepter ?",
+            "O adversário propôs empate. Aceitar?": "Votre adversaire propose la nulle. Accepter ?",
+            "Seu tempo acabou. Você perdeu a partida.": "Votre temps est écoulé. Vous avez perdu la partie."
+          },
+          "ru": {
+            "Foco": "Фокус",
+            "Dica": "Подсказка",
+            "Ameaças": "Угрозы",
+            "Modo foco (tecla F)": "Режим фокуса (клавиша F)",
+            "Dica da Rafachess (tecla H). Só em partidas de treino.": "Подсказка Рафачесс (клавиша H). Только в тренировочных партиях.",
+            "Mostrar peças ameaçadas (tecla T)": "Показать атакованные фигуры (клавиша T)",
+            "Calculando dica...": "Вычисляю подсказку...",
+            "Aguarde a sua vez para pedir uma dica.": "Дождитесь своего хода, чтобы запросить подсказку.",
+            "Dica indisponível agora.": "Подсказка сейчас недоступна.",
+            "Dica: {move}": "Подсказка: {move}",
+            "O adversário pediu para voltar o lance dele. Aceitar?": "Соперник просит вернуть свой ход. Принять?",
+            "O adversário propôs empate. Aceitar?": "Соперник предлагает ничью. Принять?",
+            "Seu tempo acabou. Você perdeu a partida.": "Время вышло. Вы проиграли партию."
+          },
+          "de": {
+            "Foco": "Fokus",
+            "Dica": "Tipp",
+            "Ameaças": "Drohungen",
+            "Modo foco (tecla F)": "Fokusmodus (Taste F)",
+            "Dica da Rafachess (tecla H). Só em partidas de treino.": "Rafachess-Tipp (Taste H). Nur in Trainingspartien.",
+            "Mostrar peças ameaçadas (tecla T)": "Bedrohte Figuren zeigen (Taste T)",
+            "Calculando dica...": "Tipp wird berechnet...",
+            "Aguarde a sua vez para pedir uma dica.": "Warte auf deinen Zug, um einen Tipp zu erhalten.",
+            "Dica indisponível agora.": "Tipp gerade nicht verfügbar.",
+            "Dica: {move}": "Tipp: {move}",
+            "O adversário pediu para voltar o lance dele. Aceitar?": "Dein Gegner bittet, seinen Zug zurückzunehmen. Annehmen?",
+            "O adversário propôs empate. Aceitar?": "Dein Gegner bietet remis an. Annehmen?",
+            "Seu tempo acabou. Você perdeu a partida.": "Deine Zeit ist abgelaufen. Du hast die Partie verloren."
+          },
+          "hi": {
+            "Foco": "फ़ोकस",
+            "Dica": "संकेत",
+            "Ameaças": "खतरे",
+            "Modo foco (tecla F)": "फ़ोकस मोड (F कुंजी)",
+            "Dica da Rafachess (tecla H). Só em partidas de treino.": "रफ़ाचेस संकेत (H कुंजी)। केवल अभ्यास मैचों में।",
+            "Mostrar peças ameaçadas (tecla T)": "खतरे में मोहरे दिखाएँ (T कुंजी)",
+            "Calculando dica...": "संकेत की गणना हो रही है...",
+            "Aguarde a sua vez para pedir uma dica.": "संकेत मांगने के लिए अपनी चाल का इंतज़ार करें।",
+            "Dica indisponível agora.": "अभी संकेत उपलब्ध नहीं है।",
+            "Dica: {move}": "संकेत: {move}",
+            "O adversário pediu para voltar o lance dele. Aceitar?": "आपका प्रतिद्वंदी अपनी चाल वापस लेना चाहता है। स्वीकार करें?",
+            "O adversário propôs empate. Aceitar?": "आपका प्रतिद्वंदी ड्रॉ का प्रस्ताव देता है। स्वीकार करें?",
+            "Seu tempo acabou. Você perdeu a partida.": "आपका समय समाप्त हो गया। आप यह मैच हार गए।"
+          }
+        };
+        for (const [lang, phrases] of Object.entries(v33Phrases)) {
+            featurePhrases[lang] = Object.assign(featurePhrases[lang] || {}, phrases);
+        }
+
         function switchAuthMode() {
             authIsLogin = !authIsLogin;
             updateAuthCopy();
@@ -2788,6 +2885,9 @@ let clockExpiredShown = false;
                 ['install-app-btn', 'Instalar aplicativo'],
                 ['menu-accessibility', 'Acessibilidade'],
                 ['menu-support', 'Suporte'],
+                ['btn-hint', 'Dica da Rafachess (tecla H). Só em partidas de treino.'],
+                ['btn-focus', 'Modo foco (tecla F)'],
+                ['btn-threats', 'Mostrar peças ameaçadas (tecla T)'],
             ].forEach(([id, phrase]) => {
                 const el = document.getElementById(id);
                 if (!el) return;
@@ -3408,17 +3508,11 @@ let clockExpiredShown = false;
         }
 
         function updateCalibrationUI() {
-            const completedGames = Number(userData.calibration_games) || 0;
-            document.getElementById('calibration-gate').classList.toggle('hidden', !calibrationAllowed);
-            document.getElementById('calibration-gate-progress').innerText = calibrationAllowed
-                ? `${completedGames}/2 ${localizeStaticPhrase('partidas concluídas. O modo Clássico e as partidas ranqueadas serão liberados ao terminar.')}`
-                : localizeStaticPhrase('Calibração concluída. Seu rating inicial foi definido; os bots de treino não alteram o rating global.');
-            document.getElementById('calibration-note').innerText = calibrationAllowed
-                ? localizeStaticPhrase('Conclua {count} partida(s) contra os bots oficiais 1 a 5 para definir seu rating inicial.').replace('{count}', String(2 - completedGames))
-                : localizeStaticPhrase('Calibração concluída. Partidas contra bots são de treino e não alteram rating.');
+            // Calibração contra bots desligada: todos os bots e o controle do motor ficam liberados.
             const botSelect = document.getElementById('select-bot');
-            Array.from(botSelect.options).forEach((option, index) => { option.hidden = calibrationAllowed && index >= 5; });
-            document.getElementById('engine-strength').disabled = calibrationAllowed;
+            if (botSelect) Array.from(botSelect.options).forEach(option => { option.hidden = false; });
+            const engineStrength = document.getElementById('engine-strength');
+            if (engineStrength) engineStrength.disabled = false;
             renderBotPicker();
         }
 
@@ -3518,6 +3612,87 @@ let clockExpiredShown = false;
             translateStaticPage();
         }
 
+        function setHintLine(text) {
+            const line = document.getElementById('hint-line');
+            if (!line) return;
+            line.textContent = text || '';
+            line.classList.toggle('hidden', !text);
+        }
+        function showHintSquares(uci) {
+            document.querySelectorAll('#board .hint-from, #board .hint-to').forEach(el => el.classList.remove('hint-from', 'hint-to'));
+            const from = document.querySelector('#board [data-square="' + uci.slice(0, 2) + '"]');
+            const to = document.querySelector('#board [data-square="' + uci.slice(2, 4) + '"]');
+            if (from) from.classList.add('hint-from');
+            if (to) to.classList.add('hint-to');
+            setHintLine(translateFeaturePhrase('Dica: {move}', { move: uci.slice(0, 2) + ' → ' + uci.slice(2, 4) }));
+            clearTimeout(showHintSquares.timer);
+            showHintSquares.timer = setTimeout(() => {
+                document.querySelectorAll('#board .hint-from, #board .hint-to').forEach(el => el.classList.remove('hint-from', 'hint-to'));
+                setHintLine('');
+            }, 9000);
+        }
+        async function requestHint() {
+            if (hintBusy || !currentGameHintAllowed || spectatorMode || typeof game === 'undefined' || !game) return;
+            if (game.game_over()) { setHintLine(''); return; }
+            const playerTurn = playerColorChoice === 'black' ? 'b' : 'w';
+            if (game.turn() !== playerTurn) { setHintLine(localizeStaticPhrase('Aguarde a sua vez para pedir uma dica.')); return; }
+            hintBusy = true;
+            setHintLine(localizeStaticPhrase('Calculando dica...'));
+            try {
+                const response = await fetch('/bot_move', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fen: game.fen(), rating: 3000 }) });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || !data.move) throw new Error(data.error || 'Dica indisponível agora.');
+                showHintSquares(String(data.move));
+            } catch (error) {
+                setHintLine(localizeStaticPhrase(error.message || 'Dica indisponível agora.'));
+            } finally {
+                hintBusy = false;
+            }
+        }
+        function isTypingTarget(event) {
+            return !!(event.target && event.target.closest && event.target.closest('input, textarea, select, [contenteditable="true"]'));
+        }
+        // Atalhos de partida: F alterna o modo foco e H pede uma dica (só em treino). Ignorados enquanto se digita.
+        document.addEventListener('keydown', event => {
+            if (event.ctrlKey || event.metaKey || event.altKey || isTypingTarget(event)) return;
+            const gameScreen = document.getElementById('game-screen');
+            if (!gameScreen || gameScreen.classList.contains('hidden')) return;
+            const key = event.key.toLowerCase();
+            if (key === 'f' && window.CapybaraBeta) { CapybaraBeta.toggleFocus(); }
+            else if (key === 'h' && currentGameHintAllowed) { requestHint(); }
+            else if (key === 't') { toggleThreats(); }
+        });
+
+        // Ameaças: casas das suas peças que o adversário pode capturar agora. Cálculo local com as regras do jogo (sem motor).
+        let threatsOn = false;
+        function threatenedSquares(fen) {
+            try {
+                const parts = String(fen || '').trim().split(/\s+/);
+                if (parts.length < 2) return [];
+                const enemy = parts[1] === 'w' ? 'b' : 'w';
+                const probe = new Chess([parts[0], enemy, '-', '-', '0', '1'].join(' '));
+                const seen = new Set();
+                probe.moves({ verbose: true }).forEach(move => { if (move.captured) seen.add(move.to); });
+                return [...seen];
+            } catch (error) {
+                return [];
+            }
+        }
+        function refreshThreatHighlights(fen) {
+            document.querySelectorAll('#board .threat-square').forEach(el => el.classList.remove('threat-square'));
+            if (!threatsOn) return;
+            const current = fen || (typeof game !== 'undefined' && game ? game.fen() : '');
+            threatenedSquares(current).forEach(sq => {
+                const el = document.querySelector('#board [data-square="' + sq + '"]');
+                if (el) el.classList.add('threat-square');
+            });
+        }
+        function toggleThreats() {
+            threatsOn = !threatsOn;
+            const btn = document.getElementById('btn-threats');
+            if (btn) btn.setAttribute('aria-pressed', String(threatsOn));
+            refreshThreatHighlights();
+        }
         function backToLobby() {
             closeGameChat();
             if (spectatorMode) {
@@ -4601,15 +4776,8 @@ let clockExpiredShown = false;
             const arrow = document.getElementById('replay-best-arrow');
             const bestUci = pos.best_uci;
             if (arrow && bestUci && toggles.arrow) {
-                const sq = u => { const f = u.charCodeAt(0) - 97, r = Number(u[1]) - 1;
-                    const c = replayOrientation === 'white' ? f : 7 - f;
-                    const rw = replayOrientation === 'white' ? 7 - r : r;
-                    return [c * 100 + 50, rw * 100 + 50]; };
-                const [x1, y1] = sq(bestUci.slice(0, 2)), [x2, y2] = sq(bestUci.slice(2, 4));
-                const line = document.getElementById('replay-arrow-line');
-                line.setAttribute('x1', x1); line.setAttribute('y1', y1);
-                line.setAttribute('x2', x1 + (x2 - x1) * 0.82); line.setAttribute('y2', y1 + (y2 - y1) * 0.82);
                 arrow.classList.remove('hidden');
+                paintStraightArrow(arrow, document.getElementById('replay-board'), bestUci.slice(0, 2), bestUci.slice(2, 4));
             } else if (arrow) arrow.classList.add('hidden');
         }
 
@@ -5965,6 +6133,10 @@ let clockExpiredShown = false;
 
             currentGameIsPvp = (state.game_type === 'pvp');
             currentGameIsBot = (state.game_type === 'bot' && !spectatorMode);
+            // Dica só em treino contra bot: sem rating e fora do Bermuda, para o motor não ajudar jogo que vale rating.
+            currentGameHintAllowed = currentGameIsBot && !state.rated && !state.classic_mode;
+            const hintButton = document.getElementById('btn-hint');
+            if (hintButton) hintButton.classList.toggle('hidden', !currentGameHintAllowed);
             if (currentGameIsBot) {
                 currentBot.name = oppName.replace(/^Bot:\s*/i, '');
                 currentBot.rating = oppRating;
@@ -6162,10 +6334,32 @@ let clockExpiredShown = false;
             const layer = document.getElementById('board-piece-layer');
             const boardElement = document.getElementById('board');
             if (!layer || !boardElement) return;
-            layer.style.left = boardElement.offsetLeft + 'px';
-            layer.style.top = boardElement.offsetTop + 'px';
-            layer.style.width = boardElement.clientWidth + 'px';
-            layer.style.height = boardElement.clientHeight + 'px';
+            // A camada acompanha as casas que o Chessboard.js desenhou de fato. Ele arredonda o lado
+            // da casa para pixel inteiro, então a grade pode ser menor que a caixa do #board; sem isso
+            // as peças das casas de baixo e da direita saem do lugar.
+            const squares = boardElement.querySelectorAll('[data-square]');
+            let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+            squares.forEach(square => {
+                const rect = square.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                left = Math.min(left, rect.left);
+                top = Math.min(top, rect.top);
+                right = Math.max(right, rect.right);
+                bottom = Math.max(bottom, rect.bottom);
+            });
+            const container = layer.offsetParent || layer.parentElement;
+            if (container && right > left && bottom > top) {
+                const containerRect = container.getBoundingClientRect();
+                layer.style.left = (left - containerRect.left - container.clientLeft) + 'px';
+                layer.style.top = (top - containerRect.top - container.clientTop) + 'px';
+                layer.style.width = (right - left) + 'px';
+                layer.style.height = (bottom - top) + 'px';
+            } else {
+                layer.style.left = boardElement.offsetLeft + 'px';
+                layer.style.top = boardElement.offsetTop + 'px';
+                layer.style.width = boardElement.clientWidth + 'px';
+                layer.style.height = boardElement.clientHeight + 'px';
+            }
             layer.style.right = 'auto';
             layer.style.bottom = 'auto';
         }
@@ -6266,6 +6460,7 @@ let clockExpiredShown = false;
 
         // Ponto único para reposicionar o tabuleiro.
         function setBoardPosition(fen, animate = false) {
+            if (typeof refreshThreatHighlights === 'function') refreshThreatHighlights(fen);
             if (!board || !fen) return;
             if (fen === lastBoardFen && !animate) {
                 renderPremoves();
@@ -8842,27 +9037,54 @@ let clockExpiredShown = false;
             }, true);
         }
 
+        // Seta reta entre duas casas. As pontas são medidas nas casas reais do tabuleiro (não numa grade ideal),
+        // e a cabeça é um triângulo alinhado à direção da linha: a seta nunca sai torta.
+        function squareArrowPoints(frameEl, boardEl, fromSq, toSq) {
+            const frame = frameEl.getBoundingClientRect();
+            if (!frame.width || !boardEl) return null;
+            const scale = 800 / frame.width;
+            const center = sq => {
+                const el = boardEl.querySelector('[data-square="' + sq + '"]');
+                if (!el) return null;
+                const r = el.getBoundingClientRect();
+                return { x: (r.left + r.width / 2 - frame.left) * scale, y: (r.top + r.height / 2 - frame.top) * scale };
+            };
+            const a = center(fromSq), b = center(toSq);
+            if (!a || !b) return null;
+            const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+            const ux = dx / len, uy = dy / len;
+            const headLen = 92, halfWidth = 50;
+            const bx = b.x - ux * headLen, by = b.y - uy * headLen;
+            return {
+                a, base: { x: bx, y: by },
+                head: [b.x + ',' + b.y, (bx - uy * halfWidth) + ',' + (by + ux * halfWidth), (bx + uy * halfWidth) + ',' + (by - ux * halfWidth)].join(' ')
+            };
+        }
+        function paintStraightArrow(svgEl, boardEl, fromSq, toSq) {
+            const pts = squareArrowPoints(svgEl, boardEl, fromSq, toSq);
+            if (!pts) return;
+            const tail = svgEl.querySelector('#replay-arrow-tail');
+            const line = svgEl.querySelector('#replay-arrow-line');
+            const head = svgEl.querySelector('#replay-arrow-head');
+            if (tail) { tail.setAttribute('cx', pts.a.x); tail.setAttribute('cy', pts.a.y); }
+            if (line) { line.setAttribute('x1', pts.a.x); line.setAttribute('y1', pts.a.y); line.setAttribute('x2', pts.base.x); line.setAttribute('y2', pts.base.y); }
+            if (head) head.setAttribute('points', pts.head);
+        }
         function drawArrow(from, to) {
             const boardElement = document.getElementById('board');
-            const fromElement = boardElement.querySelector(`[data-square="${from}"]`);
-            const toElement = boardElement.querySelector(`[data-square="${to}"]`);
-            if (!fromElement || !toElement) return;
-            const boardRect = boardElement.getBoundingClientRect();
-            const fromRect = fromElement.getBoundingClientRect();
-            const toRect = toElement.getBoundingClientRect();
-            const startX = fromRect.left - boardRect.left + fromRect.width / 2;
-            const startY = fromRect.top - boardRect.top + fromRect.height / 2;
-            const endX = toRect.left - boardRect.left + toRect.width / 2;
-            const endY = toRect.top - boardRect.top + toRect.height / 2;
-            const length = Math.hypot(endX - startX, endY - startY);
-            const angle = Math.atan2(endY - startY, endX - startX) * 180 / Math.PI;
-            const arrow = document.createElement('div');
-            arrow.className = 'board-arrow';
-            arrow.style.width = `${length}px`;
-            arrow.style.left = `${startX}px`;
-            arrow.style.top = `${startY}px`;
-            arrow.style.transform = `rotate(${angle}deg)`;
-            document.getElementById('arrow-layer').appendChild(arrow);
+            const layer = document.getElementById('arrow-layer');
+            if (!boardElement || !layer) return;
+            const pts = squareArrowPoints(layer, boardElement, from, to);
+            if (!pts) return;
+            const ns = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(ns, 'svg');
+            svg.setAttribute('class', 'board-arrow-svg');
+            svg.setAttribute('viewBox', '0 0 800 800');
+            svg.setAttribute('preserveAspectRatio', 'none');
+            svg.innerHTML = '<circle cx="' + pts.a.x + '" cy="' + pts.a.y + '" r="13" fill="rgba(207,81,69,.85)"/>' +
+                '<line x1="' + pts.a.x + '" y1="' + pts.a.y + '" x2="' + pts.base.x + '" y2="' + pts.base.y + '" stroke="rgba(207,81,69,.85)" stroke-width="24"/>' +
+                '<polygon points="' + pts.head + '" fill="rgba(207,81,69,.9)"/>';
+            layer.appendChild(svg);
         }
 
         function clearArrows() {

@@ -168,7 +168,7 @@ def apply_security_headers(response):
         "font-src 'self' data:; "
         "connect-src 'self'; "
         "worker-src 'self' blob:; "
-        "frame-ancestors 'none';"
+        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';"
     )
     response.headers['Content-Security-Policy'] = csp
     response.headers['X-Frame-Options'] = 'DENY'
@@ -192,6 +192,12 @@ def validate_username(username: str) -> bool:
     if username != username.strip() or '  ' in username:
         return False
     return re.fullmatch(r'[\w .-]+', username) is not None
+
+def password_meets_policy(password) -> bool:
+    """Regra única para cadastro e troca de senha: 7 a 128 caracteres e ao menos um símbolo."""
+    if not isinstance(password, str) or not 7 <= len(password) <= 128:
+        return False
+    return any(not character.isalnum() and not character.isspace() for character in password)
 
 def google_account_is_linked(conn: sqlite3.Connection, username: str) -> bool:
     return conn.execute(

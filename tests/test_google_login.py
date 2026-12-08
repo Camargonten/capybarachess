@@ -53,7 +53,8 @@ check(row("SELECT COUNT(*) AS n FROM users WHERE google_sub = ?", ('g-111',))['n
 
 # 3) e-mail não verificado é recusado
 fake_token({"sub": "g-222", "email": "x@example.com", "email_verified": False})
-check(app.test_client().get('/auth/google/callback').status_code == 403, 'e-mail não verificado é recusado')
+r = app.test_client().get('/auth/google/callback')
+check(r.status_code == 302 and 'google_error=email_not_verified' in r.headers.get('Location', ''), 'e-mail não verificado é recusado')
 
 # 4) conta de senha vincula o Google (mantém nick) e a bandeira fica fixa
 legacy = app.test_client()
@@ -73,7 +74,8 @@ check('google_already_linked' in response.headers.get('Location', ''), 'Google j
 def broken():
     raise RuntimeError('token inválido')
 google.authorize_access_token = broken
-check(app.test_client().get('/auth/google/callback').status_code == 400, 'falha na validação do Google devolve 400')
+r = app.test_client().get('/auth/google/callback')
+check(r.status_code == 302 and 'google_error=validation_failed' in r.headers.get('Location', ''), 'falha na validação do Google volta para a tela inicial')
 
 # 7) Google sem região: a bandeira vem do idioma do aparelho (uma única vez); sem região em nenhum lugar, fica sem bandeira
 from core.security import country_from_accept_language  # noqa: E402

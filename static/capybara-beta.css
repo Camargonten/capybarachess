@@ -515,9 +515,52 @@ img, svg, video { max-width: 100%; }
   transform-origin: center center;
 }
 
-/* Beta 28: peça no centro da casa (arte original fica baixa) */
-.board-piece { translate: 0 -5%; }
-#study-board img, #replay-board img { translate: 0 -5%; }
+/* Beta 31: centro real da arte de cada peça, medido nos SVGs. O -5% global anterior deixava as peças tortas. */
+.board-piece[data-piece="P"], .board-piece[data-piece="p"] { translate: 0 -3.9%; }
+.board-piece[data-piece="R"], .board-piece[data-piece="r"] { translate: 0 -3.3%; }
+.board-piece[data-piece="N"] { translate: 1.1% -1.1%; }
+.board-piece[data-piece="n"] { translate: 1.1% -1.7%; }
+.board-piece[data-piece="B"], .board-piece[data-piece="b"] { translate: 0 0.8%; }
+.board-piece[data-piece="K"], .board-piece[data-piece="k"] { translate: 0 -0.7%; }
+.board-piece[data-piece="Q"] { translate: 0 0.3%; }
+.board-piece[data-piece="q"] { translate: 0 -0.8%; }
+/* Beta 31: skins com ilustração de peça diferente (medidas nos SVGs de cada skin) */
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="P"] { translate: -0.00% -7.22%; }
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="R"] { translate: -0.00% -1.56%; }
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="N"] { translate: -0.00% 1.67%; }
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="B"] { translate: -0.00% 1.67%; }
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="K"] { translate: -0.00% 3.11%; }
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="Q"] { translate: -0.00% 1.78%; }
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="p"] { translate: -0.00% -7.22%; }
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="r"] { translate: -0.00% -1.56%; }
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="n"] { translate: -0.00% 1.67%; }
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="b"] { translate: -0.00% 1.67%; }
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="k"] { translate: -0.00% 3.11%; }
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="q"] { translate: -0.00% 1.78%; }
+#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="P"] { translate: -0.00% -0.00%; }
+#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="R"] { translate: -0.00% -0.00%; }
+#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="N"] { translate: -0.00% -0.00%; }
+#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="B"] { translate: -0.00% -0.00%; }
+#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="K"] { translate: -0.00% -0.00%; }
+#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="Q"] { translate: -0.00% -0.00%; }
+#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="p"] { translate: -0.00% -0.00%; }
+#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="r"] { translate: -0.00% -0.00%; }
+#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="n"] { translate: -0.00% -0.00%; }
+#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="b"] { translate: -0.00% -0.00%; }
+#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="k"] { translate: -0.00% -0.00%; }
+#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="q"] { translate: -0.00% -0.00%; }
+#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="P"] { translate: -0.06% -3.61%; }
+#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="R"] { translate: -3.61% -3.61%; }
+#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="N"] { translate: -3.61% -3.61%; }
+#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="B"] { translate: -3.61% -3.61%; }
+#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="K"] { translate: -3.61% -3.61%; }
+#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="Q"] { translate: -3.61% -3.61%; }
+#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="p"] { translate: -0.06% -3.61%; }
+#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="r"] { translate: -3.61% -3.61%; }
+#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="n"] { translate: -3.61% -3.61%; }
+#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="b"] { translate: -3.61% -3.61%; }
+#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="k"] { translate: -3.61% -3.61%; }
+#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="q"] { translate: -3.61% -3.61%; }
 
 /* Beta 29: partida no PC com tabuleiro e painel lado a lado, sem espremer */
 @media (min-width: 1024px) {
@@ -541,3 +584,30 @@ img, svg, video { max-width: 100%; }
   #game-screen > .surface { width: min(92vw, 640px); max-width: 640px; }
   .board-wrap { width: 100%; max-width: 640px; }
 }
+
+
+/* Beta 32: limpeza visual (sem blocos vazios, sem caixas decorativas) e novas funções */
+#illegal-warning:empty, #match-result-banner:empty, #calibration-bot-tier { display: none !important; }
+#beta-immersion { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin-top: 2px !important; text-align: center; }
+#beta-immersion #beta-material:empty { display: none; }
+#beta-opening { font-size: .78rem; color: #cbd5e1; font-weight: 600; }
+#beta-material { font-size: .74rem; }
+.menu-icon { width: 18px; height: 18px; display: inline-block; flex: 0 0 auto; vertical-align: -4px; margin-right: 4px; }
+#menu-achievements .menu-icon, #menu-missions .menu-icon { margin-right: 4px; }
+#menu-bots, #menu-studies, #menu-play, #menu-ranks, #menu-clubs, #menu-shop, #menu-missions, #menu-achievements, #menu-friends, #menu-support { white-space: nowrap; }
+#board .hint-from, #board .hint-to { box-shadow: inset 0 0 0 4px rgba(56, 189, 248, .95), inset 0 0 22px rgba(56, 189, 248, .5) !important; }
+#btn-focus, #btn-hint { min-height: 36px; }
+
+/* Beta 32: ícones do cabeçalho e ajuste da barra lateral */
+.header-icon { width: 18px; height: 18px; display: inline-block; vertical-align: middle; }
+#menu-achievements { font-size: .7rem !important; padding-left: .55rem !important; padding-right: .4rem !important; }
+
+/* Beta 32: cabeçalho da lobby numa linha só no celular (antes o sino caía para a linha de baixo) */
+@media (max-width: 767px) {
+  #lobby-header-card > div:last-child { width: 100%; flex-wrap: nowrap !important; }
+}
+
+/* Beta 33: setas retas (medidas nas casas reais) e peças ameaçadas */
+.board-arrow-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+#board .threat-square { box-shadow: inset 0 0 0 4px rgba(239, 68, 68, .95), inset 0 0 20px rgba(239, 68, 68, .5) !important; }
+#btn-threats[aria-pressed="true"] { background: #b45309; color: #fff; }

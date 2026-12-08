@@ -7,7 +7,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from core.db import IntegrityError, get_db
 from core.config import APP_NAME, APP_VERSION, DATABASE_PERSISTENCE, DATABASE_PERSISTENT_EXPECTED, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_USERS
 from core.auth_sessions import clear_remember_cookie, establish_authenticated_session, revoke_remember_token, revoke_user_sessions
-from core.security import country_from_accept_language, get_csrf_token, login_throttle, rate_limit, validate_username
+from core.security import country_from_accept_language, get_csrf_token, login_throttle, password_meets_policy, rate_limit, validate_username
 
 auth_bp = Blueprint('auth', __name__)
 DUMMY_PASSWORD_HASH = generate_password_hash(secrets.token_hex(16))
@@ -80,11 +80,7 @@ def register():
     
     if not validate_username(username):
         return jsonify({"error": "O nome de usuário deve ter de 3 a 25 caracteres (letras, números, espaço, _ - ou .)."}), 400
-    if (
-        len(password) < 7
-        or len(password) > 128
-        or not any(not character.isalnum() and not character.isspace() for character in password)
-    ):
+    if not password_meets_policy(password):
         return jsonify({
             "error": "A senha deve ter de 7 a 128 caracteres e incluir pelo menos um símbolo."
         }), 400
@@ -215,8 +211,8 @@ def change_password():
     new = data.get('new_password', '')
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
-    if not isinstance(new, str) or len(new) < 8 or len(new) > 128:
-        return jsonify({"error": "A nova senha precisa ter de 8 a 128 caracteres."}), 400
+    if not password_meets_policy(new):
+        return jsonify({"error": "A senha deve ter de 7 a 128 caracteres e incluir pelo menos um símbolo."}), 400
     with get_db() as conn:
         user = conn.execute("SELECT password FROM users WHERE username = ?", (username,)).fetchone()
         stored = (user['password'] or '') if user else ''

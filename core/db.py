@@ -548,6 +548,13 @@ def init_db():
                 PRIMARY KEY (game_id, username, kind)
             )
         ''')
+        # Senhas antigas gravadas em texto puro são trocadas pelo hash na inicialização (uma única vez).
+        from werkzeug.security import generate_password_hash as _hash_password
+        cursor.execute("SELECT username, password FROM users WHERE password IS NOT NULL AND password <> ''")
+        for legacy_row in cursor.fetchall():
+            stored_password = legacy_row['password']
+            if not stored_password.startswith(('pbkdf2:', 'scrypt:')):
+                cursor.execute("UPDATE users SET password = ? WHERE username = ?", (_hash_password(stored_password), legacy_row['username']))
         # Contas que já terminaram a calibração antes deste sistema não refazem a 2ª calibração.
         cursor.execute("UPDATE users SET calib_base_rating = rating, calib2_games = 5 WHERE calibrated = 1 AND calib_base_rating = 0 AND calib2_games = 0")
         cursor.execute("UPDATE classic_profiles SET calib2_games = MIN(games_played, 5) WHERE games_played > 0 AND calib2_games = 0 AND calib_base_rating = 0")
