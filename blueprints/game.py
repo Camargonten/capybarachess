@@ -1392,6 +1392,23 @@ def game_move(game_id):
         classic_bot_number = row['classic_bot_number']
         rated = row['rated']
 
+        # Reenvio do mesmo lance (recuperação de conexão): se ele já foi aplicado
+        # e o bot já respondeu, devolve o estado atual em vez de aplicar de novo.
+        if (game_type == 'bot' and len(history) >= 2
+                and history[-2].get('uci') == move_uci
+                and history[-1].get('turn') != turn):
+            return jsonify({
+                "success": True, "fen": fen, "history": history, "turn": turn,
+                "white_time": round(float(white_time), 1), "black_time": round(float(black_time), 1),
+                "status": status, "winner": row['winner'],
+                "termination_reason": row['termination_reason'],
+                "bot_move": {"uci": history[-1].get('uci'), "san": history[-1].get('san')},
+                "game_over": status != 'active',
+                "draw_claimable": False, "draw_claim_reason": None,
+                "earned_coins": 0, "missions_completed": [], "rating_change": 0,
+                "new_rating": None, "classic_rating_change": 0
+            })
+
         if status != 'active':
             return jsonify({"error": "Esta partida não está ativa."}), 400
 

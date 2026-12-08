@@ -34,10 +34,10 @@
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta25">
-    <script src="/static/capybara-beta.js?v=beta25"></script>
-    <script src="/static/capybara-puzzles.js?v=beta25"></script>
-    <script src="/static/capybara-studies.js?v=beta25"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta26">
+    <script src="/static/capybara-beta.js?v=beta26"></script>
+    <script src="/static/capybara-puzzles.js?v=beta26"></script>
+    <script src="/static/capybara-studies.js?v=beta26"></script>
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -297,7 +297,7 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta25">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta26">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><span>🦫 Carregando Capybara Chess…</span><button type="button" onclick="location.reload()">Recarregar</button></div>
@@ -6170,12 +6170,24 @@ let clockExpiredShown = false;
             layer.style.right = 'auto';
             layer.style.bottom = 'auto';
         }
-        function syncPieceLayer(fen, moves = []) {
+        function syncPieceLayer(fen, moves = [], rebuilt = false) {
             const layer = document.getElementById('board-piece-layer');
             if (!layer) return;
             fitPieceLayer();
             finishPendingPieceAnimations();
             const after = fenPieceMap(fen);
+            // Se a camada visual dessincronizar (peça sumida/duplicada), reconstrói
+            // do zero a partir do FEN em vez de deixar o tabuleiro mentindo.
+            const existingEntries = Object.entries(boardPieceEls);
+            const existingEls = existingEntries.map(([, el]) => el);
+            const layerBroken = new Set(existingEls).size !== existingEls.length
+                || existingEntries.some(([square, el]) => !el.isConnected || el.dataset.square !== square);
+            if (layerBroken && !rebuilt) {
+                layer.innerHTML = '';
+                boardPieceEls = {};
+                syncPieceLayer(fen, [], true);
+                return;
+            }
             const movingFrom = new Set(moves.map(move => move.from));
             const movingTo = new Set(moves.map(move => move.to));
             const nextEls = {};
@@ -6245,6 +6257,12 @@ let clockExpiredShown = false;
                 pendingPieceAnimations.push(entry);
             });
             boardPieceEls = nextEls;
+            const nextValues = Object.values(nextEls);
+            if (!rebuilt && (nextValues.length !== Object.keys(after).length || new Set(nextValues).size !== nextValues.length)) {
+                layer.innerHTML = '';
+                boardPieceEls = {};
+                syncPieceLayer(fen, [], true);
+            }
         }
 
         // Ponto único para reposicionar o tabuleiro.
@@ -7161,9 +7179,17 @@ let clockExpiredShown = false;
                 if (soundEnabled) sfxLowTime();
                 if (window.CapybaraBeta) CapybaraBeta.vibrate(35);
             }
-            if (window.CapybaraBeta && wholeSeconds !== updateClocks._lastSecond) {
+            if (wholeSeconds !== updateClocks._lastSecond) {
                 updateClocks._lastSecond = wholeSeconds;
-                CapybaraBeta.updateAmbience();
+                if (window.CapybaraBeta) CapybaraBeta.updateAmbience();
+                if (matchActive && !boardDragActive && game) {
+                    const expected = Object.keys(fenPieceMap(game.fen())).length;
+                    const entries = Object.entries(boardPieceEls);
+                    const broken = entries.length !== expected
+                        || new Set(entries.map(([, el]) => el)).size !== entries.length
+                        || entries.some(([square, el]) => !el.isConnected || el.dataset.square !== square);
+                    if (broken) syncPieceLayer(game.fen(), []);
+                }
             }
         }
         let lastLowTimeTick = null;
