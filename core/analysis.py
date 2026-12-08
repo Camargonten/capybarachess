@@ -27,15 +27,34 @@ PIECE_VALUES = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3,
                 chess.ROOK: 5, chess.QUEEN: 9, chess.KING: 0}
 
 CATEGORIES = {
-    'super_brilhante': {'label': 'Super brilhante', 'icon': '!!', 'color': '#f97316'},
-    'brilhante': {'label': 'Brilhante', 'icon': '!', 'color': '#14b8a6'},
-    'wow': {'label': 'Wow', 'icon': '★', 'color': '#ec4899'},
-    'melhor': {'label': 'Melhor lance', 'icon': '✓', 'color': '#22c55e'},
-    'segundo': {'label': 'Segundo melhor', 'icon': '2', 'color': '#38bdf8'},
-    'ok': {'label': 'Ok', 'icon': '3', 'color': '#94a3b8'},
-    'loucura': {'label': 'Loucura', 'icon': '?!', 'color': '#a855f7'},
-    'capivara': {'label': 'Capivara', 'icon': '🦫', 'color': '#b45309'},
+    'livro': {'label': 'Livro (teoria)', 'icon': '📖', 'color': '#a16207'},
+    'super_brilhante': {'label': 'Diamante rosa', 'icon': '💎', 'color': '#ec4899'},
+    'brilhante': {'label': 'Diamante', 'icon': '💎', 'color': '#06b6d4'},
+    'excelente': {'label': 'Diamante preto', 'icon': '◆', 'color': '#111827'},
+    'melhor': {'label': 'Rubi', 'icon': '🔴', 'color': '#dc2626'},
+    'bom': {'label': 'Esmeralda', 'icon': '🟢', 'color': '#16a34a'},
+    'ok': {'label': 'Ouro', 'icon': '🟡', 'color': '#eab308'},
+    'imprecisao': {'label': 'Cobre', 'icon': '🟠', 'color': '#ea580c'},
+    'erro': {'label': 'Ferro', 'icon': '⚙️', 'color': '#64748b'},
+    'gafe': {'label': 'Carvão', 'icon': '⚫', 'color': '#1f2937'},
+    'capivara': {'label': 'Pedra (capivarada)', 'icon': '🪨', 'color': '#78716c'},
 }
+
+# Linhas de teoria conhecidas (prefixos UCI): lance dentro delas é Livro.
+BOOK_LINES = [
+    'e2e4 e7e5 g1f3 b8c6 f1b5', 'e2e4 e7e5 g1f3 b8c6 f1c4',
+    'e2e4 e7e5 g1f3 g8f6', 'e2e4 c7c5 g1f3', 'e2e4 e7e6 d2d4',
+    'e2e4 c7c6 d2d4', 'e2e4 d7d6 d2d4', 'e2e4 d7d5',
+    'd2d4 d7d5 c2c4', 'd2d4 g8f6 c2c4', 'd2d4 d7d5 g1f3',
+    'c2c4 e7e5', 'c2c4 c7c5', 'g1f3 d7d5', 'g1f3 g8f6',
+    'e2e4 e7e5 f1c4', 'e2e4 e7e5 d2d4', 'd2d4 f7f5',
+    'e2e4 g7g6 d2d4', 'e2e4 b7b6 d2d4',
+]
+BOOK_PREFIXES = set()
+for _line in BOOK_LINES:
+    _parts = _line.split()
+    for _i in range(1, len(_parts) + 1):
+        BOOK_PREFIXES.add(' '.join(_parts[:_i]))
 
 
 def win_pct(cp_white: float) -> float:
@@ -90,27 +109,34 @@ def is_sacrifice(board: chess.Board, move: chess.Move) -> bool:
         board.pop()
 
 
-def classify(rank, win_before, win_after, sacrifice, only_move):
-    """Categoria do lance. win_* são a chance do jogador que moveu."""
+def classify(rank, win_before, win_after, gap, in_book):
+    """Mineral do lance: raridade = dificuldade de achar (gap pro 2º
+    melhor na barrinha) + qualidade (queda de chance de vitória)."""
+    if in_book:
+        return 'livro'
     drop = win_before - win_after
     if drop >= 25:
         return 'capivara'
-    if sacrifice and win_before <= 35 and win_after >= 45 and drop <= 5:
+    if drop >= 18:
+        return 'gafe'
+    if drop >= 12:
+        return 'erro'
+    if drop >= 7:
+        return 'imprecisao'
+    if rank == 1 and gap >= 15 and drop <= 2:
         return 'super_brilhante'
-    if sacrifice and drop <= 5 and win_after >= 50:
+    if rank == 1 and gap >= 9 and drop <= 2:
         return 'brilhante'
-    if only_move and drop <= 5:
-        return 'wow'
-    if drop >= 10:
-        return 'loucura'
+    if rank == 1 and gap >= 5 and drop <= 3:
+        return 'excelente'
     if rank == 1:
         return 'melhor'
-    if rank == 2:
-        return 'segundo'
+    if drop <= 3:
+        return 'bom'
     return 'ok'
 
 
-def analyze_game(moves_uci, seconds_per_position=0.12):
+def analyze_game(moves_uci, seconds_per_position=0.25):
     """Analisa a partida inteira. Retorna dict pronto para JSON.
 
     Para cada posição (inicial + após cada lance) guarda avaliação das
@@ -130,7 +156,7 @@ def analyze_game(moves_uci, seconds_per_position=0.12):
     evaluations = []   # por posição: (cp_white, mate_white, win_white)
     top_moves = []     # por posição: [(uci, cp_white)] top 3
     with stockfish_engine(timeout=15.0) as engine:
-        engine.configure({'Threads': 1, 'Hash': 16, 'UCI_LimitStrength': False})
+        engine.configure({'Threads': 1, 'Hash': 64, 'UCI_LimitStrength': False})
         for position in boards:
             if position.is_game_over():
                 if position.is_checkmate():
@@ -166,7 +192,8 @@ def analyze_game(moves_uci, seconds_per_position=0.12):
     for index, move in enumerate(moves):
         mover = replay.turn
         san = replay.san(move)
-        sacrifice = is_sacrifice(replay, move)
+        sacrifice = False
+        in_book = ' '.join(moves_uci[:index + 1]) in BOOK_PREFIXES
         cp_before, _m1, win_white_before = evaluations[index]
         cp_after, _m2, win_white_after = evaluations[index + 1]
         if mover == chess.WHITE:
@@ -176,13 +203,12 @@ def analyze_game(moves_uci, seconds_per_position=0.12):
         ranked = top_moves[index]
         rank = next((i + 1 for i, (uci, _cp) in enumerate(ranked)
                      if uci == move.uci()), None)
-        # Lance único: o 2º melhor já deixava o jogador perdido.
-        only_move = False
+        # Dificuldade: quanto o melhor lance ganha do 2º melhor na barrinha.
+        gap = 0.0
         if len(ranked) >= 2:
-            second_cp = ranked[1][1]
-            second_win = win_pct(second_cp) if mover == chess.WHITE else 100 - win_pct(second_cp)
-            only_move = second_win <= 25 and win_before >= 45
-        category = classify(rank, win_before, win_after, sacrifice, only_move)
+            second_win = win_pct(ranked[1][1]) if mover == chess.WHITE else 100 - win_pct(ranked[1][1])
+            gap = max(0.0, win_before - second_win)
+        category = classify(rank, win_before, win_after, gap, in_book)
         accuracy = move_accuracy(win_before, win_after)
         accuracies[mover].append(accuracy)
         counts[mover][category] = counts[mover].get(category, 0) + 1
@@ -217,8 +243,9 @@ def analyze_game(moves_uci, seconds_per_position=0.12):
 
     return {
         'positions': [
-            {'cp': cp, 'mate': mate, 'win_white': round(win, 1)}
-            for cp, mate, win in evaluations
+            {'cp': cp, 'mate': mate, 'win_white': round(win, 1),
+             'best_uci': top_moves[i][0][0] if top_moves[i] else None}
+            for i, (cp, mate, win) in enumerate(evaluations)
         ],
         'moves': reviewed,
         'accuracy': {'white': overall(accuracies[chess.WHITE]),
@@ -226,6 +253,6 @@ def analyze_game(moves_uci, seconds_per_position=0.12):
         'counts': {'white': counts[chess.WHITE], 'black': counts[chess.BLACK]},
         'categories': CATEGORIES,
         'engine': 'Stockfish',
-        'precision_version': 2,
+        'precision_version': 3,
         'seconds_per_position': seconds_per_position,
     }

@@ -1919,7 +1919,7 @@ def game_analysis(game_id):
             (game_id, len(moves_uci))).fetchone()
         if cached:
             payload = json.loads(cached['payload'])
-            if payload.get('precision_version') == 2:
+            if payload.get('precision_version') == 3:
                 return jsonify({"success": True, "cached": True, "analysis": payload})
     from core.analysis import analyze_game
     try:

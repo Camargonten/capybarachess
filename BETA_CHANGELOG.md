@@ -1,3 +1,21 @@
+# Capybara Chess Beta 0.9.0-beta.10
+
+## Avaliação por minerais + livro + seta + nomes dos bots + voltar ao menu
+
+- Sem números nem sacrifício: o mineral vale pela **dificuldade de
+  achar o lance** (quanto o melhor ganha do 2º melhor na barrinha) e
+  pela queda de chance de vitória. Raridade na vida real:
+  📖 Livro (teoria) · 💎 Diamante rosa (dificílimo) · 💎 Diamante ·
+  ◆ Diamante preto (excelente) · 🔴 Rubi (melhor lance) ·
+  🟢 Esmeralda (bom) · 🟡 Ouro (ok) · 🟠 Cobre (imprecisão) ·
+  ⚙️ Ferro (erro) · ⚫ Carvão (gafe) · 🪨 Pedra (capivarada).
+- **Seta verde** no tabuleiro da revisão mostrando o melhor lance da
+  posição (pras brancas e pras pretas, conforme a vez).
+- Stockfish de avaliação mais forte: 0,25 s por posição, Hash 64.
+- Nomes dos bots voltaram a aparecer nos quadros (foto menor, nome
+  quebra de linha).
+- Botão **← Menu** nos controles da partida, sempre visível.
+
 # Capybara Chess Beta 0.9.0-beta.9
 
 ## Ícone animado sobre a peça jogada

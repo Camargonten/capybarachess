@@ -13,8 +13,8 @@
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta9">
-    <script src="/static/capybara-beta.js?v=beta9"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta10">
+    <script src="/static/capybara-beta.js?v=beta10"></script>
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -268,7 +268,7 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta9">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta10">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <h1 class="sr-only">Capybara Chess Beta</h1>
@@ -856,7 +856,7 @@
                     </div>
                     <span id="replay-eval-bottom" class="text-[9px] font-bold text-slate-100"></span>
                 </div>
-                <div class="relative min-w-0 flex-1"><div id="replay-board" class="w-full"></div><div id="replay-move-badge" class="hidden" aria-hidden="true"></div></div>
+                <div class="relative min-w-0 flex-1"><div id="replay-board" class="w-full"></div><svg id="replay-best-arrow" class="hidden" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><marker id="replay-arrow-head" markerWidth="4" markerHeight="4" refX="2" refY="2" orient="auto"><path d="M0,0 L4,2 L0,4 z" fill="rgba(34,197,94,.9)"/></marker></defs><line id="replay-arrow-line" stroke="rgba(34,197,94,.85)" stroke-width="2.2" stroke-linecap="round" marker-end="url(#replay-arrow-head)"/></svg><div id="replay-move-badge" class="hidden" aria-hidden="true"></div></div>
             </div>
             <button id="replay-analyze" onclick="analyzeReplayGame()" class="min-h-[44px] w-full rounded-lg bg-orange-600 px-4 text-sm font-bold text-white hover:bg-orange-500">📊 Avaliar partida (precisão + barrinha)</button>
             <div id="replay-analysis-summary" class="hidden rounded-lg border border-slate-700 bg-slate-900/60 p-3 text-xs text-slate-200"></div>
@@ -1259,6 +1259,7 @@
                     <button id="btn-chat-toggle" onclick="toggleGameChat()" class="relative min-h-[44px] w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700">💬 Chat da partida<span id="game-chat-unread-badge" class="menu-badge hidden" aria-hidden="true">0</span></button>
                 </div>
                 <div id="in-game-controls" class="flex flex-wrap gap-2">
+                    <button id="btn-back-menu" onclick="backToLobby()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg text-xs font-semibold">← Menu</button>
                     <button id="btn-takeback" onclick="takeBackMove()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg text-xs font-semibold flex-1">Voltar Lance</button>
                     <button id="btn-offer-draw" onclick="offerDraw()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg text-xs font-semibold flex-1">Propor Empate</button>
                     <button id="btn-claim-draw" onclick="claimDraw()" class="hidden bg-emerald-700 hover:bg-emerald-600 px-3 py-2 rounded-lg text-xs font-bold flex-1">Reivindicar Empate</button>
@@ -4318,7 +4319,7 @@ let clockExpiredShown = false;
         }
 
         const REVIEW_TEXTS = {
-            pt: { analyze:'📊 Avaliar partida (precisão + barrinha)', loading:'⏳ Stockfish avaliando lance a lance...', done:'📊 Avaliação pronta', precision:'Precisão', best:'melhor', note:'Avaliação real do Stockfish (top 3 por posição). A barrinha mostra a chance de vitória: branco embaixo, preto em cima.', cats:{super_brilhante:'Super brilhante',brilhante:'Brilhante',wow:'Wow',melhor:'Melhor lance',segundo:'Segundo melhor',ok:'Ok',loucura:'Loucura',capivara:'Capivara'} },
+            pt: { analyze:'📊 Avaliar partida (precisão + barrinha)', loading:'⏳ Stockfish avaliando lance a lance...', done:'📊 Avaliação pronta', precision:'Precisão', best:'melhor', note:'Avaliação real do Stockfish (top 3 por posição). A barrinha mostra a chance de vitória: branco embaixo, preto em cima.', cats:{livro:'Livro',super_brilhante:'Diamante rosa',brilhante:'Diamante',excelente:'Diamante preto',melhor:'Rubi',bom:'Esmeralda',ok:'Ouro',imprecisao:'Cobre',erro:'Ferro',gafe:'Carvão',capivara:'Pedra'} },
             en: { analyze:'📊 Review game (accuracy + eval bar)', loading:'⏳ Stockfish reviewing move by move...', done:'📊 Review ready', precision:'Accuracy', best:'best', note:'Real Stockfish evaluation (top 3 per position). The bar shows win chance: white at the bottom, black on top.', cats:{super_brilhante:'Super brilliant',brilhante:'Brilliant',wow:'Wow',melhor:'Best move',segundo:'Second best',ok:'Ok',loucura:'Madness',capivara:'Capybara'} },
             es: { analyze:'📊 Revisar partida (precisión + barra)', loading:'⏳ Stockfish revisando jugada a jugada...', done:'📊 Revisión lista', precision:'Precisión', best:'mejor', note:'Evaluación real de Stockfish (top 3 por posición). La barra muestra la probabilidad de victoria: blancas abajo, negras arriba.', cats:{super_brilhante:'Súper brillante',brilhante:'Brillante',wow:'Wow',melhor:'Mejor jugada',segundo:'Segunda mejor',ok:'Ok',loucura:'Locura',capivara:'Capibara'} },
             fr: { analyze:'📊 Revoir la partie (précision + barre)', loading:'⏳ Stockfish analyse coup par coup...', done:'📊 Analyse prête', precision:'Précision', best:'meilleur', note:'Évaluation réelle de Stockfish (top 3 par position). La barre montre les chances de gain : blancs en bas, noirs en haut.', cats:{super_brilhante:'Super brillant',brilhante:'Brillant',wow:'Wow',melhor:'Meilleur coup',segundo:'Deuxième meilleur',ok:'Ok',loucura:'Folie',capivara:'Capybara'} },
@@ -4356,6 +4357,19 @@ let clockExpiredShown = false;
                 void badge.offsetWidth;
                 badge.classList.add('replay-badge-pop');
             } else if (badge) badge.classList.add('hidden');
+            const arrow = document.getElementById('replay-best-arrow');
+            const bestUci = pos.best_uci;
+            if (arrow && bestUci) {
+                const sq = u => { const f = u.charCodeAt(0) - 97, r = Number(u[1]) - 1;
+                    const c = replayOrientation === 'white' ? f : 7 - f;
+                    const rw = replayOrientation === 'white' ? 7 - r : r;
+                    return [c * 12.5 + 6.25, rw * 12.5 + 6.25]; };
+                const [x1, y1] = sq(bestUci.slice(0, 2)), [x2, y2] = sq(bestUci.slice(2, 4));
+                const line = document.getElementById('replay-arrow-line');
+                line.setAttribute('x1', x1); line.setAttribute('y1', y1);
+                line.setAttribute('x2', x1 + (x2 - x1) * 0.82); line.setAttribute('y2', y1 + (y2 - y1) * 0.82);
+                arrow.classList.remove('hidden');
+            } else if (arrow) arrow.classList.add('hidden');
         }
 
         async function analyzeReplayGame() {
