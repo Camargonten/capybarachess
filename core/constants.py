@@ -190,6 +190,27 @@ MISSION_DEFINITIONS = [
     (38, 'Vença 3 partidas sem capturar peças', 3, 70, 'Difícil', 'no_capture_wins'),
     (39, 'Vença 10 vezes um bot com rating 2000+', 10, 120, 'Difícil', 'wins_2000'),
     (40, 'Vença de pretas 8 vezes um bot com rating 2000+', 8, 200, 'Difícil', 'black_wins_2000'),
+    # --- missões de Estudos (problemas resolvidos, sincronizados por conta) ---
+    (41, 'Estudos: resolva 1 problema', 1, 10, 'Fácil', 'study_solved'),
+    (42, 'Estudos: resolva 10 problemas', 10, 15, 'Fácil', 'study_solved'),
+    (43, 'Estudos: resolva 25 problemas', 25, 20, 'Fácil', 'study_solved'),
+    (44, 'Estudos: resolva 50 problemas', 50, 30, 'Média', 'study_solved'),
+    (45, 'Estudos: resolva 100 problemas', 100, 45, 'Média', 'study_solved'),
+    (46, 'Estudos: resolva 250 problemas', 250, 70, 'Média', 'study_solved'),
+    (47, 'Estudos: resolva 500 problemas', 500, 110, 'Difícil', 'study_solved'),
+    (48, 'Estudos: resolva 1.000 problemas', 1000, 180, 'Difícil', 'study_solved'),
+    (49, 'Estudos: resolva os 2.500 problemas', 2500, 400, 'Difícil', 'study_solved'),
+    (50, 'Estudos: resolva 25 problemas de mate', 25, 35, 'Média', 'study_mate'),
+    (51, 'Estudos: resolva 100 problemas de mate', 100, 80, 'Difícil', 'study_mate'),
+    (52, 'Estudos: resolva 25 de Ataque', 25, 30, 'Média', 'study_attack'),
+    (53, 'Estudos: resolva 25 de Defesa', 25, 30, 'Média', 'study_defense'),
+    (54, 'Estudos: resolva 25 de Avanços de peão', 25, 30, 'Média', 'study_pawn'),
+    (55, 'Estudos: resolva 25 de Cavalos', 25, 30, 'Média', 'study_knight'),
+    (56, 'Estudos: resolva 25 de Bispos', 25, 30, 'Média', 'study_bishop'),
+    (57, 'Estudos: resolva 25 de Dama', 25, 30, 'Média', 'study_queen'),
+    (58, 'Estudos: resolva 25 de Rei', 25, 30, 'Média', 'study_king'),
+    (59, 'Estudos: resolva 10 em cada tema', 10, 60, 'Média', 'study_each_theme'),
+    (60, 'Estudos: resolva 100 em cada tema', 100, 220, 'Difícil', 'study_each_theme'),
     # MISSOES_EXTRA_FIM
 ]
 

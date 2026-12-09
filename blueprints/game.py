@@ -230,9 +230,9 @@ def update_missions_progress(
     newly_completed = []
     for mission_id, _title, target, _reward, _difficulty, event_key in MISSION_DEFINITIONS:
         current = progress_by_id.get(mission_id)
-        if not current or current['completed'] or not events[event_key]:
+        if not current or current['completed'] or not events.get(event_key, 0):
             continue
-        progress = min(target, current['progress'] + events[event_key])
+        progress = min(target, current['progress'] + events.get(event_key, 0))
         completed = int(progress >= target)
         cursor.execute(
             "UPDATE missions SET progress = ?, completed = ? WHERE username = ? AND mission_id = ?",

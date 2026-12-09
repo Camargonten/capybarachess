@@ -1,6 +1,7 @@
 import base64
 import binascii
 import json
+import os
 import random
 import re
 import secrets
@@ -588,6 +589,92 @@ def _grant_mission_items(conn, username, mission_ids):
     return granted, sorted(inventory)
 
 
+_STUDY_PUZZLE_THEMES = None
+
+def _study_puzzle_themes():
+    """Mapa id -> tema dos problemas de Estudos, lido do arquivo servido ao cliente."""
+    global _STUDY_PUZZLE_THEMES
+    if _STUDY_PUZZLE_THEMES is None:
+        path = os.path.join(os.path.dirname(__file__), '..', 'static', 'capybara-puzzles.js')
+        try:
+            raw = open(path, encoding='utf-8').read().strip()
+            puzzles = json.loads(raw.removeprefix('window.CAPYBARA_PUZZLES = ').removesuffix(';'))
+            _STUDY_PUZZLE_THEMES = {p['id']: p['theme'] for p in puzzles}
+        except (OSError, ValueError, KeyError, TypeError):
+            _STUDY_PUZZLE_THEMES = {}
+    return _STUDY_PUZZLE_THEMES
+
+
+@user_bp.route('/studies/progress', methods=['POST'])
+@rate_limit(max_requests=30, window_seconds=60)
+def sync_study_progress():
+    """Sincroniza os problemas resolvidos e atualiza as missões de Estudos."""
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    data = request.get_json(silent=True) or {}
+    solved_ids = data.get('solved_ids')
+    if not isinstance(solved_ids, list) or len(solved_ids) > 2500:
+        return jsonify({"error": "Progresso de Estudos inválido."}), 400
+    themes_by_id = _study_puzzle_themes()
+    valid = []
+    seen = set()
+    for puzzle_id in solved_ids:
+        if isinstance(puzzle_id, str) and puzzle_id in themes_by_id and puzzle_id not in seen:
+            seen.add(puzzle_id)
+            valid.append((username, puzzle_id, themes_by_id[puzzle_id]))
+    study_themes = ['attack', 'defense', 'mate1', 'mate2', 'mate3', 'pawn', 'knight', 'bishop', 'queen', 'king']
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        conn.executemany(
+            "INSERT OR IGNORE INTO study_solved (username, puzzle_id, theme) VALUES (?, ?, ?)", valid)
+        conn.executemany(
+            "INSERT OR IGNORE INTO missions (username, mission_id) VALUES (?, ?)",
+            [(username, mission[0]) for mission in MISSION_DEFINITIONS])
+        counts = {theme: 0 for theme in study_themes}
+        for row in conn.execute(
+                "SELECT theme, COUNT(*) AS n FROM study_solved WHERE username = ? GROUP BY theme",
+                (username,)).fetchall():
+            if row['theme'] in counts:
+                counts[row['theme']] = row['n']
+        computed = {
+            'study_solved': sum(counts.values()),
+            'study_mate': counts['mate1'] + counts['mate2'] + counts['mate3'],
+            'study_each_theme': min(counts.values()) if counts else 0,
+        }
+        for theme in study_themes:
+            computed[f'study_{theme}'] = counts[theme]
+        rows = {
+            row['mission_id']: row for row in conn.execute(
+                "SELECT mission_id, progress, completed FROM missions WHERE username = ?",
+                (username,)).fetchall()
+        }
+        newly_completed = []
+        for mission_id, _title, target, _reward, _difficulty, event_key in MISSION_DEFINITIONS:
+            if event_key not in computed:
+                continue
+            current = rows.get(mission_id)
+            if not current:
+                continue
+            progress = min(target, computed[event_key])
+            completed = int(bool(current['completed']) or progress >= target)
+            if progress != current['progress'] or completed != current['completed']:
+                conn.execute(
+                    "UPDATE missions SET progress = ?, completed = ? WHERE username = ? AND mission_id = ?",
+                    (progress, completed, username, mission_id))
+            if completed and not current['completed']:
+                newly_completed.append(mission_id)
+                conn.execute(
+                    "INSERT INTO mission_awards (username, mission_id, game_id) VALUES (?, ?, NULL)",
+                    (username, mission_id))
+    return jsonify({
+        "success": True,
+        "solved": computed['study_solved'],
+        "by_theme": counts,
+        "newly_completed": newly_completed,
+    })
+
+
 @user_bp.route('/missions', methods=['GET'])
 def list_missions():
     username = session.get('username') or ''
@@ -605,7 +692,9 @@ def list_missions():
                FROM mission_awards a LEFT JOIN games g ON g.id = a.game_id
                WHERE a.username = ? ORDER BY a.id""", (username,)
         ).fetchall():
-            if award['white_user']:
+            if award['mission_id'] >= 41:
+                earned_notes[award['mission_id']] = f"Conquistada nos Estudos · {(award['awarded_at'] or '')[:10]}"
+            elif award['white_user']:
                 opponent = award['black_user'] if award['white_user'] == username else award['white_user']
                 side = 'white' if award['white_user'] == username else 'black'
                 outcome = 'vitória' if award['winner'] == side else ('empate' if award['winner'] == 'draw' else 'derrota')

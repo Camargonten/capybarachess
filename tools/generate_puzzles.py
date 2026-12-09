@@ -1,4 +1,6 @@
-"""Gera os 250 puzzles de Estudos (25 por tema) e valida cada solução.
+"""Expande os puzzles de Estudos para 250 por tema (2.500 no total).
+
+Os puzzles já existentes são preservados para não apagar o progresso salvo;
 
 Uso: python3 tools/generate_puzzles.py
 Saída: static/capybara-puzzles.js
@@ -17,7 +19,8 @@ THEMES = [
 ]
 VALUES = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3,
           chess.ROOK: 5, chess.QUEEN: 9, chess.KING: 100}
-rng = random.Random(20261207)
+TARGET_PER_THEME = 250
+rng = random.Random(20261208)
 used_fens = set()
 
 
@@ -74,7 +77,7 @@ def add_puzzle(puzzles, theme, board, moves, accepts=None):
         return False
     used_fens.add(fen)
     puzzles.append({
-        "id": f"{theme}-{len(puzzles) + 1:02d}",
+        "id": f"{theme}-{len(puzzles) + 1:03d}",
         "theme": theme,
         "fen": fen,
         "moves": moves,
@@ -317,10 +320,15 @@ def mate_line(board, white_moves):
         for candidate in replies:
             current.push(candidate)
             ok = can_mate(current, remaining)
+            # Prefere a defesa mais resistente: a que realmente exige
+            # todos os lances restantes para o mate.
+            resistant = ok and remaining > 1 and not can_mate(current, remaining - 1)
             current.pop()
-            if ok:
+            if resistant:
                 reply = candidate
                 break
+            if ok and reply is None:
+                reply = candidate
         if reply is None:
             return None
         line.append(reply.uci())
@@ -329,8 +337,28 @@ def mate_line(board, white_moves):
 
 
 def mate_puzzle(white_moves):
+    edge_squares = [
+        square for square in range(64)
+        if chess.square_file(square) in (0, 7) or chess.square_rank(square) in (0, 7)
+    ]
     for _ in range(30000):
-        squares = random_squares(6, pawn_indexes=(4, 5))
+        if white_moves == 1:
+            squares = random_squares(6, pawn_indexes=(4, 5))
+        else:
+            # Mate em 2/3 nasce quase sempre com o rei defensor na borda e
+            # peões fechando as fugas; sortear o tabuleiro inteiro era lento demais.
+            black_king = rng.choice(edge_squares)
+            near = [square for square in range(64)
+                    if 1 <= chess.square_distance(square, black_king) <= 2
+                    and chess.square_rank(square) not in (0, 7)]
+            if len(near) < 2:
+                continue
+            pawns = rng.sample(near, 2)
+            rest = [square for square in range(64)
+                    if square not in pawns + [black_king]
+                    and chess.square_distance(square, black_king) >= 2]
+            white_king, queen, rook = rng.sample(rest, 3)
+            squares = [white_king, queen, rook, black_king, pawns[0], pawns[1]]
         board = make_board([
             (squares[0], chess.Piece(chess.KING, chess.WHITE)),
             (squares[1], chess.Piece(chess.QUEEN, chess.WHITE)),
@@ -348,12 +376,29 @@ def mate_puzzle(white_moves):
     raise RuntimeError(f"não gerou mate{white_moves}")
 
 
-def generate_theme(theme):
-    puzzles = []
+def load_existing():
+    output = os.path.join(BASE_DIR, "static", "capybara-puzzles.js")
+    grouped = {theme: [] for theme in THEMES}
+    if not os.path.exists(output):
+        return grouped
+    raw = open(output, encoding="utf-8").read().strip()
+    prefix = "window.CAPYBARA_PUZZLES = "
+    if not raw.startswith(prefix):
+        return grouped
+    existing = json.loads(raw[len(prefix):].removesuffix(";"))
+    for puzzle in existing:
+        if puzzle.get("theme") in grouped:
+            grouped[puzzle["theme"]].append(puzzle)
+            used_fens.add(puzzle["fen"])
+    return grouped
+
+
+def generate_theme(theme, existing=None):
+    puzzles = list(existing or [])
     attempts = 0
-    while len(puzzles) < 25:
+    while len(puzzles) < TARGET_PER_THEME:
         attempts += 1
-        if attempts > 500:
+        if attempts > 20000:
             raise RuntimeError(f"puzzles repetidos demais em {theme}")
         index = len(puzzles)
         if theme == "attack":
@@ -379,23 +424,33 @@ def generate_theme(theme):
         else:
             raise ValueError(theme)
         board, moves, accepts = maybe_mirror(board, moves, accepts, index)
-        add_puzzle(puzzles, theme, board, moves, accepts)
+        if add_puzzle(puzzles, theme, board, moves, accepts) and len(puzzles) % 25 == 0:
+            print(theme, len(puzzles), flush=True)
     return puzzles
 
 
-def main():
-    puzzles = []
-    for theme in THEMES:
-        generated = generate_theme(theme)
-        print(theme, len(generated))
-        puzzles.extend(generated)
-    assert len(puzzles) == 250
-    assert len({p["fen"] for p in puzzles}) == 250
+def write_puzzles(puzzles):
     output = os.path.join(BASE_DIR, "static", "capybara-puzzles.js")
     with open(output, "w", encoding="utf-8") as handle:
         handle.write("window.CAPYBARA_PUZZLES = ")
         json.dump(puzzles, handle, ensure_ascii=False, separators=(",", ":"))
         handle.write(";\n")
+    return output
+
+
+def main():
+    existing = load_existing()
+    by_theme = {theme: list(existing[theme]) for theme in THEMES}
+    for theme in THEMES:
+        by_theme[theme] = generate_theme(theme, by_theme[theme])
+        print(theme, len(by_theme[theme]), flush=True)
+        # Salva a cada tema: se interromper, o próximo uso continua daqui.
+        write_puzzles([puzzle for name in THEMES for puzzle in by_theme[name]])
+    puzzles = [puzzle for name in THEMES for puzzle in by_theme[name]]
+    assert len(puzzles) == TARGET_PER_THEME * len(THEMES)
+    assert len({p["fen"] for p in puzzles}) == len(puzzles)
+    assert len({p["id"] for p in puzzles}) == len(puzzles)
+    output = write_puzzles(puzzles)
     print("total", len(puzzles), output)
 
 

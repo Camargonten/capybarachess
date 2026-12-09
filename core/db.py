@@ -585,6 +585,16 @@ def init_db():
             )
         ''')
         cursor.execute('''
+            CREATE TABLE IF NOT EXISTS study_solved (
+                username TEXT NOT NULL,
+                puzzle_id TEXT NOT NULL,
+                theme TEXT NOT NULL,
+                solved_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (username, puzzle_id)
+            )
+        ''')
+        cursor.execute("CREATE INDEX IF NOT EXISTS study_solved_user_theme_idx ON study_solved (username, theme)")
+        cursor.execute('''
             CREATE TABLE IF NOT EXISTS game_result_settlements (
                 game_id TEXT NOT NULL,
                 kind TEXT NOT NULL,

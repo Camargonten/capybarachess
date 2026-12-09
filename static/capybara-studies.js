@@ -1,4 +1,4 @@
-/* Capybara Chess — Estudos: 250 puzzles, 25 por tema.
+/* Capybara Chess — Estudos: 2.500 puzzles, 250 por tema.
    Progresso, puzzle atual e tempo gasto ficam salvos no aparelho, por conta. */
 (function () {
   'use strict';
@@ -84,6 +84,26 @@
     var el = $('study-timer');
     if (el) el.textContent = '⏱ ' + text().time + ' ' + formatTime(currentElapsed());
   }
+  var syncTimer = null;
+  var lastSyncKey = '';
+  function syncStudyProgress(force) {
+    loadState();
+    var username = String(appState().username || '');
+    if (!username || username.toLowerCase() === 'guest') return;
+    var solvedIds = Object.keys(state.solved || {}).filter(function (id) { return state.solved[id]; });
+    var key = username.toLowerCase() + ':' + solvedIds.length + ':' + solvedIds.slice(-3).join(',');
+    if (!force && key === lastSyncKey) return;
+    lastSyncKey = key;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () {
+      fetch('/studies/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ solved_ids: solvedIds })
+      }).catch(function () { lastSyncKey = ''; });
+    }, force ? 0 : 350);
+  }
+
   function solvedCount(theme) {
     return puzzlesFor(theme).filter(function (p) { return state.solved[p.id]; }).length;
   }
@@ -202,6 +222,7 @@
     $('study-status').textContent = '✓ ' + text().solved + ' ' + formatTime(currentElapsed());
     $('study-progress').textContent = solvedCount(currentTheme) + '/' + puzzlesFor(currentTheme).length + ' ✓';
     saveState();
+    syncStudyProgress(true);
   }
 
   function applyMove(uci) {
@@ -284,6 +305,7 @@
 
   function open() {
     loadState();
+    syncStudyProgress(false);
     if (currentPuzzle && puzzleActive && !$('study-puzzle-view').classList.contains('hidden')) {
       startTimer();
       return;

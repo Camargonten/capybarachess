@@ -1,3 +1,13 @@
+# Capybara Chess Beta 0.9.0-beta.34
+
+## Análise, rolagem, Estudos e capivara guia
+
+- Botão vermelho **Sair da análise** fixo no rodapé da revisão e cabeçalho fixo com o X.
+- Depois da partida, a página rola também a partir do tabuleiro e da notação.
+- Estudos expandidos de 25 para **250 problemas por tema** (2.500 no total), preservando os problemas e o progresso anteriores.
+- **20 missões novas de Estudos**, sincronizadas por conta, incluindo metas por tema, de mate e de 10/100 em cada tema.
+- Capivara guia refeita como tour animado: ela navega sozinha pelo app, anda até a função destacada e mostra recursos atuais sem falar de calibração.
+
 # Capybara Chess Beta 0.9.0-beta.11
 
 ## Minerais desenhados, seta visível, voltar ao menu, requisitos
