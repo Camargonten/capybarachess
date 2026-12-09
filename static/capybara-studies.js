@@ -4,7 +4,7 @@
   'use strict';
 
   var THEMES = ['attack', 'defense', 'mate1', 'mate2', 'mate3', 'pawn', 'knight', 'bishop', 'queen', 'king'];
-  var ICONS = { attack: '⚔️', defense: '🛡️', mate1: '♔', mate2: '♚', mate3: '👑', pawn: '♟', knight: '♞', bishop: '♝', queen: '♛', king: '♔' };
+  var ICONS = { attack: '♞', defense: '♜', mate1: '♔', mate2: '♚', mate3: '♚', pawn: '♟', knight: '♞', bishop: '♝', queen: '♛', king: '♔' };
   var TEXT = {
     pt: { title: 'Estudos', menu: '☰ Menu', next: 'Próximo problema ▶', solution: 'Mostrar solução', solved: 'Resolvido!', wrong: 'Não é esse. Tenta de novo.', yourTurn: 'Sua vez', white: 'brancas', black: 'pretas', time: 'Tempo', of: 'de', continueAt: 'continuar no', themes: { attack: 'Ataque', defense: 'Defesa', mate1: 'Mate em 1', mate2: 'Mate em 2', mate3: 'Mate em 3', pawn: 'Avanços de peão', knight: 'Cavalos', bishop: 'Bispos', queen: 'Dama', king: 'Rei' }, prompts: { attack: 'Ataque e ganhe a peça.', defense: 'Defenda sua peça.', mate1: 'Dê mate em 1.', mate2: 'Dê mate em 2.', mate3: 'Dê mate em 3.', pawn: 'Avance o peão certo.', knight: 'Use o cavalo.', bishop: 'Use o bispo.', queen: 'Use a dama.', king: 'Use o rei.' } },
     en: { title: 'Studies', menu: '☰ Menu', next: 'Next puzzle ▶', solution: 'Show solution', solved: 'Solved!', wrong: 'Not that one. Try again.', yourTurn: 'Your move', white: 'white', black: 'black', time: 'Time', of: 'of', continueAt: 'continue at', themes: { attack: 'Attack', defense: 'Defense', mate1: 'Mate in 1', mate2: 'Mate in 2', mate3: 'Mate in 3', pawn: 'Pawn advances', knight: 'Knights', bishop: 'Bishops', queen: 'Queen', king: 'King' }, prompts: { attack: 'Attack and win the piece.', defense: 'Defend your piece.', mate1: 'Mate in 1.', mate2: 'Mate in 2.', mate3: 'Mate in 3.', pawn: 'Advance the right pawn.', knight: 'Use the knight.', bishop: 'Use the bishop.', queen: 'Use the queen.', king: 'Use the king.' } },
@@ -136,7 +136,7 @@
   function renderThemes() {
     loadState();
     var t = text();
-    $('study-title').textContent = '📚 ' + t.title;
+    $('study-title').textContent = '' + t.title;
     var gt = gambitText();
     $('study-gambits-title').textContent = gt.title;
     $('study-gambits-subtitle').textContent = gt.subtitle;
@@ -233,7 +233,7 @@
     $('study-status').textContent = state.solved[currentPuzzle.id] ? '✓ ' + t.solved : '';
     $('study-menu-button').textContent = t.menu;
     $('study-next-button').textContent = t.next;
-    $('study-solution-button').textContent = '💡 ' + t.solution;
+    $('study-solution-button').textContent = '' + t.solution;
     renderTimer();
 
     if (studyBoard && studyBoard.destroy) studyBoard.destroy();
@@ -334,7 +334,7 @@
     drawArrow(expected);
     var probe = new Chess(studyGame.fen());
     var move = probe.move({ from: expected.slice(0, 2), to: expected.slice(2, 4), promotion: expected[4] || 'q' });
-    $('study-status').textContent = '💡 ' + (move ? move.san : expected);
+    $('study-status').textContent = '' + (move ? move.san : expected);
   }
 
   function gambitText() { return GAMBIT_TEXT[appState().language] || GAMBIT_TEXT.pt; }
@@ -413,12 +413,12 @@
   }
   function renderGambitHeader() {
     var gt = gambitText();
-    $('gambit-title').textContent = currentGambit.icon + ' ' + gambitName(currentGambit) + ' · ' + currentGambit.eco;
+    $('gambit-title').textContent = (currentGambit.side === 'black' ? '♟' : '♙') + ' ' + gambitName(currentGambit) + ' · ' + currentGambit.eco;
     $('gambit-progress').textContent = gambitSolvedCount(currentGambit) + '/50 ✓';
     $('gambit-back-button').textContent = gt.back;
     $('gambit-prev-button').textContent = gt.previous;
     $('gambit-repeat-button').textContent = gambitMode === 'lesson' ? gt.repeat : gt.lesson;
-    $('gambit-exercises-button').textContent = gambitMode === 'exercise' ? '💡 ' + text().solution : gt.exercises;
+    $('gambit-exercises-button').textContent = gambitMode === 'exercise' ? '' + text().solution : gt.exercises;
     $('gambit-prev-button').classList.toggle('hidden', gambitMode !== 'lesson');
     $('gambit-next-button').textContent = gambitMode === 'lesson' ? gt.next
       : (gambitMode === 'exercise' ? text().next : gt.exercises);
@@ -450,7 +450,7 @@
     clearTimeout(replyTimer);
     clearTimeout(gambitTimer);
     var gt = gambitText();
-    $('study-gambits-heading').textContent = '♟️ ' + gt.title;
+    $('study-gambits-heading').textContent = '♟ ' + gt.title;
     $('study-gambits-back').textContent = text().menu;
     var list = $('study-gambit-list');
     list.innerHTML = '';
@@ -458,7 +458,7 @@
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'study-gambit-card';
-      button.innerHTML = '<span class="study-theme-icon" aria-hidden="true">' + gambit.icon + '</span>' +
+      button.innerHTML = '<span class="study-theme-icon" aria-hidden="true">' + (gambit.side === 'black' ? '♟' : '♙') + '</span>' +
         '<strong></strong><small>' + gambitSolvedCount(gambit) + '/50 ✓</small>' +
         '<small class="gambit-side">' + (gambit.side === 'white' ? gt.withWhite : gt.withBlack) + ' · ' + gambit.eco + '</small>';
       button.querySelector('strong').textContent = gambitName(gambit);
@@ -672,7 +672,7 @@
       var plies = playerPlies(currentGambit);
       var expected = currentGambit.lesson[plies[repeatStep]];
       drawGambitArrow(expected);
-      $('gambit-status').textContent = '💡 ' + sanOf(gambitGame, expected);
+      $('gambit-status').textContent = '' + sanOf(gambitGame, expected);
       return;
     }
     if (gambitMode !== 'exercise') return;
@@ -681,7 +681,7 @@
     saveState();
     var move = exercise.moves[exerciseStep];
     drawGambitArrow(move);
-    $('gambit-status').textContent = '💡 ' + sanOf(gambitGame, move);
+    $('gambit-status').textContent = '' + sanOf(gambitGame, move);
   }
 
   function open() {

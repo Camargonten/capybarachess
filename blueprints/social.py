@@ -1125,7 +1125,7 @@ def clubs_accept_challenge(club_id):
             (creator, username)
         ).fetchone()['n']
         if calibrated != 2:
-            return jsonify({"error": "Desafios ranqueados de clube exigem os dois jogadores calibrados e com Google vinculado."}), 403
+            return jsonify({"error": "Desafios ranqueados de clube exigem os dois jogadores com Google vinculado."}), 403
         active = conn.execute(
             "SELECT 1 FROM games WHERE status = 'active' AND (white_user IN (?, ?) OR black_user IN (?, ?)) LIMIT 1",
             (creator, username, creator, username)

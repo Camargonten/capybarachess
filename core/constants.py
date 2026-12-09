@@ -76,16 +76,16 @@ if _ADM_PROMO_CODE and _ADM_PROMO_CODE not in PROMO_CODES:
     }
 
 CLAN_BADGES = {
-    1: {"name": "Capivara Dourada", "icon": "🛡️"},
-    2: {"name": "Lâminas Cruzadas", "icon": "⚔️"},
-    3: {"name": "Coroa Real", "icon": "👑"},
-    4: {"name": "Fortaleza de Pedra", "icon": "🏰"},
-    5: {"name": "Águia Estrategista", "icon": "🦅"},
-    6: {"name": "Lobo das Sombras", "icon": "🐺"},
-    7: {"name": "Dragão Lendário", "icon": "🐉"},
+    1: {"name": "Capivara Dourada", "icon": ""},
+    2: {"name": "Lâminas Cruzadas", "icon": ""},
+    3: {"name": "Coroa Real", "icon": ""},
+    4: {"name": "Fortaleza de Pedra", "icon": ""},
+    5: {"name": "Águia Estrategista", "icon": ""},
+    6: {"name": "Lobo das Sombras", "icon": ""},
+    7: {"name": "Dragão Lendário", "icon": ""},
     8: {"name": "Relâmpago Tático", "icon": "⚡"},
-    9: {"name": "Diamante Mestre", "icon": "💎"},
-    10: {"name": "Leão Imperial", "icon": "🦁"}
+    9: {"name": "Diamante Mestre", "icon": ""},
+    10: {"name": "Leão Imperial", "icon": ""}
 }
 
 CLASSIC_LEGENDS = [

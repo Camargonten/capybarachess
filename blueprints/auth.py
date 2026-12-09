@@ -39,6 +39,8 @@ def build_auth_payload(username: str):
         ).fetchall()
         achievements = [r['seal'] for r in achievements_rows]
         
+        # Calibração obrigatória foi excluída: rating começa em 400 e ajusta jogando.
+        # Os campos abaixo ficam só por compatibilidade com clientes antigos.
         cal_games = user['calibration_games'] or 0
         return {
             "success": True,
@@ -51,9 +53,9 @@ def build_auth_payload(username: str):
             "rating": user['rating'],
             "inventory": user['inventory'] or '[]',
             "achievements": achievements,
-            "calibration_allowed": cal_games < 2,
+            "calibration_allowed": False,
             "calibration_games": cal_games,
-            "calibrated": bool(user['calibrated']),
+            "calibrated": True,
             "avatar": user['avatar'] or '',
             "google_linked": bool(user['google_sub']),
             "google_email": user['google_email'] or '',

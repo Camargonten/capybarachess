@@ -786,3 +786,30 @@ body.beta-game-over #move-notation-wrap {
 @media (prefers-reduced-motion: reduce) {
   #gambit-guide-capy, #gambit-guide-capy.gambit-walking { animation: none; }
 }
+
+
+/* Beta 36: análise estável, cabeçalho sem corte e Menu pós-jogo visível */
+body.replay-open { overflow: hidden !important; }
+#replay-sheet { height: 96dvh; max-height: 96dvh; overflow-anchor: none; }
+#replay-board-wrap { max-width: 420px; }
+#replay-moves { position: relative; }
+@media (max-width: 767px) {
+  #lobby-header-card { align-items: stretch !important; }
+  #lobby-header-card > div:last-child {
+    width: 100%;
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    overflow: visible !important;
+  }
+  #language-trigger { min-width: 104px; }
+  #lobby-language-menu { z-index: 60; }
+  #notifications-panel { z-index: 70; }
+  body.beta-game-over #move-notation-wrap {
+    min-height: 96px !important;
+    max-height: 180px !important;
+    overflow-y: auto !important;
+  }
+}
+
+/* Ícone SVG da navegação: tamanho fixo e leve, sem emoji. */
+.beta-svg-icon { width: 1.35rem; height: 1.35rem; display: block; margin: 0 auto; }

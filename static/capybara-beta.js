@@ -142,20 +142,20 @@
 
   /* Imersão 8: dica contextual da capivara. */
   function capyTip(state, material) {
-    if (!state || !state.matchActive) return '🦫 Toque numa peça e depois na casa de destino. Arrastar também funciona.';
-    if (state.over) return '🦫 Partida encerrada. Que tal uma revanche?';
-    if (state.inCheck && state.myTurn) return '🦫 Xeque! Proteja o rei antes de qualquer plano.';
-    if (state.inCheck && !state.myTurn) return '🦫 Xeque no adversário. Continue pressionando.';
+    if (!state || !state.matchActive) return 'Toque numa peça e depois na casa de destino. Arrastar também funciona.';
+    if (state.over) return 'Partida encerrada. Que tal uma revanche?';
+    if (state.inCheck && state.myTurn) return 'Xeque! Proteja o rei antes de qualquer plano.';
+    if (state.inCheck && !state.myTurn) return 'Xeque no adversário. Continue pressionando.';
     if (isFinite(state.playerTime) && state.playerTime <= 20 && state.playerTime > 0) {
-      return '🦫 Tempo baixo: jogue lances simples e seguros.';
+      return 'Tempo baixo: jogue lances simples e seguros.';
     }
     var myDiff = state.myColor === 'w' ? material.diff : -material.diff;
-    if (myDiff <= -3) return '🦫 Material atrás: procure trocas e contra-jogo, sem pânico.';
-    if (myDiff >= 3) return '🦫 Vantagem de material: simplifique e converta com calma.';
+    if (myDiff <= -3) return 'Material atrás: procure trocas e contra-jogo, sem pânico.';
+    if (myDiff >= 3) return 'Vantagem de material: simplifique e converta com calma.';
     var pieces = state.fen.split(' ')[0].replace(/[^a-zA-Z]/g, '').length;
-    if (pieces <= 10) return '🦫 Final de jogo: ative o rei e empurre peões passados.';
-    if (state.history.length < 10) return '🦫 Abertura: desenvolva peças, controle o centro e faça o roque.';
-    return state.myTurn ? '🦫 Sua vez: procure xeques, capturas e ameaças.' : '🦫 Adversário pensando: prepare um pré-lance tocando na peça e no destino.';
+    if (pieces <= 10) return 'Final de jogo: ative o rei e empurre peões passados.';
+    if (state.history.length < 10) return 'Abertura: desenvolva peças, controle o centro e faça o roque.';
+    return state.myTurn ? 'Sua vez: procure xeques, capturas e ameaças.' : 'Adversário pensando: prepare um pré-lance tocando na peça e no destino.';
   }
 
   /* Imersões 6 e 7: ambiente dinâmico + rastro do último lance/rei em xeque. */
@@ -267,7 +267,7 @@
     var state = gameState();
     var banner = $('match-result-banner');
     var result = banner && banner.textContent.trim() ? banner.textContent.trim() : 'Partida no Capybara Chess Beta';
-    var text = '🦫 Capybara Chess Beta\n' + result + '\n' +
+    var text = 'Capybara Chess Beta\n' + result + '\n' +
       (state ? highlightsText(state) + '\n' : '') + window.location.origin;
     if (navigator.share) {
       navigator.share({ title: 'Capybara Chess Beta', text: text }).catch(function () { /* cancelado */ });
@@ -311,6 +311,33 @@
     var lobby = $('lobby-screen');
     if (lobby && lobby.classList.contains('hidden')) callGlobal('backToLobby');
   }
+  /* Ícones SVG da navegação: desenho simples, sem emoji, igual em todo aparelho. */
+  function svgIcon(path) {
+    return '<svg class="beta-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
+  }
+  var NAV_ICONS = {
+    play: svgIcon('<path d="M7 4l13 8-13 8z" fill="currentColor" stroke="none"/>'),
+    bots: svgIcon('<circle cx="12" cy="7" r="3"/><path d="M8 21h8M9 21c0-4 1-6 3-8 2 2 3 4 3 8"/>'),
+    studies: svgIcon('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>'),
+    shop: svgIcon('<path d="M4 7h16l-1.5 12h-13z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/>'),
+    friends: svgIcon('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5 6.5-5s5.7 1.5 6.5 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 15c2.4.2 4 1.6 4.5 4"/>'),
+    more: svgIcon('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+    ranks: svgIcon('<path d="M5 20V10M12 20V4M19 20v-7"/>'),
+    clubs: svgIcon('<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>'),
+    missions: svgIcon('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/>'),
+    achievements: svgIcon('<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8 21h8M10 17h4l.5 4h-5z"/>'),
+    guide: svgIcon('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v2"/><circle cx="12" cy="17.5" r=".5" fill="currentColor"/>'),
+    access: svgIcon('<circle cx="12" cy="5" r="2"/><path d="M4 10h16M12 10v5l3 6M12 15l-3 6"/>'),
+    support: svgIcon('<path d="M4 12a8 8 0 0 1 16 0"/><rect x="2.5" y="12" width="4" height="6" rx="2"/><rect x="17.5" y="12" width="4" height="6" rx="2"/><path d="M19.5 18a3 3 0 0 1-3 3H12"/>'),
+    logout: svgIcon('<path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M15 8l4 4-4 4M19 12H9"/>'),
+    config: svgIcon('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/>')
+  };
+  function navButton(kind, target, label, wide) {
+    return '<button type="button"' + (wide ? ' class="beta-more-wide"' : '') +
+      ' data-beta-' + kind + '="' + target + '"><span class="beta-nav-icon" aria-hidden="true">' +
+      NAV_ICONS[target] + '</span>' + label + '</button>';
+  }
+
   function buildNav() {
     if ($('beta-bottom-nav')) return;
     var nav = document.createElement('nav');
@@ -318,12 +345,12 @@
     nav.setAttribute('aria-label', 'Navegação principal');
     nav.innerHTML =
       '<div class="beta-nav-row">' +
-      '<button type="button" data-beta-nav="play"><span class="beta-nav-icon" aria-hidden="true">▶</span>Jogar</button>' +
-      '<button type="button" data-beta-nav="bots"><span class="beta-nav-icon" aria-hidden="true">♟</span>Bots</button>' +
-      "<button type=\"button\" data-beta-nav=\"studies\"><span class=\"beta-nav-icon\" aria-hidden=\"true\">📚</span>Estudos</button>" +
-      '<button type="button" data-beta-nav="shop"><span class="beta-nav-icon" aria-hidden="true">♛</span>Loja</button>' +
-      '<button type="button" data-beta-nav="friends"><span class="beta-nav-icon" aria-hidden="true">☻</span>Amigos</button>' +
-      '<button type="button" data-beta-nav="more" aria-haspopup="dialog"><span class="beta-nav-icon" aria-hidden="true">☰</span>Mais</button>' +
+      navButton('nav', 'play', 'Jogar') +
+      navButton('nav', 'bots', 'Bots') +
+      navButton('nav', 'studies', 'Estudos') +
+      navButton('nav', 'shop', 'Loja') +
+      navButton('nav', 'friends', 'Amigos') +
+      '<button type="button" data-beta-nav="more" aria-haspopup="dialog"><span class="beta-nav-icon" aria-hidden="true">' + NAV_ICONS.more + '</span>Mais</button>' +
       '</div>';
     document.body.appendChild(nav);
 
@@ -332,15 +359,15 @@
     sheet.innerHTML =
       '<div id="beta-more-card" role="dialog" aria-modal="true" aria-label="Mais opções">' +
       '<h3>Capybara Chess Beta</h3><div class="beta-more-grid">' +
-      '<button type="button" data-beta-more="ranks"><span class="beta-nav-icon" aria-hidden="true">#</span>Ranks</button>' +
-      '<button type="button" data-beta-more="clubs"><span class="beta-nav-icon" aria-hidden="true">🛡️</span>Clubes</button>' +
-      '<button type="button" data-beta-more="missions"><span class="beta-nav-icon" aria-hidden="true">★</span>Missões</button>' +
-      '<button type="button" data-beta-more="achievements"><span class="beta-nav-icon" aria-hidden="true">🏆</span>Conquistas</button>' +
-      '<button type="button" data-beta-more="guide"><span class="beta-nav-icon" aria-hidden="true">?</span>Guia</button>' +
-      '<button type="button" data-beta-more="access"><span class="beta-nav-icon" aria-hidden="true">♿</span>Acessibilidade</button>' +
-      '<button type="button" data-beta-more="support"><span class="beta-nav-icon" aria-hidden="true">❓</span>Suporte</button>' +
-      '<button type="button" data-beta-more="logout"><span class="beta-nav-icon" aria-hidden="true">↩</span>Sair</button>' +
-      '<button type="button" class="beta-more-wide" data-beta-more="config"><span class="beta-nav-icon" aria-hidden="true">⚙️</span>Configurações</button>' +
+      navButton('more', 'ranks', 'Ranks') +
+      navButton('more', 'clubs', 'Clubes') +
+      navButton('more', 'missions', 'Missões') +
+      navButton('more', 'achievements', 'Conquistas') +
+      navButton('more', 'guide', 'Guia') +
+      navButton('more', 'access', 'Acessibilidade') +
+      navButton('more', 'support', 'Suporte') +
+      navButton('more', 'logout', 'Sair') +
+      navButton('more', 'config', 'Configurações', true) +
       '</div></div>';
     document.body.appendChild(sheet);
 
@@ -527,13 +554,13 @@
    comemorando ou apoiando, traduzida nos 7 idiomas. */
 (function () {
   var MESSAGES = {
-    pt: { first_mate_given:'XEQUE-MATE! Seu primeiro mate, que orgulho! 🦫🏆', first_win:'Sua primeira vitória! Eu sabia que você conseguia! 🎉', first_mate_taken:'Levou mate dessa vez... acontece com todo mundo. Respira e vamos pra próxima, você consegue! 💪', mission:'Missão concluída! Você tá voando! ⭐', win:'Vitória! Jogou demais! 🎉', draw:'Empate lutado até o fim. Respeito! 🤝', loss:'Não foi dessa vez, mas cada partida ensina. Bora de novo? 🦫', hello:'Oi! Eu sou a capivara guia. No fim da partida, Revisar mostra minerais, barrinha e seta do melhor lance. Dúvidas? Configurações > O que fazer? 🦫' },
-    en: { first_mate_given:'CHECKMATE! Your first mate, so proud! 🦫🏆', first_win:'Your first win! I knew you could do it! 🎉', first_mate_taken:'You got mated this time... it happens to everyone. Breathe and let us go again, you got this! 💪', mission:'Mission complete! You are flying! ⭐', win:'Victory! Great game! 🎉', draw:'A hard-fought draw. Respect! 🤝', loss:'Not this time, but every game teaches. One more? 🦫', hello:'Hi! I am the capybara guide. After the game, Review shows minerals, the bar and the best-move arrow. Questions? Settings > What to do? 🦫' },
-    es: { first_mate_given:'¡JAQUE MATE! Tu primer mate, ¡qué orgullo! 🦫🏆', first_win:'¡Tu primera victoria! ¡Sabía que podías! 🎉', first_mate_taken:'Te dieron mate esta vez... le pasa a todo el mundo. Respira y vamos de nuevo, ¡tú puedes! 💪', mission:'¡Misión completada! ¡Estás volando! ⭐', win:'¡Victoria! ¡Gran partida! 🎉', draw:'Tablas luchadas hasta el final. ¡Respeto! 🤝', loss:'No fue esta vez, pero cada partida enseña. ¿Otra? 🦫', hello:'¡Hola! Soy la capibara guía. Al final, Revisar muestra minerales, la barra y la flecha de la mejor jugada. ¿Dudas? Ajustes > ¿Qué hacer? 🦫' },
-    fr: { first_mate_given:'ÉCHEC ET MAT ! Ton premier mat, quelle fierté ! 🦫🏆', first_win:'Ta première victoire ! Je savais que tu pouvais ! 🎉', first_mate_taken:'Mat cette fois... ça arrive à tout le monde. Respire et on repart, tu vas y arriver ! 💪', mission:'Mission accomplie ! Tu voles ! ⭐', win:'Victoire ! Super partie ! 🎉', draw:'Nulle combattue jusqu au bout. Respect ! 🤝', loss:'Pas cette fois, mais chaque partie apprend. Encore une ? 🦫', hello:'Salut ! Je suis le capybara guide. Après la partie, Revoir montre les minéraux, la barre et la flèche du meilleur coup. Des questions ? Réglages > Que faire ? 🦫' },
-    ru: { first_mate_given:'МАТ! Твой первый мат, горжусь! 🦫🏆', first_win:'Твоя первая победа! Я знала, что получится! 🎉', first_mate_taken:'В этот раз мат тебе... бывает со всеми. Выдохни и давай ещё, ты сможешь! 💪', mission:'Миссия выполнена! Ты летишь! ⭐', win:'Победа! Отличная партия! 🎉', draw:'Боевая ничья. Уважение! 🤝', loss:'Не в этот раз, но каждая партия учит. Ещё одну? 🦫', hello:'Привет! Я капибара-гид. После партии разбор покажет минералы, шкалу и стрелку лучшего хода. Вопросы? Настройки > Что делать? 🦫' },
-    de: { first_mate_given:'SCHACHMATT! Dein erstes Matt, so stolz! 🦫🏆', first_win:'Dein erster Sieg! Ich wusste, du schaffst es! 🎉', first_mate_taken:'Diesmal matt... passiert jedem. Atme durch und weiter, du schaffst das! 💪', mission:'Mission erfüllt! Du fliegst! ⭐', win:'Sieg! Starke Partie! 🎉', draw:'Hart umkämpftes Remis. Respekt! 🤝', loss:'Diesmal nicht, aber jede Partie lehrt. Noch eine? 🦫', hello:'Hallo! Ich bin das Capybara-Maskottchen. Nach der Partie zeigt die Prüfung Minerale, Balken und Bestzug-Pfeil. Fragen? Einstellungen > Was tun? 🦫' },
-    hi: { first_mate_given:'शह-मात! तुम्हारी पहली मात, गर्व है! 🦫🏆', first_win:'तुम्हारी पहली जीत! मुझे पता था तुम कर सकते हो! 🎉', first_mate_taken:'इस बार मात मिली... सबके साथ होता है। साँस लो और फिर कोशिश करो, तुम कर सकते हो! 💪', mission:'मिशन पूरा! तुम उड़ रहे हो! ⭐', win:'जीत! शानदार खेल! 🎉', draw:'अंत तक लड़ी बराबरी। सम्मान! 🤝', loss:'इस बार नहीं, लेकिन हर खेल सिखाता है। एक और? 🦫', hello:'नमस्ते! मैं कैपिबारा गाइड हूँ। खेल के बाद समीक्षा में खनिज, बार और सर्वश्रेष्ठ चाल का तीर दिखेगा। सवाल? सेटिंग्स > क्या करें? 🦫' }
+    pt: { first_mate_given:'XEQUE-MATE! Seu primeiro mate, que orgulho! ', first_win:'Sua primeira vitória! Eu sabia que você conseguia!', first_mate_taken:'Levou mate dessa vez... acontece com todo mundo. Respira e vamos pra próxima, você consegue!', mission:'Missão concluída! Você tá voando! ⭐', win:'Vitória! Jogou demais!', draw:'Empate lutado até o fim. Respeito!', loss:'Não foi dessa vez, mas cada partida ensina. Bora de novo?', hello:'Oi! Eu sou a capivara guia. No fim da partida, Revisar mostra minerais, barrinha e seta do melhor lance. Dúvidas? Configurações > O que fazer?' },
+    en: { first_mate_given:'CHECKMATE! Your first mate, so proud! ', first_win:'Your first win! I knew you could do it!', first_mate_taken:'You got mated this time... it happens to everyone. Breathe and let us go again, you got this!', mission:'Mission complete! You are flying! ⭐', win:'Victory! Great game!', draw:'A hard-fought draw. Respect!', loss:'Not this time, but every game teaches. One more?', hello:'Hi! I am the capybara guide. After the game, Review shows minerals, the bar and the best-move arrow. Questions? Settings > What to do?' },
+    es: { first_mate_given:'¡JAQUE MATE! Tu primer mate, ¡qué orgullo! ', first_win:'¡Tu primera victoria! ¡Sabía que podías!', first_mate_taken:'Te dieron mate esta vez... le pasa a todo el mundo. Respira y vamos de nuevo, ¡tú puedes!', mission:'¡Misión completada! ¡Estás volando! ⭐', win:'¡Victoria! ¡Gran partida!', draw:'Tablas luchadas hasta el final. ¡Respeto!', loss:'No fue esta vez, pero cada partida enseña. ¿Otra?', hello:'¡Hola! Soy la capibara guía. Al final, Revisar muestra minerales, la barra y la flecha de la mejor jugada. ¿Dudas? Ajustes > ¿Qué hacer?' },
+    fr: { first_mate_given:'ÉCHEC ET MAT ! Ton premier mat, quelle fierté ! ', first_win:'Ta première victoire ! Je savais que tu pouvais !', first_mate_taken:'Mat cette fois... ça arrive à tout le monde. Respire et on repart, tu vas y arriver !', mission:'Mission accomplie ! Tu voles ! ⭐', win:'Victoire ! Super partie !', draw:'Nulle combattue jusqu au bout. Respect !', loss:'Pas cette fois, mais chaque partie apprend. Encore une ?', hello:'Salut ! Je suis le capybara guide. Après la partie, Revoir montre les minéraux, la barre et la flèche du meilleur coup. Des questions ? Réglages > Que faire ?' },
+    ru: { first_mate_given:'МАТ! Твой первый мат, горжусь! ', first_win:'Твоя первая победа! Я знала, что получится!', first_mate_taken:'В этот раз мат тебе... бывает со всеми. Выдохни и давай ещё, ты сможешь!', mission:'Миссия выполнена! Ты летишь! ⭐', win:'Победа! Отличная партия!', draw:'Боевая ничья. Уважение!', loss:'Не в этот раз, но каждая партия учит. Ещё одну?', hello:'Привет! Я капибара-гид. После партии разбор покажет минералы, шкалу и стрелку лучшего хода. Вопросы? Настройки > Что делать?' },
+    de: { first_mate_given:'SCHACHMATT! Dein erstes Matt, so stolz! ', first_win:'Dein erster Sieg! Ich wusste, du schaffst es!', first_mate_taken:'Diesmal matt... passiert jedem. Atme durch und weiter, du schaffst das!', mission:'Mission erfüllt! Du fliegst! ⭐', win:'Sieg! Starke Partie!', draw:'Hart umkämpftes Remis. Respekt!', loss:'Diesmal nicht, aber jede Partie lehrt. Noch eine?', hello:'Hallo! Ich bin das Capybara-Maskottchen. Nach der Partie zeigt die Prüfung Minerale, Balken und Bestzug-Pfeil. Fragen? Einstellungen > Was tun?' },
+    hi: { first_mate_given:'शह-मात! तुम्हारी पहली मात, गर्व है! ', first_win:'तुम्हारी पहली जीत! मुझे पता था तुम कर सकते हो!', first_mate_taken:'इस बार मात मिली... सबके साथ होता है। साँस लो और फिर कोशिश करो, तुम कर सकते हो!', mission:'मिशन पूरा! तुम उड़ रहे हो! ⭐', win:'जीत! शानदार खेल!', draw:'अंत तक लड़ी बराबरी। सम्मान!', loss:'इस बार नहीं, लेकिन हर खेल सिखाता है। एक और?', hello:'नमस्ते! मैं कैपिबारा गाइड हूँ। खेल के बाद समीक्षा में खनिज, बार और सर्वश्रेष्ठ चाल का तीर दिखेगा। सवाल? सेटिंग्स > क्या करें?' }
   };
   var timer = null;
   function lang() {

@@ -1,3 +1,33 @@
+# Capybara Chess Beta 0.9.0-beta.38
+
+## Sem emojis, ícones SVG e leitura mais fácil
+
+- **Sem emojis no jogo:** emojis pictográficos saíram das telas e textos; fica o texto claro da função, que uma criança entende sem decifrar desenho.
+- **Ícones SVG desenhados:** barra inferior e folha Mais usam ícones SVG simples e leves (Jogar, Bots, Estudos, Loja, Amigos, Mais, Ranks, Clubes, Missões, Conquistas, Guia, Acessibilidade, Suporte, Sair e Configurações), iguais em qualquer aparelho.
+- **Estudos e gambitos:** temas e gambitos usam símbolos das peças de xadrez em vez de emoji.
+- **Fluidez:** a busca na fila ranqueada também faz uma consulta por vez, sem empilhar em rede lenta.
+- Código alterado comentado e requisitos atualizados com checks e pendências.
+
+# Capybara Chess Beta 0.9.0-beta.37
+
+## Fluidez online, documentação e limpeza de lógica
+
+- **Polling online sem empilhar:** PvP e modo espectador só fazem uma consulta de estado por vez; em rede lenta, as consultas não se acumulam travando celular e servidor, e pausam com a aba escondida.
+- **Servidor mais leve no online:** a consulta de estado da partida monta o tabuleiro no máximo uma vez e nem monta nos primeiros lances, quando empate reivindicável ainda é impossível.
+- **Calibração excluída de verdade:** mensagens e dados da conta não falam mais de calibração obrigatória; rating começa em 400 e ajusta jogando.
+- **REQUISITOS.md auditado:** requisitos marcados com [x] quando atendidos e auditados, com evidência, e [ ] no que ainda falta confirmar.
+- Código alterado comentado explicando o que cada parte faz.
+
+# Capybara Chess Beta 0.9.0-beta.36
+
+## Correções urgentes
+
+- **Análise estável:** a tela não pula nem pisca mais ao passar os lances; a lista de lances não é reconstruída a cada passo, a rolagem fica só dentro da lista e o fundo trava com a análise aberta.
+- **Bermuda aleatório:** o pareamento sorteia o bot dentro da faixa de rating escolhida, inclusive com faixa aberta para baixo/cima, e não repete o bot anterior quando há alternativas.
+- **Rating dos bots:** os bots Bermuda simulam partidas entre si também ao parear, e o bot enfrentado ganha/perde rating ao encerrar a partida.
+- **Cabeçalho no celular:** sino de notificações e seletor de idioma não ficam mais cortados fora da tela.
+- **Menu pós-jogo:** Revisar partida, Próxima partida, Revanche e Voltar ao Menu aparecem logo abaixo do resultado, antes da notação.
+
 # Capybara Chess Beta 0.9.0-beta.35
 
 ## Estudos de gambitos

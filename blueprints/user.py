@@ -33,6 +33,8 @@ def parse_inventory(raw) -> set:
         return set()
     return {item for item in parsed if isinstance(item, str)} if isinstance(parsed, list) else set()
 def user_is_calibrated(conn, username: str) -> bool:
+    # Calibração obrigatória foi excluída: ninguém fica bloqueado por ela.
+    # Mantido como função para os chamadores antigos não quebrarem.
     return True
 
 def classic_bot_rating(bot_number: int) -> int:
@@ -893,11 +895,14 @@ def classic_matchmake():
     max_offset = parse_bounded_integer(data.get('max_offset', 200), -300, 100000)
     if min_offset is None or max_offset is None or max_offset < min_offset:
         return jsonify({"error": "Faixa de rating inválida."}), 400
-    # -9999 ou menos = infinito para baixo; 9999 ou mais = infinito para cima (em ambos, vence o bot mais próximo do seu Elo).
+    # -9999 ou menos = aberto para baixo; 9999 ou mais = aberto para cima.
+    # Mesmo com faixa aberta, o pareamento é aleatório dentro da faixa efetiva.
     open_below = min_offset <= -9999
     open_above = max_offset >= 9999
+    exclude_bot_number = parse_bounded_integer(data.get('exclude_bot_number', 0), 0, 100000) or 0
 
     ensure_classic_profile(username)
+    simulate_classic_bots(username, mode)
     with get_db() as conn:
         p_row = conn.execute("SELECT rating FROM classic_profiles WHERE username = ? AND mode = ?", (username, mode)).fetchone()
         player_rating = p_row['rating'] if p_row else 400
@@ -907,16 +912,12 @@ def classic_matchmake():
             2147483647 if open_above else max(0, player_rating + max_offset)
         )
 
-        query = f"""
+        candidates = conn.execute(f"""
             SELECT bot_number, {col_name} as bname, rating, style
             FROM classic_bots
             WHERE username = ? AND mode = ? AND rating BETWEEN ? AND ?
-        """
-        params = (username, mode, minimum_rating, maximum_rating)
-        if open_above or open_below:
-            query += " ORDER BY ABS(rating - ?), bot_number LIMIT 1"
-            params += (player_rating,)
-        candidates = conn.execute(query, params).fetchall()
+            ORDER BY bot_number
+        """, (username, mode, minimum_rating, maximum_rating)).fetchall()
 
     if not candidates:
         # Elo fora da escala dos bots (muito baixo ou muito alto): joga contra o bot mais próximo em vez de falhar.
@@ -931,7 +932,8 @@ def classic_matchmake():
     if not candidates:
         return jsonify({"error": "Nenhum adversário disponível nesta faixa."}), 404
 
-    bot = candidates[0] if (open_above or open_below) else random.choice(candidates)
+    alternatives = [c for c in candidates if c['bot_number'] != exclude_bot_number]
+    bot = random.choice(alternatives or candidates)
     return jsonify({"success": True, "mode": mode, "player_rating": player_rating, "bot": {"number": bot['bot_number'], "name": bot['bname'], "rating": bot['rating'], "style": bot['style'], "country": classic_bot_country(bot['bot_number'])}})
 
 @user_bp.route('/classic/rematch', methods=['POST'])

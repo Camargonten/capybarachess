@@ -28,17 +28,17 @@ PIECE_VALUES = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3,
                 chess.ROOK: 5, chess.QUEEN: 9, chess.KING: 0}
 
 CATEGORIES = {
-    'livro': {'label': 'Livro (teoria)', 'icon': '📖', 'color': '#a16207'},
-    'super_brilhante': {'label': 'Diamante rosa', 'icon': '💎', 'color': '#ec4899'},
-    'brilhante': {'label': 'Diamante', 'icon': '💎', 'color': '#06b6d4'},
+    'livro': {'label': 'Livro (teoria)', 'icon': '', 'color': '#a16207'},
+    'super_brilhante': {'label': 'Diamante rosa', 'icon': '', 'color': '#ec4899'},
+    'brilhante': {'label': 'Diamante', 'icon': '', 'color': '#06b6d4'},
     'excelente': {'label': 'Diamante preto', 'icon': '◆', 'color': '#111827'},
-    'melhor': {'label': 'Rubi', 'icon': '🔴', 'color': '#dc2626'},
-    'bom': {'label': 'Esmeralda', 'icon': '🟢', 'color': '#16a34a'},
-    'ok': {'label': 'Ouro', 'icon': '🟡', 'color': '#eab308'},
-    'imprecisao': {'label': 'Cobre', 'icon': '🟠', 'color': '#ea580c'},
-    'erro': {'label': 'Ferro', 'icon': '⚙️', 'color': '#64748b'},
+    'melhor': {'label': 'Rubi', 'icon': '', 'color': '#dc2626'},
+    'bom': {'label': 'Esmeralda', 'icon': '', 'color': '#16a34a'},
+    'ok': {'label': 'Ouro', 'icon': '', 'color': '#eab308'},
+    'imprecisao': {'label': 'Cobre', 'icon': '', 'color': '#ea580c'},
+    'erro': {'label': 'Ferro', 'icon': '', 'color': '#64748b'},
     'gafe': {'label': 'Carvão', 'icon': '⚫', 'color': '#1f2937'},
-    'capivara': {'label': 'Pedra (capivarada)', 'icon': '🪨', 'color': '#78716c'},
+    'capivara': {'label': 'Pedra (capivarada)', 'icon': '', 'color': '#78716c'},
 }
 
 # Linhas de teoria conhecidas (prefixos UCI): lance dentro delas é Livro.

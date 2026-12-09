@@ -332,14 +332,14 @@ def game_create():
     if mode == 'pvp' and (rated or bermuda_value):
         authenticated_username = session.get('username')
         if not authenticated_username:
-            return jsonify({"error": "Entre na sua conta e conclua a calibração antes do modo ranqueado."}), 401
+            return jsonify({"error": "Entre na sua conta antes do modo ranqueado."}), 401
         with get_db() as conn:
             user = conn.execute(
                 "SELECT calibrated FROM users WHERE username = ?",
                 (authenticated_username,)
             ).fetchone()
         if not user:
-            return jsonify({"error": "Conclua duas partidas de calibração antes do modo ranqueado ou Bermuda."}), 403
+            return jsonify({"error": "Entre na sua conta antes do modo ranqueado ou Bermuda."}), 403
 
     authenticated_username = session.get('username')
     if mode == 'bot' and authenticated_username:
@@ -536,7 +536,7 @@ def game_join(game_id):
         if row['rated'] or (row['game_type'] == 'pvp' and row['classic_mode']):
             user = conn.execute("SELECT calibrated FROM users WHERE username = ?", (username,)).fetchone()
             if not user:
-                return jsonify({"error": "Conclua duas partidas de calibração antes de entrar em uma partida ranqueada ou Bermuda."}), 403
+                return jsonify({"error": "Entre na sua conta antes de entrar em uma partida ranqueada ou Bermuda."}), 403
 
         if row['classic_mode'] and row['game_type'] == 'pvp' and status == 'waiting':
             ensure_bermuda_profiles(conn, username, CLASSIC_MODES)
@@ -1279,10 +1279,14 @@ def game_state(game_id):
         now = time.time()
         w_time = float(white_time)
         b_time = float(black_time)
+        # Tabuleiro reconstruído no máximo uma vez por consulta: o polling online
+        # chama /state a cada 800 ms e reconstruir o histórico duas vezes pesava.
+        state_board = None
 
         if status == 'active' and time_initial > 0 and last_move_time:
             elapsed = max(0.0, now - float(last_move_time))
-            board = board_from_game_state(fen, history)
+            state_board = board_from_game_state(fen, history)
+            board = state_board
             if turn == 'w':
                 w_time = max(0.0, white_time - elapsed)
                 w_flagged = clock_expired(white_time - elapsed)
@@ -1343,9 +1347,10 @@ def game_state(game_id):
     player_color = 'white' if current_user and white_user == current_user else ('black' if current_user and black_user == current_user else 'spectator')
     first_left = first_move_seconds_left(history, turn, last_move_time, status)
     claimable = None
-    if status == 'active':
+    # Tripla repetição exige pelo menos 8 meios-lances; antes disso nem monta o tabuleiro.
+    if status == 'active' and len(history) >= 8:
         try:
-            claimable = claimable_draw_reason(board_from_game_state(fen, history))
+            claimable = claimable_draw_reason(state_board or board_from_game_state(fen, history))
         except ValueError:
             claimable = None
 

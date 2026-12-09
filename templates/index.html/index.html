@@ -34,11 +34,11 @@
     <link rel="preconnect" href="https://unpkg.com">
     <link rel="preconnect" href="https://cdnjs.cloudflare.com">
     <link rel="preconnect" href="https://cdn.jsdelivr.net">
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta35">
-    <script src="/static/capybara-beta.js?v=beta35"></script>
-    <script src="/static/capybara-puzzles.js?v=beta35"></script>
-    <script src="/static/capybara-gambits.js?v=beta35"></script>
-    <script src="/static/capybara-studies.js?v=beta35"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta38">
+    <script src="/static/capybara-beta.js?v=beta38"></script>
+    <script src="/static/capybara-puzzles.js?v=beta38"></script>
+    <script src="/static/capybara-gambits.js?v=beta38"></script>
+    <script src="/static/capybara-studies.js?v=beta38"></script>
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <script src="https://cdn.tailwindcss.com"></script>
@@ -83,7 +83,7 @@
             #lobby-header-card > div:last-child { gap: .3rem; }
             #lobby-header-card > div:last-child > div, #lobby-header-card > div:last-child button { padding-left: .45rem; padding-right: .45rem; font-size: .75rem; white-space: nowrap; }
             #menu-settings { font-size: 0 !important; padding: 0 .6rem !important; }
-            #menu-settings::before { content: '⚙️'; font-size: 1.1rem; }
+            #menu-settings::before { content: ''; font-size: 1.1rem; }
             main button, .surface button, .surface select { min-height: 44px; }
             #move-confirm-bar button { min-height: 52px; font-size: 1rem; }
             #btn-start-bot, #btn-start-game-flow { position: static; min-height: 54px; font-size: 1rem; box-shadow: 0 8px 24px rgba(0,0,0,.55); }
@@ -284,7 +284,7 @@
         .gift-body::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 26px; margin-left: -13px; background: linear-gradient(180deg, #fde68a, #f59e0b); }
         .gift-lid { position: absolute; left: 4px; right: 4px; top: 22px; height: 42px; border-radius: 8px; background: linear-gradient(180deg, #ec4899, #be185d); z-index: 2; transform-origin: 20% 100%; box-shadow: 0 4px 10px rgba(0,0,0,.4); }
         .gift-lid::before { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 26px; margin-left: -13px; background: linear-gradient(180deg, #fde68a, #f59e0b); }
-        .gift-lid::after { content: '🎀'; position: absolute; left: 50%; top: -26px; transform: translateX(-50%); font-size: 34px; }
+        .gift-lid::after { content: ''; position: absolute; left: 50%; top: -26px; transform: translateX(-50%); font-size: 34px; }
         .gift-glow { position: absolute; left: 50%; top: 40px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: #fef3c7; opacity: 0; box-shadow: 0 0 40px 20px #fbbf24; }
         .gift-box.shaking { animation: gift-shake .9s ease-in-out both; }
         .gift-box.opening .gift-lid { animation: gift-lid-fly .8s cubic-bezier(.2,.7,.3,1) forwards; }
@@ -298,10 +298,10 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta35">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta38">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
-    <div id="boot-loading" role="status" aria-live="polite"><span>🦫 Carregando Capybara Chess…</span><button type="button" onclick="location.reload()">Recarregar</button></div>
+    <div id="boot-loading" role="status" aria-live="polite"><span>Carregando Capybara Chess…</span><button type="button" onclick="location.reload()">Recarregar</button></div>
     <h1 class="sr-only">Capybara Chess Beta</h1>
 
     <div id="connection-toast" class="hidden" role="status"></div>
@@ -353,7 +353,7 @@
             <button type="button" id="password-visibility-toggle" onclick="togglePasswordVisibility()" aria-controls="reg-password" aria-pressed="false" class="shrink-0 rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs font-semibold text-amber-200 hover:bg-slate-800">Mostrar senha</button>
         </div>
         <p id="auth-password-feedback" class="hidden flex items-start gap-2 rounded-lg border border-amber-700/50 bg-amber-950/30 px-3 py-2 text-xs text-amber-200" role="status" aria-live="polite">
-            <span aria-hidden="true">🦫</span><span id="auth-password-feedback-text"></span>
+            <span aria-hidden="true"></span><span id="auth-password-feedback-text"></span>
         </p>
         <label id="terms-label" class="flex items-center gap-2 text-xs text-slate-300">
             <input type="checkbox" id="terms-check" class="accent-amber-500"> <span>Li e aceito os termos de exclusão por inatividade.</span>
@@ -381,7 +381,7 @@
             </div>
             <div class="flex flex-wrap items-center justify-center gap-2">
                 <div class="bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-700 font-bold text-amber-400">
-                    🪙 <span id="lbl-coins">100</span>
+                    <span id="lbl-coins">100</span>
                 </div>
                 <select id="language-select" onchange="setLanguage(this.value)" class="hidden">
                     <option value="pt">PT</option><option value="en">EN</option><option value="es">ES</option><option value="fr">FR</option><option value="ru">RU</option><option value="de">DE</option><option value="hi">HI</option>
@@ -490,16 +490,16 @@
                     <label class="text-xs font-bold text-slate-300">Modo de Jogo:</label>
                     <div class="grid grid-cols-2 gap-2">
                         <button id="play-type-bot" onclick="setPlayType('bot')" class="choice active border border-slate-600 p-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5">
-                            <span>🤖</span> Contra Bot
+                            <span></span> Contra Bot
                         </button>
                         <button id="play-type-classic" onclick="setPlayType('classic')" class="choice border border-slate-600 p-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5">
                             <span>♟</span> Bermuda
                         </button>
                         <button id="play-type-ranked" onclick="setPlayType('ranked')" class="choice border border-slate-600 p-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5">
-                            <span>🏁</span> PvP Rankeado
+                            <span></span> PvP Rankeado
                         </button>
                         <button id="play-type-pvp" onclick="setPlayType('pvp')" class="choice border border-slate-600 p-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5">
-                            <span>🔗</span> Desafio por Link
+                            <span></span> Desafio por Link
                         </button>
                     </div>
                 </div>
@@ -512,7 +512,7 @@
                             <span class="w-3.5 h-3.5 rounded-full bg-slate-100 border border-slate-400 inline-block"></span> Brancas
                         </button>
                         <button id="color-btn-random" onclick="setPreMatchColor('random')" class="choice border border-slate-600 p-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1">
-                            <span>🎲</span> Aleatório
+                            <span></span> Aleatório
                         </button>
                         <button id="color-btn-black" onclick="setPreMatchColor('black')" class="choice border border-slate-600 p-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1">
                             <span class="w-3.5 h-3.5 rounded-full bg-slate-900 border border-slate-600 inline-block"></span> Pretas
@@ -520,7 +520,7 @@
                     </div>
                 </div>
 
-                <p id="online-color-note" class="hidden text-xs font-semibold text-emerald-300">🎲 Online as cores são sorteadas automaticamente. Ninguém escolhe.</p>
+                <p id="online-color-note" class="hidden text-xs font-semibold text-emerald-300">Online as cores são sorteadas automaticamente. Ninguém escolhe.</p>
 
                 <!-- Configuração de Ritmo / Relógio -->
                 <div class="flex flex-col gap-1.5">
@@ -528,9 +528,9 @@
                     <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 text-xs">
                         <button type="button" onclick="setPreMatchTime('60,0', '1+0 Bullet')" class="time-btn choice border border-slate-700 p-2 rounded-lg font-semibold text-center" data-val="60,0">⚡ 1+0</button>
                         <button type="button" onclick="setPreMatchTime('60,1', '1+1 Bullet')" class="time-btn choice border border-slate-700 p-2 rounded-lg font-semibold text-center" data-val="60,1">⚡ 1+1</button>
-                        <button type="button" onclick="setPreMatchTime('180,0', '3+0 Blitz')" class="time-btn choice border border-slate-700 p-2 rounded-lg font-semibold text-center" data-val="180,0">🔥 3+0</button>
-                        <button type="button" onclick="setPreMatchTime('180,2', '3+2 Blitz')" class="time-btn choice active border border-slate-700 p-2 rounded-lg font-semibold text-center" data-val="180,2">🔥 3+2</button>
-                        <button type="button" onclick="setPreMatchTime('300,0', '5+0 Blitz')" class="time-btn choice border border-slate-700 p-2 rounded-lg font-semibold text-center" data-val="300,0">🔥 5+0</button>
+                        <button type="button" onclick="setPreMatchTime('180,0', '3+0 Blitz')" class="time-btn choice border border-slate-700 p-2 rounded-lg font-semibold text-center" data-val="180,0">3+0</button>
+                        <button type="button" onclick="setPreMatchTime('180,2', '3+2 Blitz')" class="time-btn choice active border border-slate-700 p-2 rounded-lg font-semibold text-center" data-val="180,2">3+2</button>
+                        <button type="button" onclick="setPreMatchTime('300,0', '5+0 Blitz')" class="time-btn choice border border-slate-700 p-2 rounded-lg font-semibold text-center" data-val="300,0">5+0</button>
                         <button type="button" onclick="setPreMatchTime('600,0', '10+0 Rápida')" class="time-btn choice border border-slate-700 p-2 rounded-lg font-semibold text-center" data-val="600,0">⏱ 10+0</button>
                         <button type="button" onclick="setPreMatchTime('900,10', '15+10 Rápida')" class="time-btn choice border border-slate-700 p-2 rounded-lg font-semibold text-center" data-val="900,10">⏱ 15+10</button>
                         <button type="button" onclick="setPreMatchTime('1800,0', '30+0 Clássica')" class="time-btn choice border border-slate-700 p-2 rounded-lg font-semibold text-center" data-val="1800,0">♟ 30+0</button>
@@ -581,9 +581,9 @@
                     <div id="link-rating-kind" class="hidden flex flex-col gap-1.5">
                         <label class="text-[10px] font-bold text-slate-300">Tipo da partida do link:</label>
                         <div class="grid grid-cols-3 gap-2">
-                            <button id="link-kind-friendly" onclick="setLinkRatingKind('friendly')" class="choice active border border-slate-600 p-2 rounded-lg text-[11px] font-bold">🤝 Amistosa</button>
-                            <button id="link-kind-bermuda" onclick="setLinkRatingKind('bermuda')" class="choice border border-slate-600 p-2 rounded-lg text-[11px] font-bold">🌴 Bermuda</button>
-                            <button id="link-kind-ranked" onclick="setLinkRatingKind('ranked')" class="choice border border-slate-600 p-2 rounded-lg text-[11px] font-bold">🏆 Rankeada</button>
+                            <button id="link-kind-friendly" onclick="setLinkRatingKind('friendly')" class="choice active border border-slate-600 p-2 rounded-lg text-[11px] font-bold">Amistosa</button>
+                            <button id="link-kind-bermuda" onclick="setLinkRatingKind('bermuda')" class="choice border border-slate-600 p-2 rounded-lg text-[11px] font-bold">Bermuda</button>
+                            <button id="link-kind-ranked" onclick="setLinkRatingKind('ranked')" class="choice border border-slate-600 p-2 rounded-lg text-[11px] font-bold">Rankeada</button>
                         </div>
                     </div>
                     <div id="ranked-matchmaking-filter" class="hidden grid grid-cols-2 gap-2 text-xs">
@@ -617,7 +617,7 @@
 
                 <!-- Botão de Ação -->
                 <button id="btn-start-game-flow" onclick="executeStartGameFlow()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition text-sm flex items-center justify-center gap-2">
-                    <span id="btn-start-game-icon">⚔️</span> <span id="btn-start-game-text">Iniciar Partida Contra Bot</span>
+                    <span id="btn-start-game-icon"></span> <span id="btn-start-game-text">Iniciar Partida Contra Bot</span>
                 </button>
             </div>
 
@@ -625,12 +625,12 @@
             <div id="clubs-area" class="hidden surface p-5 rounded-lg flex flex-col gap-4">
                 <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-700 pb-2">
                     <div class="flex items-center gap-2">
-                        <span class="text-xl">🛡️</span>
+                        <span class="text-xl"></span>
                         <h3 class="text-lg font-bold text-amber-400">Clubes de Xadrez</h3>
                     </div>
                     <div class="flex gap-2">
                         <button id="btn-show-club-browse" onclick="switchClubView('browse')" class="choice active text-xs px-3 py-1.5 rounded-lg font-semibold border border-slate-600">Explorar</button>
-                        <button id="btn-show-club-create" onclick="switchClubView('create')" class="bg-amber-600 hover:bg-amber-500 text-xs px-3 py-1.5 rounded-lg font-bold text-white shadow">Fundar Clube (600 🪙)</button>
+                        <button id="btn-show-club-create" onclick="switchClubView('create')" class="bg-amber-600 hover:bg-amber-500 text-xs px-3 py-1.5 rounded-lg font-bold text-white shadow">Fundar Clube (600 )</button>
                     </div>
                 </div>
 
@@ -675,14 +675,14 @@
                         </div>
                     </div>
 
-                    <button onclick="submitCreateClub()" class="bg-amber-600 hover:bg-amber-500 py-2.5 rounded-lg text-xs font-bold text-white shadow">Confirmar Fundação (600 🪙)</button>
+                    <button onclick="submitCreateClub()" class="bg-amber-600 hover:bg-amber-500 py-2.5 rounded-lg text-xs font-bold text-white shadow">Confirmar Fundação (600 )</button>
                 </div>
 
                 <!-- View 3: Detalhes do Clube Ativo (Membros, Desafios e Chat) -->
                 <div id="club-view-detail" class="hidden flex flex-col gap-4">
                     <div class="flex justify-between items-center bg-slate-900/80 p-3.5 rounded-xl border border-slate-800">
                         <div class="flex items-center gap-3">
-                            <span id="club-active-badge" class="text-3xl">🛡️</span>
+                            <span id="club-active-badge" class="text-3xl"></span>
                             <div>
                                 <h4 id="club-active-name" class="font-bold text-sm text-amber-300">Nome do Clube</h4>
                                 <p id="club-active-desc" class="text-xs text-slate-400">Descrição...</p>
@@ -735,10 +735,10 @@
                 <!-- Abas Online vs Offline -->
                 <div class="grid grid-cols-2 gap-2">
                     <button id="rank-tab-online" onclick="switchRankingTab('online')" class="choice active border border-slate-600 p-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5">
-                        <span>🌐</span> Ranking Online (Jogadores)
+                        <span></span> Ranking Online (Jogadores)
                     </button>
                     <button id="rank-tab-bots" onclick="switchRankingTab('bots')" class="choice border border-slate-600 p-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5">
-                        <span>🤖</span> Ranking Bermuda (Offline)
+                        <span></span> Ranking Bermuda (Offline)
                     </button>
                 </div>
 
@@ -767,9 +767,9 @@
 
             <div id="studies-area" class="hidden surface p-4 rounded-lg flex flex-col gap-3">
                 <div id="study-menu-view">
-                    <h3 id="study-title" class="text-lg font-bold text-amber-400">📚 Estudos</h3>
+                    <h3 id="study-title" class="text-lg font-bold text-amber-400">Estudos</h3>
                     <button id="study-gambits-card" type="button" class="study-gambits-card">
-                        <span class="study-gambits-icon" aria-hidden="true">♟️</span>
+                        <span class="study-gambits-icon" aria-hidden="true">♟</span>
                         <span class="study-gambits-copy"><strong id="study-gambits-title">Estudos de gambitos</strong><small id="study-gambits-subtitle">10 gambitos · lição com a capivara guia · 50 exercícios de cada</small></span>
                         <span id="study-gambits-progress" class="study-gambits-progress">0/500</span>
                     </button>
@@ -777,7 +777,7 @@
                 </div>
                 <div id="study-gambits-view" class="hidden">
                     <div class="flex items-center justify-between gap-2">
-                        <h3 id="study-gambits-heading" class="text-lg font-bold text-amber-400">♟️ Estudos de gambitos</h3>
+                        <h3 id="study-gambits-heading" class="text-lg font-bold text-amber-400">♟ Estudos de gambitos</h3>
                         <button id="study-gambits-back" type="button" class="min-h-[44px] rounded-lg bg-slate-700 px-3 text-sm font-bold hover:bg-slate-600">☰ Menu</button>
                     </div>
                     <div id="study-gambit-list" class="study-gambit-list"></div>
@@ -824,7 +824,7 @@
                     <p id="study-status" class="min-h-6 text-center text-sm font-bold text-emerald-300" role="status" aria-live="polite"></p>
                     <div class="grid grid-cols-3 gap-2">
                         <button id="study-menu-button" type="button" class="min-h-[48px] rounded-lg bg-slate-700 px-2 text-sm font-bold hover:bg-slate-600">☰ Menu</button>
-                        <button id="study-solution-button" type="button" class="min-h-[48px] rounded-lg bg-sky-700 px-2 text-sm font-bold hover:bg-sky-600">💡 Mostrar solução</button>
+                        <button id="study-solution-button" type="button" class="min-h-[48px] rounded-lg bg-sky-700 px-2 text-sm font-bold hover:bg-sky-600">Mostrar solução</button>
                         <button id="study-next-button" type="button" class="min-h-[48px] rounded-lg bg-emerald-600 px-2 text-sm font-bold hover:bg-emerald-500">Próximo problema ▶</button>
                     </div>
                 </div>
@@ -856,7 +856,7 @@
         <div class="tutorial-capy" aria-label="Capivara guia com chapéu">
             <div class="capy-ear"></div><div class="capy-body"></div><div class="capy-paw"></div><div class="capy-head"></div><div class="capy-eye"></div><div class="capy-nose"></div><div class="capy-hat"></div>
         </div>
-        <div id="tutorial-badge" class="tutorial-badge" aria-hidden="true">👋</div>
+        <div id="tutorial-badge" class="tutorial-badge" aria-hidden="true"></div>
         <span id="tutorial-step" class="text-xs text-amber-300 font-bold">1 de 13</span>
         <div class="tutorial-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span id="tutorial-progress-fill"></span></div>
         <div id="tutorial-copy" class="tutorial-copy flex flex-col gap-2">
@@ -876,7 +876,7 @@
     <div id="guide-tour" class="hidden" aria-live="polite">
         <div id="guide-capy" aria-hidden="true"><img src="/static/capybara-icon.svg" alt=""></div>
         <section id="guide-panel" role="dialog" aria-label="Capivara Guia">
-            <div class="guide-panel-head"><span id="guide-badge" aria-hidden="true">🦫</span><span id="guide-step"></span></div>
+            <div class="guide-panel-head"><span id="guide-badge" aria-hidden="true"></span><span id="guide-step"></span></div>
             <div class="guide-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span id="guide-progress-fill"></span></div>
             <h2 id="guide-title"></h2>
             <p id="guide-text"></p>
@@ -942,7 +942,7 @@
             </div>
             <section><h3 class="mb-1 text-xs font-bold text-slate-300">Bio</h3><p id="player-profile-bio" class="break-words text-sm text-slate-200"></p></section>
             <section><h3 class="mb-1 text-xs font-bold text-slate-300">Estatísticas</h3><p id="player-profile-stats" class="text-xs text-slate-300"></p></section>
-            <div class="flex flex-wrap items-center justify-between gap-2"><span id="player-profile-friend-status" class="text-xs text-slate-400"></span><div class="flex flex-wrap gap-2"><button id="player-profile-add-friend" onclick="sendProfileFriendRequest()" class="hidden rounded bg-amber-600 px-3 py-2 text-xs font-bold text-white hover:bg-amber-500">Adicionar amigo</button><button id="player-profile-send-gift" onclick="openGiftModal()" class="hidden rounded bg-fuchsia-700 px-3 py-2 text-xs font-bold text-white hover:bg-fuchsia-600">🎁 Enviar presente</button><button id="player-profile-challenge" onclick="sendDirectChallenge(encodeURIComponent(viewedPlayerName))" class="hidden rounded bg-sky-700 px-3 py-2 text-xs font-bold text-white hover:bg-sky-600">Desafiar para partida</button></div></div>
+            <div class="flex flex-wrap items-center justify-between gap-2"><span id="player-profile-friend-status" class="text-xs text-slate-400"></span><div class="flex flex-wrap gap-2"><button id="player-profile-add-friend" onclick="sendProfileFriendRequest()" class="hidden rounded bg-amber-600 px-3 py-2 text-xs font-bold text-white hover:bg-amber-500">Adicionar amigo</button><button id="player-profile-send-gift" onclick="openGiftModal()" class="hidden rounded bg-fuchsia-700 px-3 py-2 text-xs font-bold text-white hover:bg-fuchsia-600">Enviar presente</button><button id="player-profile-challenge" onclick="sendDirectChallenge(encodeURIComponent(viewedPlayerName))" class="hidden rounded bg-sky-700 px-3 py-2 text-xs font-bold text-white hover:bg-sky-600">Desafiar para partida</button></div></div>
             <p id="player-profile-challenge-feedback" class="text-xs text-slate-400" role="status" aria-live="polite"></p>
             <section><h3 class="mb-2 border-b border-slate-800 pb-2 text-sm font-bold text-amber-400">Histórico de partidas</h3><div id="player-profile-history" class="flex max-h-64 flex-col gap-2 overflow-y-auto"></div></section>
         </div>
@@ -963,7 +963,7 @@
                     </div>
                     <span id="replay-eval-bottom" class="text-[9px] font-bold text-slate-100"></span>
                 </div>
-                <div class="relative min-w-0 flex-1" style="aspect-ratio:1/1;flex-shrink:0;width:min(88vw,420px);height:min(88vw,420px)"><div id="replay-board" class="w-full" style="width:100%;height:100%"></div><svg id="replay-best-arrow" class="hidden" style="position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle id="replay-arrow-tail" r="13" fill="rgba(34,197,94,.85)"/><line id="replay-arrow-line" stroke="rgba(34,197,94,.85)" stroke-width="24"/><polygon id="replay-arrow-head" fill="rgba(34,197,94,.9)"/></svg><div id="replay-move-badge" class="hidden" style="position:absolute;z-index:31;width:22px;height:22px;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))" aria-hidden="true"></div></div>
+                <div class="relative min-w-0 flex-1" style="aspect-ratio:1/1;flex:1 1 auto;min-width:0" id="replay-board-wrap"><div id="replay-board" class="w-full" style="width:100%;height:100%"></div><svg id="replay-best-arrow" class="hidden" style="position:absolute;inset:0;width:100%;height:100%;z-index:30;pointer-events:none" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle id="replay-arrow-tail" r="13" fill="rgba(34,197,94,.85)"/><line id="replay-arrow-line" stroke="rgba(34,197,94,.85)" stroke-width="24"/><polygon id="replay-arrow-head" fill="rgba(34,197,94,.9)"/></svg><div id="replay-move-badge" class="hidden" style="position:absolute;z-index:31;width:22px;height:22px;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))" aria-hidden="true"></div></div>
             </div>
             <div class="relative self-end"><button onclick="document.getElementById('review-menu').classList.toggle('hidden')" aria-label="Opções da avaliação" class="min-h-[40px] min-w-[44px] rounded-lg bg-slate-800 text-lg font-bold">☰</button>
             <div id="review-menu" class="hidden absolute right-0 z-40 mt-1 w-52 rounded-lg border border-slate-600 bg-slate-900 p-3 text-xs flex flex-col gap-2">
@@ -972,7 +972,7 @@
                 <label class="flex items-center gap-2"><input type="checkbox" id="review-toggle-icon" checked onchange="applyReviewToggles()" class="accent-amber-500"><span data-review-toggle="icon">Ícone</span></label>
             </div></div>
             <button onclick="resetExplore()" class="min-h-[40px] rounded-lg bg-slate-700 px-3 text-xs font-bold">↩ Posição</button>
-            <button id="replay-analyze" onclick="analyzeReplayGame()" class="min-h-[44px] w-full rounded-lg bg-orange-600 px-4 text-sm font-bold text-white hover:bg-orange-500">📊 Avaliar partida (precisão + barrinha)</button>
+            <button id="replay-analyze" onclick="analyzeReplayGame()" class="min-h-[44px] w-full rounded-lg bg-orange-600 px-4 text-sm font-bold text-white hover:bg-orange-500">Avaliar partida (precisão + barrinha)</button>
             <div id="replay-analysis-summary" class="hidden rounded-lg border border-slate-700 bg-slate-900/60 p-3 text-xs text-slate-200"></div>
             <div class="grid grid-cols-5 gap-2">
                 <button onclick="replayGo(0)" aria-label="Início" class="min-h-[44px] rounded-lg bg-slate-700 text-base font-bold hover:bg-slate-600">⏮</button>
@@ -1003,7 +1003,7 @@
     <div id="config-screen" class="hidden surface w-full max-w-4xl p-6 rounded-2xl flex flex-col gap-5 my-auto shadow-2xl">
         <div class="flex justify-between items-center border-b border-slate-700 pb-3">
             <div class="flex items-center gap-2">
-                <span class="text-xl">⚙️</span>
+                <span class="text-xl"></span>
                 <h3 id="config-heading" class="text-lg font-bold text-amber-400">Configurações do Jogo</h3>
             </div>
             <button onclick="backToLobby()" class="text-xs text-slate-400 hover:text-white">Voltar ao Menu</button>
@@ -1012,7 +1012,7 @@
         <!-- Subdivisões das Configurações com Ícones -->
         <div id="config-tabs" class="grid grid-cols-2 sm:grid-cols-4 gap-2 border-b border-slate-800 pb-2">
             <button id="cfg-tab-profile" onclick="switchConfigSection('profile')" class="choice active p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border border-slate-700">
-                <span>👑</span> Perfil
+                <span></span> Perfil
             </button>
             <button id="cfg-tab-audio" onclick="switchConfigSection('audio')" class="choice p-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 border border-slate-700">
                 <span>♞</span> Áudio & BGM
@@ -1053,7 +1053,7 @@
                     </div>
                     <div class="flex justify-between text-xs text-slate-400"><p id="profile-bio-status" role="status"></p><span id="profile-bio-count">0/30</span></div>
                     <div class="flex items-center gap-2 text-amber-400 font-bold text-sm">
-                        <span>👑</span>
+                        <span></span>
                         <h4>Foto de Perfil</h4>
                     </div>
                     <div class="flex items-center gap-3">
@@ -1061,7 +1061,7 @@
                             <img id="profile-preview" class="profile-photo hidden" alt="Prévia da foto de perfil">
                             <span id="profile-preview-initial" class="text-xl font-bold">C</span>
                         </div>
-                        <button type="button" onclick="document.getElementById('avatar-file').click()" class="bg-slate-700 hover:bg-slate-600 px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition">📷 Escolher foto</button>
+                        <button type="button" onclick="document.getElementById('avatar-file').click()" class="bg-slate-700 hover:bg-slate-600 px-3.5 py-2 rounded-lg text-xs font-bold cursor-pointer transition">Escolher foto</button>
                         <input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,image/*" onchange="uploadAvatar(this.files[0]); this.value='';" class="sr-only" aria-label="Escolher foto de perfil">
                     </div>
                     <p id="avatar-status" class="text-xs text-slate-400">Qualquer foto do aparelho; ela é reduzida automaticamente.</p>
@@ -1082,11 +1082,11 @@
                     </div>
                     <label class="flex items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="toggle-sound" checked onchange="toggleSoundPref(this.checked)" class="accent-amber-500">
-                        <span>🔊 Sons de Lances e Capturas</span>
+                        <span>Sons de Lances e Capturas</span>
                     </label>
                     <label class="flex items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="toggle-music" onchange="toggleMusic(this.checked)" class="accent-amber-500">
-                        <span>🎵 Música de Fundo (Pausa em partida, retoma no menu)</span>
+                        <span>Música de Fundo (Pausa em partida, retoma no menu)</span>
                     </label>
 
                     <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800 flex flex-col gap-1.5">
@@ -1113,7 +1113,7 @@
                     </div>
                     <label class="flex items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="toggle-colorblind" onchange="toggleColorblindMode(this.checked)" class="accent-amber-500">
-                        <span>👁️ Modo para Daltônicos (Paleta de Alto Contraste)</span>
+                        <span>Modo para Daltônicos (Paleta de Alto Contraste)</span>
                     </label>
                     <label class="flex items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="toggle-skip-anim" onchange="toggleSkipAnimation(this.checked)" class="accent-amber-500">
@@ -1121,23 +1121,23 @@
                     </label>
                     <label class="flex items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="toggle-seal-view" onchange="toggleSealPref()" class="accent-amber-500">
-                        <span>🏷️ Exibir Selo Oficial de Mestre no Nick</span>
+                        <span>Exibir Selo Oficial de Mestre no Nick</span>
                     </label>
                     <label class="flex items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="cfg-toggle-focus" onchange="CapybaraBeta.toggleFocus()" class="accent-amber-500">
-                        <span>🎯 Modo foco</span>
+                        <span>Modo foco</span>
                     </label>
                     <label class="flex items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="cfg-toggle-coords" checked onchange="CapybaraBeta.toggleCoords()" class="accent-amber-500">
-                        <span>🔤 Coordenadas</span>
+                        <span>Coordenadas</span>
                     </label>
                     <label class="flex items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="cfg-toggle-haptics" checked onchange="CapybaraBeta.toggleHaptics()" class="accent-amber-500">
-                        <span>📳 Vibração</span>
+                        <span>Vibração</span>
                     </label>
                     <label class="flex items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="cfg-toggle-glow" checked onchange="toggleBoardGlow(this.checked)" class="accent-amber-500">
-                        <span>💡 Brilho do tabuleiro</span>
+                        <span>Brilho do tabuleiro</span>
                     </label>
                     <label class="flex items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="cfg-toggle-animations" checked onchange="CapybaraImmersion100.toggle()" class="accent-amber-500">
@@ -1159,7 +1159,7 @@
                     <!-- Falar com o Suporte Oficial -->
                     <div class="bg-blue-950/40 border border-blue-700/60 p-3.5 rounded-xl flex flex-col gap-2">
                         <div class="flex items-center gap-2">
-                            <span class="text-base">📧</span>
+                            <span class="text-base"></span>
                             <h5 class="text-xs font-bold text-blue-300">Falar com o Suporte Oficial:</h5>
                         </div>
                         <p class="text-[11px] text-slate-300">Dúvidas, sugestões, denúncias de abuso ou problemas na conta:</p>
@@ -1170,12 +1170,12 @@
                     </div>
 
                     
-                    <button onclick="toggleHelpSection()" class="w-full rounded-lg bg-amber-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-amber-500">❓ O que fazer?</button>
+                    <button onclick="toggleHelpSection()" class="w-full rounded-lg bg-amber-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-amber-500">O que fazer?</button>
                     <div id="help-section" class="hidden flex flex-col gap-2"></div>
 
                     <!-- Código Promocional -->
                     <div class="flex flex-col gap-1.5">
-                        <label class="text-xs font-bold text-amber-400">🎁 Código Promocional:</label>
+                        <label class="text-xs font-bold text-amber-400">Código Promocional:</label>
                         <div class="flex gap-2">
                             <input type="text" id="promo-code-input" autocapitalize="characters" spellcheck="false" placeholder="Digite o código promocional" class="bg-slate-900 border border-slate-700 p-2 rounded-lg text-xs flex-grow">
                             <button onclick="redeemCode()" class="bg-amber-600 hover:bg-amber-500 px-3 py-2 rounded-lg text-xs font-bold text-white">Resgatar</button>
@@ -1183,7 +1183,7 @@
                     </div>
 
                     <div class="border border-slate-600/60 bg-slate-900/40 p-3 rounded-xl mt-2 flex flex-col gap-2">
-                        <h5 class="font-bold text-xs text-slate-200">🔐 Segurança da conta</h5>
+                        <h5 class="font-bold text-xs text-slate-200">Segurança da conta</h5>
                         <input type="password" id="current-password-input" autocomplete="current-password" placeholder="Senha atual" class="bg-slate-900 border border-slate-700 p-2 rounded-lg text-xs">
                         <input type="password" id="new-password-input" autocomplete="new-password" placeholder="Nova senha (8+ caracteres)" class="bg-slate-900 border border-slate-700 p-2 rounded-lg text-xs">
                         <button onclick="changeMyPassword()" class="min-h-[44px] w-full bg-amber-700 hover:bg-amber-600 py-1.5 rounded-lg text-xs font-bold text-white">Trocar senha</button>
@@ -1193,14 +1193,14 @@
 
                     <!-- Perigo: Reiniciar Conta -->
                     <div class="border border-red-600/60 bg-red-950/40 p-3 rounded-xl mt-2">
-                        <h5 class="font-bold text-xs text-red-300">⚠️ Reiniciar Conta do Zero</h5>
+                        <h5 class="font-bold text-xs text-red-300">Reiniciar Conta do Zero</h5>
                         <p id="reset-warning" class="mt-1 text-[11px] text-red-200">Apaga moedas, rating, itens, selos e mensagens mantendo apenas seu nick e senha.</p>
                         <button id="reset-account-button" onclick="advanceAccountReset()" class="mt-2 w-full bg-red-700 hover:bg-red-600 py-1.5 rounded-lg text-xs font-bold text-white transition">1ª confirmação: continuar</button>
                     </div>
 
                     <!-- Perigo: Excluir Conta (exigência da Play Store e da LGPD) -->
                     <div class="border border-red-600/60 bg-red-950/40 p-3 rounded-xl mt-2">
-                        <h5 class="font-bold text-xs text-red-300">🗑️ Excluir minha conta</h5>
+                        <h5 class="font-bold text-xs text-red-300">Excluir minha conta</h5>
                         <p class="mt-1 text-[11px] text-red-200">Apaga a conta e os seus dados pessoais para sempre. Não pode ser desfeito.</p>
                         <button id="delete-account-button" onclick="deleteMyAccount()" class="mt-2 min-h-[44px] w-full bg-red-800 hover:bg-red-700 py-1.5 rounded-lg text-xs font-bold text-white transition">Excluir minha conta</button>
                         <p class="mt-2 text-[11px] text-slate-400"><a href="/privacidade" target="_blank" rel="noopener" class="underline">Privacidade</a> · <a href="/termos" target="_blank" rel="noopener" class="underline">Termos de uso</a> · <a href="/excluir-conta" target="_blank" rel="noopener" class="underline">Como excluir</a></p>
@@ -1210,7 +1210,7 @@
         <div id="shop-panel" class="hidden flex flex-col gap-3 md:col-span-2">
             <div class="flex items-center justify-between border-b border-slate-700 pb-2">
                 <h4 class="font-bold text-sm text-amber-400">Loja de Cosméticos</h4>
-                <span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700">🪙 <span id="shop-coins">100</span> Camarcoins</span>
+                <span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span>
             </div>
 
             <!-- Preview Visual Interativo de Item -->
@@ -1334,6 +1334,17 @@
                     <span id="game-mode-badge" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-700">Blitz 3+2</span>
                 </div>
 
+                <div id="post-game-controls" class="hidden flex flex-col gap-2">
+                    <button id="btn-review-game" onclick="openGameReplay(currentGameId)" class="bg-orange-600 hover:bg-orange-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">Revisar partida</button>
+                    <button id="btn-next-match" onclick="nextMatch()" class="bg-emerald-600 hover:bg-emerald-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">▶ Próxima partida</button>
+                    <button id="btn-rematch" onclick="startRematch()" class="bg-amber-600 hover:bg-amber-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">Jogar Revanche</button>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="btn-copy-pgn" onclick="copyPGN()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Copiar PGN</button>
+                        <button id="btn-share-summary" onclick="CapybaraBeta.shareSummary()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Compartilhar resumo</button>
+                        <button id="btn-return-menu" onclick="backToLobby()" class="col-span-2 min-h-[48px] bg-slate-700 hover:bg-slate-600 p-2.5 rounded-lg text-sm font-bold">← Voltar ao Menu</button>
+                    </div>
+                </div>
+
                 <!-- Tabela de Lances em 2 Colunas -->
                 <div id="move-notation-wrap" class="flex-1 min-h-[180px] max-h-[300px] lg:max-h-[360px] overflow-y-auto rounded-lg bg-slate-950/70 p-2 border border-slate-800 flex flex-col text-xs font-mono">
                     <div class="grid grid-cols-12 text-slate-400 font-bold border-b border-slate-800 pb-1 mb-1 text-[11px]">
@@ -1380,7 +1391,7 @@
                     <strong id="first-move-timer-count" class="tabular-nums text-sm">20</strong>
                 </div>
                 <div id="game-chat-bar" class="hidden">
-                    <button id="btn-chat-toggle" onclick="toggleGameChat()" class="relative min-h-[44px] w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700">💬 Chat da partida<span id="game-chat-unread-badge" class="menu-badge hidden" aria-hidden="true">0</span></button>
+                    <button id="btn-chat-toggle" onclick="toggleGameChat()" class="relative min-h-[44px] w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-700">Chat da partida<span id="game-chat-unread-badge" class="menu-badge hidden" aria-hidden="true">0</span></button>
                 </div>
                 <div id="in-game-controls" class="flex flex-wrap gap-2">
                     <button id="btn-back-menu" onclick="backToLobby()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg text-xs font-semibold">← Menu</button>
@@ -1390,21 +1401,11 @@
                 <button id="btn-focus" onclick="CapybaraBeta.toggleFocus()" title="Modo foco (tecla F)" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg text-xs font-semibold">Foco</button>
                 <button id="btn-threats" onclick="toggleThreats()" aria-pressed="false" title="Mostrar peças ameaçadas (tecla T)" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded-lg text-xs font-semibold flex-1">Ameaças</button>
                 <button id="btn-claim-draw" onclick="claimDraw()" class="hidden bg-emerald-700 hover:bg-emerald-600 px-3 py-2 rounded-lg text-xs font-bold flex-1">Reivindicar Empate</button>
-                    <button id="btn-claim-victory" onclick="claimVictoryByTimeout()" class="hidden bg-emerald-600 hover:bg-emerald-500 px-3 py-2 rounded-lg text-xs font-bold flex-1">🏆 Reivindicar vitória</button>
+                    <button id="btn-claim-victory" onclick="claimVictoryByTimeout()" class="hidden bg-emerald-600 hover:bg-emerald-500 px-3 py-2 rounded-lg text-xs font-bold flex-1">Reivindicar vitória</button>
                     <button id="btn-abort-match" onclick="abortCurrentGame()" class="bg-orange-800/80 hover:bg-orange-700 px-3 py-2 rounded-lg text-xs font-semibold">Abortar (7/24h)</button>
                     <button id="btn-cancel-match" onclick="cancelOrResign()" class="bg-red-700/60 hover:bg-red-700 px-3 py-2 rounded-lg text-xs font-semibold">Desistir</button>
                 </div>
 
-                <div id="post-game-controls" class="hidden flex flex-col gap-2">
-                    <button id="btn-review-game" onclick="openGameReplay(currentGameId)" class="bg-orange-600 hover:bg-orange-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">📊 Revisar partida</button>
-                    <button id="btn-next-match" onclick="nextMatch()" class="bg-emerald-600 hover:bg-emerald-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">▶ Próxima partida</button>
-                    <button id="btn-rematch" onclick="startRematch()" class="bg-amber-600 hover:bg-amber-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">Jogar Revanche</button>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button id="btn-copy-pgn" onclick="copyPGN()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Copiar PGN</button>
-                        <button id="btn-share-summary" onclick="CapybaraBeta.shareSummary()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Compartilhar resumo</button>
-                        <button id="btn-return-menu" onclick="backToLobby()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Voltar ao Menu</button>
-                    </div>
-                </div>
             </div>
         </div>
     </div>
@@ -1412,7 +1413,7 @@
     <!-- OVERLAY DE ANIMAÇÃO DE XEQUE-MATE COM ESPADA -->
     <div id="checkmate-sword-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 pointer-events-none transition-opacity duration-300">
         <div class="relative flex flex-col items-center justify-center animate-sword-slash">
-            <div id="sword-icon" class="text-7xl sm:text-8xl drop-shadow-[0_0_25px_rgba(234,179,8,0.9)]">⚔️</div>
+            <div id="sword-icon" class="text-7xl sm:text-8xl drop-shadow-[0_0_25px_rgba(234,179,8,0.9)]"></div>
             <div class="mt-3 text-2xl sm:text-3xl font-extrabold text-amber-300 tracking-wider animate-pulse drop-shadow-[0_0_15px_rgba(234,179,8,0.8)]">XEQUE-MATE!</div>
         </div>
     </div>
@@ -1421,7 +1422,7 @@
         <div class="flex flex-col items-center gap-3 rounded-xl border border-amber-300/40 bg-slate-950/90 px-8 py-6 shadow-2xl">
             <div class="flex h-24 items-center justify-center text-6xl sm:text-7xl">
                 <span class="draw-king-left text-slate-100 drop-shadow-[0_0_14px_rgba(255,255,255,.6)]">♔</span>
-                <span class="draw-handshake z-10 -mx-2 text-4xl sm:text-5xl">🤝</span>
+                <span class="draw-handshake z-10 -mx-2 text-4xl sm:text-5xl"></span>
                 <span class="draw-king-right text-amber-300 drop-shadow-[0_0_14px_rgba(251,191,36,.6)]">♚</span>
             </div>
             <div class="text-xl font-extrabold text-amber-200">Empate</div>
@@ -1431,7 +1432,7 @@
     <!-- CHAT DA PARTIDA (folha na parte de baixo da tela, boa para o polegar) -->
     <div id="game-chat-panel" class="hidden fixed inset-x-0 bottom-0 z-[60] flex max-h-[65dvh] flex-col rounded-t-2xl border border-slate-600 bg-slate-900 shadow-2xl" role="dialog" aria-label="Chat da partida" style="padding-bottom: env(safe-area-inset-bottom, 0px);">
         <div class="flex shrink-0 items-center justify-between gap-2 px-4 pt-3 pb-2">
-            <strong class="text-sm text-amber-300">💬 Chat da partida</strong>
+            <strong class="text-sm text-amber-300">Chat da partida</strong>
             <button onclick="closeGameChat()" aria-label="Fechar chat" class="min-h-10 min-w-10 rounded-lg text-slate-300 hover:text-white">✕</button>
         </div>
         <div id="game-chat-messages" class="flex min-h-[140px] flex-1 flex-col gap-2 overflow-y-auto overscroll-contain px-4 pb-2 text-sm" aria-live="polite"></div>
@@ -1496,18 +1497,18 @@
         let currentBot = { rating: 500, name: "Capivarão", seal: "C" };
 
         const botPersonalities = {
-            1: { emoji:'🦫', start:{pt:'Bora jogar sem pressa, mas sem moleza.',en:'Let’s play calmly, but no freebies.',es:'Juguemos con calma, pero sin regalos.',fr:'Jouons calmement, mais sans cadeaux.'}, catch:{pt:'Capivara tranquila também morde.',en:'A calm capybara can still bite.',es:'Una capibara tranquila también muerde.',fr:'Un capybara calme peut aussi mordre.'} },
-            2: { emoji:'🏴‍☠️', start:{pt:'Arrr! Seu rei é meu tesouro.',en:'Arrr! Your king is my treasure.',es:'¡Arrr! Tu rey es mi tesoro.',fr:'Arrr ! Ton roi est mon trésor.'}, catch:{pt:'O mar não perdoa.',en:'The sea shows no mercy.',es:'El mar no perdona.',fr:'La mer ne pardonne pas.'} },
-            3: { emoji:'⚓', start:{pt:'Mar calmo, rota traçada. Vamos navegar.',en:'Calm sea, course set. Let’s sail.',es:'Mar en calma, ruta trazada. A navegar.',fr:'Mer calme, cap fixé. Naviguons.'}, catch:{pt:'Segura o leme!',en:'Hold the helm!',es:'¡Sujeta el timón!',fr:'Tiens la barre !'} },
-            4: { emoji:'🎩', start:{pt:'Com ordem e estratégia, venceremos.',en:'With order and strategy, we shall prevail.',es:'Con orden y estrategia, venceremos.',fr:'Avec ordre et stratégie, nous vaincrons.'}, catch:{pt:'Decreto aprovado.',en:'Decree approved.',es:'Decreto aprobado.',fr:'Décret approuvé.'} },
-            5: { emoji:'👑', start:{pt:'Curve-se diante do tabuleiro imperial.',en:'Bow before the imperial board.',es:'Inclínate ante el tablero imperial.',fr:'Incline-toi devant l’échiquier impérial.'}, catch:{pt:'O império não recua.',en:'The empire does not retreat.',es:'El imperio no retrocede.',fr:'L’empire ne recule pas.'} },
-            6: { emoji:'😄', start:{pt:'Boa partida! Quero ver seu melhor xadrez.',en:'Good game! Show me your best chess.',es:'¡Buena partida! Muéstrame tu mejor ajedrez.',fr:'Bonne partie ! Montre-moi ton meilleur jeu.'}, catch:{pt:'Boa, essa eu senti.',en:'Nice, I felt that one.',es:'Bien, esa la sentí.',fr:'Bien joué, je l’ai senti.'} },
-            7: { emoji:'🎯', start:{pt:'Cada casa importa. Não pisque.',en:'Every square matters. Do not blink.',es:'Cada casilla importa. No parpadees.',fr:'Chaque case compte. Ne cligne pas des yeux.'}, catch:{pt:'Precisão acima de tudo.',en:'Precision above all.',es:'Precisión ante todo.',fr:'La précision avant tout.'} },
-            8: { emoji:'🧊', start:{pt:'Sem ruído. Só cálculo.',en:'No noise. Only calculation.',es:'Sin ruido. Solo cálculo.',fr:'Pas de bruit. Seulement du calcul.'}, catch:{pt:'Calculado.',en:'Calculated.',es:'Calculado.',fr:'Calculé.'} },
-            9: { emoji:'🎭', start:{pt:'Você não sabe quem eu sou. Nem o que vem.',en:'You do not know who I am. Or what is coming.',es:'No sabes quién soy. Ni lo que viene.',fr:'Tu ne sais pas qui je suis. Ni ce qui arrive.'}, catch:{pt:'...',en:'...',es:'...',fr:'...'} },
-            10: { emoji:'🔥', start:{pt:'Pode vir. Eu não entrego partida fácil.',en:'Bring it on. I do not give easy games.',es:'Ven. No regalo partidas fáciles.',fr:'Viens. Je ne donne pas de partie facile.'}, catch:{pt:'É assim que se joga.',en:'That is how it is played.',es:'Así se juega.',fr:'C’est comme ça qu’on joue.'} },
-            11: { emoji:'🐟', start:{pt:'Avaliação inicial: posição jogável.',en:'Initial evaluation: playable position.',es:'Evaluación inicial: posición jugable.',fr:'Évaluation initiale : position jouable.'}, catch:{pt:'Linha calculada.',en:'Line calculated.',es:'Línea calculada.',fr:'Ligne calculée.'} },
-            12: { emoji:'🦫', start:{pt:'Sou a Rafachess. Vou te testar com carinho e força.',en:'I am Rafachess. I will test you with care and strength.',es:'Soy Rafachess. Te probaré con cariño y fuerza.',fr:'Je suis Rafachess. Je vais te tester avec douceur et force.'}, catch:{pt:'A capivara guia também compete.',en:'The guide capybara also competes.',es:'La capibara guía también compite.',fr:'Le capybara guide sait aussi rivaliser.'} }
+            1: { emoji:'', start:{pt:'Bora jogar sem pressa, mas sem moleza.',en:'Let’s play calmly, but no freebies.',es:'Juguemos con calma, pero sin regalos.',fr:'Jouons calmement, mais sans cadeaux.'}, catch:{pt:'Capivara tranquila também morde.',en:'A calm capybara can still bite.',es:'Una capibara tranquila también muerde.',fr:'Un capybara calme peut aussi mordre.'} },
+            2: { emoji:'', start:{pt:'Arrr! Seu rei é meu tesouro.',en:'Arrr! Your king is my treasure.',es:'¡Arrr! Tu rey es mi tesoro.',fr:'Arrr ! Ton roi est mon trésor.'}, catch:{pt:'O mar não perdoa.',en:'The sea shows no mercy.',es:'El mar no perdona.',fr:'La mer ne pardonne pas.'} },
+            3: { emoji:'', start:{pt:'Mar calmo, rota traçada. Vamos navegar.',en:'Calm sea, course set. Let’s sail.',es:'Mar en calma, ruta trazada. A navegar.',fr:'Mer calme, cap fixé. Naviguons.'}, catch:{pt:'Segura o leme!',en:'Hold the helm!',es:'¡Sujeta el timón!',fr:'Tiens la barre !'} },
+            4: { emoji:'', start:{pt:'Com ordem e estratégia, venceremos.',en:'With order and strategy, we shall prevail.',es:'Con orden y estrategia, venceremos.',fr:'Avec ordre et stratégie, nous vaincrons.'}, catch:{pt:'Decreto aprovado.',en:'Decree approved.',es:'Decreto aprobado.',fr:'Décret approuvé.'} },
+            5: { emoji:'', start:{pt:'Curve-se diante do tabuleiro imperial.',en:'Bow before the imperial board.',es:'Inclínate ante el tablero imperial.',fr:'Incline-toi devant l’échiquier impérial.'}, catch:{pt:'O império não recua.',en:'The empire does not retreat.',es:'El imperio no retrocede.',fr:'L’empire ne recule pas.'} },
+            6: { emoji:'', start:{pt:'Boa partida! Quero ver seu melhor xadrez.',en:'Good game! Show me your best chess.',es:'¡Buena partida! Muéstrame tu mejor ajedrez.',fr:'Bonne partie ! Montre-moi ton meilleur jeu.'}, catch:{pt:'Boa, essa eu senti.',en:'Nice, I felt that one.',es:'Bien, esa la sentí.',fr:'Bien joué, je l’ai senti.'} },
+            7: { emoji:'', start:{pt:'Cada casa importa. Não pisque.',en:'Every square matters. Do not blink.',es:'Cada casilla importa. No parpadees.',fr:'Chaque case compte. Ne cligne pas des yeux.'}, catch:{pt:'Precisão acima de tudo.',en:'Precision above all.',es:'Precisión ante todo.',fr:'La précision avant tout.'} },
+            8: { emoji:'', start:{pt:'Sem ruído. Só cálculo.',en:'No noise. Only calculation.',es:'Sin ruido. Solo cálculo.',fr:'Pas de bruit. Seulement du calcul.'}, catch:{pt:'Calculado.',en:'Calculated.',es:'Calculado.',fr:'Calculé.'} },
+            9: { emoji:'', start:{pt:'Você não sabe quem eu sou. Nem o que vem.',en:'You do not know who I am. Or what is coming.',es:'No sabes quién soy. Ni lo que viene.',fr:'Tu ne sais pas qui je suis. Ni ce qui arrive.'}, catch:{pt:'...',en:'...',es:'...',fr:'...'} },
+            10: { emoji:'', start:{pt:'Pode vir. Eu não entrego partida fácil.',en:'Bring it on. I do not give easy games.',es:'Ven. No regalo partidas fáciles.',fr:'Viens. Je ne donne pas de partie facile.'}, catch:{pt:'É assim que se joga.',en:'That is how it is played.',es:'Así se juega.',fr:'C’est comme ça qu’on joue.'} },
+            11: { emoji:'', start:{pt:'Avaliação inicial: posição jogável.',en:'Initial evaluation: playable position.',es:'Evaluación inicial: posición jugable.',fr:'Évaluation initiale : position jouable.'}, catch:{pt:'Linha calculada.',en:'Line calculated.',es:'Línea calculada.',fr:'Ligne calculée.'} },
+            12: { emoji:'', start:{pt:'Sou a Rafachess. Vou te testar com carinho e força.',en:'I am Rafachess. I will test you with care and strength.',es:'Soy Rafachess. Te probaré con cariño y fuerza.',fr:'Je suis Rafachess. Je vais te tester avec douceur et force.'}, catch:{pt:'A capivara guia também compete.',en:'The guide capybara also competes.',es:'La capibara guía también compite.',fr:'Le capybara guide sait aussi rivaliser.'} }
         };
         const botEventLines = {
             capture:{pt:'Essa peça agora é minha.',en:'That piece is mine now.',es:'Esa pieza ahora es mía.',fr:'Cette pièce est à moi maintenant.',ru:'Эта фигура теперь моя.',de:'Diese Figur gehört jetzt mir.',hi:'यह मोहरा अब मेरा है।'},
@@ -1546,7 +1547,7 @@
             const text = event === 'thinking' || event === 'hurt' ? `${base} ${catchphrase}` : base;
             const bubble = document.getElementById('bot-speech');
             if (!bubble) return;
-            bubble.textContent = `${personality.emoji} ${currentBot.name}: ${text}`;
+            bubble.textContent = `${currentBot.name}: ${text}`;
             bubble.classList.remove('hidden');
             bubble.classList.add('flex');
             botSpeechLastAt = now;
@@ -1763,7 +1764,7 @@ let clockExpiredShown = false;
             hi: { of: 'में से', next: 'आगे', finish: 'समाप्त', back: 'वापस', skip: 'छोड़ें' }
         };
         const tutorialDestinations = ['lobby', 'ranks', 'bots', 'play-ranked', 'play-classic', 'play-pvp', 'bots', 'play', 'play', 'achievements', 'studies', 'missions', 'ranks', 'achievements', 'clubs', 'friends', 'shop', 'settings-access', 'settings-support'];
-        const tutorialBadges = ['👋', '📈', '🤖', '🏆', '🌴', '🔗', '👆', '⏱️', '▶️', '💎', '📚', '🎯', '📊', '🏅', '🛡️', '🎁', '🛍️', '♿', '👤'];
+        const tutorialBadges = ['', '', '', '', '', '', '', '', '▶', '', '', '', '', '', '', '', '', '', ''];
         const tutorialTargets = ['#lobby-header-card', '#ranks-area', '#bots-area', '#ranked-matchmaking-filter', '#classic-matchmaking-filter', '#link-rating-kind', '#btn-start-bot', '#play-area', '#btn-start-game-flow', '#achievements-area', '#study-themes', '#missions-list', '#ranks-area', '#achievements-area', '#clubs-area', '#friends-screen', '#shop-items', '#cfg-sec-access', '#cfg-sec-support'];
         const pagePhrases = {
             "Explorar": ["Explore", "Explorar", "Explorer"],
@@ -1777,7 +1778,7 @@ let clockExpiredShown = false;
             "Filtro de Matchmaking Offline (FIDE):": ["Offline Matchmaking Filter (FIDE):", "Filtro de emparejamiento offline (FIDE):", "Filtre de matchmaking hors ligne (FIDE) :"],
             "Ranking Online (Jogadores)": ["Online Ranking (Players)", "Ranking en línea (jugadores)", "Classement en ligne (joueurs)"],
             "Ranking Bermuda (Offline)": ["Bermuda Ranking (Offline)", "Ranking Bermuda (offline)", "Classement Bermuda (hors ligne)"],
-            "Fundar Clube (600 🪙)": ["Found Club (600 🪙)", "Fundar club (600 🪙)", "Fonder un club (600 🪙)"],
+            "Fundar Clube (600 )": ["Found Club (600 )", "Fundar club (600 )", "Fonder un club (600 )"],
             "Escolha de Cor:": ["Choose Color:", "Elige el color:", "Choisir la couleur :"],
             "Iniciar Partida contra Bot": ["Start Match against Bot", "Iniciar partida contra bot", "Commencer une partie contre un bot"],
             "Tier Stockfish {level}/16": ["Stockfish tier {level}/16", "Nivel Stockfish {level}/16", "Palier Stockfish {level}/16"],
@@ -1862,7 +1863,7 @@ let clockExpiredShown = false;
             'Público (Aberto)': ['Public (Open)', 'Público (abierto)', 'Public (ouvert)'],
             'Privado com Aprovação': ['Private (approval required)', 'Privado con aprobación', 'Privé (validation requise)'],
             'Rating Mínimo:': ['Minimum rating:', 'Rating mínimo:', 'Classement minimum :'],
-            'Confirmar Fundação (600 🪙)': ['Confirm Creation (600 🪙)', 'Confirmar creación (600 🪙)', 'Confirmer la création (600 🪙)'],
+            'Confirmar Fundação (600 )': ['Confirm Creation (600 )', 'Confirmar creación (600 )', 'Confirmer la création (600 )'],
             'Descrição...': ['Description...', 'Descripción...', 'Description...'],
             'Sua posição no Ranking Geral:': ['Your overall ranking:', 'Tu puesto en el ranking general:', 'Votre rang général :'],
             'Rápidas': ['Rapid', 'Rápidas', 'Rapide'],
@@ -1898,20 +1899,20 @@ let clockExpiredShown = false;
             'Partida Concluída': ['Game Finished', 'Partida finalizada', 'Partie terminée'],
             'Música de Fundo (Pausa em partida, retoma no menu)': ['Background Music (paused during games, resumes in the menu)', 'Música de fondo (pausa durante la partida y continúa en el menú)', 'Musique de fond (en pause pendant la partie, reprise dans le menu)'],
             'Modo para Daltônicos (Paleta de Alto Contraste)': ['Colorblind Mode (High-Contrast Palette)', 'Modo para daltónicos (paleta de alto contraste)', 'Mode daltonien (palette à contraste élevé)'],
-            '🎵 Música de Fundo (Pausa em partida, retoma no menu)': ['🎵 Background Music (paused during games, resumes in the menu)', '🎵 Música de fondo (pausa durante la partida y continúa en el menú)', '🎵 Musique de fond (en pause pendant la partie, reprise dans le menu)'],
-            '👁️ Modo para Daltônicos (Paleta de Alto Contraste)': ['👁️ Colorblind Mode (High-Contrast Palette)', '👁️ Modo para daltónicos (paleta de alto contraste)', '👁️ Mode daltonien (palette à contraste élevé)'],
+            'Música de Fundo (Pausa em partida, retoma no menu)': ['Background Music (paused during games, resumes in the menu)', 'Música de fondo (pausa durante la partida y continúa en el menú)', 'Musique de fond (en pause pendant la partie, reprise dans le menu)'],
+            'Modo para Daltônicos (Paleta de Alto Contraste)': ['Colorblind Mode (High-Contrast Palette)', 'Modo para daltónicos (paleta de alto contraste)', 'Mode daltonien (palette à contraste élevé)'],
             '1. Capivara Serena (Lofi acústico relaxante)': ['1. Calm Capybara (relaxing acoustic lofi)', '1. Capibara Serena (lofi acústico relajante)', '1. Capybara sereine (lofi acoustique relaxant)'],
             '2. Café & Xadrez (Piano clássico melódico)': ['2. Coffee & Chess (melodic classical piano)', '2. Café y ajedrez (piano clásico melódico)', '2. Café et échecs (piano classique mélodique)'],
             '3. Batalha Medieval (Marcha épica)': ['3. Medieval Battle (epic march)', '3. Batalla medieval (marcha épica)', '3. Bataille médiévale (marche épique)'],
             '4. Sintetizador 8-Bit (Retrô arcade nostálgico)': ['4. 8-Bit Synth (nostalgic arcade)', '4. Sintetizador de 8 bits (arcade nostálgico)', '4. Synthétiseur 8 bits (arcade nostalgique)'],
             '⚡ Pular animação pós-jogo de xeque-mate': ['⚡ Skip the checkmate end animation', '⚡ Omitir animación de jaque mate', '⚡ Ignorer l’animation de mat'],
             'Dúvidas, sugestões, denúncias de abuso ou problemas na conta:': ['Questions, suggestions, abuse reports or account issues:', 'Dudas, sugerencias, denuncias de abuso o problemas de cuenta:', 'Questions, suggestions, signalements ou problèmes de compte :'],
-            '🎁 Código Promocional:': ['🎁 Promo Code:', '🎁 Código promocional:', '🎁 Code promotionnel :'],
+            'Código Promocional:': ['Promo Code:', 'Código promocional:', 'Code promotionnel :'],
             '1ª confirmação: continuar': ['Confirmation 1 of 3: continue', 'Confirmación 1 de 3: continuar', 'Confirmation 1 sur 3 : continuer'],
             'Prévia da aparência das peças no tabuleiro': ['Preview of the piece appearance on the board', 'Vista previa de las piezas en el tablero', 'Aperçu des pièces sur l’échiquier'],
             'Testar Trilha': ['Test Music', 'Probar música', 'Tester la musique'],
             'Testar Som': ['Test Sound', 'Probar sonido', 'Tester le son'],
-            '🔊 Sons de Lances e Capturas': ['🔊 Move and Capture Sounds', '🔊 Sonidos de movimientos y capturas', '🔊 Sons des coups et des captures'],
+            'Sons de Lances e Capturas': ['Move and Capture Sounds', 'Sonidos de movimientos y capturas', 'Sons des coups et des captures'],
             'Prévia da skin de peças': ['Piece skin preview', 'Vista previa de la skin de piezas', 'Aperçu de la skin de pièces'],
             'Prévia de peça de xadrez': ['Chess piece preview', 'Vista previa de una pieza de ajedrez', 'Aperçu d’une pièce d’échecs'],
             'Jogador': ['Player', 'Jugador', 'Joueur'],
@@ -1923,7 +1924,7 @@ let clockExpiredShown = false;
             'Acessibilidade & Tabuleiro': ['Accessibility & Board', 'Accesibilidad y tablero', 'Accessibilité et échiquier'],
             'Atendimento & Conta': ['Support & Account', 'Ayuda y cuenta', 'Assistance et compte'],
             'Escolha a Trilha Sonora (4 opções):': ['Choose a Soundtrack (4 options):', 'Elige una banda sonora (4 opciones):', 'Choisissez une bande-son (4 options) :'],
-            '👑 Perfil': ['👑 Profile', '👑 Perfil', '👑 Profil'],
+            'Perfil': ['Profile', 'Perfil', 'Profil'],
             '♞ Áudio & BGM': ['♞ Audio & Music', '♞ Audio y música', '♞ Audio et musique'],
             '♟ Acessibilidade': ['♟ Accessibility', '♟ Accesibilidad', '♟ Accessibilité'],
             '♜ Suporte & Conta': ['♜ Support & Account', '♜ Ayuda y cuenta', '♜ Assistance et compte'],
@@ -1932,7 +1933,7 @@ let clockExpiredShown = false;
             'Acessibilidade': ['Accessibility', 'Accesibilidad', 'Accessibilité'],
             'Suporte': ['Support', 'Soporte', 'Assistance'],
             'Aceitar Voltar Lance': ['Accept Takeback', 'Aceptar deshacer jugada', 'Accepter de reprendre le coup'],
-            '👁️ Ver Lance Anterior': ['👁️ View Previous Move', '👁️ Ver jugada anterior', '👁️ Voir le coup précédent'],
+            'Ver Lance Anterior': ['View Previous Move', 'Ver jugada anterior', 'Voir le coup précédent'],
             'Confirmar este lance?': ['Confirm this move?', '¿Confirmar esta jugada?', 'Confirmer ce coup ?'],
             'Pré-lance': ['Premove', 'Prejugada', 'Pré-coup'],
             'Limite de 2 pré-lances atingido.': ['Limit of 2 premoves reached.', 'Límite de 2 prejugadas alcanzado.', 'Limite de 2 pré-coups atteinte.'],
@@ -1941,7 +1942,7 @@ let clockExpiredShown = false;
             'Capa de perfil': ['Profile cover', 'Portada de perfil', 'Bannière de profil'],
             'Instalar aplicativo': ['Install app', 'Instalar app', 'Installer l’app'],
             'Suporte & Conta': ['Support & Account', 'Ayuda y cuenta', 'Assistance et compte'],
-            '📷 Escolher foto': ['📷 Choose photo', '📷 Elegir foto', '📷 Choisir une photo'],
+            'Escolher foto': ['Choose photo', 'Elegir foto', 'Choisir une photo'],
             'PNG, JPEG ou WebP, até 1 MB.': ['PNG, JPEG or WebP, up to 1 MB.', 'PNG, JPEG o WebP, hasta 1 MB.', 'PNG, JPEG ou WebP, jusqu’à 1 Mo.'],
             'Clique em qualquer item do catálogo para ver como fica no seu perfil antes de adquirir.': ['Select an item to preview it on your profile before purchase.', 'Selecciona un artículo para verlo en tu perfil antes de comprarlo.', 'Sélectionnez un article pour le prévisualiser sur votre profil avant achat.'],
             'Moldura de Avatar': ['Avatar Frame', 'Marco de avatar', 'Cadre d’avatar'],
@@ -2031,7 +2032,7 @@ let clockExpiredShown = false;
                 "Filtro de Matchmaking Offline (FIDE):": "Фильтр офлайн-подбора (FIDE):",
                 "Ranking Online (Jogadores)": "Онлайн-рейтинг (игроки)",
                 "Ranking Bermuda (Offline)": "Рейтинг Бермуд (офлайн)",
-                "Fundar Clube (600 🪙)": "Основать клуб (600 🪙)",
+                "Fundar Clube (600 )": "Основать клуб (600 )",
                 "Escolha de Cor:": "Выберите цвет:",
                 "Iniciar Partida contra Bot": "Начать партию против бота",
                 "Tier Stockfish {level}/16": "Уровень Stockfish {level}/16",
@@ -2046,19 +2047,19 @@ let clockExpiredShown = false;
                 "Modo para Daltônicos (Paleta de Alto Contraste)": "Режим для дальтоников (высококонтрастная палитра)",
                 "Jogador": "Игрок",
                 "Rating:": "Рейтинг:",
-                "👑 Perfil": "👑 Профиль",
+                "Perfil": "Профиль",
                 "♞ Áudio & BGM": "♞ Звук и музыка",
                 "♟ Acessibilidade": "♟ Доступность",
                 "♜ Suporte & Conta": "♜ Поддержка и аккаунт",
                 "Perfil & Capas": "Профиль и обложки",
                 "Aceitar Voltar Lance": "Принять возврат хода",
-                "👁️ Ver Lance Anterior": "👁️ Показать предыдущий ход",
+                "Ver Lance Anterior": "Показать предыдущий ход",
                 "Confirmar este lance?": "Подтвердить этот ход?",
                 "Pré-lance": "Предварительный ход",
                 "Limite de 2 pré-lances atingido.": "Достигнут лимит в 2 предварительных хода.",
                 "Pré-lance cancelado: lance ilegal.": "Предварительный ход отменён: недопустимый ход.",
                 "Pré-lance executado.": "Предварительный ход выполнен.",
-                "📷 Escolher foto": "📷 Выбрать фото",
+                "Escolher foto": "Выбрать фото",
                 "Notificações": "Уведомления",
                 "Voltar": "Назад",
                 "Pular tutorial": "Пропустить обучение",
@@ -2141,7 +2142,7 @@ let clockExpiredShown = false;
                 'Ao clicar abaixo, um link único e direto de partida será gerado no servidor Flask seguro. Qualquer jogador que acessar o link entrará diretamente na partida!': 'Нажмите ниже, чтобы создать безопасную ссылку на партию. Каждый, кто откроет её, сможет присоединиться.',
                 'Escolha o Brasão do Clã (10 opções):': 'Выберите эмблему клуба (10 вариантов):', 'Público (Aberto)': 'Открытый',
                 'Privado com Aprovação': 'Закрытый (с подтверждением)', 'Rating Mínimo:': 'Минимальный рейтинг:',
-                'Confirmar Fundação (600 🪙)': 'Подтвердить создание (600 🪙)', 'Descrição...': 'Описание...',
+                'Confirmar Fundação (600 )': 'Подтвердить создание (600 )', 'Descrição...': 'Описание...',
                 'Sua posição no Ranking Geral:': 'Ваше место в общем рейтинге:', 'Rápidas': 'Рапид',
                 'Próximo ▶': 'Далее ▶', 'Promoção de Peão FIDE': 'Превращение пешки по ФИДЕ',
                 'Seu peão chegou à última fileira. Escolha a peça:': 'Пешка достигла последней горизонтали. Выберите фигуру:',
@@ -2154,15 +2155,15 @@ let clockExpiredShown = false;
                 'Perfil': 'Профиль', 'Áudio & BGM': 'Звук и музыка', 'Acessibilidade': 'Доступность', 'Suporte & Conta': 'Поддержка и аккаунт',
                 'PNG, JPEG ou WebP, até 1 MB.': 'PNG, JPEG или WebP, до 1 МБ.',
                 'Clique em qualquer item do catálogo para ver como fica no seu perfil antes de adquirir.': 'Выберите товар, чтобы увидеть его в профиле перед покупкой.',
-                '🎵 Música de Fundo (Pausa em partida, retoma no menu)': '🎵 Фоновая музыка (пауза во время партии, продолжение в меню)',
-                '👁️ Modo para Daltônicos (Paleta de Alto Contraste)': '👁️ Режим для дальтоников (высокий контраст)',
+                'Música de Fundo (Pausa em partida, retoma no menu)': 'Фоновая музыка (пауза во время партии, продолжение в меню)',
+                'Modo para Daltônicos (Paleta de Alto Contraste)': 'Режим для дальтоников (высокий контраст)',
                 '1. Capivara Serena (Lofi acústico relaxante)': '1. Спокойная капибара (расслабляющий акустический лоу-фай)',
                 '2. Café & Xadrez (Piano clássico melódico)': '2. Кофе и шахматы (мелодичное классическое пианино)',
                 '3. Batalha Medieval (Marcha épica)': '3. Средневековая битва (эпический марш)',
                 '4. Sintetizador 8-Bit (Retrô arcade nostálgico)': '4. 8-битный синтезатор (ностальгическая аркада)',
                 '⚡ Pular animação pós-jogo de xeque-mate': '⚡ Пропустить анимацию после мата',
                 'Dúvidas, sugestões, denúncias de abuso ou problemas na conta:': 'Вопросы, предложения, жалобы или проблемы с аккаунтом:',
-                '🎁 Código Promocional:': '🎁 Промокод:', '1ª confirmação: continuar': 'Подтверждение 1 из 3: продолжить',
+                'Código Promocional:': 'Промокод:', '1ª confirmação: continuar': 'Подтверждение 1 из 3: продолжить',
                 'Prévia da aparência das peças no tabuleiro': 'Предпросмотр фигур на доске',
                 'Missões Offline': 'Задания', 'Configurar Partida': 'Настройка партии', 'Configurações do Jogo': 'Настройки игры',
                 'Classificação & Ranks': 'Таблица рейтинга', 'Clubes de Xadrez': 'Шахматные клубы', 'Amigos': 'Друзья',
@@ -2185,7 +2186,7 @@ let clockExpiredShown = false;
                 'Equipado no perfil': 'Установлено', 'No seu inventário': 'В инвентаре', 'Equipar no Perfil ✨': 'Установить ✨',
                 'Desequipar': 'Снять', 'Ver prévia': 'Предпросмотр', 'Já possui': 'Уже есть', 'Preço:': 'Цена:', 'Comprar': 'Купить', 'moedas': 'монет',
                 'Esmeralda': 'Изумруд', 'Gelo': 'Лёд', 'Pôr do Sol': 'Закат', 'Testar Som': 'Проверить звук', 'Testar Trilha': 'Проверить музыку',
-                '🔊 Sons de Lances e Capturas': '🔊 Звуки ходов и взятий', 'Prévia da skin de peças': 'Предпросмотр темы фигур', 'Prévia de peça de xadrez': 'Предпросмотр шахматной фигуры'
+                'Sons de Lances e Capturas': 'Звуки ходов и взятий', 'Prévia da skin de peças': 'Предпросмотр темы фигур', 'Prévia de peça de xadrez': 'Предпросмотр шахматной фигуры'
             },
             de: {
                 "Explorar": "Entdecken",
@@ -2200,7 +2201,7 @@ let clockExpiredShown = false;
                 "Filtro de Matchmaking Offline (FIDE):": "Offline-Matchmaking-Filter (FIDE):",
                 "Ranking Online (Jogadores)": "Online-Rangliste (Spieler)",
                 "Ranking Bermuda (Offline)": "Bermuda-Rangliste (Offline)",
-                "Fundar Clube (600 🪙)": "Verein gründen (600 🪙)",
+                "Fundar Clube (600 )": "Verein gründen (600 )",
                 "Escolha de Cor:": "Farbe wählen:",
                 "Iniciar Partida contra Bot": "Partie gegen Bot starten",
                 "Tier Stockfish {level}/16": "Stockfish-Stufe {level}/16",
@@ -2215,19 +2216,19 @@ let clockExpiredShown = false;
                 "Modo para Daltônicos (Paleta de Alto Contraste)": "Modus für Farbenblinde (kontrastreiche Palette)",
                 "Jogador": "Spieler",
                 "Rating:": "Wertung:",
-                "👑 Perfil": "👑 Profil",
+                "Perfil": "Profil",
                 "♞ Áudio & BGM": "♞ Audio & Musik",
                 "♟ Acessibilidade": "♟ Barrierefreiheit",
                 "♜ Suporte & Conta": "♜ Support & Konto",
                 "Perfil & Capas": "Profil & Cover",
                 "Aceitar Voltar Lance": "Zugrücknahme akzeptieren",
-                "👁️ Ver Lance Anterior": "👁️ Vorherigen Zug ansehen",
+                "Ver Lance Anterior": "Vorherigen Zug ansehen",
                 "Confirmar este lance?": "Diesen Zug bestätigen?",
                 "Pré-lance": "Vorzug",
                 "Limite de 2 pré-lances atingido.": "Limit von 2 Vorzügen erreicht.",
                 "Pré-lance cancelado: lance ilegal.": "Vorzug abgebrochen: illegaler Zug.",
                 "Pré-lance executado.": "Vorzug ausgeführt.",
-                "📷 Escolher foto": "📷 Foto auswählen",
+                "Escolher foto": "Foto auswählen",
                 "Notificações": "Benachrichtigungen",
                 "Voltar": "Zurück",
                 "Pular tutorial": "Tutorial überspringen",
@@ -2310,7 +2311,7 @@ let clockExpiredShown = false;
                 'Ao clicar abaixo, um link único e direto de partida será gerado no servidor Flask seguro. Qualquer jogador que acessar o link entrará diretamente na partida!': 'Erstelle unten einen sicheren direkten Spiellink. Wer ihn öffnet, kann der Partie beitreten.',
                 'Escolha o Brasão do Clã (10 opções):': 'Vereinswappen wählen (10 Optionen):', 'Público (Aberto)': 'Öffentlich (offen)',
                 'Privado com Aprovação': 'Privat (mit Genehmigung)', 'Rating Mínimo:': 'Mindestwertung:',
-                'Confirmar Fundação (600 🪙)': 'Gründung bestätigen (600 🪙)', 'Descrição...': 'Beschreibung...',
+                'Confirmar Fundação (600 )': 'Gründung bestätigen (600 )', 'Descrição...': 'Beschreibung...',
                 'Sua posição no Ranking Geral:': 'Dein Platz in der Gesamtrangliste:', 'Rápidas': 'Rapid',
                 'Próximo ▶': 'Weiter ▶', 'Promoção de Peão FIDE': 'FIDE-Bauernumwandlung',
                 'Seu peão chegou à última fileira. Escolha a peça:': 'Dein Bauer hat die letzte Reihe erreicht. Wähle eine Figur:',
@@ -2323,15 +2324,15 @@ let clockExpiredShown = false;
                 'Perfil': 'Profil', 'Áudio & BGM': 'Audio und Musik', 'Acessibilidade': 'Barrierefreiheit', 'Suporte & Conta': 'Support und Konto',
                 'PNG, JPEG ou WebP, até 1 MB.': 'PNG, JPEG oder WebP, bis zu 1 MB.',
                 'Clique em qualquer item do catálogo para ver como fica no seu perfil antes de adquirir.': 'Wähle einen Artikel aus, um ihn vor dem Kauf im Profil anzusehen.',
-                '🎵 Música de Fundo (Pausa em partida, retoma no menu)': '🎵 Hintergrundmusik (Pause während der Partie, Fortsetzung im Menü)',
-                '👁️ Modo para Daltônicos (Paleta de Alto Contraste)': '👁️ Farbenblind-Modus (hoher Kontrast)',
+                'Música de Fundo (Pausa em partida, retoma no menu)': 'Hintergrundmusik (Pause während der Partie, Fortsetzung im Menü)',
+                'Modo para Daltônicos (Paleta de Alto Contraste)': 'Farbenblind-Modus (hoher Kontrast)',
                 '1. Capivara Serena (Lofi acústico relaxante)': '1. Ruhiges Capybara (entspannender Akustik-Lofi)',
                 '2. Café & Xadrez (Piano clássico melódico)': '2. Kaffee und Schach (melodisches klassisches Klavier)',
                 '3. Batalha Medieval (Marcha épica)': '3. Mittelalterliche Schlacht (epischer Marsch)',
                 '4. Sintetizador 8-Bit (Retrô arcade nostálgico)': '4. 8-Bit-Synthesizer (nostalgisches Arcade-Spiel)',
                 '⚡ Pular animação pós-jogo de xeque-mate': '⚡ Matt-Animation überspringen',
                 'Dúvidas, sugestões, denúncias de abuso ou problemas na conta:': 'Fragen, Vorschläge, Meldungen oder Kontoprobleme:',
-                '🎁 Código Promocional:': '🎁 Promo-Code:', '1ª confirmação: continuar': 'Bestätigung 1 von 3: fortfahren',
+                'Código Promocional:': 'Promo-Code:', '1ª confirmação: continuar': 'Bestätigung 1 von 3: fortfahren',
                 'Prévia da aparência das peças no tabuleiro': 'Vorschau der Figuren auf dem Brett',
                 'Missões Offline': 'Missionen', 'Configurar Partida': 'Partie einrichten', 'Configurações do Jogo': 'Spieleinstellungen',
                 'Classificação & Ranks': 'Ranglisten', 'Clubes de Xadrez': 'Schachvereine', 'Amigos': 'Freunde',
@@ -2354,7 +2355,7 @@ let clockExpiredShown = false;
                 'Equipado no perfil': 'Ausgerüstet', 'No seu inventário': 'Im Inventar', 'Equipar no Perfil ✨': 'Ausrüsten ✨',
                 'Desequipar': 'Ablegen', 'Ver prévia': 'Vorschau', 'Já possui': 'Bereits vorhanden', 'Preço:': 'Preis:', 'Comprar': 'Kaufen', 'moedas': 'Münzen',
                 'Esmeralda': 'Smaragd', 'Gelo': 'Eis', 'Pôr do Sol': 'Sonnenuntergang', 'Testar Som': 'Ton testen', 'Testar Trilha': 'Musik testen',
-                '🔊 Sons de Lances e Capturas': '🔊 Zug- und Schlaggeräusche', 'Prévia da skin de peças': 'Vorschau der Figuren-Skins', 'Prévia de peça de xadrez': 'Vorschau einer Schachfigur'
+                'Sons de Lances e Capturas': 'Zug- und Schlaggeräusche', 'Prévia da skin de peças': 'Vorschau der Figuren-Skins', 'Prévia de peça de xadrez': 'Vorschau einer Schachfigur'
             },
             hi: {
                 "Explorar": "खोजें",
@@ -2369,7 +2370,7 @@ let clockExpiredShown = false;
                 "Filtro de Matchmaking Offline (FIDE):": "ऑफ़लाइन मैचमेकिंग फ़िल्टर (FIDE):",
                 "Ranking Online (Jogadores)": "ऑनलाइन रैंकिंग (खिलाड़ी)",
                 "Ranking Bermuda (Offline)": "बरमूडा रैंकिंग (ऑफ़लाइन)",
-                "Fundar Clube (600 🪙)": "क्लब बनाएँ (600 🪙)",
+                "Fundar Clube (600 )": "क्लब बनाएँ (600 )",
                 "Escolha de Cor:": "रंग चुनें:",
                 "Iniciar Partida contra Bot": "बॉट के खिलाफ मैच शुरू करें",
                 "Tier Stockfish {level}/16": "Stockfish स्तर {level}/16",
@@ -2384,19 +2385,19 @@ let clockExpiredShown = false;
                 "Modo para Daltônicos (Paleta de Alto Contraste)": "रंग-अंधता मोड (उच्च कंट्रास्ट पैलेट)",
                 "Jogador": "खिलाड़ी",
                 "Rating:": "रेटिंग:",
-                "👑 Perfil": "👑 प्रोफ़ाइल",
+                "Perfil": "प्रोफ़ाइल",
                 "♞ Áudio & BGM": "♞ ऑडियो और संगीत",
                 "♟ Acessibilidade": "♟ सुलभता",
                 "♜ Suporte & Conta": "♜ सहायता और खाता",
                 "Perfil & Capas": "प्रोफ़ाइल और कवर",
                 "Aceitar Voltar Lance": "चाल वापसी स्वीकार करें",
-                "👁️ Ver Lance Anterior": "👁️ पिछली चाल देखें",
+                "Ver Lance Anterior": "पिछली चाल देखें",
                 "Confirmar este lance?": "क्या यह चाल पक्की करें?",
                 "Pré-lance": "प्रीमूव",
                 "Limite de 2 pré-lances atingido.": "2 प्रीमूव की सीमा पूरी हो गई।",
                 "Pré-lance cancelado: lance ilegal.": "प्रीमूव रद्द: अवैध चाल।",
                 "Pré-lance executado.": "प्रीमूव चल दिया गया।",
-                "📷 Escolher foto": "📷 फ़ोटो चुनें",
+                "Escolher foto": "फ़ोटो चुनें",
                 "Notificações": "सूचनाएँ",
                 "Voltar": "वापस",
                 "Pular tutorial": "ट्यूटोरियल छोड़ें",
@@ -2479,7 +2480,7 @@ let clockExpiredShown = false;
                 'Ao clicar abaixo, um link único e direto de partida será gerado no servidor Flask seguro. Qualquer jogador que acessar o link entrará diretamente na partida!': 'नीचे क्लिक करके सुरक्षित मैच लिंक बनाएँ। इसे खोलने वाला कोई भी खिलाड़ी मैच में शामिल हो सकता है।',
                 'Escolha o Brasão do Clã (10 opções):': 'क्लब का चिह्न चुनें (10 विकल्प):', 'Público (Aberto)': 'सार्वजनिक (खुला)',
                 'Privado com Aprovação': 'निजी (अनुमोदन आवश्यक)', 'Rating Mínimo:': 'न्यूनतम रेटिंग:',
-                'Confirmar Fundação (600 🪙)': 'स्थापना की पुष्टि करें (600 🪙)', 'Descrição...': 'विवरण...',
+                'Confirmar Fundação (600 )': 'स्थापना की पुष्टि करें (600 )', 'Descrição...': 'विवरण...',
                 'Sua posição no Ranking Geral:': 'समग्र रैंकिंग में आपका स्थान:', 'Rápidas': 'रैपिड',
                 'Próximo ▶': 'आगे ▶', 'Promoção de Peão FIDE': 'FIDE प्यादा प्रमोशन',
                 'Seu peão chegou à última fileira. Escolha a peça:': 'आपका प्यादा आख़िरी पंक्ति पर पहुँच गया। मोहरा चुनें:',
@@ -2492,15 +2493,15 @@ let clockExpiredShown = false;
                 'Perfil': 'प्रोफ़ाइल', 'Áudio & BGM': 'ऑडियो और संगीत', 'Acessibilidade': 'सुलभता', 'Suporte & Conta': 'सहायता और खाता',
                 'PNG, JPEG ou WebP, até 1 MB.': 'PNG, JPEG या WebP, अधिकतम 1 MB।',
                 'Clique em qualquer item do catálogo para ver como fica no seu perfil antes de adquirir.': 'खरीदने से पहले प्रोफ़ाइल पर देखने के लिए कोई आइटम चुनें।',
-                '🎵 Música de Fundo (Pausa em partida, retoma no menu)': '🎵 बैकग्राउंड संगीत (मैच में रुकेगा, मेनू में फिर चलेगा)',
-                '👁️ Modo para Daltônicos (Paleta de Alto Contraste)': '👁️ रंग-दृष्टि मोड (उच्च कंट्रास्ट)',
+                'Música de Fundo (Pausa em partida, retoma no menu)': 'बैकग्राउंड संगीत (मैच में रुकेगा, मेनू में फिर चलेगा)',
+                'Modo para Daltônicos (Paleta de Alto Contraste)': 'रंग-दृष्टि मोड (उच्च कंट्रास्ट)',
                 '1. Capivara Serena (Lofi acústico relaxante)': '1. शांत कैपीबारा (आरामदायक ध्वनिक लो-फाई)',
                 '2. Café & Xadrez (Piano clássico melódico)': '2. कॉफ़ी और शतरंज (मधुर शास्त्रीय पियानो)',
                 '3. Batalha Medieval (Marcha épica)': '3. मध्ययुगीन युद्ध (महाकाव्य मार्च)',
                 '4. Sintetizador 8-Bit (Retrô arcade nostálgico)': '4. 8-बिट सिंथ (नॉस्टैल्जिक आर्केड)',
                 '⚡ Pular animação pós-jogo de xeque-mate': '⚡ मात के बाद का एनीमेशन छोड़ें',
                 'Dúvidas, sugestões, denúncias de abuso ou problemas na conta:': 'सवाल, सुझाव, रिपोर्ट या खाते की समस्याएँ:',
-                '🎁 Código Promocional:': '🎁 प्रोमो कोड:', '1ª confirmação: continuar': 'पुष्टि 1/3: जारी रखें',
+                'Código Promocional:': 'प्रोमो कोड:', '1ª confirmação: continuar': 'पुष्टि 1/3: जारी रखें',
                 'Prévia da aparência das peças no tabuleiro': 'बोर्ड पर मोहरों का पूर्वावलोकन',
                 'Missões Offline': 'मिशन', 'Configurar Partida': 'मैच सेटअप', 'Configurações do Jogo': 'गेम सेटिंग्स',
                 'Classificação & Ranks': 'रैंकिंग', 'Clubes de Xadrez': 'शतरंज क्लब', 'Amigos': 'मित्र',
@@ -2523,12 +2524,12 @@ let clockExpiredShown = false;
                 'Equipado no perfil': 'सुसज्जित', 'No seu inventário': 'आपकी सूची में', 'Equipar no Perfil ✨': 'सुसज्जित करें ✨',
                 'Desequipar': 'हटाएँ', 'Ver prévia': 'पूर्वावलोकन', 'Já possui': 'पहले से है', 'Preço:': 'कीमत:', 'Comprar': 'खरीदें', 'moedas': 'सिक्के',
                 'Esmeralda': 'पन्ना', 'Gelo': 'बर्फ़', 'Pôr do Sol': 'सूर्यास्त', 'Testar Som': 'ध्वनि जाँचें', 'Testar Trilha': 'संगीत जाँचें',
-                '🔊 Sons de Lances e Capturas': '🔊 चाल और कैप्चर की ध्वनियाँ', 'Prévia da skin de peças': 'मोहरों की स्किन का पूर्वावलोकन', 'Prévia de peça de xadrez': 'शतरंज के मोहरे का पूर्वावलोकन'
+                'Sons de Lances e Capturas': 'चाल और कैप्चर की ध्वनियाँ', 'Prévia da skin de peças': 'मोहरों की स्किन का पूर्वावलोकन', 'Prévia de peça de xadrez': 'शतरंज के मोहरे का पूर्वावलोकन'
             }
         };
         const featurePhrases = {
             en: {
-                'Abortar (7/24h)': 'Abort (7/24h)', '🎁 Enviar presente': '🎁 Send a gift', 'Enviar presente': 'Send a gift',
+                'Abortar (7/24h)': 'Abort (7/24h)', 'Enviar presente': 'Send a gift', 'Enviar presente': 'Send a gift',
                 'Fechar': 'Close', 'Presente para {recipient}. O destinatário precisa aceitar.': 'Gift for {recipient}. The recipient must accept it.',
                 'Item da loja': 'Store item', 'Mensagem opcional (até 200 caracteres)': 'Optional message (up to 200 characters)',
                 'Total: {itemPrice} do item + 50 de taxa = {total} Camarcoins.': 'Total: {itemPrice} for the item + 50 fee = {total} Camarcoins.',
@@ -2537,7 +2538,7 @@ let clockExpiredShown = false;
                 'Revanche de {name}': 'Rematch request from {name}', '{name} enviou {item}': '{name} sent {item}',
                 '{name} enviou pedido': '{name} sent a friend request', 'Revanche aceita.': 'Rematch accepted.',
                 'Pedido de revanche recusado.': 'Rematch declined.', 'Presente enviado! Seu amigo receberá uma notificação para aceitar ou recusar.': 'Gift sent! Your friend will be notified and can accept or decline.',
-                'Pedido de revanche enviado.': 'Rematch request sent.', 'Aceitar 🎁': 'Accept 🎁', 'Recusar': 'Decline',
+                'Pedido de revanche enviado.': 'Rematch request sent.', 'Aceitar': 'Accept', 'Recusar': 'Decline',
                 'Abortos restantes: {remaining}/7': 'Aborts remaining: {remaining}/7',
                 'Enviar {item} para {recipient} por {total} Camarcoins?': 'Send {item} to {recipient} for {total} Camarcoins?',
                 'Você já possui este item; o presente foi devolvido ao remetente.': 'You already own this item; the gift was returned to the sender.',
@@ -2554,7 +2555,7 @@ let clockExpiredShown = false;
                 'Encerre ou saia da partida atual antes de aceitar a revanche.': 'Finish or leave your current game before accepting a rematch.'
             },
             es: {
-                'Abortar (7/24h)': 'Abortar (7/24 h)', '🎁 Enviar presente': '🎁 Enviar regalo', 'Enviar presente': 'Enviar regalo',
+                'Abortar (7/24h)': 'Abortar (7/24 h)', 'Enviar presente': 'Enviar regalo', 'Enviar presente': 'Enviar regalo',
                 'Fechar': 'Cerrar', 'Presente para {recipient}. O destinatário precisa aceitar.': 'Regalo para {recipient}. El destinatario debe aceptarlo.',
                 'Item da loja': 'Artículo de la tienda', 'Mensagem opcional (até 200 caracteres)': 'Mensaje opcional (hasta 200 caracteres)',
                 'Total: {itemPrice} do item + 50 de taxa = {total} Camarcoins.': 'Total: {itemPrice} por el artículo + 50 de tarifa = {total} Camarcoins.',
@@ -2563,7 +2564,7 @@ let clockExpiredShown = false;
                 'Revanche de {name}': 'Solicitud de revancha de {name}', '{name} enviou {item}': '{name} envió {item}',
                 '{name} enviou pedido': '{name} envió una solicitud de amistad', 'Revanche aceita.': 'Revancha aceptada.',
                 'Pedido de revanche recusado.': 'Revancha rechazada.', 'Presente enviado! Seu amigo receberá uma notificação para aceitar ou recusar.': '¡Regalo enviado! Tu amigo recibirá una notificación para aceptarlo o rechazarlo.',
-                'Pedido de revanche enviado.': 'Solicitud de revancha enviada.', 'Aceitar 🎁': 'Aceptar 🎁', 'Recusar': 'Rechazar',
+                'Pedido de revanche enviado.': 'Solicitud de revancha enviada.', 'Aceitar': 'Aceptar', 'Recusar': 'Rechazar',
                 'Abortos restantes: {remaining}/7': 'Abortos restantes: {remaining}/7',
                 'Enviar {item} para {recipient} por {total} Camarcoins?': '¿Enviar {item} a {recipient} por {total} Camarcoins?',
                 'Você já possui este item; o presente foi devolvido ao remetente.': 'Ya tienes este artículo; se devolvió el regalo al remitente.',
@@ -2580,7 +2581,7 @@ let clockExpiredShown = false;
                 'Encerre ou saia da partida atual antes de aceitar a revanche.': 'Termina o sal de la partida actual antes de aceptar la revancha.'
             },
             fr: {
-                'Abortar (7/24h)': 'Abandonner (7/24 h)', '🎁 Enviar presente': '🎁 Envoyer un cadeau', 'Enviar presente': 'Envoyer un cadeau',
+                'Abortar (7/24h)': 'Abandonner (7/24 h)', 'Enviar presente': 'Envoyer un cadeau', 'Enviar presente': 'Envoyer un cadeau',
                 'Fechar': 'Fermer', 'Presente para {recipient}. O destinatário precisa aceitar.': 'Cadeau pour {recipient}. Le destinataire doit l’accepter.',
                 'Item da loja': 'Article de la boutique', 'Mensagem opcional (até 200 caracteres)': 'Message facultatif (200 caractères maximum)',
                 'Total: {itemPrice} do item + 50 de taxa = {total} Camarcoins.': 'Total : {itemPrice} pour l’article + 50 de frais = {total} Camarcoins.',
@@ -2589,7 +2590,7 @@ let clockExpiredShown = false;
                 'Revanche de {name}': 'Demande de revanche de {name}', '{name} enviou {item}': '{name} a envoyé {item}',
                 '{name} enviou pedido': '{name} a envoyé une demande d’ami', 'Revanche aceita.': 'Revanche acceptée.',
                 'Pedido de revanche recusado.': 'Revanche refusée.', 'Presente enviado! Seu amigo receberá uma notificação para aceitar ou recusar.': 'Cadeau envoyé ! Votre ami recevra une notification pour l’accepter ou le refuser.',
-                'Pedido de revanche enviado.': 'Demande de revanche envoyée.', 'Aceitar 🎁': 'Accepter 🎁', 'Recusar': 'Refuser',
+                'Pedido de revanche enviado.': 'Demande de revanche envoyée.', 'Aceitar': 'Accepter', 'Recusar': 'Refuser',
                 'Abortos restantes: {remaining}/7': 'Abandons restants : {remaining}/7',
                 'Enviar {item} para {recipient} por {total} Camarcoins?': 'Envoyer {item} à {recipient} pour {total} Camarcoins ?',
                 'Você já possui este item; o presente foi devolvido ao remetente.': 'Vous possédez déjà cet article ; le cadeau a été rendu à son expéditeur.',
@@ -2606,7 +2607,7 @@ let clockExpiredShown = false;
                 'Encerre ou saia da partida atual antes de aceitar a revanche.': 'Terminez ou quittez votre partie en cours avant d’accepter la revanche.'
             },
             ru: {
-                'Abortar (7/24h)': 'Отменить (7/24 ч)', '🎁 Enviar presente': '🎁 Отправить подарок', 'Enviar presente': 'Отправить подарок',
+                'Abortar (7/24h)': 'Отменить (7/24 ч)', 'Enviar presente': 'Отправить подарок', 'Enviar presente': 'Отправить подарок',
                 'Fechar': 'Закрыть', 'Presente para {recipient}. O destinatário precisa aceitar.': 'Подарок для {recipient}. Получатель должен его принять.',
                 'Item da loja': 'Товар магазина', 'Mensagem opcional (até 200 caracteres)': 'Сообщение (не более 200 символов, необязательно)',
                 'Total: {itemPrice} do item + 50 de taxa = {total} Camarcoins.': 'Итого: {itemPrice} за товар + 50 комиссия = {total} Camarcoins.',
@@ -2615,7 +2616,7 @@ let clockExpiredShown = false;
                 'Revanche de {name}': 'Запрос на реванш от {name}', '{name} enviou {item}': '{name} отправил(а) {item}',
                 '{name} enviou pedido': '{name} отправил(а) запрос в друзья', 'Revanche aceita.': 'Реванш принят.',
                 'Pedido de revanche recusado.': 'В реванше отказано.', 'Presente enviado! Seu amigo receberá uma notificação para aceitar ou recusar.': 'Подарок отправлен! Ваш друг получит уведомление и сможет принять его или отказаться.',
-                'Pedido de revanche enviado.': 'Запрос на реванш отправлен.', 'Aceitar 🎁': 'Принять 🎁', 'Recusar': 'Отклонить',
+                'Pedido de revanche enviado.': 'Запрос на реванш отправлен.', 'Aceitar': 'Принять', 'Recusar': 'Отклонить',
                 'Abortos restantes: {remaining}/7': 'Отмен осталось: {remaining}/7',
                 'Enviar {item} para {recipient} por {total} Camarcoins?': 'Отправить {item} пользователю {recipient} за {total} Camarcoins?',
                 'Você já possui este item; o presente foi devolvido ao remetente.': 'Этот предмет уже есть у вас; подарок возвращён отправителю.',
@@ -2632,7 +2633,7 @@ let clockExpiredShown = false;
                 'Encerre ou saia da partida atual antes de aceitar a revanche.': 'Завершите или покиньте текущую партию, прежде чем принять реванш.'
             },
             de: {
-                'Abortar (7/24h)': 'Abbrechen (7/24 Std.)', '🎁 Enviar presente': '🎁 Geschenk senden', 'Enviar presente': 'Geschenk senden',
+                'Abortar (7/24h)': 'Abbrechen (7/24 Std.)', 'Enviar presente': 'Geschenk senden', 'Enviar presente': 'Geschenk senden',
                 'Fechar': 'Schließen', 'Presente para {recipient}. O destinatário precisa aceitar.': 'Geschenk für {recipient}. Der Empfänger muss es annehmen.',
                 'Item da loja': 'Shop-Artikel', 'Mensagem opcional (até 200 caracteres)': 'Optionale Nachricht (bis zu 200 Zeichen)',
                 'Total: {itemPrice} do item + 50 de taxa = {total} Camarcoins.': 'Gesamt: {itemPrice} für den Artikel + 50 Gebühr = {total} Camarcoins.',
@@ -2641,7 +2642,7 @@ let clockExpiredShown = false;
                 'Revanche de {name}': 'Revanche-Anfrage von {name}', '{name} enviou {item}': '{name} hat {item} gesendet',
                 '{name} enviou pedido': '{name} hat eine Freundschaftsanfrage gesendet', 'Revanche aceita.': 'Revanche angenommen.',
                 'Pedido de revanche recusado.': 'Revanche abgelehnt.', 'Presente enviado! Seu amigo receberá uma notificação para aceitar ou recusar.': 'Geschenk gesendet! Dein Freund erhält eine Benachrichtigung und kann es annehmen oder ablehnen.',
-                'Pedido de revanche enviado.': 'Revanche-Anfrage gesendet.', 'Aceitar 🎁': 'Annehmen 🎁', 'Recusar': 'Ablehnen',
+                'Pedido de revanche enviado.': 'Revanche-Anfrage gesendet.', 'Aceitar': 'Annehmen', 'Recusar': 'Ablehnen',
                 'Abortos restantes: {remaining}/7': 'Abbrüche übrig: {remaining}/7',
                 'Enviar {item} para {recipient} por {total} Camarcoins?': '{item} für {total} Camarcoins an {recipient} senden?',
                 'Você já possui este item; o presente foi devolvido ao remetente.': 'Du besitzt diesen Artikel bereits; das Geschenk wurde zurückerstattet.',
@@ -2658,7 +2659,7 @@ let clockExpiredShown = false;
                 'Encerre ou saia da partida atual antes de aceitar a revanche.': 'Beende oder verlasse zuerst die aktuelle Partie, bevor du die Revanche annimmst.'
             },
             hi: {
-                'Abortar (7/24h)': 'रद्द करें (7/24 घंटे)', '🎁 Enviar presente': '🎁 उपहार भेजें', 'Enviar presente': 'उपहार भेजें',
+                'Abortar (7/24h)': 'रद्द करें (7/24 घंटे)', 'Enviar presente': 'उपहार भेजें', 'Enviar presente': 'उपहार भेजें',
                 'Fechar': 'बंद करें', 'Presente para {recipient}. O destinatário precisa aceitar.': '{recipient} के लिए उपहार। प्राप्तकर्ता को इसे स्वीकार करना होगा।',
                 'Item da loja': 'दुकान का आइटम', 'Mensagem opcional (até 200 caracteres)': 'वैकल्पिक संदेश (अधिकतम 200 अक्षर)',
                 'Total: {itemPrice} do item + 50 de taxa = {total} Camarcoins.': 'कुल: आइटम के {itemPrice} + 50 शुल्क = {total} Camarcoins।',
@@ -2667,7 +2668,7 @@ let clockExpiredShown = false;
                 'Revanche de {name}': '{name} का रीमैच अनुरोध', '{name} enviou {item}': '{name} ने {item} भेजा',
                 '{name} enviou pedido': '{name} ने मित्रता अनुरोध भेजा', 'Revanche aceita.': 'रीमैच स्वीकार हुआ।',
                 'Pedido de revanche recusado.': 'रीमैच अस्वीकार हुआ।', 'Presente enviado! Seu amigo receberá uma notificação para aceitar ou recusar.': 'उपहार भेजा गया! आपके मित्र को इसे स्वीकार या अस्वीकार करने की सूचना मिलेगी।',
-                'Pedido de revanche enviado.': 'रीमैच अनुरोध भेजा गया।', 'Aceitar 🎁': 'स्वीकार करें 🎁', 'Recusar': 'अस्वीकार करें',
+                'Pedido de revanche enviado.': 'रीमैच अनुरोध भेजा गया।', 'Aceitar': 'स्वीकार करें', 'Recusar': 'अस्वीकार करें',
                 'Abortos restantes: {remaining}/7': 'शेष रद्दीकरण: {remaining}/7',
                 'Enviar {item} para {recipient} por {total} Camarcoins?': '{total} Camarcoins में {item}, {recipient} को भेजें?',
                 'Você já possui este item; o presente foi devolvido ao remetente.': 'यह आइटम आपके पास पहले से है; उपहार भेजने वाले को वापस कर दिया गया।',
@@ -3801,7 +3802,7 @@ let clockExpiredShown = false;
             const progressPct = Math.round(((tutorialIndex + 1) / steps.length) * 100);
             document.getElementById('guide-progress-fill').style.width = `${progressPct}%`;
             document.querySelector('.guide-progress').setAttribute('aria-valuenow', String(progressPct));
-            document.getElementById('guide-badge').innerText = tutorialBadges[tutorialIndex] || '🦫';
+            document.getElementById('guide-badge').innerText = tutorialBadges[tutorialIndex] || '';
             document.getElementById('guide-title').innerText = title;
             document.getElementById('guide-text').innerText = text;
             const backButton = document.getElementById('guide-back');
@@ -4227,9 +4228,9 @@ let clockExpiredShown = false;
                     const giftMarkup = gifts.map(gift => {
                         const item = shopCatalog.find(entry => entry[0] === gift.item_id);
                         return `<div class="flex flex-col gap-1 border-b border-slate-800 pb-2">
-                            <span class="text-fuchsia-200">${escapeHtml(translateFeaturePhrase('{name} enviou {item}', {name: gift.display_name || gift.sender, item: item ? item[1] : gift.item_id}))} · ${Number(gift.item_price) + Number(gift.fee)} 🪙</span>
+                            <span class="text-fuchsia-200">${escapeHtml(translateFeaturePhrase('{name} enviou {item}', {name: gift.display_name || gift.sender, item: item ? item[1] : gift.item_id}))} · ${Number(gift.item_price) + Number(gift.fee)}</span>
                             ${gift.message ? `<span class="break-words text-slate-300">“${escapeHtml(gift.message)}”</span>` : ''}
-                            <div class="flex justify-end gap-2"><button onclick="respondToGift(${Number(gift.id)}, false)" class="rounded bg-slate-700 px-2 py-1 text-slate-200">${escapeHtml(localizeStaticPhrase('Recusar'))}</button><button onclick="respondToGift(${Number(gift.id)}, true)" class="rounded bg-fuchsia-700 px-2 py-1 font-bold text-white">${escapeHtml(localizeStaticPhrase('Aceitar 🎁'))}</button></div>
+                            <div class="flex justify-end gap-2"><button onclick="respondToGift(${Number(gift.id)}, false)" class="rounded bg-slate-700 px-2 py-1 text-slate-200">${escapeHtml(localizeStaticPhrase('Recusar'))}</button><button onclick="respondToGift(${Number(gift.id)}, true)" class="rounded bg-fuchsia-700 px-2 py-1 font-bold text-white">${escapeHtml(localizeStaticPhrase('Aceitar'))}</button></div>
                         </div>`;
                     }).join('');
                     const updateMarkup = updates.map(update => `<span class="text-xs ${update.status === 'accepted' ? 'text-emerald-300' : 'text-slate-400'}">${escapeHtml(localizeStaticPhrase(update.status === 'accepted' ? 'Revanche aceita.' : 'Pedido de revanche recusado.'))}</span>`).join('');
@@ -4257,7 +4258,7 @@ let clockExpiredShown = false;
             giftRecipientName = viewedPlayerName;
             const select = document.getElementById('gift-item-select');
             select.innerHTML = shopCatalog.filter(item => item[2] > 0)
-                .map(item => `<option value="${escapeHtml(item[0])}">${escapeHtml(item[1])} · ${item[2]} 🪙</option>`)
+                .map(item => `<option value="${escapeHtml(item[0])}">${escapeHtml(item[1])} · ${item[2]}</option>`)
                 .join('');
             document.getElementById('gift-message').value = '';
             document.getElementById('gift-recipient-label').innerText = translateFeaturePhrase('Presente para {recipient}. O destinatário precisa aceitar.', {recipient: giftRecipientName});
@@ -4283,7 +4284,7 @@ let clockExpiredShown = false;
             if (!item || !giftRecipientName) return;
             const total = item[2] + 50;
             giftSending = true; // trava toques repetidos enquanto o diálogo está aberto
-            if (!(await uiConfirm(translateFeaturePhrase('Enviar {item} para {recipient} por {total} Camarcoins?', {item: item[1], recipient: giftRecipientName, total}), { okText: 'Enviar presente 🎁' }))) { giftSending = false; return; }
+            if (!(await uiConfirm(translateFeaturePhrase('Enviar {item} para {recipient} por {total} Camarcoins?', {item: item[1], recipient: giftRecipientName, total}), { okText: 'Enviar presente' }))) { giftSending = false; return; }
             fetch('/gifts', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
@@ -4609,6 +4610,8 @@ let clockExpiredShown = false;
                     document.getElementById('replay-pgn').value = data.pgn;
                     document.getElementById('replay-exit-button').textContent = ({pt:'✕ Sair da análise',en:'✕ Exit review',es:'✕ Salir del análisis',fr:'✕ Quitter l’analyse',ru:'✕ Выйти из разбора',de:'✕ Analyse verlassen',hi:'✕ समीक्षा से बाहर निकलें'})[currentLanguage] || '✕ Sair da análise';
                     document.getElementById('game-replay-modal').classList.remove('hidden');
+                    document.body.classList.add('replay-open');
+                    document.getElementById('replay-sheet').scrollTop = 0;
                     const orientation = game.black === userData.username ? 'black' : 'white';
                     replayOrientation = orientation;
                     if (replayBoard && replayBoard.destroy) replayBoard.destroy();
@@ -4624,36 +4627,51 @@ let clockExpiredShown = false;
             if (!replayData) return;
             const total = replayData.fens.length - 1;
             replayIndex = Math.max(0, Math.min(total, replayIndex));
-            if (replayBoard) replayBoard.position(replayData.fens[replayIndex], true);
+            if (replayBoard) replayBoard.position(replayData.fens[replayIndex], false);
             const label = document.getElementById('replay-move-label');
             if (replayIndex === 0) label.textContent = total ? `${localizeStaticPhrase('Posição inicial')} · ${total} ${localizeStaticPhrase('lances')}` : localizeStaticPhrase('Partida sem lances');
             else label.textContent = `${localizeStaticPhrase('Lance')} ${replayIndex}/${total}: ${Math.ceil(replayIndex / 2)}${replayIndex % 2 ? '.' : '...'} ${replayData.moves[replayIndex - 1]}`;
             const list = document.getElementById('replay-moves');
-            list.innerHTML = '';
-            replayData.moves.forEach((san, index) => {
-                const button = document.createElement('button');
-                button.type = 'button';
-                button.dataset.ply = String(index + 1);
-                button.className = `min-h-[32px] rounded px-2 ${index + 1 === replayIndex ? 'bg-amber-600 text-white font-bold' : 'bg-slate-800 text-slate-300'}`;
-                const reviewed = replayAnalysis && replayAnalysis.moves[index];
-                button.textContent = `${index % 2 === 0 ? `${index / 2 + 1}. ` : ''}${san}${reviewed ? ' ' + reviewed.icon : ''}`;
-                if (reviewed) { button.title = `${catLabel(reviewed.category)} · ${reviewText().precision} ${reviewed.accuracy}%`; button.style.boxShadow = `inset 0 -3px 0 ${reviewed.color_hex}`; }
-                button.onclick = () => { stopReplayAuto(); replayGo(index + 1); };
-                list.appendChild(button);
+            const listKey = `${replayGameId}:${replayData.moves.length}:${replayAnalysis ? 'analysis' : 'plain'}`;
+            if (list.dataset.renderKey !== listKey) {
+                list.dataset.renderKey = listKey;
+                list.innerHTML = '';
+                replayData.moves.forEach((san, index) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.dataset.ply = String(index + 1);
+                    button.className = 'min-h-[32px] rounded px-2 bg-slate-800 text-slate-300';
+                    const reviewed = replayAnalysis && replayAnalysis.moves[index];
+                    button.textContent = `${index % 2 === 0 ? `${index / 2 + 1}. ` : ''}${san}${reviewed ? ' ' + reviewed.icon : ''}`;
+                    if (reviewed) { button.title = `${catLabel(reviewed.category)} · ${reviewText().precision} ${reviewed.accuracy}%`; button.style.boxShadow = `inset 0 -3px 0 ${reviewed.color_hex}`; }
+                    button.onclick = () => { stopReplayAuto(); replayGo(index + 1); };
+                    list.appendChild(button);
+                });
+            }
+            list.querySelectorAll('button').forEach(button => {
+                const active = Number(button.dataset.ply) === replayIndex;
+                button.classList.toggle('bg-amber-600', active);
+                button.classList.toggle('text-white', active);
+                button.classList.toggle('font-bold', active);
+                button.classList.toggle('bg-slate-800', !active);
+                button.classList.toggle('text-slate-300', !active);
             });
-            renderReplayEval();
             const current = list.querySelector('.bg-amber-600');
-            if (current && current.scrollIntoView) current.scrollIntoView({ block: 'nearest' });
+            if (current) {
+                const targetTop = current.offsetTop - list.clientHeight / 2 + current.clientHeight / 2;
+                if (Math.abs(list.scrollTop - targetTop) > current.clientHeight) list.scrollTop = Math.max(0, targetTop);
+            }
+            renderReplayEval();
         }
 
         const REVIEW_TEXTS = {
-            pt: { analyze:'📊 Avaliar partida (precisão + barrinha)', loading:'⏳ Stockfish avaliando lance a lance...', done:'📊 Avaliação pronta', precision:'Precisão', best:'melhor', note:'Avaliação real do Stockfish (top 3 por posição). A barrinha mostra a chance de vitória: branco embaixo, preto em cima.', cats:{livro:'Livro',super_brilhante:'Diamante rosa',brilhante:'Diamante',excelente:'Diamante preto',melhor:'Rubi',bom:'Esmeralda',ok:'Ouro',imprecisao:'Cobre',erro:'Ferro',gafe:'Carvão',capivara:'Pedra'} },
-            en: { analyze:'📊 Review game (accuracy + eval bar)', loading:'⏳ Stockfish reviewing move by move...', done:'📊 Review ready', precision:'Accuracy', best:'best', note:'Real Stockfish evaluation (top 3 per position). The bar shows win chance: white at the bottom, black on top.', cats:{super_brilhante:'Super brilliant',brilhante:'Brilliant',wow:'Wow',melhor:'Best move',segundo:'Second best',ok:'Ok',loucura:'Madness',capivara:'Capybara'} },
-            es: { analyze:'📊 Revisar partida (precisión + barra)', loading:'⏳ Stockfish revisando jugada a jugada...', done:'📊 Revisión lista', precision:'Precisión', best:'mejor', note:'Evaluación real de Stockfish (top 3 por posición). La barra muestra la probabilidad de victoria: blancas abajo, negras arriba.', cats:{super_brilhante:'Súper brillante',brilhante:'Brillante',wow:'Wow',melhor:'Mejor jugada',segundo:'Segunda mejor',ok:'Ok',loucura:'Locura',capivara:'Capibara'} },
-            fr: { analyze:'📊 Revoir la partie (précision + barre)', loading:'⏳ Stockfish analyse coup par coup...', done:'📊 Analyse prête', precision:'Précision', best:'meilleur', note:'Évaluation réelle de Stockfish (top 3 par position). La barre montre les chances de gain : blancs en bas, noirs en haut.', cats:{super_brilhante:'Super brillant',brilhante:'Brillant',wow:'Wow',melhor:'Meilleur coup',segundo:'Deuxième meilleur',ok:'Ok',loucura:'Folie',capivara:'Capybara'} },
-            ru: { analyze:'📊 Разбор партии (точность + шкала)', loading:'⏳ Stockfish разбирает ход за ходом...', done:'📊 Разбор готов', precision:'Точность', best:'лучший', note:'Настоящая оценка Stockfish (топ-3 в каждой позиции). Шкала показывает шанс победы: белые внизу, чёрные вверху.', cats:{super_brilhante:'Супер блестящий',brilhante:'Блестящий',wow:'Вау',melhor:'Лучший ход',segundo:'Второй лучший',ok:'Ок',loucura:'Безумие',capivara:'Капибара'} },
-            de: { analyze:'📊 Partie prüfen (Genauigkeit + Balken)', loading:'⏳ Stockfish prüft Zug für Zug...', done:'📊 Prüfung fertig', precision:'Genauigkeit', best:'bester', note:'Echte Stockfish-Bewertung (Top 3 pro Stellung). Der Balken zeigt die Gewinnchance: Weiß unten, Schwarz oben.', cats:{super_brilhante:'Super brillant',brilhante:'Brillant',wow:'Wow',melhor:'Bester Zug',segundo:'Zweitbester',ok:'Ok',loucura:'Wahnsinn',capivara:'Capybara'} },
-            hi: { analyze:'📊 खेल की समीक्षा (सटीकता + बार)', loading:'⏳ Stockfish हर चाल की समीक्षा कर रहा है...', done:'📊 समीक्षा तैयार', precision:'सटीकता', best:'सर्वश्रेष्ठ', note:'असली Stockfish मूल्यांकन (हर स्थिति में शीर्ष 3)। बार जीत की संभावना दिखाता है: सफेद नीचे, काला ऊपर।', cats:{super_brilhante:'सुपर शानदार',brilhante:'शानदार',wow:'वाह',melhor:'सर्वश्रेष्ठ चाल',segundo:'दूसरी सर्वश्रेष्ठ',ok:'ठीक',loucura:'पागलपन',capivara:'कैपिबारा'} }
+            pt: { analyze:'Avaliar partida (precisão + barrinha)', loading:'⏳ Stockfish avaliando lance a lance...', done:'Avaliação pronta', precision:'Precisão', best:'melhor', note:'Avaliação real do Stockfish (top 3 por posição). A barrinha mostra a chance de vitória: branco embaixo, preto em cima.', cats:{livro:'Livro',super_brilhante:'Diamante rosa',brilhante:'Diamante',excelente:'Diamante preto',melhor:'Rubi',bom:'Esmeralda',ok:'Ouro',imprecisao:'Cobre',erro:'Ferro',gafe:'Carvão',capivara:'Pedra'} },
+            en: { analyze:'Review game (accuracy + eval bar)', loading:'⏳ Stockfish reviewing move by move...', done:'Review ready', precision:'Accuracy', best:'best', note:'Real Stockfish evaluation (top 3 per position). The bar shows win chance: white at the bottom, black on top.', cats:{super_brilhante:'Super brilliant',brilhante:'Brilliant',wow:'Wow',melhor:'Best move',segundo:'Second best',ok:'Ok',loucura:'Madness',capivara:'Capybara'} },
+            es: { analyze:'Revisar partida (precisión + barra)', loading:'⏳ Stockfish revisando jugada a jugada...', done:'Revisión lista', precision:'Precisión', best:'mejor', note:'Evaluación real de Stockfish (top 3 por posición). La barra muestra la probabilidad de victoria: blancas abajo, negras arriba.', cats:{super_brilhante:'Súper brillante',brilhante:'Brillante',wow:'Wow',melhor:'Mejor jugada',segundo:'Segunda mejor',ok:'Ok',loucura:'Locura',capivara:'Capibara'} },
+            fr: { analyze:'Revoir la partie (précision + barre)', loading:'⏳ Stockfish analyse coup par coup...', done:'Analyse prête', precision:'Précision', best:'meilleur', note:'Évaluation réelle de Stockfish (top 3 par position). La barre montre les chances de gain : blancs en bas, noirs en haut.', cats:{super_brilhante:'Super brillant',brilhante:'Brillant',wow:'Wow',melhor:'Meilleur coup',segundo:'Deuxième meilleur',ok:'Ok',loucura:'Folie',capivara:'Capybara'} },
+            ru: { analyze:'Разбор партии (точность + шкала)', loading:'⏳ Stockfish разбирает ход за ходом...', done:'Разбор готов', precision:'Точность', best:'лучший', note:'Настоящая оценка Stockfish (топ-3 в каждой позиции). Шкала показывает шанс победы: белые внизу, чёрные вверху.', cats:{super_brilhante:'Супер блестящий',brilhante:'Блестящий',wow:'Вау',melhor:'Лучший ход',segundo:'Второй лучший',ok:'Ок',loucura:'Безумие',capivara:'Капибара'} },
+            de: { analyze:'Partie prüfen (Genauigkeit + Balken)', loading:'⏳ Stockfish prüft Zug für Zug...', done:'Prüfung fertig', precision:'Genauigkeit', best:'bester', note:'Echte Stockfish-Bewertung (Top 3 pro Stellung). Der Balken zeigt die Gewinnchance: Weiß unten, Schwarz oben.', cats:{super_brilhante:'Super brillant',brilhante:'Brillant',wow:'Wow',melhor:'Bester Zug',segundo:'Zweitbester',ok:'Ok',loucura:'Wahnsinn',capivara:'Capybara'} },
+            hi: { analyze:'खेल की समीक्षा (सटीकता + बार)', loading:'⏳ Stockfish हर चाल की समीक्षा कर रहा है...', done:'समीक्षा तैयार', precision:'सटीकता', best:'सर्वश्रेष्ठ', note:'असली Stockfish मूल्यांकन (हर स्थिति में शीर्ष 3)। बार जीत की संभावना दिखाता है: सफेद नीचे, काला ऊपर।', cats:{super_brilhante:'सुपर शानदार',brilhante:'शानदार',wow:'वाह',melhor:'सर्वश्रेष्ठ चाल',segundo:'दूसरी सर्वश्रेष्ठ',ok:'ठीक',loucura:'पागलपन',capivara:'कैपिबारा'} }
         };
         function reviewText() { return REVIEW_TEXTS[currentLanguage] || REVIEW_TEXTS.pt; }
         function catLabel(cat) { return reviewText().cats[cat] || cat; }
@@ -4810,6 +4828,7 @@ let clockExpiredShown = false;
         function closeGameReplay() {
             stopReplayAuto();
             document.getElementById('game-replay-modal').classList.add('hidden');
+            document.body.classList.remove('replay-open');
         }
 
         function copyReplayPgn() {
@@ -5059,7 +5078,7 @@ let clockExpiredShown = false;
                 : 'border-slate-800 bg-slate-900/40 text-slate-500 grayscale opacity-60';
             const iconClass = unlocked ? 'bg-red-700 text-white' : 'bg-slate-800 text-slate-500';
             return `<div data-unlocked="${unlocked}" class="flex items-center gap-3 rounded-lg border p-2.5 ${cardClass}">` +
-                `<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${iconClass}">${unlocked ? escapeHtml(icon) : '🔒'}</span>` +
+                `<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${iconClass}">${unlocked ? escapeHtml(icon) : ''}</span>` +
                 `<span class="min-w-0 flex-1"><span class="block truncate text-sm font-bold">${escapeHtml(title)}</span>` +
                 `<span class="block text-[11px] ${unlocked ? 'text-slate-300' : 'text-slate-500'}">${escapeHtml(subtitle)}</span></span>` +
                 `<span class="shrink-0 text-[11px] font-bold ${unlocked ? 'text-emerald-300' : 'text-slate-500'}">${unlocked ? '✓ Conquistada' : 'Bloqueada'}</span></div>`;
@@ -5170,7 +5189,7 @@ let clockExpiredShown = false;
                             : mission.completed
                                 ? `<button onclick="claimMission(${mission.id}, this)" class="bg-amber-600 hover:bg-amber-500 px-3 py-1 rounded text-xs font-bold">Resgatar ${mission.reward}</button>`
                                 : `<span class="text-slate-400">${progress}/${mission.target}</span>`;
-                        return `<div class="flex flex-wrap items-center gap-2 border border-slate-700 rounded p-3 text-xs"><span class="min-w-0 flex-1">${escapeHtml(mission.title)}${mission.completed && mission.earned_note ? `<span class="mt-0.5 block text-[10px] text-slate-500">${escapeHtml(mission.earned_note)}</span>` : ''}</span><span class="rounded border px-2 py-1 ${difficultyClass}">${escapeHtml(mission.difficulty)}</span><span class="text-amber-300">+${mission.reward} moedas</span>${mission.item ? `<span class="skin-lock ${rarityClasses[mission.item.rarity] || ''}">🎁 ${escapeHtml(mission.item.name)}</span>` : ''}${status}</div>`;
+                        return `<div class="flex flex-wrap items-center gap-2 border border-slate-700 rounded p-3 text-xs"><span class="min-w-0 flex-1">${escapeHtml(mission.title)}${mission.completed && mission.earned_note ? `<span class="mt-0.5 block text-[10px] text-slate-500">${escapeHtml(mission.earned_note)}</span>` : ''}</span><span class="rounded border px-2 py-1 ${difficultyClass}">${escapeHtml(mission.difficulty)}</span><span class="text-amber-300">+${mission.reward} moedas</span>${mission.item ? `<span class="skin-lock ${rarityClasses[mission.item.rarity] || ''}">${escapeHtml(mission.item.name)}</span>` : ''}${status}</div>`;
                     }).join('') || '<p class="text-xs text-slate-400">Nenhuma missão disponível.</p>';
                     updateClaimAllButton(data.missions);
                     updateMenuBadges(data.missions);
@@ -5268,7 +5287,8 @@ let clockExpiredShown = false;
                     language: currentLanguage,
                     mode: classicMode,
                     min_offset: Number(document.getElementById('matchmake-min-offset').value),
-                    max_offset: Number(document.getElementById('matchmake-max-offset').value)
+                    max_offset: Number(document.getElementById('matchmake-max-offset').value),
+                    exclude_bot_number: classicMatch ? classicMatch.number : 0
                 })
             })
             .then(response => response.json())
@@ -5377,7 +5397,7 @@ let clockExpiredShown = false;
                                 <strong class="text-xs text-slate-100 truncate">${escapeHtml(name)}</strong>
                                 ${isEquipped ? `<span class="text-[9px] px-1.5 py-0.5 rounded bg-emerald-900 text-emerald-300 font-bold">${escapeHtml(localizeStaticPhrase('Equipado'))}</span>` : ''}
                             </div>
-                            ${missionShopItems[id] ? `<span class="skin-lock ${rarityClasses[missionShopItems[id].rarity] || ''}">🔒 ${missionShopItems[id].rarity}</span>` : `<span class="text-xs font-bold text-amber-400">🪙 ${price}</span>`}
+                            ${missionShopItems[id] ? `<span class="skin-lock ${rarityClasses[missionShopItems[id].rarity] || ''}">${missionShopItems[id].rarity}</span>` : `<span class="text-xs font-bold text-amber-400">${price}</span>`}
                         </div>
                         <div class="mt-2">
                             <span class="block text-[11px] py-1 px-2 rounded bg-slate-800 text-slate-300 text-center font-medium">${owned ? 'Já possui' : (missionShopItems[id] ? 'Exclusivo de missão' : 'Ver prévia')}</span>
@@ -5415,7 +5435,7 @@ let clockExpiredShown = false;
             document.getElementById('shop-preview-price').innerText = owned
                 ? localizeStaticPhrase(isEquipped ? 'Equipado no perfil' : 'No seu inventário')
                 : (missionShopItems[id]
-                    ? `🔒 ${missionShopItems[id].rarity} · Missão: ${missionShopItems[id].mission}`
+                    ? `${missionShopItems[id].rarity} · Missão: ${missionShopItems[id].mission}`
                     : `${localizeStaticPhrase('Preço:')} ${price} ${localizeStaticPhrase('moedas')}`);
             document.getElementById('shop-piece-preview').classList.toggle('hidden', !isSkin);
             document.getElementById('shop-piece-preview').classList.toggle('flex', isSkin);
@@ -5470,10 +5490,10 @@ let clockExpiredShown = false;
                 actionBtn.className = 'bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold py-1.5 px-3 rounded-lg transition shadow';
             } else if (missionShopItems[id]) {
                 actionBtn.disabled = true;
-                actionBtn.innerText = '🔒 Complete a missão';
+                actionBtn.innerText = 'Complete a missão';
                 actionBtn.className = 'bg-slate-700 text-slate-400 text-xs font-bold py-1.5 px-3 rounded-lg transition disabled:opacity-60';
             } else {
-                actionBtn.innerText = `${localizeStaticPhrase('Comprar')} (${price} ${localizeStaticPhrase('moedas')}) 🪙`;
+                actionBtn.innerText = `${localizeStaticPhrase('Comprar')} (${price} ${localizeStaticPhrase('moedas')})`;
                 actionBtn.className = 'bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold py-1.5 px-3 rounded-lg transition shadow';
             }
             translateStaticPage();
@@ -5617,9 +5637,9 @@ let clockExpiredShown = false;
                     list.innerHTML = data.ranking.map(player => {
                         const isMe = (player.username === userData.username);
                         let medal = `#${player.rank}`;
-                        if (player.rank === 1) medal = '🥇 1º';
-                        else if (player.rank === 2) medal = '🥈 2º';
-                        else if (player.rank === 3) medal = '🥉 3º';
+                        if (player.rank === 1) medal = '1º';
+                        else if (player.rank === 2) medal = '2º';
+                        else if (player.rank === 3) medal = '3º';
 
                         const frameCls = player.active_frame ? `frame-${player.active_frame}` : 'border-slate-700';
                         const rowBannerStyle = '';
@@ -5685,16 +5705,16 @@ let clockExpiredShown = false;
             const icon = document.getElementById('btn-start-game-icon');
             const text = document.getElementById('btn-start-game-text');
             if (type === 'bot') {
-                icon.innerText = '⚔️';
+                icon.innerText = '';
                 text.innerText = 'Iniciar Partida Contra Bot';
             } else if (type === 'classic') {
                 icon.innerText = '♟';
                 text.innerText = localizeStaticPhrase('Buscar Bot pelo Rating');
             } else if (type === 'ranked') {
-                icon.innerText = '🏁';
+                icon.innerText = '';
                 text.innerText = localizeStaticPhrase('Entrar na Fila Rankeada');
             } else {
-                icon.innerText = '🔗';
+                icon.innerText = '';
                 text.innerText = 'Gerar Link de Desafio Direto';
             }
         }
@@ -5885,7 +5905,10 @@ let clockExpiredShown = false;
             });
         }
 
+        let rankedQueuePollInFlight = false;
         function pollRankedQueue() {
+            // Uma consulta por vez: em rede lenta, não empilha buscas na fila.
+            if (rankedQueuePollInFlight) return;
             // Só fica na fila quem está olhando a tela de busca: saiu dela (outra aba, config, loja...), sai da fila.
             const searching = !document.getElementById('lobby-screen').classList.contains('hidden')
                 && !document.getElementById('play-area').classList.contains('hidden');
@@ -5893,6 +5916,7 @@ let clockExpiredShown = false;
                 leaveRankedQueue();
                 return;
             }
+            rankedQueuePollInFlight = true;
             fetch('/matchmaking/ranked/status')
                 .then(response => response.json())
                 .then(data => {
@@ -5903,7 +5927,8 @@ let clockExpiredShown = false;
                         joinRankedQueue();
                     }
                 })
-                .catch(() => {});
+                .catch(() => {})
+                .finally(() => { rankedQueuePollInFlight = false; });
         }
 
         // Ao fechar/esconder o app, avisa o servidor para tirar a pessoa da fila na hora.
@@ -6998,13 +7023,18 @@ let clockExpiredShown = false;
             return (game.turn() === (playerColorChoice === 'white' ? 'w' : 'b'));
         }
 
+        let pvpPollInFlight = false;
         function startPvpPolling() {
             clearInterval(pvpPollInterval);
+            // Fluidez online: nunca empilha consultas. Em rede lenta, o setInterval
+            // disparava várias buscas ao mesmo tempo e travava o celular/servidor.
             pvpPollInterval = setInterval(() => {
                 if (!matchActive || !currentGameId) {
                     clearInterval(pvpPollInterval);
                     return;
                 }
+                if (pvpPollInFlight || document.hidden) return;
+                pvpPollInFlight = true;
                 fetch(`/game/${currentGameId}/state?username=${encodeURIComponent(userData.username)}`)
                     .then(r => r.json())
                     .then(state => {
@@ -7027,18 +7057,23 @@ let clockExpiredShown = false;
                             setTimeout(executePremove, 16);
                         }
                     })
-                    .catch(() => {});
+                    .catch(() => {})
+                    .finally(() => { pvpPollInFlight = false; });
             }, 800);
         }
 
+        let spectatorPollInFlight = false;
         function startSpectatorPolling() {
             clearInterval(spectatorPollInterval);
+            // Mesmo cuidado do PvP: uma consulta por vez, sem empilhar em rede lenta.
             spectatorPollInterval = setInterval(() => {
                 if (!spectatorMode || !currentGameId) {
                     clearInterval(spectatorPollInterval);
                     spectatorPollInterval = null;
                     return;
                 }
+                if (spectatorPollInFlight || document.hidden) return;
+                spectatorPollInFlight = true;
                 fetch(`/game/${encodeURIComponent(currentGameId)}/state?username=${encodeURIComponent(userData.username)}`)
                     .then(response => response.json())
                     .then(state => {
@@ -7066,7 +7101,8 @@ let clockExpiredShown = false;
                             if (state.winner === 'draw') triggerDrawAnimation();
                         }
                     })
-                    .catch(() => {});
+                    .catch(() => {})
+                    .finally(() => { spectatorPollInFlight = false; });
             }, 900);
         }
 
@@ -7182,7 +7218,7 @@ let clockExpiredShown = false;
 
             const banner = document.getElementById('match-result-banner');
             let bannerMsg = reason || (isAborted ? 'Partida abortada.' : (playerWon ? 'Vitória!' : (isDraw ? 'Empate!' : 'Derrota.')));
-            if (coinsWon > 0) bannerMsg += ` (+${coinsWon} 🪙)`;
+            if (coinsWon > 0) bannerMsg += ` (+${coinsWon} )`;
             // o rating agora aparece na caixa própria (showRatingResult)
             if (missionsCompleted.length) bannerMsg += ` | ${missionsCompleted.length} missão(ões) concluída(s)!`;
             banner.innerText = bannerMsg;
@@ -7675,7 +7711,7 @@ let clockExpiredShown = false;
                 if (drawNotifiedKey !== key) {
                     drawNotifiedKey = key;
                     playMoveSound(520, 0.2);
-                    uiToast('🤝 Seu adversário propôs empate. Aceite ou recuse logo abaixo do tabuleiro.', 'info', 6000);
+                    uiToast('Seu adversário propôs empate. Aceite ou recuse logo abaixo do tabuleiro.', 'info', 6000);
                     if (bar) bar.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
                 }
             }
@@ -8562,16 +8598,16 @@ let clockExpiredShown = false;
 
         // --- SISTEMA DE CLUBES (600 CAMACOINS, CHAT, DESAFIOS) ---
         const clanBadges = [
-            { id: 1, name: "Capivara Dourada", icon: "🛡️" },
-            { id: 2, name: "Lâminas Cruzadas", icon: "⚔️" },
-            { id: 3, name: "Coroa Real", icon: "👑" },
-            { id: 4, name: "Fortaleza de Pedra", icon: "🏰" },
-            { id: 5, name: "Águia Estrategista", icon: "🦅" },
-            { id: 6, name: "Lobo das Sombras", icon: "🐺" },
-            { id: 7, name: "Dragão Lendário", icon: "🐉" },
+            { id: 1, name: "Capivara Dourada", icon: "" },
+            { id: 2, name: "Lâminas Cruzadas", icon: "" },
+            { id: 3, name: "Coroa Real", icon: "" },
+            { id: 4, name: "Fortaleza de Pedra", icon: "" },
+            { id: 5, name: "Águia Estrategista", icon: "" },
+            { id: 6, name: "Lobo das Sombras", icon: "" },
+            { id: 7, name: "Dragão Lendário", icon: "" },
             { id: 8, name: "Relâmpago Tático", icon: "⚡" },
-            { id: 9, name: "Diamante Mestre", icon: "💎" },
-            { id: 10, name: "Leão Imperial", icon: "🦁" }
+            { id: 9, name: "Diamante Mestre", icon: "" },
+            { id: 10, name: "Leão Imperial", icon: "" }
         ];
         let selectedClanBadge = 1;
         let activeClubId = null;
@@ -8621,7 +8657,7 @@ let clockExpiredShown = false;
                                 <div class="flex flex-col min-w-0">
                                     <div class="flex items-center gap-1.5">
                                         <span class="font-bold text-xs text-amber-300 truncate">${escapeHtml(c.name)}</span>
-                                        ${c.privacy === 'private_password' ? '<span class="text-[9px] px-1 rounded bg-slate-800 text-slate-400">🔒 Senha</span>' : ''}
+                                        ${c.privacy === 'private_password' ? '<span class="text-[9px] px-1 rounded bg-slate-800 text-slate-400">Senha</span>' : ''}
                                     </div>
                                     <span class="text-[10px] text-slate-400 truncate">${escapeHtml(c.description || 'Comunidade de xadrez')}</span>
                                     <span class="text-[9px] text-slate-500">${escapeHtml(translateFeaturePhrase('Líder: {leader} • {count} membros • Mín: {min} Elo', {leader: c.leader, count: c.member_count, min: c.min_rating}))}</span>
@@ -9125,7 +9161,7 @@ let clockExpiredShown = false;
             item.setAttribute('role', kind === 'error' ? 'alert' : 'status');
             const icon = document.createElement('span');
             icon.className = 'ui-toast-icon';
-            icon.textContent = {ok: '✅', warn: '⚠️', error: '❗', info: 'ℹ️'}[kind] || 'ℹ️';
+            icon.textContent = {ok: '✓', warn: '!', error: '!', info: 'i'}[kind] || 'i';
             const body = document.createElement('span');
             body.className = 'ui-toast-text';
             body.textContent = text;
