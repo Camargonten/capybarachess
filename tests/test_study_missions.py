@@ -24,7 +24,7 @@ def check(condition, label):
         errors.append(label)
 
 
-study_missions = [mission for mission in MISSION_DEFINITIONS if mission[0] >= 41]
+study_missions = [mission for mission in MISSION_DEFINITIONS if 41 <= mission[0] <= 60]
 check(len(study_missions) == 20, 'existem 20 missões de Estudos')
 check([mission[0] for mission in study_missions] == list(range(41, 61)), 'missões de Estudos usam ids 41 a 60')
 

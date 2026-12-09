@@ -732,3 +732,57 @@ body.beta-game-over #move-notation-wrap {
   #guide-capy { transition: none; }
   #guide-capy.guide-walking img { animation: none; }
 }
+
+/* Beta 35: Estudos de gambitos */
+.study-gambits-card {
+  width: 100%; min-height: 76px; margin-top: 12px; display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px; text-align: left; border-radius: 16px; cursor: pointer; color: #f8fafc;
+  border: 2px solid rgba(245,158,11,.75);
+  background: linear-gradient(135deg, rgba(120,53,15,.85), rgba(2,6,23,.9));
+  box-shadow: 0 14px 34px rgba(0,0,0,.35);
+}
+.study-gambits-card:active { transform: scale(.99); }
+.study-gambits-icon { font-size: 2rem; line-height: 1; }
+.study-gambits-copy { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.study-gambits-copy strong { font-size: 1rem; color: #fcd34d; }
+.study-gambits-copy small { color: #e2e8f0; font-weight: 600; }
+.study-gambits-progress { color: #6ee7b7; font-weight: 900; white-space: nowrap; }
+.study-gambit-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.study-gambit-card {
+  min-height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  padding: 10px 8px; border-radius: 14px; border: 1px solid var(--beta-border);
+  background: rgba(2,6,23,.72); color: #f8fafc; cursor: pointer; text-align: center;
+}
+.study-gambit-card:active { transform: scale(.98); }
+.study-gambit-card .study-theme-icon { font-size: 1.6rem; }
+.study-gambit-card strong { font-size: .9rem; }
+.study-gambit-card small { color: #fcd34d; font-weight: 700; }
+.study-gambit-card .gambit-side { color: #94a3b8; font-weight: 600; }
+.gambit-guide {
+  display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px;
+  border-radius: 16px; border: 1px solid rgba(245,158,11,.55); background: rgba(15,23,42,.92);
+}
+#gambit-guide-capy { width: 58px; height: 58px; flex: 0 0 auto; filter: drop-shadow(0 8px 14px rgba(0,0,0,.45)); animation: gambit-capy-bob 2.2s ease-in-out infinite; }
+#gambit-guide-capy.gambit-walking { animation: gambit-capy-walk .8s ease-in-out; }
+@keyframes gambit-capy-bob { 0%,100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+@keyframes gambit-capy-walk {
+  0%,100% { translate: 0 0; rotate: 0deg; }
+  25% { translate: 10px -10px; rotate: -5deg; }
+  50% { translate: 20px 0; rotate: 4deg; }
+  75% { translate: 10px -8px; rotate: -3deg; }
+}
+#gambit-guide-text { margin: 0; color: #fde68a; font-size: .92rem; font-weight: 700; line-height: 1.4; }
+#gambit-board { width: 100%; height: 100%; touch-action: manipulation; }
+#gambit-arrow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
+#gambit-board .study-selected { box-shadow: inset 0 0 0 4px rgba(34,197,94,.95), inset 0 0 22px rgba(34,197,94,.55); }
+.gambit-variants { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.gambit-variant-chip {
+  min-height: 40px; padding: 6px 10px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(245,158,11,.5); background: rgba(120,53,15,.45);
+  color: #fde68a; font-size: .78rem; font-weight: 800;
+}
+.gambit-variant-chip:active { transform: scale(.97); }
+@media (min-width: 768px) { .study-gambit-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (prefers-reduced-motion: reduce) {
+  #gambit-guide-capy, #gambit-guide-capy.gambit-walking { animation: none; }
+}

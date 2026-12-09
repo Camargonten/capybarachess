@@ -605,6 +605,25 @@ def _study_puzzle_themes():
     return _STUDY_PUZZLE_THEMES
 
 
+_GAMBIT_EXERCISE_THEMES = None
+
+def _gambit_exercise_themes():
+    """Mapa id do exercício -> gambito, lido do arquivo servido ao cliente."""
+    global _GAMBIT_EXERCISE_THEMES
+    if _GAMBIT_EXERCISE_THEMES is None:
+        path = os.path.join(os.path.dirname(__file__), '..', 'static', 'capybara-gambits.js')
+        try:
+            raw = open(path, encoding='utf-8').read().strip()
+            gambits = json.loads(raw.removeprefix('window.CAPYBARA_GAMBITS = ').removesuffix(';'))
+            _GAMBIT_EXERCISE_THEMES = {
+                exercise['id']: gambit['id']
+                for gambit in gambits for exercise in gambit['exercises']
+            }
+        except (OSError, ValueError, KeyError, TypeError):
+            _GAMBIT_EXERCISE_THEMES = {}
+    return _GAMBIT_EXERCISE_THEMES
+
+
 @user_bp.route('/studies/progress', methods=['POST'])
 @rate_limit(max_requests=30, window_seconds=60)
 def sync_study_progress():
@@ -613,8 +632,10 @@ def sync_study_progress():
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
     data = request.get_json(silent=True) or {}
-    solved_ids = data.get('solved_ids')
-    if not isinstance(solved_ids, list) or len(solved_ids) > 2500:
+    solved_ids = data.get('solved_ids') or []
+    gambit_ids = data.get('gambit_ids') or []
+    if (not isinstance(solved_ids, list) or len(solved_ids) > 2500
+            or not isinstance(gambit_ids, list) or len(gambit_ids) > 500):
         return jsonify({"error": "Progresso de Estudos inválido."}), 400
     themes_by_id = _study_puzzle_themes()
     valid = []
@@ -623,7 +644,14 @@ def sync_study_progress():
         if isinstance(puzzle_id, str) and puzzle_id in themes_by_id and puzzle_id not in seen:
             seen.add(puzzle_id)
             valid.append((username, puzzle_id, themes_by_id[puzzle_id]))
+    gambit_themes_by_id = _gambit_exercise_themes()
+    for exercise_id in gambit_ids:
+        if isinstance(exercise_id, str) and exercise_id in gambit_themes_by_id and exercise_id not in seen:
+            seen.add(exercise_id)
+            valid.append((username, exercise_id, 'gambit_' + gambit_themes_by_id[exercise_id]))
     study_themes = ['attack', 'defense', 'mate1', 'mate2', 'mate3', 'pawn', 'knight', 'bishop', 'queen', 'king']
+    gambit_ids_all = ['kings', 'queens', 'evans', 'danish', 'scotch',
+                      'budapest', 'benko', 'latvian', 'englund', 'smith-morra']
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
         conn.executemany(
@@ -632,11 +660,14 @@ def sync_study_progress():
             "INSERT OR IGNORE INTO missions (username, mission_id) VALUES (?, ?)",
             [(username, mission[0]) for mission in MISSION_DEFINITIONS])
         counts = {theme: 0 for theme in study_themes}
+        gambit_counts = {gambit_id: 0 for gambit_id in gambit_ids_all}
         for row in conn.execute(
                 "SELECT theme, COUNT(*) AS n FROM study_solved WHERE username = ? GROUP BY theme",
                 (username,)).fetchall():
             if row['theme'] in counts:
                 counts[row['theme']] = row['n']
+            elif row['theme'].startswith('gambit_') and row['theme'][7:] in gambit_counts:
+                gambit_counts[row['theme'][7:]] = row['n']
         computed = {
             'study_solved': sum(counts.values()),
             'study_mate': counts['mate1'] + counts['mate2'] + counts['mate3'],
@@ -644,6 +675,10 @@ def sync_study_progress():
         }
         for theme in study_themes:
             computed[f'study_{theme}'] = counts[theme]
+        computed['gambit_solved'] = sum(gambit_counts.values())
+        computed['gambit_each'] = min(gambit_counts.values()) if gambit_counts else 0
+        for gambit_id in gambit_ids_all:
+            computed[f'gambit_{gambit_id}'] = gambit_counts[gambit_id]
         rows = {
             row['mission_id']: row for row in conn.execute(
                 "SELECT mission_id, progress, completed FROM missions WHERE username = ?",
@@ -671,6 +706,8 @@ def sync_study_progress():
         "success": True,
         "solved": computed['study_solved'],
         "by_theme": counts,
+        "gambit_solved": computed['gambit_solved'],
+        "by_gambit": gambit_counts,
         "newly_completed": newly_completed,
     })
 
@@ -692,7 +729,9 @@ def list_missions():
                FROM mission_awards a LEFT JOIN games g ON g.id = a.game_id
                WHERE a.username = ? ORDER BY a.id""", (username,)
         ).fetchall():
-            if award['mission_id'] >= 41:
+            if award['mission_id'] >= 61:
+                earned_notes[award['mission_id']] = f"Conquistada nos Gambitos · {(award['awarded_at'] or '')[:10]}"
+            elif award['mission_id'] >= 41:
                 earned_notes[award['mission_id']] = f"Conquistada nos Estudos · {(award['awarded_at'] or '')[:10]}"
             elif award['white_user']:
                 opponent = award['black_user'] if award['white_user'] == username else award['white_user']

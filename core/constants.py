@@ -211,6 +211,27 @@ MISSION_DEFINITIONS = [
     (58, 'Estudos: resolva 25 de Rei', 25, 30, 'Média', 'study_king'),
     (59, 'Estudos: resolva 10 em cada tema', 10, 60, 'Média', 'study_each_theme'),
     (60, 'Estudos: resolva 100 em cada tema', 100, 220, 'Difícil', 'study_each_theme'),
+    # --- missões de gambitos (exercícios resolvidos, sincronizados por conta) ---
+    (61, 'Gambitos: resolva 1 exercício', 1, 10, 'Fácil', 'gambit_solved'),
+    (62, 'Gambitos: resolva 10 exercícios', 10, 15, 'Fácil', 'gambit_solved'),
+    (63, 'Gambitos: resolva 25 exercícios', 25, 20, 'Fácil', 'gambit_solved'),
+    (64, 'Gambitos: resolva 50 exercícios', 50, 35, 'Média', 'gambit_solved'),
+    (65, 'Gambitos: resolva 100 exercícios', 100, 55, 'Média', 'gambit_solved'),
+    (66, 'Gambitos: resolva 250 exercícios', 250, 110, 'Difícil', 'gambit_solved'),
+    (67, 'Gambitos: resolva os 500 exercícios', 500, 250, 'Difícil', 'gambit_solved'),
+    (68, 'Gambitos: resolva 10 em cada gambito', 10, 70, 'Média', 'gambit_each'),
+    (69, 'Gambitos: resolva 25 em cada gambito', 25, 140, 'Difícil', 'gambit_each'),
+    (70, 'Gambitos: complete os 10 gambitos', 50, 300, 'Difícil', 'gambit_each'),
+    (71, 'Gambitos: complete o Gambito do Rei', 50, 60, 'Média', 'gambit_kings'),
+    (72, 'Gambitos: complete o Gambito da Dama', 50, 60, 'Média', 'gambit_queens'),
+    (73, 'Gambitos: complete o Gambito Evans', 50, 60, 'Média', 'gambit_evans'),
+    (74, 'Gambitos: complete o Gambito Dinamarquês', 50, 60, 'Média', 'gambit_danish'),
+    (75, 'Gambitos: complete o Gambito Escocês', 50, 60, 'Média', 'gambit_scotch'),
+    (76, 'Gambitos: complete o Gambito Budapeste', 50, 60, 'Média', 'gambit_budapest'),
+    (77, 'Gambitos: complete o Gambito Benko', 50, 60, 'Média', 'gambit_benko'),
+    (78, 'Gambitos: complete o Gambito Letão', 50, 60, 'Média', 'gambit_latvian'),
+    (79, 'Gambitos: complete o Gambito Englund', 50, 60, 'Média', 'gambit_englund'),
+    (80, 'Gambitos: complete o Gambito Smith-Morra', 50, 60, 'Média', 'gambit_smith-morra'),
     # MISSOES_EXTRA_FIM
 ]
 

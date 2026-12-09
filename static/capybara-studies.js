@@ -15,6 +15,16 @@
     hi: { title: 'अध्ययन', menu: '☰ मेनू', next: 'अगली समस्या ▶', solution: 'समाधान दिखाएँ', solved: 'हल हो गया!', wrong: 'यह नहीं। फिर कोशिश करो।', yourTurn: 'तुम्हारी चाल', white: 'सफ़ेद', black: 'काला', time: 'समय', of: 'में से', continueAt: 'जारी रखें', themes: { attack: 'आक्रमण', defense: 'रक्षा', mate1: '1 में मात', mate2: '2 में मात', mate3: '3 में मात', pawn: 'प्यादा आगे', knight: 'घोड़े', bishop: 'ऊँट', queen: 'वज़ीर', king: 'राजा' }, prompts: { attack: 'आक्रमण करके मोहरा जीतो।', defense: 'अपने मोहरे की रक्षा करो।', mate1: '1 चाल में मात।', mate2: '2 चालों में मात।', mate3: '3 चालों में मात।', pawn: 'सही प्यादा आगे बढ़ाओ।', knight: 'घोड़े का उपयोग करो।', bishop: 'ऊँट का उपयोग करो।', queen: 'वज़ीर का उपयोग करो।', king: 'राजा का उपयोग करो।' } }
   };
 
+  var GAMBIT_TEXT = {
+    pt: { title: 'Estudos de gambitos', subtitle: '10 gambitos · lição com a capivara guia · 50 exercícios de cada', back: '← Gambitos', previous: 'Anterior', next: 'Próximo ▶', repeat: 'Repetir agora', exercises: 'Exercícios ▶', lesson: 'Ver lição', variants: 'Variantes e subvariantes', findMove: 'Encontre o lance', repeatPrompt: 'Sua vez: repita a ordem ensinada', watch: 'Olha só como se joga. Toque em Próximo.', lessonDone: 'Você repetiu certinho! Agora os exercícios.', exerciseDone: 'Exercício resolvido!', of: 'de', exercise: 'Exercício', withWhite: 'com as brancas', withBlack: 'com as pretas', move: 'Lance' },
+    en: { title: 'Gambit studies', subtitle: '10 gambits · lesson with the guide capybara · 50 exercises each', back: '← Gambits', previous: 'Previous', next: 'Next ▶', repeat: 'Repeat now', exercises: 'Exercises ▶', lesson: 'View lesson', variants: 'Variants and sub-variants', findMove: 'Find the move', repeatPrompt: 'Your turn: repeat the order you learned', watch: 'Watch how it is played. Tap Next.', lessonDone: 'You repeated it perfectly! Now the exercises.', exerciseDone: 'Exercise solved!', of: 'of', exercise: 'Exercise', withWhite: 'with White', withBlack: 'with Black', move: 'Move' },
+    es: { title: 'Estudios de gambitos', subtitle: '10 gambitos · lección con la capibara guía · 50 ejercicios de cada uno', back: '← Gambitos', previous: 'Anterior', next: 'Siguiente ▶', repeat: 'Repetir ahora', exercises: 'Ejercicios ▶', lesson: 'Ver lección', variants: 'Variantes y subvariantes', findMove: 'Encuentra la jugada', repeatPrompt: 'Tu turno: repite el orden enseñado', watch: 'Mira cómo se juega. Toca Siguiente.', lessonDone: '¡Lo repetiste perfecto! Ahora los ejercicios.', exerciseDone: '¡Ejercicio resuelto!', of: 'de', exercise: 'Ejercicio', withWhite: 'con blancas', withBlack: 'con negras', move: 'Jugada' },
+    fr: { title: 'Études de gambits', subtitle: '10 gambits · leçon avec le capybara guide · 50 exercices chacun', back: '← Gambits', previous: 'Précédent', next: 'Suivant ▶', repeat: 'Répéter', exercises: 'Exercices ▶', lesson: 'Voir la leçon', variants: 'Variantes et sous-variantes', findMove: 'Trouve le coup', repeatPrompt: 'À toi : répète l’ordre appris', watch: 'Regarde comment ça se joue. Touche Suivant.', lessonDone: 'Parfaitement répété ! Place aux exercices.', exerciseDone: 'Exercice résolu !', of: 'sur', exercise: 'Exercice', withWhite: 'avec les blancs', withBlack: 'avec les noirs', move: 'Coup' },
+    ru: { title: 'Изучение гамбитов', subtitle: '10 гамбитов · урок с капибарой-гидом · по 50 упражнений', back: '← Гамбиты', previous: 'Назад', next: 'Далее ▶', repeat: 'Повторить', exercises: 'Упражнения ▶', lesson: 'Урок', variants: 'Варианты и подварианты', findMove: 'Найдите ход', repeatPrompt: 'Ваш ход: повторите изученный порядок', watch: 'Смотрите, как это играется. Нажмите Далее.', lessonDone: 'Отлично повторили! Теперь упражнения.', exerciseDone: 'Упражнение решено!', of: 'из', exercise: 'Упражнение', withWhite: 'белыми', withBlack: 'чёрными', move: 'Ход' },
+    de: { title: 'Gambit-Studien', subtitle: '10 Gambits · Lektion mit dem Capybara-Guide · je 50 Übungen', back: '← Gambits', previous: 'Zurück', next: 'Weiter ▶', repeat: 'Jetzt wiederholen', exercises: 'Übungen ▶', lesson: 'Lektion ansehen', variants: 'Varianten und Untervarianten', findMove: 'Finde den Zug', repeatPrompt: 'Du bist dran: wiederhole die gelernte Reihenfolge', watch: 'Schau zu, wie es gespielt wird. Tippe auf Weiter.', lessonDone: 'Perfekt wiederholt! Jetzt die Übungen.', exerciseDone: 'Übung gelöst!', of: 'von', exercise: 'Übung', withWhite: 'mit Weiß', withBlack: 'mit Schwarz', move: 'Zug' },
+    hi: { title: 'गैम्बिट अध्ययन', subtitle: '10 गैम्बिट · गाइड कैपिबारा के साथ पाठ · हर एक के 50 अभ्यास', back: '← गैम्बिट', previous: 'पिछला', next: 'अगला ▶', repeat: 'अभी दोहराओ', exercises: 'अभ्यास ▶', lesson: 'पाठ देखें', variants: 'वेरिएंट और उप-वेरिएंट', findMove: 'चाल खोजो', repeatPrompt: 'तुम्हारी बारी: सीखा क्रम दोहराओ', watch: 'देखो कैसे खेला जाता है। अगला दबाओ।', lessonDone: 'बिल्कुल सही दोहराया! अब अभ्यास।', exerciseDone: 'अभ्यास हल हो गया!', of: 'में से', exercise: 'अभ्यास', withWhite: 'सफ़ेद से', withBlack: 'काले से', move: 'चाल' }
+  };
+
   var state = null;
   var stateKey = '';
   var currentTheme = 'attack';
@@ -27,6 +37,16 @@
   var timerInterval = null;
   var puzzleActive = false;
   var replyTimer = null;
+  var currentGambit = null;
+  var gambitMode = 'lesson';
+  var gambitGame = null;
+  var gambitBoard = null;
+  var gambitSelected = null;
+  var gambitTimer = null;
+  var lessonStep = 0;
+  var repeatStep = 0;
+  var exerciseStep = 0;
+  var gambitBusy = false;
 
   function $(id) { return document.getElementById(id); }
   function appState() {
@@ -47,6 +67,10 @@
     state.revealed = state.revealed || {};
     state.elapsedById = state.elapsedById || {};
     state.attemptsById = state.attemptsById || {};
+    state.gambitIndexById = state.gambitIndexById || {};
+    state.gambitSolved = state.gambitSolved || {};
+    state.gambitLessonDone = state.gambitLessonDone || {};
+    state.gambitRevealed = state.gambitRevealed || {};
     currentTheme = THEMES.indexOf(state.theme) >= 0 ? state.theme : 'attack';
     return state;
   }
@@ -91,7 +115,8 @@
     var username = String(appState().username || '');
     if (!username || username.toLowerCase() === 'guest') return;
     var solvedIds = Object.keys(state.solved || {}).filter(function (id) { return state.solved[id]; });
-    var key = username.toLowerCase() + ':' + solvedIds.length + ':' + solvedIds.slice(-3).join(',');
+    var gambitIds = Object.keys(state.gambitSolved || {}).filter(function (id) { return state.gambitSolved[id]; });
+    var key = username.toLowerCase() + ':' + solvedIds.length + ':' + gambitIds.length + ':' + solvedIds.slice(-3).join(',') + ':' + gambitIds.slice(-3).join(',');
     if (!force && key === lastSyncKey) return;
     lastSyncKey = key;
     clearTimeout(syncTimer);
@@ -99,7 +124,7 @@
       fetch('/studies/progress', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ solved_ids: solvedIds })
+        body: JSON.stringify({ solved_ids: solvedIds, gambit_ids: gambitIds })
       }).catch(function () { lastSyncKey = ''; });
     }, force ? 0 : 350);
   }
@@ -112,6 +137,10 @@
     loadState();
     var t = text();
     $('study-title').textContent = '📚 ' + t.title;
+    var gt = gambitText();
+    $('study-gambits-title').textContent = gt.title;
+    $('study-gambits-subtitle').textContent = gt.subtitle;
+    $('study-gambits-progress').textContent = gambitSolvedTotal() + '/500';
     var grid = $('study-themes');
     grid.innerHTML = '';
     THEMES.forEach(function (theme) {
@@ -132,8 +161,11 @@
     pauseTimer();
     puzzleActive = false;
     clearTimeout(replyTimer);
+    clearTimeout(gambitTimer);
     $('study-menu-view').classList.remove('hidden');
     $('study-puzzle-view').classList.add('hidden');
+    $('study-gambits-view').classList.add('hidden');
+    $('study-gambit-view').classList.add('hidden');
     renderThemes();
   }
 
@@ -144,6 +176,8 @@
     state.theme = theme;
     saveState();
     $('study-menu-view').classList.add('hidden');
+    $('study-gambits-view').classList.add('hidden');
+    $('study-gambit-view').classList.add('hidden');
     $('study-puzzle-view').classList.remove('hidden');
     renderPuzzle();
   }
@@ -303,9 +337,357 @@
     $('study-status').textContent = '💡 ' + (move ? move.san : expected);
   }
 
+  function gambitText() { return GAMBIT_TEXT[appState().language] || GAMBIT_TEXT.pt; }
+  function gambits() { return window.CAPYBARA_GAMBITS || []; }
+  function gambitName(gambit) {
+    return (gambit.names && (gambit.names[appState().language] || gambit.names.en)) || gambit.id;
+  }
+  function localized(obj) {
+    if (!obj) return '';
+    return obj[appState().language] || obj.en || obj.pt || '';
+  }
+  function gambitSolvedCount(gambit) {
+    return gambit.exercises.filter(function (e) { return state.gambitSolved[e.id]; }).length;
+  }
+  function gambitSolvedTotal() {
+    loadState();
+    return gambits().reduce(function (sum, g) { return sum + gambitSolvedCount(g); }, 0);
+  }
+  function playerPlies(gambit) {
+    var first = gambit.side === 'black' ? 1 : 0;
+    var plies = [];
+    for (var i = first; i < gambit.lesson.length; i += 2) plies.push(i);
+    return plies;
+  }
+  function lessonGameAfter(playerCount) {
+    var game = new Chess();
+    var plies = playerPlies(currentGambit);
+    var lastPly = playerCount <= 0 ? plies[0] - 1 : plies[playerCount - 1] + 1;
+    for (var i = 0; i <= lastPly && i < currentGambit.lesson.length; i++) {
+      var uci = currentGambit.lesson[i];
+      game.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
+    }
+    return game;
+  }
+  function sanOf(game, uci) {
+    var probe = new Chess(game.fen());
+    var move = probe.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
+    return move ? move.san : uci;
+  }
+  function createGambitBoard() {
+    if (gambitBoard && gambitBoard.destroy) gambitBoard.destroy();
+    gambitBoard = Chessboard('gambit-board', {
+      position: gambitGame.fen(),
+      draggable: false,
+      orientation: currentGambit.side,
+      pieceTheme: typeof window.pieceSrc === 'function' ? window.pieceSrc : function (piece) { return '/static/pieces/' + piece + '.svg'; }
+    });
+    setTimeout(function () { if (gambitBoard) gambitBoard.resize(); }, 60);
+  }
+  function drawGambitArrow(uci) {
+    var svg = $('gambit-arrow');
+    if (!svg || !uci) return;
+    function center(square) {
+      var file = square.charCodeAt(0) - 97;
+      var rank = Number(square[1]) - 1;
+      var x = currentGambit.side === 'white' ? file : 7 - file;
+      var y = currentGambit.side === 'white' ? 7 - rank : rank;
+      return [x * 100 + 50, y * 100 + 50];
+    }
+    var from = center(uci.slice(0, 2));
+    var to = center(uci.slice(2, 4));
+    svg.innerHTML = '<defs><marker id="gambit-arrow-head" markerWidth="5" markerHeight="5" refX="3.5" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 Z" fill="#22c55e"/></marker></defs>' +
+      '<line x1="' + from[0] + '" y1="' + from[1] + '" x2="' + to[0] + '" y2="' + to[1] + '" stroke="#22c55e" stroke-width="18" stroke-linecap="round" opacity="0.88" marker-end="url(#gambit-arrow-head)"/>';
+    svg.classList.remove('hidden');
+  }
+  function hideGambitArrow() {
+    var svg = $('gambit-arrow');
+    if (svg) { svg.innerHTML = ''; svg.classList.add('hidden'); }
+  }
+  function walkCapy() {
+    var capy = $('gambit-guide-capy');
+    if (!capy) return;
+    capy.classList.remove('gambit-walking');
+    void capy.offsetWidth;
+    capy.classList.add('gambit-walking');
+  }
+  function renderGambitHeader() {
+    var gt = gambitText();
+    $('gambit-title').textContent = currentGambit.icon + ' ' + gambitName(currentGambit) + ' · ' + currentGambit.eco;
+    $('gambit-progress').textContent = gambitSolvedCount(currentGambit) + '/50 ✓';
+    $('gambit-back-button').textContent = gt.back;
+    $('gambit-prev-button').textContent = gt.previous;
+    $('gambit-repeat-button').textContent = gambitMode === 'lesson' ? gt.repeat : gt.lesson;
+    $('gambit-exercises-button').textContent = gambitMode === 'exercise' ? '💡 ' + text().solution : gt.exercises;
+    $('gambit-prev-button').classList.toggle('hidden', gambitMode !== 'lesson');
+    $('gambit-next-button').textContent = gambitMode === 'lesson' ? gt.next
+      : (gambitMode === 'exercise' ? text().next : gt.exercises);
+  }
+  function renderVariants() {
+    var wrap = $('gambit-variants');
+    wrap.innerHTML = '';
+    var label = document.createElement('span');
+    label.className = 'w-full text-xs font-bold text-slate-300';
+    label.textContent = gambitText().variants + ':';
+    wrap.appendChild(label);
+    currentGambit.variants.forEach(function (variant) {
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'gambit-variant-chip';
+      chip.textContent = variant.name;
+      chip.addEventListener('click', function () {
+        state.gambitIndexById[currentGambit.id] = variant.first_exercise;
+        saveState();
+        startExercises();
+      });
+      wrap.appendChild(chip);
+    });
+  }
+  function showGambits() {
+    loadState();
+    pauseTimer();
+    puzzleActive = false;
+    clearTimeout(replyTimer);
+    clearTimeout(gambitTimer);
+    var gt = gambitText();
+    $('study-gambits-heading').textContent = '♟️ ' + gt.title;
+    $('study-gambits-back').textContent = text().menu;
+    var list = $('study-gambit-list');
+    list.innerHTML = '';
+    gambits().forEach(function (gambit) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'study-gambit-card';
+      button.innerHTML = '<span class="study-theme-icon" aria-hidden="true">' + gambit.icon + '</span>' +
+        '<strong></strong><small>' + gambitSolvedCount(gambit) + '/50 ✓</small>' +
+        '<small class="gambit-side">' + (gambit.side === 'white' ? gt.withWhite : gt.withBlack) + ' · ' + gambit.eco + '</small>';
+      button.querySelector('strong').textContent = gambitName(gambit);
+      button.addEventListener('click', function () { openGambit(gambit.id); });
+      list.appendChild(button);
+    });
+    $('study-menu-view').classList.add('hidden');
+    $('study-puzzle-view').classList.add('hidden');
+    $('study-gambit-view').classList.add('hidden');
+    $('study-gambits-view').classList.remove('hidden');
+  }
+  function openGambit(id) {
+    loadState();
+    currentGambit = gambits().filter(function (g) { return g.id === id; })[0];
+    if (!currentGambit) return;
+    $('study-gambits-view').classList.add('hidden');
+    $('study-gambit-view').classList.remove('hidden');
+    renderVariants();
+    startLesson();
+  }
+  function startLesson() {
+    clearTimeout(gambitTimer);
+    gambitMode = 'lesson';
+    gambitBusy = false;
+    lessonStep = 0;
+    gambitSelected = null;
+    gambitGame = lessonGameAfter(0);
+    hideGambitArrow();
+    renderGambitHeader();
+    $('gambit-guide-text').textContent = localized(currentGambit.idea) + ' ' + gambitText().watch;
+    $('gambit-prompt').textContent = gambitName(currentGambit) + ' · ' +
+      (currentGambit.side === 'white' ? gambitText().withWhite : gambitText().withBlack);
+    $('gambit-status').textContent = '';
+    createGambitBoard();
+    walkCapy();
+  }
+  function lessonNext() {
+    if (gambitMode !== 'lesson' || gambitBusy) return;
+    var plies = playerPlies(currentGambit);
+    if (lessonStep >= plies.length) { startRepeat(); return; }
+    gambitBusy = true;
+    var ply = plies[lessonStep];
+    var uci = currentGambit.lesson[ply];
+    var notes = (currentGambit.notes && (currentGambit.notes[appState().language] || currentGambit.notes.en)) || [];
+    drawGambitArrow(uci);
+    walkCapy();
+    $('gambit-guide-text').textContent = gambitText().move + ' ' + (lessonStep + 1) + ': ' +
+      sanOf(gambitGame, uci) + ' — ' + (notes[lessonStep] || '');
+    gambitTimer = setTimeout(function () {
+      gambitGame.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
+      if (gambitBoard) gambitBoard.position(gambitGame.fen(), true);
+      lessonStep += 1;
+      var reply = currentGambit.lesson[ply + 1];
+      if (reply && lessonStep < plies.length) {
+        gambitTimer = setTimeout(function () {
+          gambitGame.move({ from: reply.slice(0, 2), to: reply.slice(2, 4), promotion: reply[4] || 'q' });
+          if (gambitBoard) gambitBoard.position(gambitGame.fen(), true);
+          hideGambitArrow();
+          gambitBusy = false;
+        }, 650);
+      } else {
+        hideGambitArrow();
+        gambitBusy = false;
+        if (lessonStep >= plies.length) $('gambit-status').textContent = '✓ ' + gambitText().repeat;
+      }
+    }, 550);
+  }
+  function lessonPrevious() {
+    if (gambitMode !== 'lesson' || gambitBusy || lessonStep <= 0) return;
+    lessonStep -= 1;
+    gambitGame = lessonGameAfter(lessonStep);
+    hideGambitArrow();
+    $('gambit-guide-text').textContent = localized(currentGambit.idea) + ' ' + gambitText().watch;
+    $('gambit-status').textContent = '';
+    createGambitBoard();
+  }
+  function startRepeat() {
+    clearTimeout(gambitTimer);
+    gambitMode = 'repeat';
+    gambitBusy = false;
+    repeatStep = 0;
+    gambitSelected = null;
+    gambitGame = lessonGameAfter(0);
+    hideGambitArrow();
+    renderGambitHeader();
+    $('gambit-guide-text').textContent = gambitText().repeatPrompt + ' (' + playerPlies(currentGambit).length + ').';
+    $('gambit-prompt').textContent = gambitName(currentGambit);
+    $('gambit-status').textContent = '';
+    createGambitBoard();
+    walkCapy();
+  }
+  function currentExercise() {
+    var index = Number(state.gambitIndexById[currentGambit.id] || 0);
+    index = ((index % 50) + 50) % 50;
+    state.gambitIndexById[currentGambit.id] = index;
+    return currentGambit.exercises[index];
+  }
+  function startExercises() {
+    clearTimeout(gambitTimer);
+    gambitMode = 'exercise';
+    gambitBusy = false;
+    exerciseStep = 0;
+    gambitSelected = null;
+    var exercise = currentExercise();
+    gambitGame = new Chess(exercise.fen);
+    hideGambitArrow();
+    renderGambitHeader();
+    var index = Number(state.gambitIndexById[currentGambit.id] || 0);
+    $('gambit-guide-text').textContent = exercise.variant + ' — ' + localized(exercise.idea);
+    $('gambit-prompt').textContent = gambitText().exercise + ' ' + (index + 1) + '/50 · ' + gambitText().findMove + '.';
+    $('gambit-status').textContent = state.gambitSolved[exercise.id] ? '✓ ' + gambitText().exerciseDone : '';
+    createGambitBoard();
+    if (state.gambitRevealed[exercise.id] && !state.gambitSolved[exercise.id]) drawGambitArrow(exercise.moves[0]);
+    saveState();
+  }
+  function nextExercise() {
+    state.gambitIndexById[currentGambit.id] = (Number(state.gambitIndexById[currentGambit.id] || 0) + 1) % 50;
+    saveState();
+    startExercises();
+  }
+  function gambitWrong() {
+    $('gambit-status').textContent = text().wrong;
+    var wrap = $('gambit-board-wrap');
+    wrap.classList.remove('study-shake');
+    void wrap.offsetWidth;
+    wrap.classList.add('study-shake');
+  }
+  function applyGambitMove(uci) {
+    var move = gambitGame.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
+    if (move && gambitBoard) gambitBoard.position(gambitGame.fen(), true);
+    return move;
+  }
+  function tryGambitMove(from, to) {
+    if (!currentGambit || gambitBusy || gambitMode === 'lesson') return;
+    var uci = from + to;
+    if (gambitMode === 'repeat') {
+      var plies = playerPlies(currentGambit);
+      var expected = currentGambit.lesson[plies[repeatStep]];
+      if (uci !== expected && uci + 'q' !== expected) { gambitWrong(); return; }
+      hideGambitArrow();
+      applyGambitMove(expected);
+      repeatStep += 1;
+      $('gambit-status').textContent = '✓ ' + repeatStep + '/' + plies.length;
+      if (repeatStep >= plies.length) {
+        state.gambitLessonDone[currentGambit.id] = true;
+        saveState();
+        $('gambit-guide-text').textContent = gambitText().lessonDone;
+        walkCapy();
+        return;
+      }
+      var reply = currentGambit.lesson[plies[repeatStep - 1] + 1];
+      if (reply) {
+        gambitBusy = true;
+        gambitTimer = setTimeout(function () {
+          applyGambitMove(reply);
+          gambitBusy = false;
+        }, 500);
+      }
+      return;
+    }
+    var exercise = currentExercise();
+    var expectedMove = exercise.moves[exerciseStep];
+    if (uci !== expectedMove && uci + 'q' !== expectedMove) { gambitWrong(); return; }
+    hideGambitArrow();
+    applyGambitMove(expectedMove);
+    if (exerciseStep + 2 >= exercise.moves.length) {
+      state.gambitSolved[exercise.id] = true;
+      saveState();
+      syncStudyProgress(true);
+      renderGambitHeader();
+      $('gambit-status').textContent = '✓ ' + gambitText().exerciseDone;
+      walkCapy();
+      return;
+    }
+    var opponentReply = exercise.moves[exerciseStep + 1];
+    exerciseStep += 2;
+    $('gambit-status').textContent = '';
+    gambitBusy = true;
+    gambitTimer = setTimeout(function () {
+      applyGambitMove(opponentReply);
+      gambitBusy = false;
+      if (state.gambitRevealed[exercise.id]) drawGambitArrow(exercise.moves[exerciseStep]);
+    }, 500);
+  }
+  function onGambitBoardClick(event) {
+    if (!currentGambit || gambitMode === 'lesson' || gambitBusy) return;
+    var squareEl = event.target.closest('#gambit-board [data-square]');
+    if (!squareEl) return;
+    var square = squareEl.dataset.square;
+    if (!gambitSelected) {
+      var piece = gambitGame.get(square);
+      if (piece && piece.color === gambitGame.turn()) {
+        gambitSelected = square;
+        squareEl.classList.add('study-selected');
+      }
+      return;
+    }
+    if (square === gambitSelected) {
+      gambitSelected = null;
+      document.querySelectorAll('#gambit-board .study-selected').forEach(function (el) { el.classList.remove('study-selected'); });
+      return;
+    }
+    var from = gambitSelected;
+    gambitSelected = null;
+    document.querySelectorAll('#gambit-board .study-selected').forEach(function (el) { el.classList.remove('study-selected'); });
+    tryGambitMove(from, square);
+  }
+  function showGambitSolution() {
+    if (!currentGambit) return;
+    if (gambitMode === 'repeat') {
+      var plies = playerPlies(currentGambit);
+      var expected = currentGambit.lesson[plies[repeatStep]];
+      drawGambitArrow(expected);
+      $('gambit-status').textContent = '💡 ' + sanOf(gambitGame, expected);
+      return;
+    }
+    if (gambitMode !== 'exercise') return;
+    var exercise = currentExercise();
+    state.gambitRevealed[exercise.id] = true;
+    saveState();
+    var move = exercise.moves[exerciseStep];
+    drawGambitArrow(move);
+    $('gambit-status').textContent = '💡 ' + sanOf(gambitGame, move);
+  }
+
   function open() {
     loadState();
     syncStudyProgress(false);
+    if (!$('study-gambit-view').classList.contains('hidden') || !$('study-gambits-view').classList.contains('hidden')) return;
     if (currentPuzzle && puzzleActive && !$('study-puzzle-view').classList.contains('hidden')) {
       startTimer();
       return;
@@ -325,6 +707,32 @@
     if (next) next.addEventListener('click', nextPuzzle);
     var solution = $('study-solution-button');
     if (solution) solution.addEventListener('click', showSolution);
+    var gambitsCard = $('study-gambits-card');
+    if (gambitsCard) gambitsCard.addEventListener('click', showGambits);
+    var gambitsBack = $('study-gambits-back');
+    if (gambitsBack) gambitsBack.addEventListener('click', showMenu);
+    var gambitBoardEl = $('gambit-board');
+    if (gambitBoardEl) gambitBoardEl.addEventListener('click', onGambitBoardClick);
+    var gambitBack = $('gambit-back-button');
+    if (gambitBack) gambitBack.addEventListener('click', showGambits);
+    var gambitPrev = $('gambit-prev-button');
+    if (gambitPrev) gambitPrev.addEventListener('click', lessonPrevious);
+    var gambitNext = $('gambit-next-button');
+    if (gambitNext) gambitNext.addEventListener('click', function () {
+      if (gambitMode === 'lesson') lessonNext();
+      else if (gambitMode === 'exercise') nextExercise();
+      else startExercises();
+    });
+    var gambitRepeat = $('gambit-repeat-button');
+    if (gambitRepeat) gambitRepeat.addEventListener('click', function () {
+      if (gambitMode === 'lesson') startRepeat();
+      else startLesson();
+    });
+    var gambitExercises = $('gambit-exercises-button');
+    if (gambitExercises) gambitExercises.addEventListener('click', function () {
+      if (gambitMode === 'exercise') showGambitSolution();
+      else startExercises();
+    });
     timerInterval = setInterval(function () {
       if (puzzleActive && timerStartedAt && !document.hidden) renderTimer();
     }, 250);
@@ -336,5 +744,5 @@
   });
   window.addEventListener('beforeunload', pauseTimer);
 
-  window.CapybaraStudies = { open: open, pause: pause, showMenu: showMenu };
+  window.CapybaraStudies = { open: open, pause: pause, showMenu: showMenu, showGambits: showGambits };
 })();

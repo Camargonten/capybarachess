@@ -1,3 +1,12 @@
+# Capybara Chess Beta 0.9.0-beta.35
+
+## Estudos de gambitos
+
+- Nova parte **Estudos de gambitos** dentro de Estudos, com 10 gambitos: Rei, Dama, Evans, Dinamarquês, Escocês, Budapeste, Benko, Letão, Englund e Smith-Morra.
+- Ao abrir um gambito, a **capivara guia** ensina os primeiros lances no tabuleiro, com seta e explicação; depois o jogador repete a ordem e só avança quando acerta.
+- Cada gambito tem as principais **variantes e subvariantes** (10 por gambito) e **50 exercícios** de encontrar o lance, com as ideias e golpes de cada linha (500 exercícios no total).
+- **20 missões novas de gambitos** na aba Missões, sincronizadas por conta, incluindo completar cada gambito e os 500 exercícios.
+
 # Capybara Chess Beta 0.9.0-beta.34
 
 ## Análise, rolagem, Estudos e capivara guia
