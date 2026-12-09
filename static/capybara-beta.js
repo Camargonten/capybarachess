@@ -338,6 +338,22 @@
       NAV_ICONS[target] + '</span>' + label + '</button>';
   }
 
+  /* Rótulos da navegação em cada língua: o botão diz a função sem esforço. */
+  var NAV_LABELS = {
+    pt: { play:'Jogar', bots:'Bots', studies:'Estudos', shop:'Loja', friends:'Amigos', more:'Mais', ranks:'Ranks', clubs:'Clubes', missions:'Missões', achievements:'Conquistas', guide:'Guia', access:'Acessibilidade', support:'Suporte', logout:'Sair', config:'Configurações' },
+    en: { play:'Play', bots:'Bots', studies:'Studies', shop:'Shop', friends:'Friends', more:'More', ranks:'Ranks', clubs:'Clubs', missions:'Missions', achievements:'Achievements', guide:'Guide', access:'Accessibility', support:'Support', logout:'Sign out', config:'Settings' },
+    es: { play:'Jugar', bots:'Bots', studies:'Estudios', shop:'Tienda', friends:'Amigos', more:'Más', ranks:'Rankings', clubs:'Clubes', missions:'Misiones', achievements:'Logros', guide:'Guía', access:'Accesibilidad', support:'Soporte', logout:'Salir', config:'Ajustes' },
+    fr: { play:'Jouer', bots:'Bots', studies:'Études', shop:'Boutique', friends:'Amis', more:'Plus', ranks:'Classements', clubs:'Clubs', missions:'Missions', achievements:'Succès', guide:'Guide', access:'Accessibilité', support:'Support', logout:'Quitter', config:'Paramètres' },
+    ru: { play:'Играть', bots:'Боты', studies:'Учёба', shop:'Магазин', friends:'Друзья', more:'Ещё', ranks:'Рейтинги', clubs:'Клубы', missions:'Миссии', achievements:'Достижения', guide:'Гид', access:'Доступность', support:'Поддержка', logout:'Выйти', config:'Настройки' },
+    de: { play:'Spielen', bots:'Bots', studies:'Studien', shop:'Shop', friends:'Freunde', more:'Mehr', ranks:'Ranglisten', clubs:'Clubs', missions:'Missionen', achievements:'Erfolge', guide:'Guide', access:'Barrierefreiheit', support:'Support', logout:'Abmelden', config:'Einstellungen' },
+    hi: { play:'खेलें', bots:'बॉट', studies:'अध्ययन', shop:'दुकान', friends:'दोस्त', more:'और', ranks:'रैंक', clubs:'क्लब', missions:'मिशन', achievements:'उपलब्धियाँ', guide:'गाइड', access:'पहुँच', support:'सहायता', logout:'लॉग आउट', config:'सेटिंग्स' }
+  };
+  function navLabels() {
+    var lang = 'pt';
+    try { lang = localStorage.getItem('capybara-language') || 'pt'; } catch (e) {}
+    return NAV_LABELS[lang] || NAV_LABELS.pt;
+  }
+
   function buildNav() {
     if ($('beta-bottom-nav')) return;
     var nav = document.createElement('nav');
@@ -345,12 +361,12 @@
     nav.setAttribute('aria-label', 'Navegação principal');
     nav.innerHTML =
       '<div class="beta-nav-row">' +
-      navButton('nav', 'play', 'Jogar') +
-      navButton('nav', 'bots', 'Bots') +
-      navButton('nav', 'studies', 'Estudos') +
-      navButton('nav', 'shop', 'Loja') +
-      navButton('nav', 'friends', 'Amigos') +
-      '<button type="button" data-beta-nav="more" aria-haspopup="dialog"><span class="beta-nav-icon" aria-hidden="true">' + NAV_ICONS.more + '</span>Mais</button>' +
+      navButton('nav', 'play', navLabels().play) +
+      navButton('nav', 'bots', navLabels().bots) +
+      navButton('nav', 'studies', navLabels().studies) +
+      navButton('nav', 'shop', navLabels().shop) +
+      navButton('nav', 'friends', navLabels().friends) +
+      '<button type="button" data-beta-nav="more" aria-haspopup="dialog"><span class="beta-nav-icon" aria-hidden="true">' + NAV_ICONS.more + '</span>' + navLabels().more + '</button>' +
       '</div>';
     document.body.appendChild(nav);
 
@@ -359,15 +375,15 @@
     sheet.innerHTML =
       '<div id="beta-more-card" role="dialog" aria-modal="true" aria-label="Mais opções">' +
       '<h3>Capybara Chess Beta</h3><div class="beta-more-grid">' +
-      navButton('more', 'ranks', 'Ranks') +
-      navButton('more', 'clubs', 'Clubes') +
-      navButton('more', 'missions', 'Missões') +
-      navButton('more', 'achievements', 'Conquistas') +
-      navButton('more', 'guide', 'Guia') +
-      navButton('more', 'access', 'Acessibilidade') +
-      navButton('more', 'support', 'Suporte') +
-      navButton('more', 'logout', 'Sair') +
-      navButton('more', 'config', 'Configurações', true) +
+      navButton('more', 'ranks', navLabels().ranks) +
+      navButton('more', 'clubs', navLabels().clubs) +
+      navButton('more', 'missions', navLabels().missions) +
+      navButton('more', 'achievements', navLabels().achievements) +
+      navButton('more', 'guide', navLabels().guide) +
+      navButton('more', 'access', navLabels().access) +
+      navButton('more', 'support', navLabels().support) +
+      navButton('more', 'logout', navLabels().logout) +
+      navButton('more', 'config', navLabels().config, true) +
       '</div></div>';
     document.body.appendChild(sheet);
 

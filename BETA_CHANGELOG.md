@@ -1,3 +1,14 @@
+# Capybara Chess Beta 0.9.0-beta.39
+
+## Traduções conferidas em tudo
+
+- **115 textos que ficavam em português** agora traduzidos nos 7 idiomas: menu, conquistas, estudos, gambitos, clubes, conta, foco, análise e botões.
+- **Conquistas na língua escolhida:** selos de bots, títulos de missões de Estudos/Gambitos, dificuldade, moedas, estado Bloqueada/Conquistada e resumo de conquistas.
+- **Barra inferior e folha Mais** com rótulos na língua escolhida.
+- Nomes próprios, Elo, ritmos e nomes das línguas continuam como são, por serem nomes.
+- **Brasões dos clubes com imagem:** as 10 opções agora são desenhos SVG próprios, sem caixa vazia, também na lista e na página do clube.
+- Código comentado e requisitos atualizados.
+
 # Capybara Chess Beta 0.9.0-beta.38
 
 ## Sem emojis, ícones SVG e leitura mais fácil

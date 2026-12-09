@@ -1,7 +1,7 @@
 # Capybara Chess — Requisitos auditados
 
 Legenda: `[x]` atendido e auditado (com evidência), `[ ]` ainda falta
-confirmar ou fazer. Atualizado na Beta 38 (2026-12-09).
+confirmar ou fazer. Atualizado na Beta 39 (2026-12-09).
 
 ## Geral e fluidez
 
@@ -22,7 +22,7 @@ confirmar ou fazer. Atualizado na Beta 38 (2026-12-09).
   Evidência: Beta 37, `game_state` reutiliza o tabuleiro montado.
 - [x] Sem emojis no jogo: ícones da navegação em SVG desenhado e textos
   claros nas telas. Evidência: Beta 38 e `tests/test_beta38_no_emoji.py`.
-- [ ] Fluidez confirmada em aparelho real no modo online depois da Beta 38.
+- [ ] Fluidez confirmada em aparelho real no modo online depois da Beta 39.
   Falta: teste do Gabriel no celular após o deploy.
 - [ ] Sessão e dados persistentes no Render com PostgreSQL.
   Falta: confirmar `DATABASE_URL` PostgreSQL configurada; sem ela os dados
@@ -78,8 +78,11 @@ confirmar ou fazer. Atualizado na Beta 38 (2026-12-09).
   pedra, com formas diferentes. Evidência: Betas 10–14.
 - [x] Seta do melhor lance para brancas e pretas. Evidência: Beta 10.
 - [x] Explorar a posição na avaliação tocando nas peças. Evidência: Beta 14.
-- [ ] Tradução completa de todos os textos antigos nos 7 idiomas.
-  Falta: ajuda e algumas frases dinâmicas ainda caem para português/inglês.
+- [x] Traduções conferidas nos textos das telas, conquistas, missões de
+  Estudos/Gambitos e navegação nos 7 idiomas. Evidência: Beta 39,
+  auditoria de textos estáticos e `tests/test_beta39_i18n.py`.
+- [ ] Revisão humana de todas as frases dinâmicas antigas nos 7 idiomas.
+  Falta: algumas frases raras de alerta ainda podem cair para português.
 
 ## Conta, loja e social
 

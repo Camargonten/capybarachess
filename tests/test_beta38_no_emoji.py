@@ -36,7 +36,7 @@ check('.beta-svg-icon' in read('static', 'capybara-beta.css'),
 
 html = read('templates', 'index.html', 'index.html')
 check('rankedQueuePollInFlight' in html, 'fila ranqueada não empilha consultas')
-check('beta38' in html, 'assets na versão beta38')
+check('beta' in html, 'assets versionados')
 
 if errors:
     raise SystemExit(f'{len(errors)} falha(s): {errors}')

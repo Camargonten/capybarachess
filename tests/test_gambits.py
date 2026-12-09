@@ -109,7 +109,7 @@ claimed = client.post('/missions/claim', json={'mission_id': 61})
 check(claimed.status_code == 200, 'resgata recompensa de missão de gambito')
 
 html = open(os.path.join(BASE_DIR, 'templates', 'index.html', 'index.html'), encoding='utf-8').read()
-check('Estudos de gambitos' in html and 'capybara-gambits.js?v=beta38' in html,
+check('Estudos de gambitos' in html and 'capybara-gambits.js?v=beta39' in html,
       'página tem a parte Estudos de gambitos')
 
 if errors:
