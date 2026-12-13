@@ -9,4 +9,4 @@ gunicorn==26.2.0
 chess==1.11.2
 psycopg2-binary==2.9.13
 # Beta 228 (300#121/500#232): decodificacao real + miniatura do avatar
-Pillow==11.3.0
+Pillow==13.0.0
