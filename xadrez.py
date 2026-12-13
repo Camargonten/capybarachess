@@ -1,36 +1,42 @@
+"""Montagem do app Flask: config, hooks globais de segurança/sessão,
+registro dos blueprints, páginas legais, health e OAuth do Google.
+
+PUBLIC_ENDPOINTS/OWNER_FIELDS classificam cada rota: endpoint novo
+precisa entrar num dos dois, senão o hook global barra ou vaza.
+"""
 import os
 import re
 import secrets
+import json
 import logging
+import time
+from urllib.parse import urlsplit
 from datetime import timedelta
-from flask import Flask, g, jsonify, render_template, send_from_directory, session, request, redirect, url_for
+from flask import Flask, Response, g, jsonify, render_template, send_from_directory, session, request, redirect, url_for
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 from authlib.integrations.flask_client import OAuth
 
 from core.config import (
-    BASE_DIR, APP_ENV, APP_DEBUG, APP_NAME, APP_VERSION, PORT, SECRET_KEY, COOKIE_SECURE,
-    DATABASE_PERSISTENCE, DATABASE_PERSISTENT_EXPECTED, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
-    REMEMBER_COOKIE_NAME, SESSION_LIFETIME_DAYS
+    BASE_DIR, APP_DEBUG, APP_NAME, APP_VERSION, PORT, SECRET_KEY, COOKIE_SECURE,
+    GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
+    SESSION_COOKIE_NAME, SESSION_LIFETIME_DAYS, ADMIN_USERS,  # Beta 143 (500#25)
+    TRUST_PROXY, ALLOWED_HOSTS, SECRET_KEY_FALLBACKS  # Beta 136 (500#39/#40/#86)
 )
 from core.auth_sessions import (
-    authenticate_remember_token, clear_remember_cookie, establish_authenticated_session,
-    revoke_remember_token, session_identity_is_valid, set_remember_cookie
+    authenticate_remember_token_with_version, clear_remember_cookie, establish_authenticated_session,
+    remember_cookie_from_request, restore_session_from_remember, revoke_remember_token, rotate_remember_token, session_identity_is_valid, set_remember_cookie  # Beta 142 (500#23/#24); Beta 143 (500#25)
 )
 from core.db import init_db, get_db, freeze_clocks_after_downtime, start_heartbeat_thread
-from core.security import apply_security_headers, country_from_accept_language, csrf_guard, get_csrf_token, same_origin_guard
-from core.constants import (
-    BOT_SEALS, SHOP_ITEMS, PROMO_CODES, CLAN_BADGES, CLASSIC_MODES, MISSION_DEFINITIONS
-)
-from core.engine import (
-    check_fide_end_conditions, check_timeout_fide, get_bot_move_fide,
-    categorize_time_control, apply_fide_rating_update, elo_expected
-)
-
-from blueprints.auth import auth_bp
+from core.metrics import record_burst_event  # Beta 152 (500#77): metrica/alerta de rajada
+from core.security import _ISO_REGIONS, PasswordHashBusy, apply_security_headers, country_from_accept_language, csrf_guard, get_csrf_token, google_sub_sane, hash_password, is_reserved_name, limiter, rate_limit, same_origin_guard  # Beta 135: semaforo do scrypt (500#22); Beta 137: is_reserved_name único (300#152)
+from core.bot_identity import classic_bot_country
+from core.engine import warm_engine_pool  # Beta 141 (500#355)
+from core.constants import CLASSIC_BONUS_BOTS, NEW_ACCOUNT_COINS, NEW_ACCOUNT_RATING, mark_new_account_welcome  # Beta 137 (300#153): conta nova numa fonte só
+from blueprints.auth import auth_bp, record_terms_acceptance  # Beta 163 (500#67): aceite tambem no Google
 from blueprints.game import game_bp
 from blueprints.social import social_bp
-from blueprints.user import user_bp, ensure_classic_profile
+from blueprints.user import user_bp
 
 
 logging.basicConfig(
@@ -43,28 +49,31 @@ def google_locale_country_code(profile: dict) -> str:
     locale = profile.get("locale", "")
     match = re.fullmatch(r"[A-Za-z]{2,3}[-_]([A-Za-z]{2})", locale) if isinstance(locale, str) else None
     country_code = match.group(1).upper() if match else ""
-    return "" if country_code in {"XA", "XB", "ZZ"} else country_code
+    # Beta 117: mesma whitelist ISO do Accept-Language.
+    if country_code == "UK":
+        country_code = "GB"
+    return country_code if country_code in _ISO_REGIONS else ""
 
 PUBLIC_ENDPOINTS = {
-    "index", "health", "service_worker", "static", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info",
+    "index", "health", "service_worker", "static", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info", "robots_txt", "csp_report",  # Beta 136 (500#417); Beta 141 (500#48) relatorio CSP publico
     "auth.register", "auth.login", "auth.logout", "auth.auth_me", "auth.auth_config",
     "google_login", "google_callback",
     "social.ranking_online",
     "game.game_state", "game.game_create", "game.game_join", "game.game_move",
-    "game.game_resign", "game.game_draw_offer", "game.game_takeback", "game.game_claim_timeout"
+    "game.game_resign", "game.game_draw_offer", "game.game_takeback", "game.game_claim_timeout",
+    "game.game_claim_draw",  # Beta 99: convidado reivindica empate como nas rotas irmãs
+    "game.game_abort",  # Beta 104 (300#23): convidado aborta a própria partida de bot; a rota confere participante
+    "game.bot_move"  # Beta 135 (500#154): convidado pede dica na própria partida de bot; a rota confere participante
 }
 
 OWNER_FIELDS = {
     ("user.classic_ranking", "GET"): ("username",),
-    ("user.classic_result", "POST"): ("username",),
     ("user.classic_matchmake", "POST"): ("username",),
     ("user.list_missions", "GET"): ("username",),
     ("user.claim_mission", "POST"): ("username",),
     ("user.claim_all_missions", "POST"): ("username",),
     ("user.update_avatar", "POST"): ("username",),
     ("user.reset_account", "POST"): ("username",),
-    ("user.calibrate", "POST"): ("username",),
-    ("user.match_result", "POST"): ("username",),
     ("user.purchase", "POST"): ("username",),
     ("user.redeem_promo", "POST"): ("username",),
     ("user.profile_equip", "POST"): ("username",),
@@ -75,15 +84,30 @@ OWNER_FIELDS = {
     ("social.list_friends", "GET"): ("username",),
 }
 
+# Beta 110 (300#167): uma lista só de prefixos de API p/ os handlers de
+# erro — antes 404 e Exception divergiam e /missions, /account, /shop
+# etc. devolviam HTML de erro p/ o cliente que espera JSON.
+# Beta 138 (300#144): /classic e /calibrate (endpoint removido)
+# tambem sao API — 404 JSON, nao redirect p/ a home.
+API_PATH_PREFIXES = ("/api", "/game", "/clubs", "/auth", "/profile", "/missions",
+                     "/ranking", "/purchase", "/players", "/friends", "/challenges",
+                     "/shop", "/account", "/classic", "/calibrate")
+
 oauth = OAuth()
 
 def create_app():
     app = Flask(__name__, template_folder=os.path.join(BASE_DIR, "templates", "index.html"))
-    # Não confiar em X-Forwarded-Host: ele permitiria envenenar URLs OAuth/desafio.
-    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
+    # Beta 136 (500#39/#41): ProxyFix so atras de proxy confiavel
+    # (Render ou TRUST_PROXY=true). Direto, X-Forwarded-For/Proto
+    # forjados furavam rate-limit por IP e forcavam HSTS. Nunca
+    # confiar em X-Forwarded-Host (envenenaria URLs OAuth/desafio).
+    if TRUST_PROXY:
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     app.config.update(
         SECRET_KEY=SECRET_KEY,
+        SECRET_KEY_FALLBACKS=SECRET_KEY_FALLBACKS,  # Beta 136 (500#86): rotacao sem deslogar
+        SESSION_COOKIE_NAME=SESSION_COOKIE_NAME,  # Beta 143 (500#25): __Host- em producao
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=COOKIE_SECURE,
@@ -98,7 +122,7 @@ def create_app():
         client_id=GOOGLE_CLIENT_ID or None,
         client_secret=GOOGLE_CLIENT_SECRET or None,
         server_metadata_url="https://accounts.google.com/.well-known/openid-configuration",
-        client_kwargs={"scope": "openid email profile"},
+        client_kwargs={"scope": "openid email profile", "code_challenge_method": "S256"},  # Beta 129 (500#61): PKCE
     )
 
     init_db()
@@ -115,9 +139,24 @@ def create_app():
 
     @app.before_request
     def enforce_account_security():
+        # Beta 136 (500#40, parcial): allowlist de Host quando o dono
+        # configura ALLOWED_HOSTS; Host forjado nao chega as rotas
+        # (callback OAuth/same-origin). Sem configurar, nada muda.
+        if ALLOWED_HOSTS and (request.host or '').split(':')[0].lower() not in ALLOWED_HOSTS:
+            return jsonify({"error": "Host nao reconhecido."}), 400
         if request.endpoint is None:
             return None
-        if request.is_json and request.content_length:
+        # Beta 140 (500#417): teto folgado p/ arquivos estaticos
+        # (900/min por IP): uso normal com SW/cache fica bem abaixo;
+        # martelada de assets recebe 429 com Retry-After.
+        if request.method in {"GET", "HEAD"} and request.path.startswith("/static/"):
+            static_key = f"static:{request.remote_addr or 'unknown'}"
+            if not limiter.is_allowed(static_key, 900, 60):
+                response = jsonify({"error": "Muitas requisições em curto intervalo. Aguarde alguns instantes."})
+                response.headers["Retry-After"] = str(
+                    limiter.retry_after(static_key, 900, 60) or 60)
+                return response, 429
+        if request.endpoint != "csp_report" and request.is_json and request.content_length:  # Beta 141 (500#48): Reporting API manda lista, nao dict
             parsed_json = request.get_json(silent=True)
             if not isinstance(parsed_json, dict):
                 return jsonify({"error": "O corpo da requisição deve ser um objeto JSON."}), 400
@@ -127,26 +166,63 @@ def create_app():
 
         # Restaura a conta pelo token persistente revogável. Isso sobrevive a
         # reinício do servidor e até troca da SECRET_KEY, se o banco persistir.
-        if not session.get("username") and request.endpoint not in {"static", "service_worker", "asset_links"}:
-            remember_token = request.cookies.get(REMEMBER_COOKIE_NAME)
+        # Beta 110 (300#165): login/cadastro NÃO restauram pelo remember —
+        # senha errada devolvia 401 mas a sessão já estava autenticada
+        # pela restauração (e o token era rotacionado à toa).
+        # Beta 120: logout também NÃO restaura — só com o cookie remember
+        # (sem sessão), restaurar criava sessão nova, o CSRF barrava com
+        # 403 e a resposta ainda entregava um token novo válido: sair
+        # era impossível e o token velho seguia vivo. O handler do
+        # logout revoga o token apresentado pelo hash, sem sessão.
+        if not session.get("username") and request.endpoint not in {"static", "service_worker", "asset_links", "auth.login", "auth.register", "auth.logout", "csp_report"}:  # Beta 141 (500#48): relatorio nao restaura sessao
+            remember_token = remember_cookie_from_request()  # Beta 143 (500#25): nome novo ou antigo
             if remember_token:
-                remembered_user = authenticate_remember_token(remember_token)
-                if remembered_user:
-                    revoke_remember_token(remember_token)  # rotação a cada restauração
-                    establish_authenticated_session(remembered_user)
+                # Beta 72: restauração FALHADA limitada por IP (30 falhas em
+                # 5 min, teto folgado — uso normal falha no máximo 1x, com o
+                # cookie velho limpo em seguida). Sem isto, token chutado
+                # martelava o banco a cada requisição, sem teto nenhum.
+                fail_key = f"remember-fail:{request.remote_addr or 'unknown'}"
+                if limiter.peek_count(fail_key, 300) >= 30:
+                    g.clear_remember_cookie = True
+                    return jsonify({"error": "Muitas tentativas de restauração de sessão. Aguarde alguns minutos."}), 429
+                remembered = authenticate_remember_token_with_version(remember_token)  # Beta 87 (C1)
+                if remembered:
+                    # Beta 67: rotação com graça de 60 s em vez de revogar já —
+                    # requisições concorrentes com o cookie antigo (página +
+                    # poll, duas abas) ainda restauram em vez de deslogar.
+                    # Beta 72: restaurar NÃO é autenticação fresca (sem
+                    # auth_time; vincular Google exige entrar de novo).
+                    rotate_remember_token(remember_token)
+                    establish_authenticated_session(remembered[0], expected_auth_version=remembered[1], family_id=remembered[2] if len(remembered) > 2 else None)  # Beta 87 (C1); Beta 139 familia
                 else:
+                    limiter.is_allowed(fail_key, 30, 300)
                     g.clear_remember_cookie = True
 
         username = session.get("username")
         if username:
             session.permanent = True
             # Cookie antigo de conta excluída/recriada não pode ressuscitar.
-            if request.endpoint not in {"index", "health", "static", "service_worker", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info"}:
+            if request.endpoint not in {"index", "health", "static", "service_worker", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info", "csp_report"}:  # Beta 141 (500#48): nem valida identidade
                 if not session_identity_is_valid():
-                    revoke_remember_token(request.cookies.get(REMEMBER_COOKIE_NAME))
-                    session.clear()
-                    g.clear_remember_cookie = True
-                    username = None
+                    # Beta 142 (500#23/#24): sessao vencida pelo teto
+                    # ocioso/absoluto ou legada migrada em outro
+                    # aparelho restaura pelo remember do mesmo
+                    # usuario/id (sem frescor). Logout nao restaura:
+                    # a familia inteira, remember incluido, foi apagada.
+                    if restore_session_from_remember(
+                            username, session.get("user_id"),
+                            remember_cookie_from_request()):
+                        username = session.get("username")
+                    else:
+                        # Beta 136: so revoga token da propria conta (cookie plantado de outra conta nao derruba a vitima).
+                        revoke_remember_token(remember_cookie_from_request(), expected_username=username)
+                        # Beta 120: o token recém-emitido na restauração desta
+                        # requisição também morre (não só o cookie é limpo).
+                        revoke_remember_token(getattr(g, 'pending_remember_token', None))
+                        g.pending_remember_token = None
+                        session.clear()
+                        g.clear_remember_cookie = True
+                        username = None
         csrf_error = csrf_guard()
         if csrf_error:
             return csrf_error
@@ -172,13 +248,36 @@ def create_app():
 
     @app.after_request
     def set_security_headers(response):
+        # Beta 120: limpar tem precedência sobre token pendente — se a
+        # restauração emitiu token e logo depois a identidade caiu
+        # (conta excluída/recriada) ou houve logout, o pendente não
+        # pode ressuscitar o cookie que devia morrer.
         pending_token = getattr(g, 'pending_remember_token', None)
-        if pending_token:
-            set_remember_cookie(response, pending_token)
-        elif getattr(g, 'clear_remember_cookie', False):
+        if getattr(g, 'clear_remember_cookie', False):
             clear_remember_cookie(response)
-        if session.get('username'):
-            response.headers['X-CSRF-Token'] = get_csrf_token()
+        elif pending_token:
+            set_remember_cookie(response, pending_token)
+        # Beta 115 (MELHORIAS_500 #45): sem sessão o header vai VAZIO de
+        # propósito — o wrapper JS limpa o token guardado. Antes o
+        # header sumia no logout/401 e o cliente seguia mandando o
+        # token da conta anterior nas escritas seguintes.
+        response.headers['X-CSRF-Token'] = (
+            get_csrf_token() if session.get('username') else '')
+        # Beta 152 (500#77): metrica/alerta de rajada num ponto so —
+        # after_request ve TODA resposta (rate-limit, handler de
+        # erro, retorno manual da rota), sem cada rota precisar
+        # lembrar de contar. Falha de OAuth e o redirect do
+        # callback com google_error (todos os caminhos de recusa
+        # usam esse formato); sucesso redireciona sem o parametro.
+        # record_burst_event nunca levanta: metrica nao derruba a
+        # resposta que ela esta medindo.
+        if response.status_code == 429:
+            record_burst_event("http_429")
+        elif response.status_code >= 500:
+            record_burst_event("http_5xx")
+        if request.path == "/auth/google/callback" \
+                and "google_error=" in response.headers.get("Location", ""):
+            record_burst_event("oauth_failure")
         return apply_security_headers(response)
 
     @app.errorhandler(400)
@@ -195,7 +294,7 @@ def create_app():
 
     @app.errorhandler(404)
     def not_found_error(e):
-        if request.path.startswith(("/api", "/game", "/clubs", "/auth", "/profile", "/missions", "/ranking", "/purchase", "/players", "/friends", "/challenges", "/shop", "/account")):
+        if request.path.startswith(API_PATH_PREFIXES):  # Beta 110 (300#167)
             return jsonify({"error": "Recurso não encontrado."}), 404
         return redirect("/")
 
@@ -205,24 +304,67 @@ def create_app():
 
     @app.errorhandler(500)
     def internal_server_error(e):
-        logger.error(f"Internal error on {request.path}: {e}", exc_info=True)
-        return jsonify({"error": "Erro interno no servidor. Tente novamente mais tarde.", "request_id": secrets.token_hex(6)}), 500
+        # Beta 110 (300#168): o request_id devolvido ao cliente agora vai
+        # também ao log (dá p/ casar o relato com a stack) e o path é
+        # sanitizado (controle/quebra de linha não forja linha de log).
+        request_id = secrets.token_hex(6)
+        safe_path = re.sub(r"[^\x20-\x7e]", "?", request.path)[:200]
+        # Beta 135 (500#79): so tipo + request_id na linha — str(e)
+        # pode carregar path/dado do usuario (PII) e quebra de linha
+        # forjada; a stack completa segue no exc_info.
+        logger.error("Internal error [%s] on %s: %s", request_id,
+                     safe_path, type(e).__name__, exc_info=True)
+        return jsonify({"error": "Erro interno no servidor. Tente novamente mais tarde.", "request_id": request_id}), 500
 
     @app.errorhandler(Exception)
     def unhandled_exception(e):
         if isinstance(e, HTTPException):
-            if request.path.startswith(("/api", "/game", "/clubs", "/auth", "/profile")) or request.is_json:
-                return jsonify({"error": e.description or "Requisição inválida."}), e.code or 500
+            if request.path.startswith(API_PATH_PREFIXES) or request.is_json:  # Beta 110 (300#167)
+                # Beta 127 (500#78): nada de e.description cru (texto
+                # interno/em ingles do Werkzeug) nem perder os headers
+                # do erro (Allow no 405, Retry-After no 429/503).
+                code = e.code or 500
+                messages = {
+                    400: "Requisição inválida.",
+                    401: "Acesso não autorizado.",
+                    403: "Ação proibida para esta sessão.",
+                    404: "Recurso não encontrado.",
+                    405: "Método não permitido para este recurso.",
+                    413: "Conteúdo enviado é grande demais.",
+                    415: "Formato de conteúdo não suportado.",
+                    429: "Limite de requisições excedido. Aguarde alguns instantes.",
+                }
+                payload = {"error": messages.get(
+                    code, "Requisição inválida." if code < 500
+                    else "Erro interno no servidor. Tente novamente mais tarde.")}
+                if code >= 500:
+                    payload["request_id"] = secrets.token_hex(6)
+                    # Beta 135 (500#79): idem — tipo, nao str(e).
+                    logger.error(
+                        "HTTP %s [%s] on %s: %s", code,
+                        payload['request_id'],
+                        re.sub(r'[^\x20-\x7e]', '?', request.path)[:200],
+                        type(e).__name__)
+                response = jsonify(payload)
+                response.status_code = code
+                for header in ("Allow", "Retry-After"):
+                    if e.get_response().headers.get(header):
+                        response.headers[header] = e.get_response().headers[header]
+                return response
             return e
-        logger.error(f"Unhandled exception on {request.path}: {e}", exc_info=True)
+        # Beta 127 (500#78): request_id tambem aqui, casando cliente e log.
+        request_id = secrets.token_hex(6)
+        # Beta 135 (500#79): tipo + request_id, sem str(e); stack no exc_info.
+        logger.error("Unhandled exception [%s] on %s: %s", request_id,
+                     re.sub(r'[^\x20-\x7e]', '?', request.path)[:200],
+                     type(e).__name__, exc_info=True)  # Beta 110 (300#168)
         if APP_DEBUG:
             raise e
-        return jsonify({"error": "Ocorreu um erro inesperado no processamento."}), 500
+        return jsonify({"error": "Ocorreu um erro inesperado no processamento.", "request_id": request_id}), 500
 
     @app.route("/")
     def index():
-        from core.bot_identity import classic_bot_country
-        from core.constants import CLASSIC_BONUS_BOTS
+        """Pagina inicial do jogo (HTML com bots bonus e token CSRF). Acesso: publico."""
         bonus_bots = [
             {"number": 701 + index, "name": name, "rating": rating, "country": classic_bot_country(701 + index)}
             for index, (name, rating) in enumerate(CLASSIC_BONUS_BOTS)
@@ -230,7 +372,11 @@ def create_app():
         return render_template("index.html", bonus_bots=bonus_bots, app_name=APP_NAME, app_version=APP_VERSION, csrf_token=get_csrf_token())
 
     @app.route("/health")
+    # Beta 72: teto bem folgado (monitoramento bate a cada poucos
+    # segundos do mesmo IP); só corta martelada.
+    @rate_limit(max_requests=600, window_seconds=60)
     def health():
+        """Saude do servico: online, nome e versao (sem dados internos). Acesso: publico."""
         try:
             with get_db() as conn:
                 conn.execute("SELECT 1 FROM users LIMIT 1").fetchone()
@@ -238,19 +384,96 @@ def create_app():
         except Exception:
             logger.exception("Health check: banco indisponível.")
             database_ok = False
+        # Beta 138 (300#169): health publico minimo — sem
+        # ranked_matches hardcoded, sem expor persistencia do banco
+        # nem estado de sessao. Cliente usa "online"; CI usa
+        # "version".
         payload = {
             "online": database_ok,
-            "authenticated": bool(session.get("username")),
-            "ranked_matches": True,
             "app_name": APP_NAME,
             "version": APP_VERSION,
-            "database": DATABASE_PERSISTENCE,
-            "database_persistent_expected": DATABASE_PERSISTENT_EXPECTED,
         }
         return jsonify(payload), (200 if database_ok else 503)
 
+    # Beta 141 (500#48): destino dos relatorios de violacao de CSP
+    # (report-to/report-uri). Publico, sem CSRF/sessao (isencoes no
+    # hook e no csrf_guard), teto de ~16 KB, rate-limit por IP e log
+    # saneado: so diretiva/disposicao e origem/caminho sem query —
+    # nunca o corpo cru (pode trazer URL com token/id de partida).
+    def _csp_log_url(value):
+        if not isinstance(value, str) or not value:
+            return "-"
+        if value in {"inline", "eval", "data", "blob", "self"}:
+            return value
+        try:
+            parts = urlsplit(value)
+        except ValueError:
+            return "-"
+        host = (parts.hostname or "-")[:100]
+        # Segmento longo = id/token provavel: nao vai p/ o log.
+        path = "/".join(
+            seg if len(seg) <= 24 else "..."
+            for seg in parts.path.split("/")[:6])[:120]
+        return re.sub(r"[^\x20-\x7e]", "?", f"{parts.scheme}://{host}{path}")
+
+    def _csp_log_field(value):
+        if not isinstance(value, str):
+            return "-"
+        return re.sub(r"[^A-Za-z0-9_\-]", "?", value)[:60] or "-"
+
+    @app.route("/csp-report", methods=["POST"])
+    @rate_limit(max_requests=30, window_seconds=60, by_ip=True)
+    def csp_report():
+        """Recebe relatorio de violacao de CSP do navegador e descarta (204). Acesso: publico."""
+        if request.content_length and request.content_length > 16 * 1024:
+            return Response(status=204)  # grande demais: descarta sem ler
+        raw = request.stream.read(16 * 1024 + 1)
+        if len(raw) > 16 * 1024:
+            return Response(status=204)
+        try:
+            payload = json.loads(raw.decode("utf-8", "replace")) if raw else None
+        except ValueError:
+            payload = None
+        reports = []
+        if isinstance(payload, dict) and isinstance(payload.get("csp-report"), dict):
+            legacy = payload["csp-report"]  # formato report-uri
+            reports.append((
+                legacy.get("effective-directive") or legacy.get("violated-directive"),
+                legacy.get("disposition"), legacy.get("blocked-uri"),
+                legacy.get("document-uri")))
+        elif isinstance(payload, list):  # formato Reporting API
+            for item in payload[:5]:
+                body = item.get("body") if isinstance(item, dict) else None
+                if isinstance(body, dict):
+                    reports.append((
+                        body.get("effectiveDirective"), body.get("disposition"),
+                        body.get("blockedURL"), body.get("documentURL")))
+        for directive, disposition, blocked, document in reports:
+            logger.warning(
+                "CSP violacao diretiva=%s disposicao=%s bloqueado=%s documento=%s",
+                _csp_log_field(directive), _csp_log_field(disposition),
+                _csp_log_url(blocked), _csp_log_url(document))
+        return Response(status=204)
+
+    @app.route("/robots.txt")
+    def robots_txt():
+        # Beta 136 (500#417): APIs e areas de conta fora de indice/
+        # raspagem educada; a pagina publica segue indexavel.
+        """robots.txt: pagina publica indexavel, APIs e contas fora do indice. Acesso: publico."""
+        body = ("User-agent: *\n"
+                "Disallow: /auth/\nDisallow: /account/\n"
+                "Disallow: /game/\nDisallow: /clubs/\n"
+                "Disallow: /missions\nDisallow: /profile/\n"
+                "Disallow: /friends\nDisallow: /challenges\n"
+                "Disallow: /shop\nDisallow: /players\n"
+                # Beta 140 (500#417): ranking/classico/API tambem fora.
+                "Disallow: /ranking/\nDisallow: /classic/\n"
+                "Disallow: /api/\n")
+        return Response(body, mimetype="text/plain")
+
     @app.route("/sw.js")
     def service_worker():
+        """Serve o service worker com escopo raiz e sem cache. Acesso: publico."""
         response = send_from_directory(os.path.join(BASE_DIR, "static"), "sw.js", mimetype="application/javascript")
         response.headers["Service-Worker-Allowed"] = "/"
         response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
@@ -262,6 +485,8 @@ def create_app():
 
         Defina ANDROID_PACKAGE_NAME e ANDROID_SHA256_CERT_FINGERPRINTS (separadas por vírgula; use a
         impressão digital do certificado de ASSINATURA DA PLAY, em Play Console > Integridade do app).
+
+        Acesso: publico.
         """
         package = os.environ.get("ANDROID_PACKAGE_NAME", "").strip()
         fingerprints = [f.strip().upper() for f in os.environ.get("ANDROID_SHA256_CERT_FINGERPRINTS", "").split(",") if f.strip()]
@@ -277,95 +502,274 @@ def create_app():
 
     @app.route("/privacidade")
     def privacy_policy():
+        """Pagina da politica de privacidade. Acesso: publico."""
         return render_template("legal/privacy.html")
 
     @app.route("/termos")
     def terms_of_use():
+        """Pagina dos termos de uso. Acesso: publico."""
         return render_template("legal/terms.html")
 
     @app.route("/excluir-conta")
     def delete_account_info():
+        """Pagina com instrucoes para excluir a conta. Acesso: publico."""
         return render_template("legal/delete_account.html")
 
     @app.route("/auth/google")
+    # Beta 72: início do fluxo Google com teto folgado anti-martelada.
+    @rate_limit(max_requests=30, window_seconds=60)
     def google_login():
+        """Inicia o fluxo Google (login ou vinculo) gravando a intencao na sessao. Acesso: publico
+        para entrar; logado para vincular.
+        """
         if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
             return jsonify({"error": "Login Google ainda não configurado no servidor."}), 503
-        return google.authorize_redirect(url_for("google_callback", _external=True))
+        # Beta 137 (500#66): intencao do fluxo gravada na sessao
+        # ANTES de sair p/ o Google — "login" (deslogado) ou "link"
+        # (logado, com o username esperado). O callback consome e
+        # recusa divergencia: sem isto, o mesmo endpoint decidia
+        # login/vinculo pelo estado da sessao na VOLTA, e trocar de
+        # conta/deslogar em outra aba no meio do fluxo vinculava o
+        # Google a conta errada (ou criava sessao p/ outra).
+        current = session.get("username")
+        linking = isinstance(current, str) and bool(current)
+        session["google_intent"] = {
+            "intent": "link" if linking else "login",
+            "username": current if linking else None,
+            "issued_at": time.time(),
+        }
+        # Beta 129 (500#72): vinculo (ja logado) pede escolher a conta
+        # Google em vez de reusar em silencio a do navegador.
+        extra = {"prompt": "select_account"} if linking else {}
+        return google.authorize_redirect(url_for("google_callback", _external=True), **extra)
 
     @app.route("/auth/google/callback")
+    # Beta 79: mesmo teto do início do fluxo (30/min) — cada hit dispara a
+    # troca de código no endpoint do Google; era o único endpoint de auth
+    # sensível sem rate_limit.
+    @rate_limit(max_requests=30, window_seconds=60)
     def google_callback():
+        # Beta 137 (500#66): consome a intencao gravada no inicio do
+        # fluxo (uso unico: replay do callback nao tem intencao e e
+        # recusado). Divergencia entre intencao e sessao atual —
+        # comecou "login" e voltou logado, comecou "link" p/ uma
+        # conta e a sessao e outra/nenhuma, intencao velha (>30 min)
+        # ou ausente — recusa sem vincular nem logar ninguem.
+        """Retorno do Google: consome a intencao da sessao e entra ou vincula a conta. Acesso: so
+        com intencao valida e recente gravada no inicio do fluxo.
+        """
+        intent = session.pop("google_intent", None)
+        current = session.get("username")
+        current = current if isinstance(current, str) and current else None
+        issued_at = intent.get("issued_at") if isinstance(intent, dict) else None
+        intent_ok = (
+            isinstance(intent, dict)
+            and isinstance(issued_at, (int, float))
+            and not isinstance(issued_at, bool)
+            and 0 <= time.time() - issued_at <= 1800
+            and ((intent.get("intent") == "login"
+                  and intent.get("username") is None and current is None)
+                 or (intent.get("intent") == "link"
+                     and isinstance(intent.get("username"), str)
+                     and intent.get("username") == current)))
+        if not intent_ok:
+            return redirect("/?google_error=intent_mismatch")
         try:
             token = google.authorize_access_token()
-            profile = token.get("userinfo") or google.get("userinfo").json()
+            # Beta 129 (500#63): fallback so com resposta ok e objeto.
+            profile = token.get("userinfo")
+            if not profile:
+                _resp = google.get("userinfo")
+                profile = _resp.json() if getattr(_resp, "ok", False) else {}
         except Exception as err:
-            logger.warning(f"Google OAuth validation failed: {err}")
+            # Beta 129 (500#70): so o tipo do erro no log (a excecao
+            # pode carregar detalhe da resposta/token do Google).
+            logger.warning("Google OAuth validation failed: %s", type(err).__name__)
             return redirect("/?google_error=validation_failed")
 
+        # Beta 97: perfil inesperado (não-dict, sub não-string/gigante) é
+        # recusado antes de qualquer consulta/bind com o valor.
+        if not isinstance(profile, dict):
+            return redirect("/?google_error=validation_failed")
         google_sub = profile.get("sub")
+        if not isinstance(google_sub, str) or not google_sub.strip() or len(google_sub) > 255:
+            return redirect("/?google_error=validation_failed")
+        google_sub = google_sub.strip()
         email_value = profile.get("email", "")
         email = email_value.strip().lower() if isinstance(email_value, str) else ""
-        if not google_sub or not email or profile.get("email_verified") is not True:
+        # Beta 129 (500#62): formato/tamanho do e-mail conferidos
+        # antes de gravar/exibir (perfil inesperado nao entra cru).
+        if not google_sub or not email or len(email) > 254 or \
+                not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email) or \
+                profile.get("email_verified") is not True:
             return redirect("/?google_error=email_not_verified")
         # Se o Google não informar a região, usa a do idioma do aparelho (plano B, definida uma única vez).
         country_code = google_locale_country_code(profile) or country_from_accept_language(request.headers.get('Accept-Language', ''))
 
+        def _sync_google_email(conn, account_username, stored_email):
+            # Beta 135 (500#68): e-mail do Google so e gravado se
+            # mudou de verdade. Antes todo login sobrescrevia em
+            # silencio: se o e-mail da conta Google mudasse (ou a
+            # conta fosse tomada), ninguem era avisado. Troca real
+            # (havia um e-mail e veio outro) grava a marca
+            # google_email_changed:<user> em server_state — o
+            # /auth/me expoe google_email_changed_at p/ o cliente
+            # avisar — e loga sem PII (sem nick, sem e-mails).
+            # Primeiro vinculo (sem e-mail guardado) nao e troca.
+            if isinstance(stored_email, bytes):  # Beta 110: BLOB decodificado
+                stored_email = stored_email.decode("utf-8", "replace")
+            old = stored_email.strip().lower() if isinstance(stored_email, str) else ""
+            if old == email:
+                return
+            conn.execute(
+                "UPDATE users SET google_email = ? WHERE CAST(username AS TEXT) = ?",
+                (email, account_username))
+            if old:
+                conn.execute(
+                    "INSERT INTO server_state (key, value) VALUES (?, ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    (f"google_email_changed:{account_username.casefold()}",
+                     repr(time.time())))
+                logger.info("Google email changed for a linked account.")
+
         with get_db() as conn:
             conn.execute("BEGIN IMMEDIATE")
-            linked = conn.execute("SELECT username FROM users WHERE google_sub = ?", (google_sub,)).fetchone()
+            # Beta 163 (500#67): via do aceite conforme o ramo —
+            # conta nova grava sempre (nick recriado nao herda);
+            # conta existente so completa/atualiza o registro que
+            # falta (ver record_terms_acceptance em blueprints/auth.py).
+            terms_via = 'google_login'
+            terms_refresh_only = True
+            linked = conn.execute("SELECT username, google_email FROM users WHERE CAST(google_sub AS TEXT) = ?", (google_sub,)).fetchone()  # Beta 110: BLOB; Beta 135: google_email p/ detectar troca
             current_username = session.get("username")
             if current_username:
-                current_account = conn.execute("SELECT google_sub FROM users WHERE username = ?", (current_username,)).fetchone()
+                current_account = conn.execute("SELECT google_sub, google_email FROM users WHERE CAST(username AS TEXT) = ?", (current_username,)).fetchone()  # Beta 110: BLOB; Beta 135: idem
                 if not current_account:
                     session.clear()
                     return redirect("/")
-                if current_account["google_sub"] and current_account["google_sub"] != google_sub:
+                current_google_sub = current_account["google_sub"]
+                if isinstance(current_google_sub, bytes):  # Beta 110: BLOB decodificado
+                    current_google_sub = current_google_sub.decode("utf-8", "replace")
+                # Beta 136: sub corrompido ('0'/'false'/curto) e 'nao vinculado' (google_sub_sane, Beta 133) — truthiness crua bloqueava o vinculo para sempre.
+                if google_sub_sane(current_google_sub) and current_google_sub != google_sub:
                     return redirect("/?google_error=account_already_linked")
-                if linked and linked["username"] != current_username:
+                linked_name = linked["username"] if linked else None
+                if isinstance(linked_name, bytes):  # Beta 110: BLOB decodificado
+                    linked_name = linked_name.decode("utf-8", "replace")
+                if linked and linked_name != current_username:
                     return redirect("/?google_error=google_already_linked")
+                # Beta 72: VINCULAR um Google novo a uma conta existente é
+                # ação sensível (quem tem o Google passa a entrar sem a
+                # senha): exige autenticação recente (<10 min por senha ou
+                # Google). Sessão restaurada pelo remember-token ou antiga
+                # não basta — a pessoa entra de novo e vincula em seguida.
+                # Conta já vinculada a ESTE Google não é vínculo novo.
+                if not google_sub_sane(current_google_sub):  # Beta 136: idem — vinculo novo exige frescor
+                    auth_time = session.get("auth_time")
+                    # Beta 137 (500#71): frescor nao basta — o metodo
+                    # tem de ser "password" ou "google". Sessao de
+                    # cadastro recem-criado ("register"), restaurada
+                    # pelo remember-token ou antiga (sem auth_method)
+                    # nao vincula: quem acabou de criar a conta entra
+                    # de novo com a senha e vincula em seguida. Sem
+                    # isto, uma sessao plantada/roubada logo apos o
+                    # cadastro ganhava um Google permanente sem nunca
+                    # provar a senha da conta.
+                    # Beta 97: auth_time futuro (idade negativa) também recusa.
+                    if session.get("auth_method") not in ("password", "google") or \
+                            isinstance(auth_time, bool) or not isinstance(auth_time, (int, float)) or not (0 <= time.time() - auth_time <= 600):
+                        return jsonify({
+                            "error": "Por segurança, entre novamente com sua senha e "
+                                     "vincule o Google em até 10 minutos."
+                        }), 403
                 username = current_username
+                terms_via = 'google_link'  # Beta 163 (500#67)
                 conn.execute("""
                     UPDATE users
-                    SET google_sub = ?, google_email = ?,
+                    SET google_sub = ?,
                         country_code = CASE WHEN country_code = '' THEN ? ELSE country_code END,
                         country_locked = CASE WHEN country_code = '' AND ? <> '' THEN 1 ELSE country_locked END
-                    WHERE username = ?
-                """, (google_sub, email, country_code, country_code, username))
+                    WHERE CAST(username AS TEXT) = ?
+                """, (google_sub, country_code, country_code, username))  # Beta 110: BLOB; Beta 135: e-mail via _sync_google_email
+                _sync_google_email(conn, username, current_account["google_email"])
             elif linked:
                 username = linked["username"]
+                if isinstance(username, bytes):  # Beta 110: BLOB decodificado p/ a sessão
+                    username = username.decode("utf-8", "replace")
                 conn.execute("""
                     UPDATE users
-                    SET google_email = ?,
-                        country_code = CASE WHEN country_code = '' THEN ? ELSE country_code END,
+                    SET country_code = CASE WHEN country_code = '' THEN ? ELSE country_code END,
                         country_locked = CASE WHEN country_code = '' AND ? <> '' THEN 1 ELSE country_locked END
-                    WHERE username = ?
-                """, (email, country_code, country_code, username))
+                    WHERE CAST(username AS TEXT) = ?
+                """, (country_code, country_code, username))  # Beta 110: BLOB; Beta 135: e-mail via _sync_google_email
+                _sync_google_email(conn, username, linked["google_email"])
             else:
                 profile_name = profile.get("name") if isinstance(profile.get("name"), str) else ""
                 base_username = re.sub(r"[^A-Za-z0-9_]", "_", profile_name or email.split("@", 1)[0]).strip("_")[:20] or "Jogador"
+                # Beta 72: nick gerado respeita os reservados (inclusive
+                # ADMIN_USERS — nome "Admin" no Google não vira admin) e o
+                # tamanho mínimo de 3 do cadastro normal.
+                # Beta 137 (300#152): reservados pela regra única
+                # (esqueleto + prefixos + ADMIN_USERS), sem lista
+                # copiada aqui — homóglifo de reservado também cai.
+                if base_username.lower().startswith('convidado_'):
+                    # Beta 72: sem isto o sufixo aleatório manteria o
+                    # prefixo reservado e o laço abaixo nunca terminaria.
+                    base_username = f"Jogador_{base_username}"[:20]
                 username = base_username
-                while True:
-                    if not conn.execute("SELECT 1 FROM users WHERE LOWER(username) = LOWER(?)", (username,)).fetchone():
-                        break
+                while (len(username) < 3 or is_reserved_name(username, ADMIN_USERS)
+                       or conn.execute("SELECT 1 FROM users WHERE LOWER(username) = LOWER(?)", (username,)).fetchone()):
                     username = f"{base_username[:14]}_{secrets.token_hex(2)}"
-                from werkzeug.security import generate_password_hash
-                password_hash = generate_password_hash(secrets.token_urlsafe(32))
+                # Beta 135 (500#22): hash da conta nova sob o
+                # semaforo do scrypt; saturado e 429 sem criar conta
+                # (a transacao aberta ainda nao gravou nada).
+                try:
+                    password_hash = hash_password(secrets.token_urlsafe(32))
+                except PasswordHashBusy:
+                    response = jsonify({
+                        "error": "Muitas requisições em curto intervalo. Aguarde alguns instantes."
+                    })
+                    response.headers['Retry-After'] = '1'
+                    return response, 429
 
-                initial_coins = 100
+                initial_coins = NEW_ACCOUNT_COINS  # Beta 137 (300#153)
                 initial_is_admin = 0
 
+                # Beta 52: mesma regra da conta com senha — rating
+                # inicial NEW_ACCOUNT_RATING (Beta 137, 300#153) e
+                # calibrated=1 (sem calibração obrigatória).
                 conn.execute(
-                    "INSERT INTO users (username, password, coins, rating, google_sub, google_email, country_code, country_locked, is_admin) VALUES (?, ?, ?, 1200, ?, ?, ?, ?, ?)",
-                    (username, password_hash, initial_coins, google_sub, email, country_code, 1 if country_code else 0, initial_is_admin)
+                    "INSERT INTO users (username, password, coins, rating, calibrated, google_sub, google_email, country_code, country_locked, is_admin) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?)",
+                    (username, password_hash, initial_coins, NEW_ACCOUNT_RATING, google_sub, email, country_code, 1 if country_code else 0, initial_is_admin)
                 )
+                # Beta 122: conta Google nova ganha a MESMA marca de
+                # moedas iniciais do cadastro com senha (Beta 121) —
+                # sem ela, alt Google doava/presenteava as 100 moedas
+                # na hora e furava a trava anti-farm de 24 h.
+                mark_new_account_welcome(conn, username, initial_coins)  # Beta 137 (300#153)
+                terms_via = 'google_signup'  # Beta 163 (500#67)
+                terms_refresh_only = False
 
-            conn.execute("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE username = ?", (username,))
+            # Beta 163 (500#67): aceite na MESMA transacao (BEGIN
+            # IMMEDIATE acima) do cadastro/login/vinculo Google —
+            # conta nova ja nasce com versao+instante; existente sem
+            # registro (ou com versao velha) completa aqui, sem tela
+            # nova nem bloqueio. Recusas acima retornam antes, sem
+            # gravar aceite de quem nao entrou.
+            record_terms_acceptance(conn, username, terms_via,
+                                    refresh_outdated=terms_refresh_only)
+            conn.execute("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE CAST(username AS TEXT) = ?", (username,))  # Beta 110: BLOB
 
-        return establish_authenticated_session(username, redirect("/"))
+        # Beta 72: retorno do Google é autenticação fresca (auth_time).
+        # Beta 137 (500#71): metodo "google" (libera vinculo futuro).
+        return establish_authenticated_session(username, redirect("/"), fresh_authentication=True, auth_method="google")
 
+    warm_engine_pool()  # Beta 141 (500#355): 1 motor quente so em producao; falha so loga
     return app
 
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(debug=APP_DEBUG, host="0.0.0.0", port=PORT)
+    # Beta 129 (500#88): padrao so localhost; expor na rede e opt-in
+    # explicito via HOST (o deploy usa gunicorn, nao este caminho).
+    app.run(debug=APP_DEBUG, host=os.environ.get("HOST", "127.0.0.1"), port=PORT)

@@ -6,7 +6,7 @@
 2. Copie `.env.example` para `.env` e gere `SECRET_KEY` com `openssl rand -hex 32`.
 3. Para o login Google local, crie um OAuth Client do tipo Web no Google Cloud Console e cadastre `http://127.0.0.1:5000/auth/google/callback` como URI de redirecionamento.
 4. Defina `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no ambiente; mantenha `COOKIE_SECURE=false` em HTTP local.
-5. Inicie `python app.py` ou `gunicorn --workers 1 --threads 4 --bind 127.0.0.1:5000 app:app` e abra `http://127.0.0.1:5000`.
+5. Inicie `python app.py` ou `gunicorn --workers 1 --threads 64 --bind 127.0.0.1:5000 app:app` e abra `http://127.0.0.1:5000`.
 
 O comando local liga o servidor somente em `127.0.0.1:5000`, acessível neste computador. Não exponha a porta diretamente à internet; para uma demonstração na rede local, configure explicitamente um host apropriado e use uma rede confiável.
 
@@ -25,7 +25,7 @@ Contêineres gratuitos (Render Free) **apagam arquivos locais** quando o serviç
 - Com `DATABASE_URL` definida, **todos** os dados (contas, ratings, partidas em andamento, clubes, presentes...) ficam no PostgreSQL e sobrevivem a reinícios.
 - Sem `DATABASE_URL`, o app usa SQLite local (bom para desenvolver no computador).
 - **Beta:** o `render.yaml` define `REQUIRE_PERSISTENT_DB=true`; em produção sem PostgreSQL o app **não sobe**, em vez de apagar contas silenciosamente no SQLite efêmero. Preencha `DATABASE_URL` no painel do Render antes de publicar.
-- **Sessão salva:** login dura 180 dias (`SESSION_LIFETIME_DAYS`) com cookie *remember-me* revogável; fechar o navegador ou reiniciar o servidor não exige logar de novo, desde que o banco persista. Após o deploy da beta, cookies antigos podem exigir um login único.
+- **Sessão salva:** o login dura 180 dias pelo cookie *remember-me* revogável (`REMEMBER_LIFETIME_DAYS`, padrão 180), que restaura a sessão em silêncio; o cookie de sessão Flask em si vale no máximo 30 dias (`SESSION_LIFETIME_DAYS`, padrão 30) — Beta 144 (500#34) separou os dois. Fechar o navegador ou reiniciar o servidor não exige logar de novo, desde que o banco persista. Se o deploy já definia `SESSION_LIFETIME_DAYS` pensando no login longo, defina também `REMEMBER_LIFETIME_DAYS`. Após o deploy da beta, cookies antigos podem exigir um login único.
 
 Passo a passo (Neon, gratuito; Supabase funciona igual):
 
@@ -37,7 +37,7 @@ Passo a passo (Neon, gratuito; Supabase funciona igual):
 
 Como o progresso é preservado:
 
-- **Servidor/banco:** nada fica só na RAM. Partidas em andamento estão na tabela `games`; o app grava um *heartbeat* a cada 15 s e, ao religar depois de uma pausa, **congela os relógios** das partidas ativas pelo tempo em que ficou desligado (`freeze_clocks_after_downtime`). Assim cada partida volta exatamente ao ponto em que o último jogador a deixou.
+- **Servidor/banco:** nada fica só na RAM. Partidas em andamento estão na tabela `games`; o app grava um *heartbeat* a cada 15 s no SQLite e 60 s no PostgreSQL e, ao religar depois de uma pausa, **congela os relógios** das partidas ativas pelo tempo em que ficou desligado (`freeze_clocks_after_downtime`). Assim cada partida volta exatamente ao ponto em que o último jogador a deixou.
 - **Navegador:** ao abrir o jogo (ou quando a internet volta) o app consulta `/game/active` e retoma a partida. Partidas contra bots oficiais/extras também são copiadas no `localStorage`; se o servidor perder os dados, `/game/restore` recria a partida (validada, sem alterar rating/moedas/missões/selos).
 - **Limites:** o limitador de requisições e o bloqueio de login ficam em memória e zeram ao reiniciar (por segurança isso é aceitável). No plano gratuito do Neon o banco pode "acordar" em ~1 s na primeira consulta.
 
@@ -61,7 +61,7 @@ Sem `DATABASE_URL` o jogo usa SQLite (`DATABASE_PATH`) apenas para desenvolvimen
 
 Com `APP_ENV=production`, a aplicação não inicia sem `SECRET_KEY`, `DATABASE_PATH` absoluto apontando para um diretório existente e gravável, e Stockfish executável. Configure `STOCKFISH_PATH` para o binário instalado pelo host ou garanta `stockfish` no `PATH`; o processo não altera permissões do arquivo. O pacote Python `stockfish` não substitui esse executável (e não é mais necessário no `requirements.txt`). Se o Render avisar que faltou memória, mantenha `ENGINE_SLOTS=2` (ou `1`); em servidor maior, aumente até `4`. A aplicação valida caminho e escrita, mas não detecta se o provedor preserva os dados entre deploys.
 
-O Gunicorn usa um worker e quatro threads. As rotas mutáveis leem o estado sob `BEGIN IMMEDIATE`; como o lock de escrita do SQLite é global ao arquivo, gravações de partidas diferentes também podem aguardar entre si. Mantenha um worker enquanto SQLite for o banco compartilhado; locks locais não substituem um banco multiworker distribuído. O motor limita a quatro processos concorrentes, aplica timeout de UCI e encerra/recolhe o subprocesso após cada busca.
+O Gunicorn usa um worker e 64 threads (Dockerfile/Procfile), com --max-requests 10000 e limites de linha/campos de requisicao. As rotas mutáveis leem o estado sob `BEGIN IMMEDIATE`; como o lock de escrita do SQLite é global ao arquivo, gravações de partidas diferentes também podem aguardar entre si. Mantenha um worker enquanto SQLite for o banco compartilhado; locks locais não substituem um banco multiworker distribuído. O motor e um pool reutilizado com ENGINE_SLOTS vagas (render.yaml: 2; aumente ate 4 em servidor maior), timeout de UCI por busca e reset de opcoes (UCI_Elo/Clear Hash) entre usos.
 
 O blueprint `render.yaml` usa o plano `free` e a runtime Docker. O `Dockerfile` instala o pacote Debian Stockfish, inclui `/usr/games` no `PATH`, dá permissão de execução aos aliases `/usr/games/stockfish` e `/usr/bin/stockfish`, e cria `/usr/local/bin/stockfish`; o build valida esses caminhos e o handshake UCI. O backend procura primeiro o `STOCKFISH_PATH` configurado, depois `shutil.which('stockfish')`, `/usr/games/stockfish`, `/usr/bin/stockfish` e, por fim, `stockfish` no `PATH`. Falhas são registradas com traceback completo e a resposta HTTP ao jogador permanece genérica. `DATABASE_PATH` não é definido no blueprint da beta; nenhum disco pago é criado e os dados devem viver no PostgreSQL externo.
 
@@ -70,3 +70,26 @@ As contas Google são a identidade de login, mas os dados do jogo continuam no b
 ## Instalação no celular e computador
 
 O manifesto e o service worker tornam a interface instalável em navegadores compatíveis. Publique primeiro em HTTPS e abra o domínio no Chrome/Edge; use a opção de instalar aplicativo. No iPhone/iPad, abra no Safari e use Compartilhar > Adicionar à Tela de Início. A PWA guarda o app shell e recursos já carregados, mas login, ranking, mensagens e Stockfish continuam precisando do servidor; cache offline não transforma essas APIs em um servidor independente.
+
+## Proxy, Host e rotacao de SECRET_KEY (Beta 136)
+
+- `X-Forwarded-For/Proto` so sao confiaveis atras de proxy: no Render
+  isso e automatico (`RENDER=true`); em outro host atras de proxy,
+  defina `TRUST_PROXY=true`. Direto para a internet, nao defina —
+  cabecalho forjado furaria o rate-limit por IP.
+- `ALLOWED_HOSTS=seu-dominio.com` (opcional, separado por virgula)
+  recusa Host fora da lista antes de qualquer rota.
+- Rotacao de `SECRET_KEY` sem deslogar todo mundo: gere a chave
+  nova, coloque-a em `SECRET_KEY` e a antiga em
+  `SECRET_KEY_FALLBACKS` (max. 3, separadas por virgula) por um
+  ciclo de deploy; depois remova a antiga dos fallbacks.
+
+## Backup e restauracao (Beta 139)
+
+- SQLite: `python scripts/backup_sqlite.py capybara.db backup-AAAA-MM-DD.db`
+  (consistente com WAL, integrity_check, sidecar .sha256, 0600, nao
+  sobrescreve). Restaurar: parar o app, conferir o sha256 do sidecar,
+  copiar o backup para o DATABASE_PATH e subir.
+- PostgreSQL: `pg_dump "$DATABASE_URL" -Fc -f backup.dump` e conferir
+  com `pg_restore --list backup.dump`; testar restauracao em banco
+  descartavel a cada trimestre. A execucao no provedor e do dono.

@@ -1,0 +1,191 @@
+/* Capybara Chess — estilos do Modo Kids e do ABC do Xadrez (Beta 230).
+   Kids: cores alegres, formas arredondadas, alvos grandes.
+   ABC: visual profissional e legível, sem infantilizar.
+   Animacoes desligam com prefers-reduced-motion. */
+
+/* ---------- Modo Kids ---------- */
+.kids-h { font-size: 1.25rem; font-weight: 800; color: #ffd23f; margin: .2rem 0 .6rem; }
+.kids-trail { display: flex; flex-wrap: wrap; gap: .8rem; margin-bottom: 1rem; }
+.kids-phase {
+  width: 118px; min-height: 132px; border-radius: 22px; border: 3px solid #ff8fb3;
+  background: linear-gradient(180deg, #fff6fa, #ffe3ef); color: #5b2340;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem;
+  padding: .7rem .4rem; cursor: pointer; font-weight: 700;
+}
+.kids-phase img { width: 56px; height: 56px; }
+.kids-phase.locked { border-color: #7c8aa5; background: #eef1f6; color: #5b6b82; cursor: not-allowed; opacity: .75; }
+.kids-phase.soon { border-style: dashed; border-color: #ffb3cd; background: #fffafc; cursor: default; opacity: .8; }
+.kids-phase-name { font-size: .95rem; line-height: 1.15; text-align: center; }
+.kids-phase-stars { display: flex; gap: 2px; }
+.kids-star { width: 24px; height: 24px; fill: #c9d2e0; }
+.kids-star.filled { fill: #ffb703; }
+.kids-lock { width: 30px; height: 30px; }
+.kids-soon-tag { font-size: .8rem; background: #ff8fb3; color: #fff; border-radius: 999px; padding: .1rem .6rem; }
+.kids-big-btn {
+  min-height: 56px; padding: .7rem 1.4rem; border-radius: 999px; border: 3px solid #ff5f8f;
+  background: linear-gradient(180deg, #ff8fb3, #ff5f8f); color: #fff; font-size: 1.05rem; font-weight: 800;
+  cursor: pointer; box-shadow: 0 4px 0 #c2436e;
+}
+.kids-big-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #c2436e; }
+.kids-big-btn.next { border-color: #2a9d8f; background: linear-gradient(180deg, #57c4b5, #2a9d8f); box-shadow: 0 4px 0 #1d6f64; }
+.kids-big-btn.back { border-color: #7c8aa5; background: linear-gradient(180deg, #aebbd2, #7c8aa5); box-shadow: 0 4px 0 #55647c; }
+.kids-big-btn.small { min-height: 48px; font-size: .95rem; padding: .5rem 1rem; }
+.kids-big-btn.free { width: 100%; border-color: #2a9d8f; background: linear-gradient(180deg, #57c4b5, #2a9d8f); box-shadow: 0 4px 0 #1d6f64; }
+.kids-guide-row { display: flex; align-items: flex-end; gap: .6rem; margin: .4rem 0 .8rem; }
+.kids-guide-svg { width: 92px; height: 84px; flex: none; animation: kidsBob 2.2s ease-in-out infinite; }
+.kids-bubble {
+  background: #fff; color: #5b2340; border-radius: 18px; padding: .7rem 1rem; font-size: 1.05rem;
+  line-height: 1.35; border: 3px solid #ffd23f; max-width: 34rem;
+}
+@keyframes kidsBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+.kids-topbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .4rem; }
+.kids-board {
+  /* Beta 241: tabuleiro sempre LTR (a-h nunca espelha, mesmo com a
+     pagina em RTL no arabe; mesmo cuidado do tabuleiro principal). */
+  direction: ltr;
+  display: grid; grid-template-columns: repeat(8, 1fr); width: min(92vw, 520px);
+  border-radius: 18px; overflow: hidden; border: 4px solid #ff8fb3; margin: .4rem auto;
+}
+.kids-sq {
+  aspect-ratio: 1; min-height: 52px; border: 0; padding: 0; cursor: pointer;
+  background: #fff3f8; display: flex; align-items: center; justify-content: center; position: relative;
+}
+.kids-sq.dark { background: #ffd9e8; }
+/* Beta 289 (fila Kids/ABC): peca igual ao tabuleiro online -- ocupa a
+   casa inteira (antes 88% com padding generico) e usa os mesmos
+   offsets por peca medidos nos SVGs do .board-piece
+   (capybara-beta.css). O data-piece vem do pieceImg dos JS. */
+.kids-sq img, .abc-sq img {
+  width: 100%; height: 100%; pointer-events: none; display: block;
+  object-fit: contain; object-position: center center;
+}
+.kids-sq img[data-piece="P"], .kids-sq img[data-piece="p"],
+.abc-sq img[data-piece="P"], .abc-sq img[data-piece="p"] { translate: 0 -3.9%; }
+.kids-sq img[data-piece="R"], .kids-sq img[data-piece="r"],
+.abc-sq img[data-piece="R"], .abc-sq img[data-piece="r"] { translate: 0 -3.3%; }
+.kids-sq img[data-piece="N"], .abc-sq img[data-piece="N"] { translate: 1.1% -1.1%; }
+.kids-sq img[data-piece="n"], .abc-sq img[data-piece="n"] { translate: 1.1% -1.7%; }
+.kids-sq img[data-piece="B"], .kids-sq img[data-piece="b"],
+.abc-sq img[data-piece="B"], .abc-sq img[data-piece="b"] { translate: 0 0.8%; }
+.kids-sq img[data-piece="K"], .kids-sq img[data-piece="k"],
+.abc-sq img[data-piece="K"], .abc-sq img[data-piece="k"] { translate: 0 -0.7%; }
+.kids-sq img[data-piece="Q"], .abc-sq img[data-piece="Q"] { translate: 0 0.3%; }
+.kids-sq img[data-piece="q"], .abc-sq img[data-piece="q"] { translate: 0 -0.8%; }
+.kids-sq.selected { outline: 4px solid #ffb703; outline-offset: -4px; }
+.kids-sq.target::after {
+  content: ''; position: absolute; inset: 0; margin: auto; width: 26%; height: 26%;
+  border-radius: 50%; background: rgba(42, 157, 143, .75); pointer-events: none;
+}
+.kids-candy { width: 78%; height: 78%; pointer-events: none; animation: kidsBob 1.6s ease-in-out infinite; }
+.kids-status { text-align: center; font-size: 1.1rem; font-weight: 800; color: #ffd23f; min-height: 1.6em; }
+.kids-pick-label { font-weight: 700; color: #ffd9e8; margin: .4rem 0 .3rem; }
+.kids-picker { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: .6rem; }
+.kids-pick {
+  width: 60px; height: 60px; border-radius: 16px; border: 3px solid #7c8aa5; background: #fff;
+  cursor: pointer; padding: 6px;
+}
+.kids-pick.on { border-color: #ffb703; background: #fff6d9; }
+.kids-pick img { width: 100%; height: 100%; }
+.kids-win { text-align: center; margin-top: .4rem; }
+.kids-win-stars { display: flex; justify-content: center; gap: .3rem; margin-bottom: .6rem; }
+.kids-win-stars .kids-star { width: 52px; height: 52px; }
+.kids-win-btns { display: flex; flex-wrap: wrap; gap: .6rem; justify-content: center; }
+/* Fatia 4 (Beta 234): jogo de memória das peças e diploma. */
+.kids-big-btn.wide { width: 100%; margin-top: .6rem; }
+.kids-memory-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem;
+  width: min(92vw, 520px); margin: .4rem auto;
+}
+.kids-card {
+  min-height: 72px; border-radius: 18px; border: 3px solid #ff8fb3;
+  background: linear-gradient(180deg, #fff6fa, #ffe3ef); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; padding: 8px;
+}
+.kids-card img { width: 56px; height: 56px; pointer-events: none; }
+.kids-card.matched { border-color: #2a9d8f; background: #e6fff8; }
+.kids-card-q { font-size: 2rem; font-weight: 900; color: #ff5f8f; }
+.kids-diploma {
+  text-align: center; border: 4px solid #ffb703; border-radius: 22px;
+  background: #fffaf0; color: #5b2340; padding: 1rem; margin: .6rem auto;
+  max-width: 520px;
+}
+.kids-diploma .kids-h { color: #b26a00; }
+.kids-diploma-svg { width: 160px; max-width: 80%; height: auto; }
+.kids-diploma-msg { font-size: 1.1rem; font-weight: 700; }
+.kids-confetti { height: 0; }
+.menu-kids-btn { border-color: #ff8fb3 !important; background: linear-gradient(180deg, #ffe3ef, #ffd1e3); color: #7a2b4d; }
+
+/* ---------- ABC do Xadrez ---------- */
+.abc-h { font-size: 1.15rem; font-weight: 800; color: #f5c542; margin: .3rem 0 .6rem; }
+.abc-list { display: flex; flex-direction: column; gap: .5rem; margin-bottom: 1rem; }
+.abc-chapter {
+  display: flex; align-items: center; gap: .8rem; text-align: left; width: 100%;
+  min-height: 56px; padding: .6rem .8rem; border-radius: 12px; cursor: pointer;
+  border: 1px solid #475569; background: #1e293b; color: #e2e8f0;
+}
+.abc-chapter:hover { background: #273549; }
+.abc-chapter-icon { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; }
+.abc-chapter-icon img, .abc-chapter-icon svg { width: 44px; height: 44px; }
+.abc-chapter-copy { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.abc-chapter-copy small { color: #94a3b8; }
+.abc-check { width: 34px; height: 34px; flex: none; }
+.abc-soon { border: 1px dashed #475569; border-radius: 12px; padding: .7rem .9rem; color: #94a3b8; }
+.abc-soon h5 { color: #f5c542; font-weight: 700; margin-bottom: .2rem; }
+.abc-soon-list { font-size: .9rem; }
+.abc-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .4rem; } /* Beta 289: com o botao Ouvir, quebra linha em tela estreita em vez de estourar */
+.abc-crumb { color: #94a3b8; font-size: .9rem; }
+.abc-text { color: #e2e8f0; line-height: 1.5; margin-bottom: .4rem; }
+.abc-task { color: #f5c542; font-weight: 700; margin-bottom: .6rem; }
+.abc-btn {
+  min-height: 48px; padding: .6rem 1.3rem; border-radius: 10px; border: 0; cursor: pointer;
+  background: #d97706; color: #fff; font-weight: 700; font-size: 1rem; margin-top: .6rem;
+}
+.abc-btn:hover { background: #b45309; }
+.abc-btn.ghost { background: #334155; }
+.abc-btn.small { min-height: 44px; font-size: .9rem; padding: .45rem .9rem; margin-top: 0; }
+.abc-board-holder { position: relative; width: min(92vw, 520px); margin: 0 auto; }
+.abc-board {
+  /* Beta 241: idem Kids — coordenadas do ABC nunca espelham em RTL. */
+  direction: ltr;
+  display: grid; grid-template-columns: repeat(8, 1fr); width: 100%;
+  border-radius: 10px; overflow: hidden; border: 3px solid #475569;
+}
+.abc-sq {
+  aspect-ratio: 1; min-height: 44px; border: 0; padding: 0; cursor: pointer;
+  background: #eeeed2; display: flex; align-items: center; justify-content: center; position: relative;
+}
+.abc-sq.dark { background: #769656; }
+/* Beta 289: tamanho/offset da peca do ABC na regra comum do Kids acima. */
+.abc-sq.hl { box-shadow: inset 0 0 0 5px #e8b93e; }
+.abc-sq.piece-here { box-shadow: inset 0 0 0 5px #3b82f6; }
+.abc-sq.hint { box-shadow: inset 0 0 0 6px #22c55e; }
+.abc-sq.target::after {
+  content: ''; position: absolute; inset: 0; margin: auto; width: 24%; height: 24%;
+  border-radius: 50%; background: rgba(59, 130, 246, .8); pointer-events: none;
+}
+.abc-dot { width: 26%; height: 26%; border-radius: 50%; background: rgba(59, 130, 246, .8); }
+.abc-coords { direction: ltr; display: grid; grid-template-columns: repeat(8, 1fr); text-align: center; color: #94a3b8; font-size: .8rem; margin-top: .2rem; } /* Beta 241: fileiras a-h alinhadas ao tabuleiro LTR */
+.abc-arrow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.abc-status { text-align: center; font-weight: 700; color: #86efac; min-height: 1.5em; margin-top: .5rem; }
+.abc-entry-card {
+  display: flex; align-items: center; gap: .8rem; width: 100%; text-align: left; cursor: pointer;
+  min-height: 56px; padding: .7rem .9rem; border-radius: 12px; margin-bottom: .8rem;
+  border: 2px solid #d97706; background: linear-gradient(180deg, #3a2c12, #2a2010); color: #fde68a;
+}
+.abc-entry-card:hover { background: linear-gradient(180deg, #4a3817, #362913); }
+.kids-entry-card {
+  display: flex; align-items: center; gap: .8rem; width: 100%; text-align: left; cursor: pointer;
+  min-height: 56px; padding: .7rem .9rem; border-radius: 12px; margin-bottom: .8rem;
+  border: 2px solid #ff5f8f; background: linear-gradient(180deg, #4a1f33, #331626); color: #ffd9e8;
+}
+.kids-entry-card:hover { background: linear-gradient(180deg, #5a2740, #3d1c2e); }
+.kids-entry-card svg { width: 38px; height: 38px; flex: none; }
+.kids-entry-card small { color: #f0b9d2; }
+.abc-entry-card svg { width: 38px; height: 38px; flex: none; }
+.abc-entry-copy { display: flex; flex-direction: column; }
+.abc-entry-copy small { color: #d6c08a; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kids-guide-svg, .kids-candy { animation: none; }
+  .kids-big-btn:active { transform: none; }
+}

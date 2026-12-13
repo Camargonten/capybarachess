@@ -1,0 +1,16 @@
+# Beta 227 (500#92): varredura de segredos do CI (gitleaks).
+#
+# Allowlist estreita: so os valores falsos conhecidos das fixtures
+# de teste e do CI. As suites usam senhas sinteticas
+# "senha-forte-<beta>" em todo cadastro de teste desde a Beta 135;
+# o CI usa "ci-only-secret" e a senha descartavel do Postgres de
+# teste. Qualquer outro valor segue sendo denunciado.
+title = "Capybara Chess - gitleaks"
+
+[allowlist]
+description = "Senhas sinteticas de teste/CI conhecidas (Beta 227)"
+regexes = [
+    '''senha-forte-\d+''',
+    '''ci-only-secret''',
+    '''capybara_test''',
+]

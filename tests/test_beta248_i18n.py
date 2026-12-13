@@ -1,0 +1,167 @@
+"""Beta 248 (i18n): fatia 9 dos +4 idiomas — fila, ritmos e clube.
+
+Pedido de Gabriel em 2026-12-12 18:35: somar chines
+simplificado, ucraniano, turco e arabe (RTL) aos 7 idiomas,
+traduzindo o jogo inteiro em fatias, sem fingir completo.
+Fatias: 1 infra (Beta 240), 2 Kids (241), 3 ABC (242),
+4 Estudos (243), 5 pagina principal login/lobby (244),
+6 tutorial guiado (245), 7 lider/clube, calibracao, partidas
+ao vivo e desafio direto (246), 8 restante de featurePhrases
+(247). Nesta fatia, mais 40 frases da pagina principal em
+additionalPagePhrases zh/uk/tr/ar: fila ranqueada, ritmos de
+jogo, link casual, troca de nome, lados e promocao (40
+chaves novas por idioma; total 141). O restante da pagina
+segue no fallback en registrado (proxima fatia, sem fingir
+completo).
+
+DATABASE_PATH=<descartavel> python3 tests/test_beta253_i18n.py
+"""
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+errors = []
+
+
+def check(cond, label):
+    print(('ok   ' if cond else 'FALHA'), label)
+    if cond:
+        return
+    errors.append(label)
+
+
+def read(*parts):
+    with open(os.path.join(ROOT, *parts), encoding='utf-8') as fh:
+        return fh.read()
+
+
+def placeholders(texto):
+    return sorted(re.findall(r'\{(\w+)\}', texto))
+
+
+def main():
+    tpl = read('templates', 'index.html', 'index.html')
+    kids = read('static', 'capybara-kids.js')
+    abc = read('static', 'capybara-abc.js')
+    studies = read('static', 'capybara-studies.js')
+
+    check("'0.9.0-beta.289'" in read('core', 'config.py'),
+          'APP_VERSION beta.289')
+    # additionalPagePhrases: 181 chaves por idioma nos +4,
+    # placeholders iguais aos da chave em portugues.
+    inicio = tpl.index('const additionalPagePhrases = {')
+    fim = tpl.index('const featurePhrases = {')
+    seg = tpl[inicio:fim]
+    pares = {}
+    for lang in ('zh', 'uk', 'tr', 'ar'):
+        bloco = seg[seg.index('            %s: {' % lang):]
+        bloco = bloco[:bloco.index('\n            }')]
+        entradas = re.findall(r'^                "(.*?)": "(.*?)",?$',
+                              bloco, re.M)
+        pares[lang] = dict(entradas)
+        check(len(entradas) == 1245,
+              'additionalPagePhrases %s: 1245 frases (%d)'
+              % (lang, len(entradas)))
+        ruins = [k for k, v in entradas
+                 if not v.strip() or placeholders(k) != placeholders(v)]
+        check(not ruins,
+              'additionalPagePhrases %s: sem vazia e placeholders '
+              'iguais (%d problemas)' % (lang, len(ruins)))
+    # As 40 chaves da fatia 9 existem nos 4 idiomas.
+    novas = [
+        'Nenhuma partida ao vivo agora.',
+        'Enviando convite...',
+        'Procurando adversário...',
+        'Na fila com {rating} Elo. Procurando rating próximo...',
+        'Busca encerrada.',
+        'Busca cancelada.',
+        'Cancelar fila',
+        'A fila pareia jogadores online com ratings próximos. '
+        'A partida atualiza o rating FIDE.',
+        'Crie um link casual para convidar alguém diretamente; '
+        'essa partida não altera o rating.',
+        'Primeira alteração grátis; depois, 100 moedas por alteração.',
+        'Alterações de nome custam 100 moedas.',
+        'Nome atualizado.',
+        'Nome atualizado gratuitamente.',
+        'cobradas.',
+        'Prévia da capa de perfil',
+        'Oponente',
+        'Você',
+        'Brancas',
+        'Pretas',
+        'Elo FIDE',
+        'Missões',
+        'Aleatório',
+        'Blitz 3+2 (padrão)',
+        'Rápida 10+0',
+        'Rápida 10+3',
+        'Rápida 10+5',
+        'Ritmo aleatório',
+        'Clássica 30+0',
+        'Clássica 30+30',
+        'Mínimo abaixo:',
+        'Aceitar outro ritmo após 10s de espera',
+        'Máximo acima:',
+        'Ao clicar abaixo, um link único e direto de partida será '
+        'gerado no servidor Flask seguro. Qualquer jogador que '
+        'acessar o link entrará diretamente na partida!',
+        'Escolha o Brasão do Clã (10 opções):',
+        'Público (Aberto)',
+        'Privado com Aprovação',
+        'Rating Mínimo:',
+        'Confirmar Fundação (600 )',
+        'Descrição...',
+        'Sua posição no Ranking Geral:',
+    ]
+    check(len(novas) == 40, 'fatia 9 com 40 chaves listadas')
+    for chave in novas:
+        for lang in ('zh', 'uk', 'tr', 'ar'):
+            check(chave in pares[lang],
+                  'fatia 9 presente em %s: %s' % (lang, chave[:28]))
+    # Fragmentos reais da fatia 9.
+    for frag in ('当前没有直播对局', '正在寻找对手', '取消排队',
+                 'Зараз немає живих партій', 'Шукаю суперника',
+                 'Скасувати чергу',
+                 'Şu anda canlı oyun yok', 'Rakip aranıyor',
+                 'Kuyruğu iptal et',
+                 'لا توجد مباريات مباشرة الآن', 'جارٍ البحث عن خصم',
+                 'إلغاء الانتظار'):
+        check(frag in seg, 'frase da fatia 9 presente: %s' % frag[:28])
+    # Placeholder critico preservado nos +4.
+    for lang in ('zh', 'uk', 'tr', 'ar'):
+        v = pares[lang].get(
+            'Na fila com {rating} Elo. Procurando rating próximo...', '')
+        check(placeholders(v) == ['rating'],
+              'placeholder fila em %s' % lang)
+    # Fatias anteriores seguem completas nos +4 (regressao).
+    check('allLabels[currentLanguage] || allLabels.en' in tpl,
+          'login com guarda de fallback (regressao)')
+    check('tutorialLabels.zh = tutorialLabels.en' not in tpl,
+          'tutorialLabels sem alias en nos +4 (regressao)')
+    for frag in ('祝对局愉快！— Camargo', 'вдалих партій! — Камарго',
+                 'iyi maçlar! — Camargo', 'مباريات موفقة! — كامارغو'):
+        check(frag in tpl, 'assinatura do guia presente: %s' % frag[:24])
+    check("l === 'zh' || l === 'uk' || l === 'tr' || l === 'ar' ? 'en' : 'pt'"
+          not in kids, 'Kids segue sem fallback en (regressao)')
+    check("l === 'zh' || l === 'uk' || l === 'tr' || l === 'ar' ? 'en' : 'pt'"
+          not in abc, 'ABC segue sem fallback en (regressao)')
+    check("lg === 'zh' || lg === 'uk' || lg === 'tr' || lg === 'ar' ? 'en' : 'pt'"
+          not in studies, 'Estudos segue sem fallback en (regressao)')
+    for nome, txt in [('template', tpl), ('kids', kids),
+                      ('abc', abc), ('studies', studies)]:
+        check('\ufffd' not in txt, 'sem U+FFFD no %s' % nome)
+    regra_toast = ('body.beta-focus #connection-toast { bottom: '
+                   'calc(150px + env(safe-area-inset-bottom, 0px)); }')
+    check(tpl.count(regra_toast) == 1,
+          'regra CSS do toast em modo foco preservada (1x)')
+    if errors:
+        print('\nBeta 248 (i18n fatia 9): %d FALHA(s)' % len(errors))
+        return 1
+    print('\nBeta 248 (i18n fatia 9): tudo verde.')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

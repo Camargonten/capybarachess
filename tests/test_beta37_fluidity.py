@@ -16,7 +16,7 @@ from core.security import limiter  # noqa: E402
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 app = _install_csrf_client(xadrez.app)
 errors = []
-PASSWORD = 'Senha123!'
+PASSWORD = 'Capy!9876'
 
 
 def check(condition, label):
@@ -33,7 +33,7 @@ requirements = open(os.path.join(BASE_DIR, 'REQUISITOS.md'), encoding='utf-8').r
 check('pvpPollInFlight' in html and 'spectatorPollInFlight' in html,
       'polling PvP/espectador não empilha requisições')
 check('document.hidden' in html, 'polling pausa com a aba escondida')
-check('state_board' in game_py and 'len(history) >= 8' in game_py,
+check('state_board' in game_py and 'len(history) >= GAME_CLAIMABLE_DRAW_MIN_PLIES' in game_py,  # Beta 200: guarda nomeada
       'estado da partida monta o tabuleiro no máximo uma vez')
 
 # Requisitos auditados com checks e pendências.

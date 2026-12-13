@@ -1,12 +1,56 @@
+/* Beta 161 (500#499): piso de fonte de 12px (.75rem) em todo o texto,
+   inclusive barra inferior, cards de bot e controles da partida; rotulo
+   longo da barra quebra dentro do botao sem estourar 320px. */
+/* Beta 166 (300#293): important fora de 47 declaracoes cuja
+   especificidade (ID/classe composta) ja vencia todos os
+   concorrentes — autor, Tailwind e inline anterior; cascata
+   identica. Ficam 20 provadamente necessarios (concorrente
+   important, especificidade maior, estilo inline do JS ou
+   classe generica), listados em test_beta166_frontend.py. */
 /* Capybara Chess Beta — shell mobile, fluidez e imersão.
    Camada por cima do layout existente: IDs e funções não mudam. */
 :root {
-  --beta-ink: #101a16;
-  --beta-panel: rgba(18, 31, 26, .96);
+  /* Beta 168 (300#292): --beta-ink/-panel/-green/-cream fora —
+     nenhum var() as referenciava (CSS, style= ou JS); so
+     --beta-gold e --beta-nav-height tem uso neste bloco. */
   --beta-gold: #e8ae3e;
-  --beta-green: #2f9e6e;
-  --beta-cream: #f6f0df;
   --beta-nav-height: 68px;
+  /* Beta 178 (300#292/#297): --beta-border/-muted moravam num
+     segundo :root mais abaixo; vieram para ca (definicao unica,
+     mesmo valor, nenhum outro :root as redefine). */
+  --beta-border: rgba(246, 240, 223, .13);
+  --beta-muted: #9db3a8;
+  /* Beta 167 (300#293): camadas de empilhamento nomeadas, mesmos
+     valores de antes (so nomeia, nao normaliza: z-index de
+     contextos de empilhamento diferentes nao sao comparaveis).
+     Ordem crescente apenas dentro de cada contexto. */
+  --z-local: 1;              /* base local (skin, palco do presente) */
+  --z-local-raised: 2;       /* sobre a base local (tampa, seletor) */
+  --z-board-hint: 2;         /* dicas de lance sobre a casa */
+  --z-board-pieces: 3;       /* camada de pecas do tabuleiro */
+  --z-board-arrows: 4;       /* setas sobre as pecas */
+  --z-board-badge: 5;        /* selo do lance (base; inline do replay vence) */
+  --z-board-dragging: 8;     /* peca arrastada, acima das demais */
+  --z-start-actions: 15;     /* botoes de iniciar no celular */
+  --z-analysis-arrows: 20;   /* setas de estudos/gambitos */
+  --z-replay-arrow: 30;      /* seta do replay (style inline) */
+  --z-replay-badge: 31;      /* selo do replay (style inline) */
+  --z-picker-menu: 40;       /* menus de tempo/cor abertos */
+  --z-replay-bars: 45;       /* barras fixas da revisao */
+  --z-game-controls: 54;     /* controles fixos da partida/pos-jogo */
+  --z-bottom-nav: 55;        /* navegacao inferior */
+  --z-more-sheet: 56;        /* folha "mais" sobre a navegacao */
+  --z-connection-toast: 58;  /* aviso de conexao */
+  --z-language-menu: 60;     /* menu de idioma no celular */
+  --z-focus-exit: 70;        /* sair do modo foco */
+  --z-notifications: 70;     /* painel de notificacoes no celular */
+  --z-guide: 80;             /* guia (capivara e tour) */
+  --z-study-promotion: 80;   /* seletor de promocao dos estudos */
+  --z-guide-character: 82;   /* personagem do tour sobre o guia */
+  --z-guide-panel: 83;       /* painel do tour sobre o personagem */
+  --z-ui-toasts: 90;         /* pilha de avisos do app */
+  --z-ui-dialog: 95;         /* dialogo do app sobre os avisos */
+  --z-boot: 9999;            /* tela de carregamento inicial */
 }
 * { -webkit-tap-highlight-color: transparent; }
 body {
@@ -25,34 +69,49 @@ body.beta-check {
     radial-gradient(1100px 520px at 50% -10%, rgba(232, 174, 62, .34), transparent 60%),
     radial-gradient(circle at top, #365e50, #101a16 62%);
 }
-.surface { border-radius: 18px; }
+/* Beta 164 (300#292/#297): declaracoes anuladas por regra posterior
+   de mesmo seletor/contexto neste arquivo fora (cascata identica:
+   a posterior sempre vencia). Detalhe em test_beta164_frontend.py. */
 button, select, input { touch-action: manipulation; }
 :focus-visible { outline: 3px solid var(--beta-gold); outline-offset: 2px; }
 
 /* Configurações sempre com rótulo (antes virava só engrenagem no celular). */
 #menu-settings { font-size: .82rem !important; padding: .45rem .7rem !important; white-space: nowrap; }
-#menu-settings::before { content: none !important; }
+#menu-settings::before { content: none; }
 
 /* ---------- Navegação inferior (polegar) ---------- */
+/* Beta 173 (300#300): backdrop-filter/user-select sempre com o
+   gemeo -webkit- de mesmo valor na mesma regra (Safari antigo
+   ignora a forma sem prefixo; o desfoque da nav/controles/replay/
+   guia e a selecao das pecas nao existiam no iPhone). */
 #beta-bottom-nav {
-  position: fixed; left: 0; right: 0; bottom: 0; z-index: 55;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-bottom-nav);
   display: none;
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
   background: rgba(13, 22, 18, .97);
   border-top: 1px solid rgba(246, 240, 223, .16);
   box-shadow: 0 -10px 30px rgba(0,0,0,.45);
-  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
 }
-#beta-bottom-nav .beta-nav-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 560px; margin: 0 auto; }
+#beta-bottom-nav .beta-nav-row { display: grid; max-width: 560px; margin: 0 auto; }
+/* Beta 180 (300#292): botoes da barra inferior e da grade Mais
+   dividiam o miolo flex/peso; o comum virou uma regra so na
+   posicao da barra e tamanho/cor/gap de cada um ficaram em regra
+   propria, na ordem de sempre. Entre os pares nenhuma regra
+   declara essas cinco propriedades para o botao da grade (icone
+   e .beta-active miram filho/estado, a folha e o cartao sao os
+   pais) e o .beta-more-wide com important segue vencendo. */
+#beta-bottom-nav button, .beta-more-grid button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 700;
+}
 #beta-bottom-nav button {
-  min-height: 56px; border-radius: 14px; border: 1px solid transparent;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  color: #cbd5e1; font-size: .72rem; font-weight: 700; background: transparent;
+  min-height: 56px; border-radius: 14px; border: 1px solid transparent; gap: 2px;
+  color: #cbd5e1; font-size: .75rem; background: transparent; min-width: 0; overflow-wrap: anywhere; line-height: 1.05;
 }
 #beta-bottom-nav button .beta-nav-icon { font-size: 1.35rem; line-height: 1; }
 #beta-bottom-nav button.beta-active { background: rgba(232, 174, 62, .16); border-color: rgba(232, 174, 62, .55); color: #f8d682; }
 #beta-more-sheet {
-  position: fixed; inset: 0; z-index: 56; display: none;
+  position: fixed; inset: 0; z-index: var(--z-more-sheet); display: none;
   background: rgba(2, 6, 23, .72);
 }
 #beta-more-sheet.open { display: flex; align-items: flex-end; justify-content: center; }
@@ -66,8 +125,7 @@ button, select, input { touch-action: manipulation; }
 .beta-more-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .beta-more-grid button {
   min-height: 72px; border-radius: 16px; border: 1px solid rgba(246,240,223,.16);
-  background: rgba(246,240,223,.05); color: #e2e8f0; font-size: .78rem; font-weight: 700;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: rgba(246,240,223,.05); color: #e2e8f0; font-size: .78rem; gap: 4px;
 }
 .beta-more-grid button .beta-nav-icon { font-size: 1.5rem; line-height: 1; }
 .beta-more-wide { grid-column: span 3; min-height: 56px !important; flex-direction: row !important; font-size: .9rem !important; }
@@ -76,43 +134,67 @@ button, select, input { touch-action: manipulation; }
   body { padding: .5rem .5rem calc(var(--beta-nav-height) + env(safe-area-inset-bottom, 0px) + 14px); }
   body.beta-in-game { padding-bottom: 118px; }
   #beta-bottom-nav { display: block; }
-  body.beta-in-game #beta-bottom-nav, body.beta-no-nav #beta-bottom-nav { display: none; }
-  /* O menu 3x3 antigo sai de cena no celular: a barra inferior + "Mais" cobrem tudo. */
-  nav[aria-label="Menu principal"] { display: none !important; }
-  #lobby-screen { gap: .75rem; }
-  #lobby-header-card { padding: .65rem; }
-  #bots-area, #play-area, #ranks-area, #clubs-area, #missions-area, #achievements-area { padding: 1rem; }
+  /* O menu 3x3 antigo sai de cena no celular: a barra inferior + "Mais" cobrem tudo.
+     Beta 121: classe, pois o aria-label traduz. Beta 169 (300#292):
+     regras adjacentes de corpo identico fundidas; cascata igual. */
+  body.beta-in-game #beta-bottom-nav, body.beta-no-nav #beta-bottom-nav,
+  nav.main-menu { display: none; }
+  /* Beta 163 (300#297): #lobby-screen gap duplicado do inline fora. */
+  /* Beta 165 (300#292/#297): #bots-area/#play-area fora do grupo —
+     o padding deles ja vem de regra posterior neste mesmo
+     max-767px (#play-area 1rem, #bots-area .8rem), entao o 1rem
+     daqui nunca vencia para os dois. E position: sticky dos
+     botoes de iniciar fora: a regra incondicional posterior
+     (position: static) sempre venceu; bottom/z-index ficam. */
+  /* Beta 187 (300#292/#297): #friends-screen tinha o mesmo
+     padding: 1rem em regra propria mais abaixo neste @media;
+     virou uma regra so (mapa de vencedores identico provado). */
+  #ranks-area, #clubs-area, #missions-area, #achievements-area,
+  #friends-screen { padding: 1rem; }
   #btn-start-bot, #btn-start-game-flow {
-    position: sticky; bottom: calc(var(--beta-nav-height) + env(safe-area-inset-bottom, 0px) + 10px); z-index: 15;
+    bottom: calc(var(--beta-nav-height) + env(safe-area-inset-bottom, 0px) + 10px); z-index: var(--z-start-actions);
     min-height: 56px; font-size: 1rem; box-shadow: 0 10px 26px rgba(0,0,0,.55);
   }
-  /* Partida: controles sempre ao alcance do polegar. */
-  #game-screen { padding-bottom: 96px; }
-  #in-game-controls {
-    position: fixed; left: 8px; right: 8px; z-index: 54;
+  /* Partida: controles sempre ao alcance do polegar. Beta 44:
+     no fim da partida os controles pós-jogo ocupam o mesmo lugar
+     fixo da barra de partida — Voltar ao Menu visível sem rolar
+     a tela no celular. Beta 177 (300#292): as 10 declarações
+     comuns das duas barras viraram uma regra só; o z-index de
+     cada uma segue em regra própria (contagem da Beta 167) e o
+     resto do pós-jogo fica na regra dele, logo depois. */
+  #in-game-controls, #post-game-controls {
+    position: fixed; left: 8px; right: 8px;
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     background: rgba(13, 22, 18, .97); border: 1px solid rgba(246,240,223,.18);
-    border-radius: 16px; padding: 8px; box-shadow: 0 -8px 28px rgba(0,0,0,.5);
-    backdrop-filter: blur(10px);
+    border-radius: 16px; box-shadow: 0 -8px 28px rgba(0,0,0,.5);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
   }
-  #in-game-controls button { min-height: 50px; font-size: .82rem; }
-  #post-game-controls { position: relative; z-index: 2; }
+  #in-game-controls { z-index: var(--z-game-controls); }
+  #post-game-controls {
+    z-index: var(--z-game-controls); padding: 8px;
+    /* Beta 99: com PGN/FEN a barra tinha 6 fileiras (~358px) cobrindo o
+       tabuleiro sem rolagem; agora limita a altura e rola por dentro. */
+    max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain;
+  }
+  #post-game-controls button { min-height: 50px; }
   #move-notation { font-size: .8rem; }
 }
 
 /* ---------- Tabuleiro: toque, destaques e fluidez ---------- */
-#board { touch-action: none; user-select: none; -webkit-user-select: none; }
-#board .square-55d63 { position: relative; }
-#board .selected-square { box-shadow: inset 0 0 0 4px rgba(232, 174, 62, .95), inset 0 0 22px rgba(232,174,62,.55); }
-#board .legal-move-square::after {
-  content: ''; position: absolute; inset: 36%; border-radius: 50%;
-  background: rgba(20, 83, 45, .55); pointer-events: none;
-}
-#board .legal-capture-square { box-shadow: inset 0 0 0 5px rgba(204, 81, 69, .9); }
+/* Beta 163 (300#297): #board touch/user-select duplicado do inline fora. */
+/* Beta 174 (300#292): casa do tabuleiro e lista de lances do
+   replay eram gemeas de corpo identico; viraram uma regra.
+   Nenhuma regra entre elas declara position para #replay-moves
+   (so touch-action/overscroll) e os elementos nao se contem. */
+#board .square-55d63, #replay-moves { position: relative; }
+/* Beta 171 (300#292): a sombra de .selected-square daqui era
+   declaracao morta — o inline declara o mesmo seletor com
+   !important (Beta 140), que vence esta em qualquer ordem e
+   tambem vence o modo sem brilho; saiu sem mudar o visual. */
 #board .premove-square { box-shadow: inset 0 0 0 4px rgba(168, 85, 247, .95), inset 0 0 20px rgba(168,85,247,.5); }
 #board .beta-last-move { box-shadow: inset 0 0 0 100px rgba(232, 174, 62, .34); }
 #board .beta-check-square { box-shadow: inset 0 0 0 5px rgba(220, 38, 38, .95), inset 0 0 26px rgba(220,38,38,.75); }
-body.beta-hide-coords #board .notation-322f9 { display: none !important; }
+body.beta-hide-coords #board .notation-322f9 { display: none; }
 .board-wrap { transition: box-shadow .4s ease; }
 body.beta-check .board-wrap { box-shadow: 0 0 0 3px rgba(232,174,62,.65), 0 18px 44px rgba(0,0,0,.5); }
 body.beta-low-time .board-wrap { box-shadow: 0 0 0 3px rgba(220,38,38,.7), 0 18px 44px rgba(0,0,0,.5); }
@@ -120,44 +202,43 @@ body.beta-low-time .board-wrap { box-shadow: 0 0 0 3px rgba(220,38,38,.7), 0 18p
 .clock-display:not(.urgent) .clock-ms { visibility: hidden; }
 
 /* Modo foco: some o painel lateral e o tabuleiro respira. */
-body.beta-focus #game-screen > .surface { display: none !important; }
-body.beta-focus #beta-immersion { display: none !important; }
+body.beta-focus #game-screen > .surface, body.beta-focus #beta-immersion { display: none; }
 @media (max-width: 767px) {
   body.beta-focus #game-screen { padding-bottom: 96px; }
 }
 
 /* ---------- Painel de imersão ---------- */
 #beta-immersion {
-  background: var(--beta-panel); border: 1px solid rgba(246,240,223,.16);
-  border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px;
+  border-radius: 16px; display: flex; flex-direction: column; gap: 7px;
 }
-#beta-opening { color: #f8d682; font-weight: 800; font-size: .86rem; }
-#beta-material { color: #cbd5e1; font-size: .8rem; min-height: 1.1em; letter-spacing: .02em; }
+#beta-material { color: #cbd5e1; min-height: 1.1em; letter-spacing: .02em; }
 #beta-material .beta-adv { color: #34d399; font-weight: 800; }
 #beta-tip { color: #a7c4b5; font-size: .8rem; }
-.beta-immersion-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.beta-immersion-actions button {
-  min-height: 44px; flex: 1 1 auto; padding: 0 10px; border-radius: 12px;
-  border: 1px solid rgba(246,240,223,.2); background: rgba(246,240,223,.06);
-  color: #e2e8f0; font-size: .78rem; font-weight: 700;
+/* Beta 140 (500#500): CSS morto removido; o botao de cancelar
+   premove virou visivel junto ao status e usa esta regra. */
+#beta-cancel-premove {
+  min-height: 44px; padding: 0 12px; border-radius: 12px;
+  background: rgba(168,85,247,.25); border: 1px solid rgba(168,85,247,.7);
+  color: #e9d5ff; font-size: .78rem; font-weight: 700;
 }
-.beta-immersion-actions button[aria-pressed="true"] { background: rgba(232,174,62,.2); border-color: rgba(232,174,62,.6); color: #f8d682; }
-.beta-immersion-actions button:disabled { opacity: .45; }
-#beta-cancel-premove:not(:disabled) { background: rgba(168,85,247,.25); border-color: rgba(168,85,247,.7); color: #e9d5ff; }
 #beta-highlights { color: #cbd5e1; font-size: .8rem; }
-#beta-highlights:empty { display: none; }
+/* Beta 174 (300#292): cinco regras display:none de corpo
+   identico viraram uma. Os concorrentes entre elas vencem em
+   qualquer ordem ou nao miram estes elementos: body.beta-focus
+   #beta-exit-focus (display block, especificidade maior),
+   #replay-move-badge (display flex, so ID contra ID+classe) e
+   .hidden !important do inline para selo/seta do replay. */
+#beta-highlights:empty, #beta-exit-focus,
+#replay-move-badge.hidden, #replay-best-arrow.hidden,
+#beta-immersion #beta-material:empty { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  body, .board-wrap { transition: none; }
+  body, .board-wrap, #guide-capy { transition: none; }
 }
 
 /* ================= Beta 3: visual novo, menos poluição ================= */
-:root {
-  --beta-surface: rgba(16, 28, 23, .92);
-  --beta-surface-2: rgba(246, 240, 223, .055);
-  --beta-border: rgba(246, 240, 223, .13);
-  --beta-muted: #9db3a8;
-}
+/* Beta 168 (300#292): --beta-surface/-2 fora, sem nenhum var().
+   Beta 178: o :root daqui fundiu no :root do topo do arquivo. */
 .surface {
   background: linear-gradient(180deg, rgba(24, 40, 33, .96), rgba(14, 24, 20, .96));
   border: 1px solid var(--beta-border);
@@ -165,7 +246,13 @@ body.beta-focus #beta-immersion { display: none !important; }
   box-shadow: 0 14px 36px rgba(0,0,0,.34);
 }
 .choice { border-radius: 14px; transition: background .15s ease, border-color .15s ease, transform .1s ease; }
-.choice:active { transform: scale(.98); }
+/* Beta 173 (300#292): .choice:active e .bot-card:active eram
+   gemeas de corpo identico; viraram uma regra. Nenhuma regra
+   entre elas declara transform para o cartao de bot (so a
+   transicao dele), e o cartao so combina com .bot-card-selected
+   (border-color), entao a cascata e identica. As de Estudos
+   seguem separadas: o texto da regra e pinado (Beta 171). */
+.choice:active, .bot-card:active, .study-theme-card:active, .study-gambit-card:active { transform: scale(.98); }
 .choice.active {
   background: linear-gradient(180deg, #f2c14e, #d69629);
   color: #1c211c; border-color: #f8d682;
@@ -177,8 +264,8 @@ body.beta-focus #beta-immersion { display: none !important; }
 }
 #bot-picker, #color-picker, #time-picker, #auth-language-trigger { width: 100%; }
 #btn-start-bot, #btn-start-game-flow {
-  background: linear-gradient(180deg, #f2c14e, #cf8a1d) !important;
-  color: #1c211c !important; border-radius: 16px; font-weight: 800;
+  background: linear-gradient(180deg, #f2c14e, #cf8a1d);
+  color: #1c211c; border-radius: 16px; font-weight: 800;
 }
 #play-area h3, #bots-area h3, #config-heading { letter-spacing: .01em; }
 #config-tabs button { min-height: 48px; }
@@ -191,43 +278,49 @@ body.beta-focus #beta-immersion { display: none !important; }
     justify-content: flex-start;
   }
   body.beta-in-game.p-4 { padding-bottom: calc(118px + env(safe-area-inset-bottom, 0px)); }
+  /* Beta 165 (300#292/#297): width: 100% fora — a regra
+     incondicional posterior das telas ja declara width: 100%
+     para as quatro. E #play-area/#bots-area/#friends-screen/
+     #config-screen fora do padding-bottom: o padding posterior
+     de cada uma neste max-767px (1rem, .8rem nos bots) ja
+     anulava o 1.25rem; so #shop-panel dependia dele. */
   #lobby-screen, #friends-screen, #config-screen, #game-screen {
-    margin-top: 0; margin-bottom: 0; width: 100%;
+    margin-top: 0; margin-bottom: 0;
   }
-  #play-area, #bots-area, #friends-screen, #config-screen, #shop-panel { padding-bottom: 1.25rem; }
+  #shop-panel { padding-bottom: 1.25rem; }
 
   /* Cabeçalho limpo: perfil, moedas e sino. O resto mora em "Mais". */
   #lobby-header-card { flex-direction: row; justify-content: space-between; padding: .7rem .8rem; }
-  #menu-accessibility, #menu-support, #menu-settings, #install-app-btn { display: none !important; }
-  #lobby-header-card button[onclick="logout()"] { display: none !important; }
+  #menu-accessibility, #menu-support, #menu-settings, #install-app-btn, #lobby-header-card button[onclick="logout()"] { display: none; }
   #language-trigger { padding: .45rem .55rem; }
   #lbl-username { font-size: 1rem; }
 
   /* Configurar partida: só o essencial para decidir e jogar. */
-  #play-status-pill, #play-pvp-description, #ranked-rating-note { display: none !important; }
+  #play-status-pill, #play-pvp-description, #ranked-rating-note { display: none; }
   #play-area { gap: .9rem; padding: 1rem; }
-  #play-area label { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--beta-muted); }
+  #play-area label { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--beta-muted); }
   #play-area .choice { min-height: 52px; font-size: .82rem; }
-  #bots-area { gap: .7rem; padding: 1rem; }
-  #calibration-bot-tier { display: none; }
+  #bots-area { gap: .7rem; }
 
   /* Configurações/Loja como folha simples, abas roláveis. */
   #config-screen { padding: 1rem; gap: 1rem; }
   #config-tabs {
-    display: flex; overflow-x: auto; scrollbar-width: none;
+    scrollbar-width: none;
     -webkit-overflow-scrolling: touch; padding-bottom: .5rem;
   }
-  #config-tabs::-webkit-scrollbar { display: none; }
-  #config-tabs button { flex: 0 0 auto; padding-inline: 1rem; }
-  #shop-items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+  /* Beta 174 (300#292): barra de rolagem das abas e dica eram
+     gemeas display:none neste @media; viraram uma regra. Entre
+     elas so #friends-screen/.grid e #in-game-controls declaram
+     layout, sem mirar #beta-tip nem o pseudo-elemento. */
+  #config-tabs::-webkit-scrollbar, #beta-tip { display: none; }
+  #config-tabs button { padding-inline: 1rem; }
+  #shop-items { gap: .65rem; }
 
-  /* Amigos: uma coluna, sem painéis disputando atenção. */
-  #friends-screen { padding: 1rem; }
-  #friends-screen .grid { grid-template-columns: minmax(0, 1fr) !important; }
+  /* Amigos: uma coluna, sem painéis disputando atenção.
+     (padding: 1rem fundido na regra das areas acima, Beta 187.) */
+  #friends-screen .grid { grid-template-columns: minmax(0, 1fr); }
 
   /* Partida: abertura + material; dica some para não poluir. */
-  #beta-tip { display: none; }
-  #beta-immersion { padding: 8px 10px; }
   #in-game-controls { flex-wrap: wrap; }
   #in-game-controls button { flex: 1 1 30%; }
 }
@@ -241,71 +334,63 @@ body.beta-focus #beta-immersion { display: none !important; }
 #lobby-banner-art { border: 1px solid var(--beta-border); }
 
 /* Beta 4: utilitários próprios (não depender do CDN para esconder) */
-.hidden, [hidden] { display: none !important; }
+/* Beta 163 (300#297): .hidden duplicado do inline (linha 16 do
+   template, !important) fora daqui; [hidden] segue. */
+[hidden] { display: none !important; }
 @media (max-width: 767px) {
   #config-tabs { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; }
   #config-tabs button { flex: none; width: 100%; }
 }
 
-/* Beta 4: 10 efeitos de animação do pacote de 100 imersões */
-#board { --immersion-color: #f59e0b; }
-@keyframes immersion-glow { 0% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 0 34px 6px var(--immersion-color); } 100% { box-shadow: 0 0 0 0 transparent; } }
-@keyframes immersion-ripple { 0% { outline: 0 solid var(--immersion-color); outline-offset: 0; } 100% { outline: 14px solid transparent; outline-offset: 14px; } }
-@keyframes immersion-trail { 0% { filter: drop-shadow(-14px 0 10px var(--immersion-color)); } 100% { filter: drop-shadow(0 0 0 transparent); } }
-@keyframes immersion-pulse { 0%,100% { transform: scale(1); } 40% { transform: scale(1.015); } }
-@keyframes immersion-sparkle { 0%,100% { filter: brightness(1); } 30% { filter: brightness(1.35) saturate(1.4); } 60% { filter: brightness(1.1); } }
-@keyframes immersion-sway { 0%,100% { transform: rotate(0deg); } 30% { transform: rotate(.6deg); } 65% { transform: rotate(-.6deg); } }
-@keyframes immersion-zoom { 0%,100% { transform: scale(1); } 45% { transform: scale(1.03); } }
-@keyframes immersion-ring { 0% { box-shadow: inset 0 0 0 0 var(--immersion-color); } 60% { box-shadow: inset 0 0 0 6px var(--immersion-color); } 100% { box-shadow: inset 0 0 0 0 transparent; } }
-@keyframes immersion-wave { 0%,100% { transform: translateY(0); } 35% { transform: translateY(-5px); } 70% { transform: translateY(3px); } }
-@keyframes immersion-flash { 0%,100% { filter: brightness(1); } 25% { filter: brightness(1.6); } }
-.immersion-fx-glow { animation: immersion-glow .8s ease-out; }
-.immersion-fx-ripple { animation: immersion-ripple .8s ease-out; }
-.immersion-fx-trail { animation: immersion-trail .8s ease-out; }
-.immersion-fx-pulse { animation: immersion-pulse .7s ease-out; }
-.immersion-fx-sparkle { animation: immersion-sparkle .9s ease-out; }
-.immersion-fx-sway { animation: immersion-sway .8s ease-out; }
-.immersion-fx-zoom { animation: immersion-zoom .7s ease-out; }
-.immersion-fx-ring { animation: immersion-ring .8s ease-out; }
-.immersion-fx-wave { animation: immersion-wave .8s ease-out; }
-.immersion-fx-flash { animation: immersion-flash .6s ease-out; }
-#beta-immersion-name { font-size: 11px; color: #fcd34d; min-height: 14px; }
-@media (prefers-reduced-motion: reduce) {
-  [class*="immersion-fx-"] { animation: none !important; }
-}
+/* Beta 138 (300#277): efeitos de imersao removidos (catalogo morto). */
 /* Sair do modo foco sempre visível */
-#beta-exit-focus { display: none; }
 body.beta-focus #beta-exit-focus {
-  display: block; position: fixed; right: 14px; bottom: 92px; z-index: 70;
+  display: block; position: fixed; right: 14px; bottom: 92px; z-index: var(--z-focus-exit);
   background: rgba(15,23,42,.92); color: #fde68a; border: 1px solid #b45309;
   border-radius: 999px; padding: 10px 16px; font-size: 13px; font-weight: 700;
 }
 
 /* Beta 5: grade de bots em quadros (desenho do Gabriel) */
-.bot-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 100%; max-height: none !important; overflow: hidden; }
-.bot-card {
-  aspect-ratio: 1 / 1; min-height: 96px; min-width: 0; width: 100%; overflow: hidden; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; gap: 3px; padding: 6px 2px; border-radius: 12px;
-  background: rgba(2,6,23,.72); border: 2px solid var(--beta-border); color: #f8fafc;
-  cursor: pointer; transition: border-color .15s ease, transform .15s ease;
+.bot-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; width: 100%; max-width: 100%; max-height: none; overflow: hidden; }
+/* Beta 181 (300#292): cartao de bot e cartoes de tema/gambito
+   dividiam o miolo flex/fundo/cor/cursor; o comum virou uma
+   regra so aqui e o resto de cada um ficou em regra propria,
+   na ordem de sempre. Entre os pares nenhuma regra mira o
+   cartao de estudo com essas propriedades (filhos do bot,
+   guia, selo de replay, pais e medias de outras telas); os
+   tres sao button de classe unica, sem classe utilitaria. */
+.bot-card, .study-theme-card, .study-gambit-card {
+  display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 3px;
+  background: rgba(2,6,23,.72); color: #f8fafc; cursor: pointer;
 }
-.bot-card:active { transform: scale(.98); }
+.bot-card {
+  aspect-ratio: 1 / 1; min-height: 96px; min-width: 0; width: 100%; overflow: hidden;
+  padding: 6px 2px; border-radius: 12px;
+  border: 2px solid var(--beta-border);
+  transition: border-color .15s ease, transform .15s ease;
+}
 .bot-card-selected { border-color: #f59e0b; box-shadow: 0 0 0 2px rgba(245,158,11,.35); }
 .bot-card-img { width: 42%; flex: none; aspect-ratio: 1/1; border-radius: 999px; object-fit: cover; background: #1e293b; }
-.bot-card-name { font-weight: 800; font-size: 11px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.15; }
-.bot-card-rating { font-size: 10px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.15; color: #fcd34d; font-weight: 700; }
+/* Beta 176 (300#292): nome e rating do bot dividiam 6 declaracoes;
+   o comum virou uma regra so e peso/cor de cada um ficaram nas
+   regras proprias logo depois (sem declaracao anulada). */
+.bot-card-name, .bot-card-rating { font-size: 12px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.15; }
+.bot-card-name { font-weight: 800; }
+.bot-card-rating, .study-theme-card small, .study-gambit-card small { color: #fcd34d; font-weight: 700; }
 
 /* Beta.6: 67 melhorias (UX/acessibilidade/performance) */
 @media (max-width: 767px) {
   input, select, textarea { font-size: 16px !important; }
   #notifications-panel button { min-width: 44px; min-height: 44px; }
-  input[type="checkbox"] { width: 20px; height: 20px; }
+  /* Beta 178 (300#297): input[type="checkbox"] 20x20 daqui fora —
+     o capybara-custom.css ja declara os mesmos 20x20 sem @media
+     (mesmo seletor/especificidade, vence as classes Tailwind
+     h-5/w-5 em qualquer largura); o tamanho nao muda. */
 }
-body { padding-top: max(.5rem, env(safe-area-inset-top));
-       padding-left: max(1rem, env(safe-area-inset-left));
-       padding-right: max(1rem, env(safe-area-inset-right)); }
 [class*="overflow-y-auto"] { overscroll-behavior: contain; }
-.text-slate-500 { color: #94a3b8 !important; }
+/* Beta 146 (300#292): .text-slate-500 removida — classe nao existe
+   no HTML/JS (teste da Beta 141 ja proibia no template); regra morta. */
 @media (orientation: landscape) and (max-height: 500px) {
   #game-screen > div:first-child { max-width: min(96vw, 72dvh) !important; }
 }
@@ -313,13 +398,13 @@ body { padding-top: max(.5rem, env(safe-area-inset-top));
   *, *::before, *::after { animation-duration: .01ms !important;
     animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
-#ranking-list > *, #missions-list > *, #shop-grid > * {
+#online-ranking-list > *, #classic-ranking-list > *, #missions-list > * {
   content-visibility: auto; contain-intrinsic-size: auto 48px;
 }
 
 /* Capivara guia imersiva */
 #capybara-guide { position: fixed; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom));
-  z-index: 80; display: flex; align-items: flex-end; gap: 8px; max-width: min(86vw, 340px);
+  z-index: var(--z-guide); display: flex; align-items: flex-end; gap: 8px; max-width: min(86vw, 340px);
   transform: translateY(140%); opacity: 0; pointer-events: none;
   transition: transform .55s cubic-bezier(.2,1.4,.4,1), opacity .4s; }
 #capybara-guide.capybara-guide-show { transform: translateY(0); opacity: 1; pointer-events: auto; }
@@ -337,107 +422,187 @@ body { padding-top: max(.5rem, env(safe-area-inset-top));
 
 
 /* Ícone animado da avaliação sobre a peça jogada (revisar partida) */
-#replay-move-badge { position: absolute; z-index: 5; width: 30px; height: 30px;
+#replay-move-badge { position: absolute; z-index: var(--z-board-badge); width: 30px; height: 30px;
   border-radius: 999px; display: flex; align-items: center; justify-content: center;
   color: #fff; font-size: 15px; font-weight: 900; line-height: 1;
   border: 2px solid #fff; box-shadow: 0 4px 10px rgba(0,0,0,.5); pointer-events: none; }
-#replay-move-badge.hidden { display: none; }
 .replay-badge-pop { animation: replay-badge-pop .55s cubic-bezier(.2,1.6,.4,1), replay-badge-float 1.8s ease-in-out .55s infinite; }
 @keyframes replay-badge-pop { 0% { transform: scale(0) rotate(-30deg); } 60% { transform: scale(1.35) rotate(8deg); } 100% { transform: scale(1) rotate(0); } }
 @keyframes replay-badge-float { 0%,100% { translate: 0 0; } 50% { translate: 0 -4px; } }
 
-#replay-best-arrow { position:absolute; inset:0; width:100%; height:100%; z-index:4; pointer-events:none; }
-#replay-best-arrow.hidden { display:none; }
+#replay-best-arrow { position:absolute; inset:0; width:100%; height:100%; z-index: var(--z-board-arrows); pointer-events:none; }
 
 @media (max-width: 767px) {
-  #game-screen { gap: 4px !important; padding: 2px 0 76px !important; }
-  #game-screen > div:first-child { max-width: 100vw !important; width: 100vw !important; margin-left: calc(50% - 50vw); }
-  #beta-immersion, #illegal-warning { display: none !important; }
-  #game-screen .surface { padding: 6px !important; }
-  #in-game-controls { padding: 4px !important; gap: 4px !important; }
-  #in-game-controls button { min-height: 40px !important; font-size: .72rem !important; padding: 4px 2px !important; }
+  #game-screen { gap: 4px; padding: 2px 0 76px !important; }
+  #game-screen > div:first-child { max-width: 100vw !important; width: 100vw; margin-left: calc(50% - 50vw); }
+  #beta-immersion, #illegal-warning { display: none; }
+  #game-screen .surface { padding: 6px; }
+  #in-game-controls { padding: 4px; gap: 4px; }
+  /* Beta 146 (500#499/300#295): barra de controles da partida no
+     celular sobe de 40px p/ o alvo de 44px (padding do game-screen
+     ja reserva 76px; barra fixa fica com ~60px). */
+  #in-game-controls button { min-height: 44px; font-size: .75rem; padding: 4px 2px; }
 }
 
-body.beta-no-glow #board, body.beta-no-glow #replay-board { box-shadow: none !important; filter: none !important; }
+body.beta-no-glow #board, body.beta-no-glow #replay-board { box-shadow: none; filter: none; }
 body.beta-no-glow .selected-square, body.beta-no-glow .premove-square { box-shadow: inset 0 0 0 3px rgba(232,174,62,.8) !important; }
 
 /* Beta 22: grade de bots sem coluna espremida no iPhone/Android */
-#lobby-screen, #bots-area { max-width: 100%; overflow-x: hidden; }
-#bots-area { box-sizing: border-box; }
-.bot-card-name .flag-img, .bot-card-name img { max-width: 18px; height: auto; vertical-align: -2px; }
+/* Beta 165 (300#292/#297): max-width: 100% do #lobby-screen fora
+   (a regra posterior das telas fixa 1024px e sempre venceu);
+   overflow-x dele e o max-width dos bots ficam. */
+#lobby-screen { overflow-x: hidden; }
+/* Beta 168 (300#292): as duas regras adjacentes de #bots-area
+   viraram uma so, na mesma posicao da cascata. */
+#bots-area { max-width: 100%; overflow-x: hidden; box-sizing: border-box; }
+/* Beta 146 (300#292): .flag-img nao e gerada em lugar nenhum; img cobre. */
+.bot-card-name img { max-width: 18px; height: auto; vertical-align: -2px; }
 @media (max-width: 767px) {
   #bots-area { padding: .8rem; }
   .bot-grid { gap: 6px; }
   .bot-card { min-height: 88px; padding: 5px 2px; }
-  .bot-card-name { font-size: 10px; }
-  .bot-card-rating { font-size: 9px; }
   #lobby-header-card { overflow: hidden; }
 }
 
-/* Beta 22: peça deslizando sem piscar o tabuleiro */
-.board-wrap { position: relative; }
-.board-glide-piece {
-  position: absolute; z-index: 30; pointer-events: none; object-fit: contain;
-  will-change: transform; user-select: none; -webkit-user-drag: none;
-}
-#board [class*="immersion-fx-"], #board.immersion-fx-glow, #board.immersion-fx-ripple,
-#board.immersion-fx-trail, #board.immersion-fx-pulse, #board.immersion-fx-sparkle,
-#board.immersion-fx-sway, #board.immersion-fx-zoom, #board.immersion-fx-ring,
-#board.immersion-fx-wave, #board.immersion-fx-flash { animation: none !important; filter: none !important; transform: none !important; }
+/* Beta 163 (300#297): .board-wrap position duplicado do inline
+   (e da classe Tailwind relative do elemento) fora. */
 
 /* Beta 22: Estudos (puzzles) */
 #beta-bottom-nav .beta-nav-row { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
-#beta-bottom-nav button { font-size: .68rem; padding: 2px; }
-.study-themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.study-theme-card {
-  min-height: 76px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  border-radius: 14px; border: 1px solid var(--beta-border); background: rgba(2,6,23,.72); color: #f8fafc; cursor: pointer;
+#beta-bottom-nav button { font-size: .75rem; padding: 2px; }
+/* Beta 171 (300#292): grade/cartao de Estudos e de gambitos eram
+   regras gemeas nao-adjacentes de corpo identico; viraram uma de
+   cada (grade, :active, strong, small e a grade >=768px). As
+   regras entre os pares miram outras classes/IDs (o cartao de
+   gambito e button.study-gambit-card dentro de #study-gambits-view,
+   a lista e div.study-gambit-list; nenhum ancestral e #guide-*,
+   #auth-screen ou #shop-items) ou tem especificidade maior e
+   vencem em qualquer ordem (.study-gambit-card .gambit-side sobre
+   small, .study-gambit-card .study-theme-icon sobre o icone).
+   A grade >=768px fundida continua DEPOIS da grade base fundida,
+   entao repeat(3) segue vencendo repeat(2) no tablet/desktop. */
+/* Beta 182 (300#292): a grade da loja (#shop-items, la embaixo)
+   repetia display/colunas desta grade; o comum virou uma regra
+   so aqui e gap/margem seguem so nas grades de Estudos (a loja
+   mantem o gap das classes dela e o das medias). Entre as duas
+   posicoes nenhuma regra mira #shop-items, e as medias de
+   tablet/desktop que mudam as colunas seguem depois das duas. */
+.study-themes, .study-gambit-list, #shop-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.study-themes, .study-gambit-list { gap: 8px; margin-top: 12px; }
+/* Beta 176/181 (300#292): cartao de tema e de gambito; o miolo
+   comum com o cartao de bot esta la em cima e aqui so ficou o
+   que difere dele. Altura/padding/alinhamento de cada um nas
+   regras proprias (a do gambito la embaixo, sem declaracao
+   anulada). Os dois sao button de classe unica (studies.js) e
+   nenhuma regra entre os pares mira o cartao de gambito com
+   essas propriedades: genericas de button tem especificidade
+   menor. */
+.study-theme-card, .study-gambit-card {
+  border-radius: 14px; border: 1px solid var(--beta-border);
 }
-.study-theme-card:active { transform: scale(.98); }
-.study-theme-icon { font-size: 1.45rem; line-height: 1; }
-.study-theme-card strong { font-size: .9rem; }
-.study-theme-card small { color: #fcd34d; font-weight: 700; }
+.study-theme-card { min-height: 76px; }
+/* Beta 173 (300#292): icone de tema e selo do guia eram gemeos
+   de corpo identico; viraram uma regra. #guide-badge e ID (vence
+   classe/elemento em qualquer ordem) e nenhuma outra regra mira
+   ele; .study-gambit-card .study-theme-icon (1.6rem, depois)
+   segue vencendo o icone dentro do cartao de gambito. */
+.study-theme-icon, #guide-badge { font-size: 1.45rem; line-height: 1; }
+/* Beta 141 (500#374/300#192): icones SVG de categoria/tema/gambito. */
+.beta-cat-icon { width: 1.25rem; height: 1.25rem; object-fit: contain; vertical-align: -0.2em; }
+/* Beta 178 (300#292): icones de tema/gambitos dividiam
+   object-fit/display; o comum virou uma regra so e o tamanho
+   de cada um ficou em regra propria, na ordem de sempre. */
+.study-theme-icon img, .study-gambits-icon img { object-fit: contain; display: block; }
+.study-theme-icon img { width: 1.7rem; height: 1.7rem; }
+.study-gambits-icon img { width: 2rem; height: 2rem; }
+.study-mate-icon { display: inline-flex; align-items: flex-end; gap: 0.1rem; }
+.study-mate-icon small { font-size: 0.95rem; font-weight: 800; line-height: 1; }
+.study-theme-card strong, .study-gambit-card strong { font-size: .9rem; }
 .study-board-wrap {
   position: relative; width: min(100%, 520px); aspect-ratio: 1 / 1; margin: 10px auto;
   border-radius: 12px; overflow: hidden; border: 4px solid #1e293b; background: #0f172a;
 }
-#study-board { width: 100%; height: 100%; touch-action: manipulation; }
-#study-arrow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
-#study-board .study-selected { box-shadow: inset 0 0 0 4px rgba(34,197,94,.95), inset 0 0 22px rgba(34,197,94,.55); }
+/* Beta 170 (300#292): tabuleiro/selecao de Estudos e de gambitos
+   eram 4 regras gemeas de corpo identico; viraram 2. Nenhuma
+   regra entre os pares mira #gambit-board nem descendente dos
+   ancestrais dele com essas propriedades, e seletor de ID vence
+   classe/elemento em qualquer ordem. */
+/* Beta 183 (300#292): os tabuleiros de Estudos/gambitos e as
+   tres setas dividiam largura/altura 100%; o comum virou uma
+   regra so aqui e o resto de cada grupo ficou em regra
+   propria, na ordem de sempre (entre as posicoes so ha o
+   comentario da Beta 176, nenhuma regra mira nos cinco). */
+#study-board, #gambit-board, #study-arrow, #gambit-arrow, .board-arrow-svg { width: 100%; height: 100%; }
+#study-board, #gambit-board { touch-action: manipulation; }
+/* Beta 176 (300#292): as tres setas SVG (Estudos, gambitos e
+   tabuleiro principal) dividiam position/inset/largura/altura/
+   pointer-events; o comum virou uma regra so aqui. O z-index de
+   cada seta de Estudos/gambitos segue em regra propria na posicao
+   de sempre (mapa de camadas da Beta 167 intacto) e o overflow
+   visible segue so na seta do tabuleiro: nas outras o padrao do
+   SVG e hidden e nao pode mudar. ID vence classe/elemento em
+   qualquer ordem e .board-arrow-svg so aparece nesta regra. */
+#study-arrow, #gambit-arrow, .board-arrow-svg { position: absolute; inset: 0; pointer-events: none; }
+#study-arrow, #gambit-arrow { z-index: var(--z-analysis-arrows); }
+#study-board .study-selected, #gambit-board .study-selected { box-shadow: inset 0 0 0 4px rgba(34,197,94,.95), inset 0 0 22px rgba(34,197,94,.55); }
 @keyframes study-shake { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 .study-shake { animation: study-shake .25s ease-in-out; }
-@media (min-width: 768px) { .study-themes { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .study-themes, .study-gambit-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* Beta 23: login sem quebrar no celular */
-#auth-screen { box-sizing: border-box; max-width: min(448px, calc(100vw - 24px)); overflow: hidden; }
+#auth-screen { box-sizing: border-box; overflow: hidden; }
 #auth-screen #reg-username { width: 100%; box-sizing: border-box; }
 #auth-screen #reg-password { flex: 1 1 auto; min-width: 0; width: auto; box-sizing: border-box; }
 #auth-screen #password-visibility-toggle { flex: 0 0 auto; width: auto; white-space: nowrap; }
-#auth-screen #terms-label { display: flex; align-items: center; gap: 8px; width: 100%; }
-#auth-screen #terms-check { width: 20px !important; height: 20px !important; flex: 0 0 20px; margin: 0; }
+/* Beta 182 (300#292): rotulo dos termos e cabecalho/acoes do
+   guia dividiam display flex + align-items center; o comum
+   virou uma regra so aqui e gap/largura, justify/gap e
+   gap/margem de cada um ficaram em regra propria, na ordem de
+   sempre. Os dois blocos do guia sao div de classe unica, sem
+   classe utilitaria, e nenhuma regra entre as posicoes mira
+   neles; o rotulo segue vencendo as classes dele pelo ID. */
+#auth-screen #terms-label, .guide-panel-head, .guide-actions { display: flex; align-items: center; }
+#auth-screen #terms-label { gap: 8px; width: 100%; }
+#auth-screen #terms-check { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; }
 #auth-screen #terms-label span { min-width: 0; overflow-wrap: anywhere; }
 
 /* Beta 23: camada persistente de peças + bolinhas de lance */
 #board img { opacity: 0 !important; }
-#board-piece-layer { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+/* Beta 182 (300#292): camada e peca dividiam position absolute
+   + pointer-events none; o comum virou uma regra so e o
+   z-index da camada e o tamanho/selecao da peca ficaram em
+   regra propria, na ordem de sempre (a peca em arrasto segue
+   com z-index !important proprio, logo abaixo). */
+#board-piece-layer, .board-piece { position: absolute; pointer-events: none; }
+#board-piece-layer { z-index: var(--z-board-pieces); }
 .board-piece {
-  position: absolute; width: 12.5%; height: 12.5%; object-fit: contain;
-  pointer-events: none; user-select: none; -webkit-user-drag: none;
+  width: 12.5%; height: 12.5%;
+  -webkit-user-select: none; user-select: none; -webkit-user-drag: none;
   will-change: transform;
 }
-.board-piece-dragging { z-index: 8 !important; filter: drop-shadow(0 10px 10px rgba(0,0,0,.4)); }
-#arrow-layer { z-index: 4; }
+.board-piece-dragging { z-index: var(--z-board-dragging) !important; filter: drop-shadow(0 10px 10px rgba(0,0,0,.4)); }
+#arrow-layer { z-index: var(--z-board-arrows); }
+/* Beta 177 (300#292): o comum das duas dicas (conteúdo, posição,
+   forma redonda, sem capturar o toque) virou uma regra só; inset,
+   cor/borda e o z-index de cada uma seguem em regra própria, na
+   ordem de sempre (o grupo do inline2 continua perdendo para
+   estas, que vêm depois na folha beta). */
+#board .legal-move-square::after,
+#board .legal-capture-square::after {
+  content: ''; position: absolute; border-radius: 50%;
+  pointer-events: none;
+}
 #board .legal-move-square::after {
-  content: ''; position: absolute; inset: 35%; border-radius: 50%;
+  inset: 35%;
   background: rgba(20, 83, 45, .42);
   box-shadow: 0 0 0 2px rgba(255,255,255,.18) inset;
-  pointer-events: none; z-index: 2;
+  z-index: var(--z-board-hint);
 }
 #board .legal-capture-square { box-shadow: none; }
 #board .legal-capture-square::after {
-  content: ''; position: absolute; inset: 3%; border-radius: 50%;
+  inset: 3%;
   border: 5px solid rgba(204, 81, 69, .55);
-  pointer-events: none; z-index: 2;
+  z-index: var(--z-board-hint);
 }
 
 /* Beta 23: mesmo layout em celular, iPhone, tablet e desktop */
@@ -460,26 +625,24 @@ img, svg, video { max-width: 100%; }
 #lobby-screen, #friends-screen, #config-screen { max-width: 1024px; }
 #game-screen { max-width: 1152px; }
 #lobby-screen > *, #friends-screen > *, #config-screen > *, #game-screen > * { min-width: 0; max-width: 100%; }
-.bot-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.study-themes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-#shop-items { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* Beta 182: #shop-items no comum das grades de Estudos, acima. */
 .board-wrap { width: min(100%, 560px); margin-inline: auto; }
 #study-board-wrap { width: min(100%, 520px); }
 
+/* Beta 154 (300#292/#297): redeclaracoes identicas a base fora
+   (.bot-card-name/rating nas medias, .bot-grid repeat(4) avulsa e
+   768-1023, .study-themes repeat(2) avulsa) — cascata final igual
+   em toda largura; prova em tests/test_beta154_frontend.py. */
 @media (max-width: 380px) {
   body { padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
   #auth-screen { padding: 16px; }
-  #auth-screen #password-visibility-toggle { font-size: 11px; padding-inline: 8px; }
-  .bot-card-name { font-size: 9px; }
-  .bot-card-rating { font-size: 8px; }
-  #beta-bottom-nav button { font-size: .62rem; }
+  #auth-screen #password-visibility-toggle { font-size: 12px; padding-inline: 8px; }
+  #beta-bottom-nav button { font-size: .75rem; }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
   body { padding: 20px max(20px, env(safe-area-inset-right)) 24px max(20px, env(safe-area-inset-left)); }
-  .bot-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .study-themes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  #shop-items { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .board-wrap { width: min(92vw, 640px); }
+  /* Beta 169 (300#292): fundidas. */
+  .study-themes, #shop-items { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #game-screen { flex-direction: column; align-items: center; }
 }
 @media (min-width: 1024px) {
@@ -487,14 +650,12 @@ img, svg, video { max-width: 100%; }
   .bot-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .study-themes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   #shop-items { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  #game-screen { flex-direction: row; align-items: flex-start; }
-  .board-wrap { width: min(560px, calc(100vw - 420px)); }
 }
 @media (orientation: landscape) and (max-height: 520px) {
   body { padding-top: max(8px, env(safe-area-inset-top)); }
   #auth-screen { margin-top: 8px; margin-bottom: 8px; }
   .board-wrap { width: min(92vw, calc(100svh - 150px), 560px); }
-  #study-board-wrap { width: min(92vw, calc(100svh - 190px), 520px); }
+  #study-board-wrap, #gambit-board-wrap { width: min(92vw, calc(100svh - 190px), 520px); }  /* Beta 120: gambito igual ao puzzle em paisagem */
 }
 @supports not (height: 100svh) {
   body { min-height: 100vh; }
@@ -502,10 +663,14 @@ img, svg, video { max-width: 100%; }
 }
 
 /* Beta 24: botão iniciar no fluxo normal, sem cobrir cor/ritmo */
-#btn-start-bot, #btn-start-game-flow { position: static !important; }
+/* Beta 165 (300#293): !important fora — nenhuma outra regra
+   declara position para estes botoes (o inline max-767px tambem
+   diz static, as classes Tailwind deles nao tem posicao e o JS
+   nao escreve style.position neles), e esta e a ultima regra. */
+#btn-start-bot, #btn-start-game-flow { position: static; }
 #bots-area, #play-area { scroll-padding-bottom: 96px; }
-#time-picker, #color-picker { min-height: 52px; position: relative; z-index: 2; }
-#time-menu, #color-menu { z-index: 40 !important; max-height: 46dvh; overflow-y: auto; }
+#time-picker, #color-picker { min-height: 52px; position: relative; z-index: var(--z-local-raised); }
+#time-menu, #color-menu { z-index: var(--z-picker-menu); max-height: 46dvh; overflow-y: auto; }
 
 /* Beta 25: peça exatamente no centro da casa, sem torto */
 #board-piece-layer { inset: auto; }
@@ -525,42 +690,20 @@ img, svg, video { max-width: 100%; }
 .board-piece[data-piece="Q"] { translate: 0 0.3%; }
 .board-piece[data-piece="q"] { translate: 0 -0.8%; }
 /* Beta 31: skins com ilustração de peça diferente (medidas nos SVGs de cada skin) */
-#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="P"] { translate: -0.00% -7.22%; }
-#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="R"] { translate: -0.00% -1.56%; }
-#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="N"] { translate: -0.00% 1.67%; }
-#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="B"] { translate: -0.00% 1.67%; }
-#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="K"] { translate: -0.00% 3.11%; }
-#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="Q"] { translate: -0.00% 1.78%; }
-#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="p"] { translate: -0.00% -7.22%; }
-#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="r"] { translate: -0.00% -1.56%; }
-#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="n"] { translate: -0.00% 1.67%; }
-#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="b"] { translate: -0.00% 1.67%; }
-#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="k"] { translate: -0.00% 3.11%; }
-#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="q"] { translate: -0.00% 1.78%; }
-#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="P"] { translate: -0.00% -0.00%; }
-#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="R"] { translate: -0.00% -0.00%; }
-#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="N"] { translate: -0.00% -0.00%; }
-#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="B"] { translate: -0.00% -0.00%; }
-#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="K"] { translate: -0.00% -0.00%; }
-#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="Q"] { translate: -0.00% -0.00%; }
-#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="p"] { translate: -0.00% -0.00%; }
-#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="r"] { translate: -0.00% -0.00%; }
-#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="n"] { translate: -0.00% -0.00%; }
-#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="b"] { translate: -0.00% -0.00%; }
-#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="k"] { translate: -0.00% -0.00%; }
-#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="q"] { translate: -0.00% -0.00%; }
-#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="P"] { translate: -0.06% -3.61%; }
-#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="R"] { translate: -3.61% -3.61%; }
-#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="N"] { translate: -3.61% -3.61%; }
-#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="B"] { translate: -3.61% -3.61%; }
-#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="K"] { translate: -3.61% -3.61%; }
-#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="Q"] { translate: -3.61% -3.61%; }
-#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="p"] { translate: -0.06% -3.61%; }
-#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="r"] { translate: -3.61% -3.61%; }
-#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="n"] { translate: -3.61% -3.61%; }
-#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="b"] { translate: -3.61% -3.61%; }
-#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="k"] { translate: -3.61% -3.61%; }
-#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="q"] { translate: -3.61% -3.61%; }
+/* Beta 164 (300#294): regras translate de skin com o mesmo valor
+   agrupadas por virgula (36 regras -> 8; seletores e valores
+   identicos, especificidade de cada seletor preservada). Os zeros
+   da skin meme ficam: eles anulam o translate base por peca. */
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="P"], #board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="p"] { translate: -0.00% -7.22%; }
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="R"], #board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="r"] { translate: -0.00% -1.56%; }
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="N"], #board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="B"], #board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="n"], #board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="b"] { translate: -0.00% 1.67%; }
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="K"], #board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="k"] { translate: -0.00% 3.11%; }
+#board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="Q"], #board.piece-skin-capy ~ #board-piece-layer .board-piece[data-piece="q"] { translate: -0.00% 1.78%; }
+#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="P"], #board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="R"], #board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="N"], #board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="B"], #board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="K"], #board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="Q"],
+#board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="p"], #board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="r"], #board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="n"], #board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="b"], #board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="k"], #board.piece-skin-meme ~ #board-piece-layer .board-piece[data-piece="q"] { translate: -0.00% -0.00%; }
+#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="P"], #board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="p"] { translate: -0.06% -3.61%; }
+#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="R"], #board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="N"], #board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="B"], #board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="K"], #board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="Q"],
+#board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="r"], #board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="n"], #board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="b"], #board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="k"], #board.piece-skin-pixel ~ #board-piece-layer .board-piece[data-piece="q"] { translate: -3.61% -3.61%; }
 
 /* Beta 29: partida no PC com tabuleiro e painel lado a lado, sem espremer */
 @media (min-width: 1024px) {
@@ -579,85 +722,102 @@ img, svg, video { max-width: 100%; }
   .board-wrap { width: 100%; max-width: 560px; }
 }
 @media (min-width: 768px) and (max-width: 1023px) {
-  #game-screen { flex-direction: column; align-items: center; }
-  #game-screen > div:first-child { width: min(92vw, 640px); max-width: 640px; }
-  #game-screen > .surface { width: min(92vw, 640px); max-width: 640px; }
+  /* Beta 163 (300#292): #game-screen repetido identico ao bloco
+     tablet anterior fora; filhos seguem. */
+  /* Beta 184 (300#292): corpos identicos dos dois filhos em
+     regra so; mesma cascata (valores abaixo). */
+  #game-screen > div:first-child, #game-screen > .surface { width: min(92vw, 640px); max-width: 640px; }
   .board-wrap { width: 100%; max-width: 640px; }
 }
 
 
 /* Beta 32: limpeza visual (sem blocos vazios, sem caixas decorativas) e novas funções */
-#illegal-warning:empty, #match-result-banner:empty, #calibration-bot-tier { display: none !important; }
-#beta-immersion { background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; margin-top: 2px !important; text-align: center; }
-#beta-immersion #beta-material:empty { display: none; }
+#illegal-warning:empty, #match-result-banner:empty { display: none; }
+#beta-immersion { background: transparent; border: 0; box-shadow: none; padding: 0; margin-top: 2px; text-align: center; }
 #beta-opening { font-size: .78rem; color: #cbd5e1; font-weight: 600; }
-#beta-material { font-size: .74rem; }
-.menu-icon { width: 18px; height: 18px; display: inline-block; flex: 0 0 auto; vertical-align: -4px; margin-right: 4px; }
-#menu-achievements .menu-icon, #menu-missions .menu-icon { margin-right: 4px; }
+#beta-material { font-size: .75rem; }
+/* Beta 175 (300#292): a regra de margin-right dos icones de
+   Conquistas/Missoes saiu — repetia os mesmos 4px da regra
+   geral .menu-icon logo acima, sem nenhuma outra regra de
+   margin-right para esses icones; o valor calculado e o mesmo. */
+/* Beta 179 (300#292): icones do menu e do cabecalho dividiam
+   tamanho/display; o comum virou uma regra so e o alinhamento
+   de cada um ficou em regra propria, na ordem de sempre. */
+.menu-icon, .header-icon { width: 18px; height: 18px; display: inline-block; }
+.menu-icon { flex: 0 0 auto; vertical-align: -4px; margin-right: 4px; }
 #menu-bots, #menu-studies, #menu-play, #menu-ranks, #menu-clubs, #menu-shop, #menu-missions, #menu-achievements, #menu-friends, #menu-support { white-space: nowrap; }
 #board .hint-from, #board .hint-to { box-shadow: inset 0 0 0 4px rgba(56, 189, 248, .95), inset 0 0 22px rgba(56, 189, 248, .5) !important; }
-#btn-focus, #btn-hint { min-height: 36px; }
+#btn-focus, #btn-hint { min-height: 44px; }
 
 /* Beta 32: ícones do cabeçalho e ajuste da barra lateral */
-.header-icon { width: 18px; height: 18px; display: inline-block; vertical-align: middle; }
-#menu-achievements { font-size: .7rem !important; padding-left: .55rem !important; padding-right: .4rem !important; }
+.header-icon { vertical-align: middle; }
+#menu-achievements { font-size: .75rem; padding-left: .55rem; padding-right: .4rem; }
 
 /* Beta 32: cabeçalho da lobby numa linha só no celular (antes o sino caía para a linha de baixo) */
-@media (max-width: 767px) {
-  #lobby-header-card > div:last-child { width: 100%; flex-wrap: nowrap !important; }
-}
 
 /* Beta 33: setas retas (medidas nas casas reais) e peças ameaçadas */
-.board-arrow-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.board-arrow-svg { overflow: visible; } /* Beta 176: comum das setas la em cima */
 #board .threat-square { box-shadow: inset 0 0 0 4px rgba(239, 68, 68, .95), inset 0 0 20px rgba(239, 68, 68, .5) !important; }
 #btn-threats[aria-pressed="true"] { background: #b45309; color: #fff; }
 
 /* Beta 34: sair da análise sempre visível e rolagem livre depois da partida */
 html, body { overflow-y: auto; }
-#game-screen { touch-action: pan-y; }
+/* Beta 169 (300#292): fundidas. Beta 173: o modal e o tabuleiro
+   de replay eram gemeos de corpo identico desta regra e entraram
+   nela; entre elas so #replay-sheet declara touch-action, com o
+   mesmo pan-y, e seletor de ID vence o manipulation de elemento
+   em qualquer ordem — cascata identica. */
+#game-screen,
 body.beta-game-over #board,
 body.beta-game-over #board-piece-layer,
 body.beta-game-over .board-wrap,
-body.beta-game-over #move-notation-wrap {
-  touch-action: pan-y !important;
+body.beta-game-over #move-notation-wrap,
+#game-replay-modal,
+#replay-board,
+#replay-board .square-55d63,
+#replay-board img {
+  touch-action: pan-y;
 }
 body.beta-game-over #move-notation-wrap {
-  max-height: none !important;
-  overflow: visible !important;
+  max-height: none;
+  overflow: visible;
 }
-#game-replay-modal { touch-action: pan-y; }
-#replay-sheet {
+/* Beta 175 (300#292): folha e lista de lances do replay
+   dividiam touch-action/overscroll; o comum virou uma regra
+   so e o resto da folha ficou na regra seguinte. Entre a
+   posicao antiga da lista e esta so havia #replay-header,
+   que nao declara essas propriedades para a lista. */
+#replay-sheet, #replay-moves {
   touch-action: pan-y;
   overscroll-behavior: contain;
+}
+#replay-sheet {
   -webkit-overflow-scrolling: touch;
   scroll-padding-top: 76px;
   scroll-padding-bottom: 84px;
 }
-#replay-header {
+/* Beta 177 (300#292): cabeçalho e barra de saída do replay são
+   barras fixas (sticky) com o mesmo fundo e desfoque; o comum
+   virou uma regra só e lado, margem, respiro, borda e o z-index
+   de cada uma seguem em regra própria, na ordem de sempre. */
+#replay-header, #replay-exit-bar {
   position: sticky;
+  background: rgba(15, 23, 42, .97);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+#replay-header {
   top: -1rem;
-  z-index: 45;
+  z-index: var(--z-replay-bars);
   margin: -1rem -1rem 0;
   padding: 1rem 1rem .65rem;
-  background: rgba(15, 23, 42, .97);
   border-bottom: 1px solid rgba(51, 65, 85, .9);
-  backdrop-filter: blur(10px);
 }
-#replay-board,
-#replay-board .square-55d63,
-#replay-board img {
-  touch-action: pan-y !important;
-}
-#replay-moves { touch-action: pan-y; overscroll-behavior: contain; }
 #replay-exit-bar {
-  position: sticky;
   bottom: calc(-1rem - env(safe-area-inset-bottom, 0px));
-  z-index: 45;
+  z-index: var(--z-replay-bars);
   margin: 0 -1rem calc(-1rem - env(safe-area-inset-bottom, 0px));
   padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom, 0px));
-  background: rgba(15, 23, 42, .97);
   border-top: 1px solid rgba(51, 65, 85, .9);
-  backdrop-filter: blur(10px);
 }
 #replay-exit-button {
   width: 100%;
@@ -671,23 +831,44 @@ body.beta-game-over #move-notation-wrap {
 }
 #replay-exit-button:hover { background: #b91c1c; }
 
-/* Beta 34: capivara guia andando pelo app */
-#guide-tour { position: fixed; inset: 0; z-index: 80; pointer-events: none; }
+/* Beta 152: o Camargo (SVG desenhado no codigo, boina escura e
+   camiseta cinza-azulada da foto dele) guia o tutorial andando,
+   pulando, apontando e virando para o lado do movimento. */
+/* Beta 178 (300#292): tour e personagem dividiam position/
+   pointer-events; o comum virou uma regra so e o resto (inset
+   e z-index de cada um) ficou em regra propria, na ordem de
+   sempre — a contagem/ordem de z-index nao muda. */
+#guide-tour, #guide-capy { position: fixed; pointer-events: none; }
+#guide-tour { inset: 0; z-index: var(--z-guide); }
 #guide-capy {
-  position: fixed; left: 16px; top: 120px; width: 76px; height: 76px; z-index: 82;
-  pointer-events: none;
+  left: 16px; top: 120px; width: 76px; height: 89px; z-index: var(--z-guide-character);
   transition: left .78s cubic-bezier(.22,.9,.28,1), top .78s cubic-bezier(.22,.9,.28,1);
   filter: drop-shadow(0 12px 18px rgba(0,0,0,.5));
 }
-#guide-capy img { width: 100%; height: 100%; display: block; }
-#guide-capy.guide-facing-left img { transform: scaleX(-1); }
-#guide-capy.guide-walking img { animation: guide-capy-walk .78s ease-in-out; }
-@keyframes guide-capy-walk {
-  0%, 100% { translate: 0 0; rotate: 0deg; }
-  25% { translate: 0 -9px; rotate: -4deg; }
-  50% { translate: 0 0; rotate: 3deg; }
-  75% { translate: 0 -7px; rotate: -3deg; }
-}
+.camargo-guide-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* Vira para o lado que vai andar (espelha o desenho inteiro). */
+#guide-capy.guide-facing-left .camargo-guide-svg { transform: scaleX(-1); }
+/* Parado, ele respira, pisca e fica apontando para o alvo.
+   Beta 179 (300#292): o transform-box comum das quatro partes
+   virou uma regra so; origem e animacao de cada parte seguem
+   em regra propria, na ordem de sempre. */
+.camargo-guide-svg .camargo-upper, .camargo-guide-svg .camargo-eyes,
+.camargo-guide-svg .camargo-arm-point, .camargo-guide-svg .camargo-spark { transform-box: fill-box; }
+.camargo-guide-svg .camargo-upper { transform-origin: 50% 100%; animation: camargo-bob 2.4s ease-in-out infinite; }
+.camargo-guide-svg .camargo-eyes { transform-origin: 50% 50%; animation: camargo-blink 4.6s ease-in-out infinite; }
+.camargo-guide-svg .camargo-arm-point { transform-origin: 8% 88%; animation: camargo-point 1.8s ease-in-out infinite alternate; }
+.camargo-guide-svg .camargo-spark { transform-origin: 50% 50%; animation: camargo-spark 1.8s ease-in-out infinite alternate; }
+/* Andando ate o proximo passo: pernas alternando e pulinho. */
+#guide-capy.guide-walking .camargo-all { animation: camargo-jump .78s ease-in-out; }
+#guide-capy.guide-walking .camargo-leg { transform-box: fill-box; transform-origin: 50% 4%; }
+#guide-capy.guide-walking .camargo-leg-left { animation: camargo-step .39s ease-in-out 2 alternate; }
+#guide-capy.guide-walking .camargo-leg-right { animation: camargo-step .39s ease-in-out 2 alternate-reverse; }
+@keyframes camargo-bob { 0%, 100% { transform: translateY(0) rotate(-.6deg); } 50% { transform: translateY(-2.5px) rotate(.6deg); } }
+@keyframes camargo-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.12); } }
+@keyframes camargo-point { from { transform: rotate(-5deg); } to { transform: rotate(7deg); } }
+@keyframes camargo-spark { from { transform: scale(.75) rotate(-8deg); opacity: .65; } to { transform: scale(1.15) rotate(8deg); opacity: 1; } }
+@keyframes camargo-jump { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-13px); } 55% { transform: translateY(0); } 78% { transform: translateY(-8px); } }
+@keyframes camargo-step { from { transform: rotate(17deg); } to { transform: rotate(-17deg); } }
 .guide-target-highlight {
   outline: 3px solid #f59e0b !important;
   outline-offset: 4px;
@@ -696,7 +877,7 @@ body.beta-game-over #move-notation-wrap {
   scroll-margin-bottom: 300px;
 }
 #guide-panel {
-  position: fixed; left: 50%; z-index: 83;
+  position: fixed; left: 50%; z-index: var(--z-guide-panel);
   bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   width: min(560px, calc(100vw - 20px));
@@ -709,16 +890,22 @@ body.beta-game-over #move-notation-wrap {
   background: rgba(15,23,42,.97);
   color: #f8fafc;
   box-shadow: 0 24px 60px rgba(0,0,0,.6);
-  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
-.guide-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-#guide-badge { font-size: 1.45rem; line-height: 1; }
-#guide-step { color: #fcd34d; font-size: .78rem; font-weight: 800; }
+.guide-panel-head { justify-content: space-between; gap: 12px; } /* Beta 182: comum com termos/acoes la em cima */
+/* Beta 182 (300#292): passo do guia e chip de variante de
+   gambito dividiam fonte/peso; o comum virou uma regra so
+   aqui e cor de cada um e o resto do chip ficaram em regra
+   propria, na ordem de sempre. O chip e button de classe
+   unica: classe vence regra generica de button em qualquer
+   ordem, e nenhuma regra entre as posicoes mira nele. */
+#guide-step, .gambit-variant-chip { font-size: .78rem; font-weight: 800; }
+#guide-step { color: #fcd34d; }
 .guide-progress { height: 6px; margin: 10px 0; overflow: hidden; border-radius: 999px; background: #1e293b; }
 #guide-progress-fill { display: block; height: 100%; width: 0; border-radius: inherit; background: #f59e0b; transition: width .35s ease; }
 #guide-title { margin: 0; color: #fbbf24; font-size: 1.08rem; font-weight: 900; }
 #guide-text { margin: 7px 0 0; color: #e2e8f0; font-size: .92rem; line-height: 1.45; }
-.guide-actions { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+.guide-actions { gap: 8px; margin-top: 14px; } /* Beta 182: comum com termos/cabecalho la em cima */
 .guide-actions button { min-height: 48px; border-radius: 12px; padding: 0 14px; font-weight: 800; }
 #guide-back { background: #334155; color: #fff; }
 #guide-skip { margin-left: auto; background: transparent; color: #94a3b8; font-size: .8rem; }
@@ -726,17 +913,34 @@ body.beta-game-over #move-notation-wrap {
 #guide-next:hover { background: #b45309; }
 @media (min-width: 768px) {
   #guide-panel { bottom: 24px; }
-  #guide-capy { width: 92px; height: 92px; }
+  #guide-capy { width: 92px; height: 108px; }
 }
+/* Tela pequena: o Camargo encolhe para nao cobrir o alvo. */
+@media (max-width: 480px) {
+  #guide-capy { width: 62px; height: 73px; }
+}
+/* Menos movimento: sem andar, pular, apontar nem piscar. */
 @media (prefers-reduced-motion: reduce) {
-  #guide-capy { transition: none; }
-  #guide-capy.guide-walking img { animation: none; }
+  .camargo-guide-svg .camargo-upper, .camargo-guide-svg .camargo-eyes,
+  .camargo-guide-svg .camargo-arm-point, .camargo-guide-svg .camargo-spark,
+  #guide-capy.guide-walking .camargo-all,
+  #guide-capy.guide-walking .camargo-leg-left,
+  #guide-capy.guide-walking .camargo-leg-right { animation: none; }
 }
 
 /* Beta 35: Estudos de gambitos */
+/* Beta 181 (300#292): cartao de gambitos e guia do gambito
+   dividiam display/align-items/border-radius; o comum virou
+   uma regra so aqui e o resto de cada um ficou em regra
+   propria, na ordem de sempre. Entre os pares so ha filhos do
+   cartao e o cartao singular de gambito (altura/padding), sem
+   mirar o guia; nenhum dos dois leva classe utilitaria. */
+.study-gambits-card, .gambit-guide {
+  display: flex; align-items: center; border-radius: 16px;
+}
 .study-gambits-card {
-  width: 100%; min-height: 76px; margin-top: 12px; display: flex; align-items: center; gap: 12px;
-  padding: 12px 14px; text-align: left; border-radius: 16px; cursor: pointer; color: #f8fafc;
+  width: 100%; min-height: 76px; margin-top: 12px; gap: 12px;
+  padding: 12px 14px; text-align: left; cursor: pointer; color: #f8fafc;
   border: 2px solid rgba(245,158,11,.75);
   background: linear-gradient(135deg, rgba(120,53,15,.85), rgba(2,6,23,.9));
   box-shadow: 0 14px 34px rgba(0,0,0,.35);
@@ -747,20 +951,13 @@ body.beta-game-over #move-notation-wrap {
 .study-gambits-copy strong { font-size: 1rem; color: #fcd34d; }
 .study-gambits-copy small { color: #e2e8f0; font-weight: 600; }
 .study-gambits-progress { color: #6ee7b7; font-weight: 900; white-space: nowrap; }
-.study-gambit-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.study-gambit-card {
-  min-height: 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
-  padding: 10px 8px; border-radius: 14px; border: 1px solid var(--beta-border);
-  background: rgba(2,6,23,.72); color: #f8fafc; cursor: pointer; text-align: center;
-}
-.study-gambit-card:active { transform: scale(.98); }
+/* Beta 176: so o que difere do cartao de tema (comum la em cima). */
+.study-gambit-card { min-height: 92px; padding: 10px 8px; text-align: center; }
 .study-gambit-card .study-theme-icon { font-size: 1.6rem; }
-.study-gambit-card strong { font-size: .9rem; }
-.study-gambit-card small { color: #fcd34d; font-weight: 700; }
 .study-gambit-card .gambit-side { color: #94a3b8; font-weight: 600; }
 .gambit-guide {
-  display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px;
-  border-radius: 16px; border: 1px solid rgba(245,158,11,.55); background: rgba(15,23,42,.92);
+  gap: 10px; margin-top: 10px; padding: 10px 12px;
+  border: 1px solid rgba(245,158,11,.55); background: rgba(15,23,42,.92);
 }
 #gambit-guide-capy { width: 58px; height: 58px; flex: 0 0 auto; filter: drop-shadow(0 8px 14px rgba(0,0,0,.45)); animation: gambit-capy-bob 2.2s ease-in-out infinite; }
 #gambit-guide-capy.gambit-walking { animation: gambit-capy-walk .8s ease-in-out; }
@@ -772,44 +969,122 @@ body.beta-game-over #move-notation-wrap {
   75% { translate: 10px -8px; rotate: -3deg; }
 }
 #gambit-guide-text { margin: 0; color: #fde68a; font-size: .92rem; font-weight: 700; line-height: 1.4; }
-#gambit-board { width: 100%; height: 100%; touch-action: manipulation; }
-#gambit-arrow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 20; }
-#gambit-board .study-selected { box-shadow: inset 0 0 0 4px rgba(34,197,94,.95), inset 0 0 22px rgba(34,197,94,.55); }
+/* Beta 120: cursor de teclado dos Estudos só aparece com foco visível
+   (teclado); toque/mouse não veem destaque extra nem poluem a tela. */
+/* Beta 121: cursor de teclado do tabuleiro principal, só com foco
+   visível (teclado); toque/mouse não veem destaque extra. */
+/* Beta 170 (300#292): contorno de foco e cursor de teclado dos
+   tres tabuleiros eram regras gemeas separadas; viraram uma de
+   cada. As regras entre elas miram descendentes (box-shadow) ou
+   tem especificidade maior (casa selecionada sob o cursor). */
+#board:focus-visible, #study-board:focus-visible, #gambit-board:focus-visible { outline: 3px solid rgba(245,158,11,.9); outline-offset: -3px; }
+#board:focus-visible .board-kb-cursor,
+#study-board:focus-visible .study-kb-cursor,
+#gambit-board:focus-visible .study-kb-cursor {
+  box-shadow: inset 0 0 0 4px rgba(245,158,11,.95), inset 0 0 22px rgba(245,158,11,.45);
+}
+/* Casa selecionada E sob o cursor: seleção por dentro, cursor por fora. */
+#board:focus-visible .selected-square.board-kb-cursor {
+  box-shadow: inset 0 0 0 4px rgba(245,158,11,.95), inset 0 0 0 8px rgba(232,174,62,.95);
+}
+/* Casa selecionada E sob o cursor: verde por dentro, âmbar por fora. */
+#study-board:focus-visible .study-selected.study-kb-cursor,
+#gambit-board:focus-visible .study-selected.study-kb-cursor {
+  box-shadow: inset 0 0 0 4px rgba(245,158,11,.95), inset 0 0 0 8px rgba(34,197,94,.95);
+}
 .gambit-variants { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .gambit-variant-chip {
-  min-height: 40px; padding: 6px 10px; border-radius: 999px; cursor: pointer;
+  min-height: 44px; padding: 6px 10px; border-radius: 999px; cursor: pointer;
   border: 1px solid rgba(245,158,11,.5); background: rgba(120,53,15,.45);
-  color: #fde68a; font-size: .78rem; font-weight: 800;
+  color: #fde68a; /* Beta 182: fonte/peso no comum com o passo do guia */
 }
 .gambit-variant-chip:active { transform: scale(.97); }
-@media (min-width: 768px) { .study-gambit-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (prefers-reduced-motion: reduce) {
   #gambit-guide-capy, #gambit-guide-capy.gambit-walking { animation: none; }
 }
 
 
 /* Beta 36: análise estável, cabeçalho sem corte e Menu pós-jogo visível */
-body.replay-open { overflow: hidden !important; }
+body.replay-open { overflow: hidden; }
 #replay-sheet { height: 96dvh; max-height: 96dvh; overflow-anchor: none; }
 #replay-board-wrap { max-width: 420px; }
-#replay-moves { position: relative; }
 @media (max-width: 767px) {
-  #lobby-header-card { align-items: stretch !important; }
+  #lobby-header-card { align-items: stretch; }
   #lobby-header-card > div:last-child {
     width: 100%;
-    flex-wrap: wrap !important;
-    justify-content: center !important;
-    overflow: visible !important;
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
   }
   #language-trigger { min-width: 104px; }
-  #lobby-language-menu { z-index: 60; }
-  #notifications-panel { z-index: 70; }
+  #lobby-language-menu { z-index: var(--z-language-menu); }
+  #notifications-panel { z-index: var(--z-notifications); }
   body.beta-game-over #move-notation-wrap {
-    min-height: 96px !important;
-    max-height: 180px !important;
-    overflow-y: auto !important;
+    min-height: 96px;
+    max-height: 180px;
+    overflow-y: auto;
   }
 }
 
 /* Ícone SVG da navegação: tamanho fixo e leve, sem emoji. */
 .beta-svg-icon { width: 1.35rem; height: 1.35rem; display: block; margin: 0 auto; }
+
+/* Fim de partida: as peças de quem perdeu caem, como batendo na mesa. */
+@keyframes beta-piece-fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  35% { transform: translateY(-14%) rotate(-18deg); opacity: 1; }
+  100% { transform: translateY(46%) rotate(74deg); opacity: .25; }
+}
+body.beta-loser-white .board-piece[data-piece="P"],
+body.beta-loser-white .board-piece[data-piece="N"],
+body.beta-loser-white .board-piece[data-piece="B"],
+body.beta-loser-white .board-piece[data-piece="R"],
+body.beta-loser-white .board-piece[data-piece="Q"],
+body.beta-loser-white .board-piece[data-piece="K"],
+body.beta-loser-black .board-piece[data-piece="p"],
+body.beta-loser-black .board-piece[data-piece="n"],
+body.beta-loser-black .board-piece[data-piece="b"],
+body.beta-loser-black .board-piece[data-piece="r"],
+body.beta-loser-black .board-piece[data-piece="q"],
+body.beta-loser-black .board-piece[data-piece="k"] {
+  animation: beta-piece-fall .9s ease-in forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  body.beta-loser-white .board-piece, body.beta-loser-black .board-piece { animation: none; }
+}
+
+/* Beta 142 (300#290): seletor de promocao dos Estudos. Alvos de
+   44px+, sem emoji (SVG da peca) e sem animacao em reduced-motion. */
+.study-promotion-overlay {
+  position: fixed; inset: 0; z-index: var(--z-study-promotion); display: flex;
+  align-items: center; justify-content: center; padding: 16px;
+  background: rgba(0, 0, 0, .78);
+}
+.study-promotion-card {
+  width: min(100%, 360px); padding: 18px; border-radius: 18px;
+  background: rgba(25, 38, 33, .98); border: 1px solid rgba(245, 158, 11, .45);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .55); text-align: center;
+}
+.study-promotion-title { margin: 0 0 14px; font-weight: 800; color: #fbbf24; }
+.study-promotion-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+/* Beta 179 (300#292): botoes de peca e de cancelar dividiam
+   cor/peso/cursor; o comum virou uma regra so e o resto de
+   cada um ficou em regra propria, na ordem de sempre. */
+.study-promotion-piece, .study-promotion-cancel {
+  color: #e2e8f0; font-weight: 700; cursor: pointer;
+}
+.study-promotion-piece {
+  min-height: 64px; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 2px; border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, .35); background: rgba(15, 23, 42, .85);
+  font-size: .78rem; text-transform: capitalize;
+}
+.study-promotion-piece img { width: 40px; height: 40px; }
+.study-promotion-piece:hover, .study-promotion-piece:focus-visible { border-color: #f59e0b; }
+.study-promotion-cancel {
+  width: 100%; min-height: 44px; margin-top: 12px; border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, .4); background: rgba(30, 41, 59, .9);
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-promotion-overlay, .study-promotion-card { animation: none; transition: none; }
+}

@@ -18,6 +18,81 @@ def names(pt, en, es, fr, ru, de, hi):
     return dict(zip(LANGS, (pt, en, es, fr, ru, de, hi)))
 
 
+# Traduções das ideias dos gambitos (es, fr, ru, de, hi). Entram no build pelo id do gambito.
+IDEA_I18N = {
+    "kings": {
+        "es": "Entrega el peón de f4 para abrir la columna f, desviar el peón de e5 y atacar f7.",
+        "fr": "Sacrifie le pion f4 pour ouvrir la colonne f, dévier le pion e5 et attaquer f7.",
+        "ru": "Пожертвуйте пешку f4, откройте f-линию, отвлеките пешку e5 и атакуйте f7.",
+        "de": "Opfere den f-Bauern, öffne die f-Linie, lenke den e5-Bauern ab und greife f7 an.",
+        "hi": "f4 का प्यादा दें, f-फ़ाइल खोलें, e5 के प्यादे को हटाएँ और f7 पर हमला करें।"
+    },
+    "queens": {
+        "es": "Ofrece c4 para desviar el peón de d5 y dominar después el centro con e4.",
+        "fr": "Propose c4 pour dévier le pion d5 et dominer ensuite le centre avec e4.",
+        "ru": "Предложите c4, чтобы отвлечь пешку d5, а затем захватить центр ходом e4.",
+        "de": "Biete c4 an, um den d5-Bauern abzulenken, und beherrsche danach das Zentrum mit e4.",
+        "hi": "c4 देकर d5 के प्यादे को हटाएँ और फिर e4 से केंद्र पर कब्ज़ा करें।"
+    },
+    "evans": {
+        "es": "En la Italiana, b4 desvía el alfil para jugar c3 y d4 y ganar el centro.",
+        "fr": "Dans l’Italienne, b4 dévie le fou pour jouer c3 et d4 et prendre le centre.",
+        "ru": "В Итальянской партии b4 отвлекает слона, чтобы сыграть c3 и d4 и взять центр.",
+        "de": "In der Italienischen Partie lenkt b4 den Läufer ab, damit c3 und d4 das Zentrum erobern.",
+        "hi": "इतालवी में b4 बिशप को हटाता है ताकि c3 और d4 से केंद्र मिले।"
+    },
+    "danish": {
+        "es": "Entrega dos peones para que los dos alfiles apunten a f7 y g7.",
+        "fr": "Sacrifier deux pions pour que les deux fous visent f7 et g7.",
+        "ru": "Пожертвуйте две пешки, чтобы оба слона били по f7 и g7.",
+        "de": "Opfere zwei Bauern, damit beide Läufer auf f7 und g7 zielen.",
+        "hi": "दो प्यादे दें ताकि दोनों बिशप f7 और g7 पर निशाना साधें।"
+    },
+    "scotch": {
+        "es": "d4 abre el centro y Bc4 convierte el peón en un ataque a f7.",
+        "fr": "d4 ouvre le centre et Fc4 transforme le pion en attaque sur f7.",
+        "ru": "d4 открывает центр, а Bc4 превращает пешку в атаку на f7.",
+        "de": "d4 öffnet das Zentrum und Bc4 verwandelt den Bauern in einen Angriff auf f7.",
+        "hi": "d4 केंद्र खोलता है और Bc4 प्यादे को f7 पर हमले में बदल देता है।"
+    },
+    "budapest": {
+        "es": "Contra 1.d4, e5 entrega un peón para que el caballo salte a g4 y lo recupere con ataque.",
+        "fr": "Contre 1.d4, e5 sacrifie un pion pour que le cavalier saute en g4 et le reprenne avec attaque.",
+        "ru": "Против 1.d4 ход e5 жертвует пешку: конь идёт на g4 и возвращает её атакой.",
+        "de": "Gegen 1.d4 opfert e5 einen Bauern, damit der Springer nach g4 geht und ihn mit Angriff zurückholt.",
+        "hi": "1.d4 के विरुद्ध e5 एक प्यादा देता है ताकि घोड़ा g4 पर जाकर हमले से उसे वापस ले।"
+    },
+    "benko": {
+        "es": "Entrega el peón b para abrir las columnas a y b contra el rey blanco.",
+        "fr": "Sacrifier le pion b pour ouvrir les colonnes a et b contre le roi blanc.",
+        "ru": "Пожертвуйте пешку b, чтобы открыть линии a и b против белого короля.",
+        "de": "Opfere den b-Bauern, um die a- und b-Linien gegen den weißen König zu öffnen.",
+        "hi": "b प्यादा दें ताकि सफ़ेद राजा के विरुद्ध a और b फ़ाइलें खुलें।"
+    },
+    "latvian": {
+        "es": "Contra Nf3, f5 entrega un peón para abrir la columna f y atacar e4.",
+        "fr": "Contre Nf3, f5 sacrifie un pion pour ouvrir la colonne f et attaquer e4.",
+        "ru": "Против Nf3 ход f5 жертвует пешку, открывая f-линию и атакуя e4.",
+        "de": "Gegen Nf3 opfert f5 einen Bauern, öffnet die f-Linie und greift e4 an.",
+        "hi": "Nf3 के विरुद्ध f5 एक प्यादा देता है, f-फ़ाइल खोलता है और e4 पर हमला करता है।"
+    },
+    "englund": {
+        "es": "Contra 1.d4, e5 entrega un peón para que Qe7 y Qb4+ preparen la trampa.",
+        "fr": "Contre 1.d4, e5 sacrifie un pion pour que Qe7 et Qb4+ tendent le piège.",
+        "ru": "Против 1.d4 ход e5 жертвует пешку, чтобы Qe7 и Qb4+ устроили ловушку.",
+        "de": "Gegen 1.d4 opfert e5 einen Bauern, damit Qe7 und Qb4+ die Falle stellen.",
+        "hi": "1.d4 के विरुद्ध e5 एक प्यादा देता है ताकि Qe7 और Qb4+ जाल बिछाएँ।"
+    },
+    "smith-morra": {
+        "es": "Contra la Siciliana, entrega un peón para desarrollar todo y atacar la columna c.",
+        "fr": "Contre la Sicilienne, sacrifie un pion pour tout développer et attaquer la colonne c.",
+        "ru": "Против сицилианской пожертвуйте пешку, чтобы быстро развиться и атаковать c-линию.",
+        "de": "Gegen die Sizilianische Verteidigung opfere einen Bauern, entwickle alles und greife die c-Linie an.",
+        "hi": "सिसिलियन के विरुद्ध एक प्यादा दें, सब कुछ विकसित करें और c-फ़ाइल पर हमला करें।"
+    }
+}
+
+
 GAMBITS = [
     {
         "id": "kings", "side": "white", "eco": "C30–C39", "icon": "♔",
@@ -504,8 +579,8 @@ def build():
         side = gambit["side"]
         lesson_ucis = parse_line(gambit["lesson"])
         lesson_player = player_plies(lesson_ucis, side)
-        assert len(lesson_player) in (4, 5), (gambit["id"], "lição precisa de 4 ou 5 lances do jogador")
-        assert len(gambit["variants"]) == 10, gambit["id"]
+        if len(lesson_player) not in (4, 5): raise RuntimeError((gambit["id"], "lição precisa de 4 ou 5 lances"))  # Beta 129 (500#410)
+        if len(gambit["variants"]) != 10: raise RuntimeError(gambit["id"])
 
         exercises = []
         used_fens = set()
@@ -530,7 +605,7 @@ def build():
                     continue
                 chosen.append(ply)
                 used_fens.add(fens[ply])
-            assert len(chosen) == 5, (gambit["id"], name, len(chosen), len(plies))
+            if len(chosen) != 5: raise RuntimeError((gambit["id"], name, len(chosen)))
             chosen.sort()
             for ply in chosen:
                 moves = ucis[ply:ply + 3]
@@ -547,15 +622,15 @@ def build():
                 "first_exercise": variant_index * 5,
             })
 
-        assert len(exercises) == 50, (gambit["id"], len(exercises))
-        assert len({e["fen"] for e in exercises}) == 50, gambit["id"]
+        if len(exercises) != 50: raise RuntimeError((gambit["id"], len(exercises)))
+        if len({e["fen"] for e in exercises}) != 50: raise RuntimeError(gambit["id"])
         result.append({
             "id": gambit["id"],
             "side": side,
             "eco": gambit["eco"],
             "icon": gambit["icon"],
             "names": gambit["names"],
-            "idea": gambit["idea"],
+            "idea": {**gambit["idea"], **IDEA_I18N.get(gambit["id"], {})},
             "lesson": lesson_ucis,
             "notes": gambit["notes"],
             "variants": variants_out,
@@ -567,10 +642,12 @@ def build():
 def main():
     gambits = build()
     output = os.path.join(BASE_DIR, "static", "capybara-gambits.js")
-    with open(output, "w", encoding="utf-8") as handle:
+    tmp = output + ".tmp"  # Beta 129 (500#409): atomico
+    with open(tmp, "w", encoding="utf-8") as handle:
         handle.write("window.CAPYBARA_GAMBITS = ")
         json.dump(gambits, handle, ensure_ascii=False, separators=(",", ":"))
         handle.write(";\n")
+    os.replace(tmp, output)
     total = sum(len(g["exercises"]) for g in gambits)
     print(f"{len(gambits)} gambitos, {total} exercícios -> {output}")
 

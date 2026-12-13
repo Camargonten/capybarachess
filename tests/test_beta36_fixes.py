@@ -17,7 +17,7 @@ from core.security import limiter  # noqa: E402
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 app = _install_csrf_client(xadrez.app)
 errors = []
-PASSWORD = 'Senha123!'
+PASSWORD = 'Capy!9876'
 
 
 def check(condition, label):
@@ -34,7 +34,7 @@ check('scrollIntoView' not in render_replay, 'análise não rola a tela a cada l
 check("list.dataset.renderKey" in render_replay, 'lista de lances da análise não é reconstruída a cada lance')
 check('body.replay-open' in css and "classList.add('replay-open')" in html,
       'fundo trava com a análise aberta')
-check('flex-wrap: wrap !important' in css, 'cabeçalho quebra linha no celular sem cortar sino/idioma')
+check('#in-game-controls { flex-wrap: wrap; }' in css, 'cabeçalho quebra linha no celular sem cortar sino/idioma')
 check(html.index('id="post-game-controls"') < html.index('id="move-notation-wrap"'),
       'controles pós-jogo ficam antes da notação')
 check('id="btn-return-menu"' in html and 'Voltar ao Menu' in html, 'botão Voltar ao Menu existe no pós-jogo')
@@ -88,6 +88,8 @@ with get_db() as conn:
     before = conn.execute(
         "SELECT rating FROM classic_bots WHERE username = 'beta36_alice' AND mode = 'bullet' AND bot_number = ?",
         (bot['number'],)).fetchone()['rating']
+limiter._requests.clear()
+client.post(f'/game/{game_id}/move', json={'move': 'e2e4'})  # Beta 131: resign sem lance nao liquida
 limiter._requests.clear()
 check(client.post(f'/game/{game_id}/resign', json={}).status_code == 200, 'encerra partida Bermuda')
 with get_db() as conn:

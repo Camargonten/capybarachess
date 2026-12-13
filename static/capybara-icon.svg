@@ -1,4 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<!-- Capybara Chess: asset original assinado (ver NOTICE.md). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Capybara Chess</dc:creator><dc:rights>Capybara Chess - asset original do jogo</dc:rights></metadata>
   <rect width="512" height="512" rx="112" fill="#235347"/>
   <path d="M110 354c0-76 53-129 126-129h85c48 0 81 34 81 79v52c0 52-38 86-94 86H204c-56 0-94-34-94-88Z" fill="#b8794c" stroke="#542f22" stroke-width="18"/>
   <path d="M115 244c-5-35 11-62 38-62 22 0 36 18 36 42v14m112 6c-5-39 11-66 39-66 25 0 38 20 37 50" fill="#a66c43" stroke="#542f22" stroke-width="18" stroke-linecap="round"/>

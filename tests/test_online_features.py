@@ -71,6 +71,13 @@ check(state.get('draw_offered_by') == 'of_alice', 'adversário vê quem propôs 
 bob.post(f'/game/{game_id}/draw_offer', json={'action': 'decline'})
 state = alice.get(f'/game/{game_id}/state').get_json()
 check(state.get('draw_offered_by') is None and state.get('status') == 'active', 'recusar limpa a proposta e a partida segue')
+# Beta 131 (500#185): cooldown de 2 meios-lances apos a recusa.
+r = alice.post(f'/game/{game_id}/draw_offer', json={'action': 'offer'})
+check(r.status_code == 409, 'reoferta imediata apos recusa e 409 (cooldown)')
+st_d = alice.get(f'/game/{game_id}/state').get_json()
+w_d, b_d = (alice, bob) if st_d.get('white_user') == 'of_alice' else (bob, alice)
+w_d.post(f'/game/{game_id}/move', json={'move': 'e2e4'})
+b_d.post(f'/game/{game_id}/move', json={'move': 'e7e5'})
 alice.post(f'/game/{game_id}/draw_offer', json={'action': 'offer'})
 data = bob.post(f'/game/{game_id}/draw_offer', json={'action': 'accept'}).get_json()
 check(data.get('status') == 'draw_agreed', 'aceitar a proposta encerra em empate sem o outro apertar de novo')
@@ -90,6 +97,8 @@ check(created.get('rating_kind') == 'bermuda', 'link Bermuda identificado')
 state = alice.get(f'/game/{game_id}/state').get_json()
 check(state.get('classic_mode') == 'blitz' and not state.get('rated'), 'estado mostra partida Bermuda do ritmo (blitz) e não rankeada')
 a0, b0, o0 = classic_rating('of_alice'), classic_rating('of_bob'), official_rating('of_alice')
+st_b = alice.get(f'/game/{game_id}/state').get_json()
+(alice if st_b.get('white_user') == 'of_alice' else bob).post(f'/game/{game_id}/move', json={'move': 'e2e4'})  # Beta 131
 bob.post(f'/game/{game_id}/resign', json={})
 a1, b1 = classic_rating('of_alice'), classic_rating('of_bob')
 check(a1 > a0 and b1 < b0, f'vencedor sobe e perdedor desce no rating Bermuda ({a0}->{a1}, {b0}->{b1})')
@@ -101,6 +110,8 @@ check((state.get('display_ratings') or {}).get('kind') == 'bermuda', 'cabeçalho
 o_a0, o_b0 = official_rating('of_alice'), official_rating('of_bob')
 game_id, created = link_game(alice, bob, rated=True)
 check(created.get('rating_kind') == 'ranked', 'link rankeado identificado')
+st_r = alice.get(f'/game/{game_id}/state').get_json()
+(alice if st_r.get('white_user') == 'of_alice' else bob).post(f'/game/{game_id}/move', json={'move': 'e2e4'})  # Beta 131
 bob.post(f'/game/{game_id}/resign', json={})
 check(official_rating('of_alice') > o_a0 and official_rating('of_bob') < o_b0, 'rankeada por link atualiza o rating oficial')
 
@@ -116,6 +127,10 @@ with get_db() as conn:
 bob.post('/matchmaking/ranked/join', json={'time_control': '180,2', 'min_offset': -100, 'max_offset': 100000})
 with get_db() as conn:
     conn.execute("UPDATE ranked_queue SET heartbeat_at = datetime('now', '-120 seconds') WHERE username = 'of_bob'")
+# Beta 44: a limpeza da fila tem throttle de 1 min; o teste zera o relógio
+# para exercitar a remoção de entrada velha na mesma rodada.
+import core.db as _core_db
+_core_db._last_queue_cleanup = 0
 data = alice.post('/matchmaking/ranked/join', json={'time_control': '180,2', 'min_offset': -9999, 'max_offset': 200}).get_json()
 check(data.get('status') == 'queued', 'quem parou de consultar a fila não é pareado')
 with get_db() as conn:
@@ -141,10 +156,10 @@ check(data.get('status') == 'queued', 'faixa normal (-300 a +200) não pega adve
 alice.post('/matchmaking/ranked/leave', json={})
 bob.post('/matchmaking/ranked/leave', json={})
 
-# 7b) esperando há mais de 10 s, pareia mesmo com ritmo diferente
+# 7b) Beta 164 (300#11): outro ritmo so com consentimento dos dois + 10 s de espera
 limiter._requests.clear()
-bob.post('/matchmaking/ranked/join', json={'time_control': '180,0', 'min_offset': -9999, 'max_offset': 9999})
-data = alice.post('/matchmaking/ranked/join', json={'time_control': '180,2', 'min_offset': -9999, 'max_offset': 9999}).get_json()
+bob.post('/matchmaking/ranked/join', json={'time_control': '180,0', 'min_offset': -9999, 'max_offset': 9999, 'allow_other_time_control': True})
+data = alice.post('/matchmaking/ranked/join', json={'time_control': '180,2', 'min_offset': -9999, 'max_offset': 9999, 'allow_other_time_control': True}).get_json()
 check(data.get('status') == 'queued', 'ritmos diferentes não pareiam na hora')
 with get_db() as conn:
     conn.execute("UPDATE ranked_queue SET queued_at = datetime('now', '-11 seconds') WHERE status = 'waiting'")
@@ -193,7 +208,7 @@ entry = next((item for item in profile['history'] if item.get('game_id') == game
 expected_result = 'win' if white_name == 'of_alice' else 'loss'
 check(entry is not None and entry['result'] == expected_result and entry['kind'] == 'bermuda' and entry['opponent'] == 'of_bob',
       'perfil lista a partida com adversário, resultado e tipo (Bermuda)')
-check(carol.get(f'/game/{game_id}/replay').status_code == 403, 'replay PvP é só dos jogadores e amigos')
+check(carol.get(f'/game/{game_id}/replay').status_code == 200, 'replay PvP livre p/ logado (Beta 159, espectador livre)')
 replay = alice.get(f'/game/{game_id}/replay').get_json()
 check(replay.get('moves') == ['e4', 'e5'] and len(replay.get('fens', [])) == 3, 'replay devolve lances (SAN) e uma posição por lance')
 check('[Result "1-0"]' in replay.get('pgn', '') and '1. e4 e5' in replay.get('pgn', '') and f'[White "{white_name}"]' in replay.get('pgn', ''),
@@ -204,7 +219,7 @@ with get_db() as conn:
                  "VALUES ('bot-replay-1', 'of_alice', 'Bot: Teste', 'of_alice', 'bot', 'resigned', 'white', '[]')")
     conn.execute("INSERT INTO games (id, white_user, black_user, creator_user, game_type, status, history) "
                  "VALUES ('abort-1', 'of_alice', 'of_bob', 'of_alice', 'pvp', 'aborted', '[]')")
-check(carol.get('/game/bot-replay-1/replay').status_code == 403, 'replay de partida contra bot é só dos jogadores')
+check(carol.get('/game/bot-replay-1/replay').status_code == 200, 'replay contra bot livre p/ logado (Beta 159)')
 check(alice.get('/game/bot-replay-1/replay').status_code == 200, 'o dono vê o replay da partida contra bot')
 profile = alice.get('/players/of_alice').get_json()
 aborted = next((item for item in profile['history'] if item.get('game_id') == 'abort-1'), None)

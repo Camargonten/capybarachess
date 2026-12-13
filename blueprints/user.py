@@ -1,30 +1,290 @@
+"""Usuário: perfil, avatar, loja, promoções, missões, Estudos/gambitos
+(sincronização de progresso), modo Clássico/Bermuda e reset/delete.
+
+Moedas/inventário só mudam com guarda de saldo/inventário lido e
+rowcount conferido (compra/resgate/presente concorrem entre si).
+"""
 import base64
 import binascii
+import bisect
+import hashlib
+import hmac
+import logging
 import json
 import os
 import random
 import re
 import secrets
+import time
+import unicodedata
 from flask import Blueprint, jsonify, request, session
-from werkzeug.security import check_password_hash
-from core.db import begin_scoped_transaction, get_db
+from core.audit import record_security_event  # Beta 150 (500#76): trilha persistente sem PII
+from core.db import begin_scoped_transaction, get_db, delete_club_completely, recalc_club_member_count, sql_placeholders  # Beta 137 (300#88/#93): helpers unicos
 from core.constants import (
-    SHOP_ITEMS, PROMO_CODES, BOT_SEALS, CLASSIC_MODES, MISSION_DEFINITIONS,
+    SHOP_ITEMS, find_promo_code, limited_promo_storage_keys,
+    CLASSIC_MODES, MISSION_DEFINITIONS,
     MISSION_ITEMS, MISSION_ITEM_BY_MISSION,
-    CLASSIC_LEGENDS, CLASSIC_OFFICIAL_BOTS, CLASSIC_BONUS_BOTS, CLASSIC_FIRST_NAMES,
-    CLASSIC_LAST_NAMES, CLASSIC_STYLES
+    CLASSIC_LEGENDS, CLASSIC_OFFICIAL_BOTS, CLASSIC_BONUS_BOTS, CLASSIC_STYLES
 )
 from core.bot_identity import classic_bot_country, classic_bot_identity
-from core.security import rate_limit, parse_bounded_integer
-from core.engine import elo_expected, apply_fide_rating_update
+from core.security import DUMMY_PASSWORD_HASH, check_password_limited, is_reserved_name, confusable_skeleton, google_sub_sane, name_has_unsafe_chars, promo_failures, rate_limit, parse_bounded_integer, verify_password  # Beta 136: dummy/promo lockout  # Beta 129 (500#5); Beta 120: esqueleto confusável
+from core.engine import elo_expected
 from blueprints.auth import is_user_admin
-from core.auth_sessions import clear_remember_cookie, revoke_user_sessions
+from core.auth_sessions import end_session_response, next_auth_version, revoke_user_sessions  # Beta 121: next_auth_version saneado; Beta 134: reset/delete como logout; Beta 142 (500#65)
+from core.config import ADMIN_USERS, SECRET_KEY  # Beta 87 (C7): mesmos reservados do cadastro
+from core.sanitize import safe_int as _safe_int, as_text as _as_text, json_dict as _json_dict, text_field as _text_field, gift_refund_amount as _gift_refund_amount  # Beta 95: helpers únicos (antes copiados em 6 módulos); Beta 98: text_field
+
+def _utf8_ok(value) -> bool:
+    # Beta 95: surrogate solitário no JSON estourava UnicodeEncodeError
+    # no check_password_hash (500); senha não-encodável é só inválida.
+    try:
+        value.encode('utf-8')
+        return True
+    except (UnicodeEncodeError, AttributeError):
+        return False
 
 user_bp = Blueprint('user', __name__)
+# Beta 109 (300#135): falha ao ler temas de Estudos/gambitos vai ao log
+# (antes virava {} cacheado para sempre, sem rastro).
+logger = logging.getLogger('capybara_user')
+# Beta 140 (500#76, parcial): mesmo logger de auditoria do auth.py,
+# sem PII (sem nick/e-mail/IP) - so tipo do evento.
+# Beta 150 (500#76): eventos vao p/ core/audit.py (log + trilha persistente).
 
+# Beta 138 (300#146): os 7 idiomas do jogo na whitelist. Nome de bot
+# e nome proprio (igual nas 4 colunas gravadas); ru/de/hi leem a
+# coluna latina name_en em vez de cair no portugues sem aviso.
 LANGUAGE_COLUMN_WHITELIST = {
     'pt': 'name_pt', 'en': 'name_en', 'es': 'name_es', 'fr': 'name_fr',
+    'ru': 'name_en', 'de': 'name_en', 'hi': 'name_en',
 }
+
+# Beta 170 (300#100, parcial): numeros de regra do modo Classico/Bermuda
+# numa fonte so — antes viviam soltos e repetidos nas funcoes/rotas
+# classicas abaixo (700 bots em 10 pontos, rating-semente 400 em 11,
+# janela/K/tetos da simulacao, offsets do pareamento). MESMOS valores:
+# so o nome mudou, o comportamento e identico. Restam numeros magicos
+# de outras areas (perfil/avatar, loja/promo, estudos/missoes).
+CLASSIC_BASE_BOT_COUNT = 700  # bots numerados 1..700 por modo (+ bonus depois)
+CLASSIC_BOT_LADDER_MIN_RATING = 300  # rating do bot 700 (o mais fraco da escada)
+CLASSIC_BOT_LADDER_SPAN = 2550  # escada sobe de 300 ate 2850 no bot 1
+CLASSIC_SEED_RATING = 400  # rating inicial do perfil classico e fallback de rating ilegivel/ausente
+CLASSIC_SIM_INTERVAL_MINUTES = 10  # uma rodada de simulacao a cada 10 min
+CLASSIC_SIM_MAX_ROUNDS = 10  # teto de rodadas acumuladas apos ausencia longa
+CLASSIC_SIM_MATCHES_PER_ROUND = 25  # partidas bot x bot por rodada
+CLASSIC_SIM_OPPONENT_WINDOW = 250  # adversario simulado dentro de +-250 de rating
+CLASSIC_SIM_K_ELITE_THRESHOLD = 2500  # a partir daqui o K da simulacao e o menor
+CLASSIC_SIM_K_ELITE = 8
+CLASSIC_SIM_K_MID_THRESHOLD = 1800
+CLASSIC_SIM_K_MID = 14
+CLASSIC_SIM_K_BASE = 28  # K abaixo de 1800
+CLASSIC_SIM_RATING_MIN = 200  # piso do rating simulado
+CLASSIC_SIM_RATING_MAX = 3000  # teto do rating simulado
+CLASSIC_MINUTES_PER_DAY = 1440  # julianday (dias) -> minutos no SQL da simulacao
+CLASSIC_RANKING_PLAYERS_LIMIT = 100  # jogadores reais listados no ranking Bermuda
+CLASSIC_MATCH_DEFAULT_MIN_OFFSET = -100  # faixa padrao do pareamento: -100..+200
+CLASSIC_MATCH_DEFAULT_MAX_OFFSET = 200
+CLASSIC_MATCH_OFFSET_PARSE_LIMIT = 100000  # teto de parse dos offsets/exclusao (cliente nao manda gigante)
+CLASSIC_MATCH_MIN_OFFSET_CEILING = 200  # parse de min_offset aceita ate +200 (validacao exige <= 0)
+CLASSIC_MATCH_MAX_OFFSET_FLOOR = -300  # parse de max_offset aceita desde -300 (validacao exige >= 0)
+CLASSIC_MATCH_OPEN_OFFSET = 9999  # |offset| >= 9999 abre a faixa daquele lado
+CLASSIC_MATCH_OPEN_MAX_RATING = 2147483647  # teto int32 do SQL na faixa aberta para cima
+# Beta 289 (500#339): piso efetivo do pareamento Bermuda. A faixa ja
+# precisava conter o proprio rating (Beta 141), mas min_offset aberto
+# + max_offset 0 = so bot mais fraco, e rerrolar o sorteio (excluir/
+# pedir de novo) escolhia o mais fraco da escada para farmar rating/
+# moedas/XP. Decisao (delegada por Gabriel, melhor UX): o bot sorteado
+# nunca fica mais de 400 abaixo do jogador -- quem esta comecando
+# (400) segue pegando o bot de 300, e quem ja e forte nao desce para
+# farmar fraco; jogo facil continua existindo dentro da faixa.
+CLASSIC_MATCH_MAX_DROP_BELOW_PLAYER = 400  # bot no maximo isto abaixo
+CLASSIC_REMATCH_ACCEPT_PROBABILITY = 0.6  # chance estavel (HMAC) de o bot aceitar revanche
+CLASSIC_REMATCH_GAME_ID_MAX_LENGTH = 64  # game_id maior que isso nem vai ao banco
+CLASSIC_RANKING_RATE_LIMIT = 60  # requisicoes do ranking por janela (rota roda a simulacao)
+CLASSIC_MATCH_RATE_LIMIT = 15  # requisicoes de pareamento/revanche por janela
+CLASSIC_RATE_WINDOW_SECONDS = 60  # janela dos tetos acima
+
+# Beta 171 (300#100, parcial): numeros de regra do perfil/avatar numa
+# fonte so — antes viviam soltos nas rotas /profile/* e na validacao
+# estrutural do avatar (teto 4096 repetido em 4 pontos, 30 do nome e
+# da bio, custo 100 da troca de nome, faixa 1..4 da musica de fundo e
+# tetos de requisicao das 5 rotas). MESMOS valores: so o nome mudou,
+# o comportamento e identico. Os numeros de formato de arquivo
+# (offsets/marcadores PNG/JPEG/WebP) ficam onde estao: sao a
+# especificacao do formato, nao regra do jogo. Restam numeros magicos
+# de outras areas (loja/promo, estudos/missoes, custos do social).
+AVATAR_MAX_DATA_URL_LENGTH = 1_400_000  # teto do data URL recebido (antes de decodificar)
+AVATAR_MAX_RAW_BYTES = 1_048_576  # teto da imagem decodificada (1 MiB, o "maximo 1MB" do erro)
+AVATAR_MAX_DIMENSION = 4096  # largura/altura maximas do avatar (anti bomba de descompressao)
+AVATAR_PNG_IDAT_MAX_BYTES = 1_400_000  # teto do IDAT acumulado na validacao estrutural do PNG
+AVATAR_PNG_DECODED_SLACK_BYTES = 1024  # folga do teto de saida ao descomprimir o IDAT
+AVATAR_THUMBNAIL_MAX_DIMENSION = 512  # Beta 228 (500#232): maior lado da miniatura gravada (listas/perfil mostram ~100px)
+PROFILE_DISPLAY_NAME_MAX_LENGTH = 30  # nome de exibicao: 1..30 caracteres
+PROFILE_BIO_MAX_LENGTH = 30  # bio: ate 30 caracteres
+PROFILE_TEXT_CONTROL_CHAR_LIMIT = 32  # ord < 32 (controle) nao entra em nome nem bio
+PROFILE_NAME_CHANGE_COST_COINS = 100  # primeira troca gratis; as seguintes custam 100 moedas
+PROFILE_BGM_MIN = 1  # musica de fundo: opcoes 1..4 (e o padrao quando o gravado e ilegivel)
+PROFILE_BGM_MAX = 4
+PROFILE_AVATAR_RATE_LIMIT = 10  # requisicoes de troca de avatar por janela
+PROFILE_NAME_RATE_LIMIT = 10  # requisicoes de troca de nome por janela
+PROFILE_BIO_RATE_LIMIT = 10  # requisicoes de troca de bio por janela
+PROFILE_SETTINGS_RATE_LIMIT = 20  # requisicoes de preferencias por janela
+PROFILE_EQUIP_RATE_LIMIT = 20  # requisicoes de equipar/desequipar por janela
+PROFILE_RATE_WINDOW_SECONDS = 60  # janela dos tetos acima
+
+# Beta 172 (300#100, parcial): numeros de regra da loja/promo numa
+# fonte so — tetos de requisicao da compra e do resgate, lockout de
+# chute do codigo promocional (10 falhas em 15 min por IP+conta) e
+# tentativas da escrita guardada com releitura (compra e promo
+# unlock_all). MESMOS valores: so o nome mudou, o comportamento e
+# identico. Restam estudos/missoes, custos do social e demais
+# blueprints.
+PURCHASE_RATE_LIMIT = 15  # requisicoes de compra por janela
+PURCHASE_WRITE_ATTEMPTS = 3  # tentativas da escrita guardada da compra
+PROMO_RATE_LIMIT = 6  # requisicoes de resgate por janela (balde por IP)
+PROMO_LOCKOUT_MAX_FAILURES = 10  # falhas de chute antes do lockout
+PROMO_LOCKOUT_WINDOW_SECONDS = 900  # janela do lockout (15 min)
+PROMO_UNLOCK_WRITE_ATTEMPTS = 3  # tentativas da escrita guardada do unlock_all
+SHOP_PROMO_RATE_WINDOW_SECONDS = 60  # janela dos tetos de compra/resgate
+
+# Beta 173 (300#100, parcial): numeros de regra de Estudos/missoes
+# numa fonte so — tetos de requisicao das rotas /studies/* e
+# /missions*, tetos de IDs por sincronizacao (lista enviada e IDs
+# novos por vez, anti-farm), faixa aceita do mission_id no resgate,
+# tentativas da escrita guardada do item de missao e formatos
+# derivados (sufixo ':fast', prefixo de tema 'gambit_' e dia da
+# conquista). Os temas de Estudo e os gambitos contados tambem
+# viram constantes (mesma ordem: as contagens e as chaves
+# computadas nao mudam). MESMOS valores: so o nome mudou, o
+# comportamento e identico e nenhum SQL mudou. Restam custos do
+# social e demais blueprints.
+STUDY_PROGRESS_RATE_LIMIT = 30  # requisicoes de leitura/sincronizacao de Estudos por janela
+STUDY_MAX_SOLVED_IDS_PER_SYNC = 2500  # teto da lista solved_ids enviada
+STUDY_MAX_GAMBIT_IDS_PER_SYNC = 500  # teto da lista gambit_ids enviada
+STUDY_MAX_FAST_IDS_PER_SYNC = 2500  # teto da lista fast_ids enviada
+STUDY_MAX_NEW_IDS_PER_SYNC = 300  # teto de IDs novos por sincronizacao (anti-farm)
+# Beta 289 (500#335): o teto por sincronizacao sozinho era inócuo --
+# bastava repetir o POST em lotes (o cliente legitimo ja manda lotes
+# de 100) para declarar os ~3.000 problemas + todos os ':fast' em
+# menos de um minuto e fechar as missoes de Estudos em massa. Agora
+# ha teto diario de IDs novos (janela de 24 h pelo solved_at do
+# servidor): 400/dia e muito acima do uso humano legitimo (resolver
+# 200 problemas num dia, todos rapidos, ainda cabe) e o ':fast' tem
+# teto proprio menor, porque "rapido" em massa e a assinatura do
+# farm. Decisao (delegada por Gabriel): quem estoura o teto nao perde
+# progresso -- o cliente mantem tudo no aparelho e ressincroniza no
+# dia seguinte (a recusa e a mesma de progresso invalido, sem
+# mensagem nova para traduzir).
+STUDY_MAX_NEW_IDS_PER_DAY = 400  # IDs novos de Estudos por 24 h
+STUDY_MAX_NEW_FAST_PER_DAY = 150  # IDs ':fast' novos por 24 h
+STUDY_FAST_SUFFIX = ':fast'  # sufixo do registro "resolvido contra o tempo" em study_solved
+GAMBIT_THEME_PREFIX = 'gambit_'  # prefixo do tema gravado p/ exercicio de gambito
+STUDY_THEMES = ('attack', 'defense', 'mate1', 'mate2', 'mate3',
+                'pawn', 'knight', 'bishop', 'queen', 'king')  # temas contados nas missoes de Estudos
+GAMBIT_IDS_ALL = ('kings', 'queens', 'evans', 'danish', 'scotch',
+                  'budapest', 'benko', 'latvian', 'englund',
+                  'smith-morra')  # gambitos contados nas missoes de gambito
+MISSION_LIST_RATE_LIMIT = 60  # requisicoes da lista de missoes por janela
+MISSION_CLAIM_RATE_LIMIT = 15  # requisicoes de resgate (individual e todos) por janela
+MISSION_ID_MIN = 1  # menor mission_id aceito no resgate
+MISSION_ID_MAX = 100000  # maior mission_id aceito no resgate (cliente nao manda gigante)
+MISSION_ITEM_GRANT_WRITE_ATTEMPTS = 10  # tentativas da escrita guardada do item de missao
+MISSION_EARNED_DAY_LENGTH = 10  # caracteres da data (AAAA-MM-DD) na nota de conquista
+STUDY_MISSIONS_RATE_WINDOW_SECONDS = 60  # janela dos tetos de Estudos/missoes acima
+
+# Beta 138 (300#145): listas de tabelas do reset/exclusao numa fonte
+# so — antes eram 3 copias (reset, delete, pares) e divergiam: o
+# convite de clube recebido (club_invites.invitee) so saia no reset
+# e sobrevivia a exclusao, herdavel por conta nova homonima.
+# Diferencas intencionais ficam explicitas nas listas *_ONLY:
+# reset preserva club_bans (reiniciar nao e desbanimento),
+# study_solved e missoes de estudo/gambito (anti-farm, ver reset);
+# exclusao apaga tudo isso e tambem club_members/missions inteiros.
+_ACCOUNT_PURGE_COMMON = (
+    ('achievements', 'username'), ('mission_awards', 'username'),
+    ('classic_profiles', 'username'), ('classic_bots', 'username'),
+    ('game_rating_results', 'username'), ('game_coin_awards', 'username'),
+    ('ranked_queue', 'username'), ('user_presence', 'username'),
+    ('auth_sessions', 'username'), ('club_join_requests', 'username'),
+    ('game_aborts', 'username'), ('club_messages', 'sender'),
+    ('club_challenges', 'creator'), ('game_chat', 'sender'),
+    ('club_follows', 'username'), ('club_invites', 'invitee'),
+    ('club_poll_votes', 'username'), ('club_event_rsvps', 'username'),
+    ('club_message_reactions', 'username'), ('club_war_members', 'username'),
+    # Beta 147 (500#265): bloqueios proprios saem no reset e na
+    # exclusao; bloqueio de terceiro contra quem reseta FICA (reset
+    # nao e desbloqueio, mesma ideia do club_bans) e so sai na
+    # exclusao, p/ conta nova homonima nao herdar o bloqueio.
+    ('user_blocks', 'blocker'),
+    # Beta 148 (500#147): mutes proprios saem no reset/exclusao;
+    # mute de terceiro contra quem reseta FICA (reset nao e
+    # dessilencio) e so sai na exclusao, como o bloqueio acima.
+    ('user_mutes', 'muter'),
+)
+_ACCOUNT_PURGE_DELETE_ONLY = (
+    ('club_members', 'username'), ('missions', 'username'),
+    ('study_solved', 'username'), ('club_bans', 'username'),
+    ('user_blocks', 'blocked'),
+    ('user_mutes', 'muted'),
+)
+# Tabelas de par (os dois lados saem juntos), identicas nos dois fluxos.
+_ACCOUNT_PURGE_PAIRS = (
+    ('friend_requests', 'sender', 'recipient'),
+    ('messages', 'sender', 'recipient'),
+    ('direct_challenges', 'sender', 'recipient'),
+    ('gift_requests', 'sender', 'recipient'),
+    ('rematch_requests', 'requester', 'opponent'),
+)
+
+
+def _purge_account_tables(conn, username, extra=()):
+    for table, column in _ACCOUNT_PURGE_COMMON + tuple(extra):
+        conn.execute(
+            f"DELETE FROM {table} WHERE CAST({column} AS TEXT) = ?",
+            (username,))  # CAST: identidade em BLOB tambem sai
+
+
+def _purge_account_pairs(conn, username):
+    for table, first, second in _ACCOUNT_PURGE_PAIRS:
+        conn.execute(
+            f"DELETE FROM {table} WHERE CAST({first} AS TEXT) = ? "
+            f"OR CAST({second} AS TEXT) = ?", (username, username))
+
+def _stored_coins(conn, username, fallback):
+    """Beta 109 (300#132): saldo da resposta relido do banco, não calculado
+    da leitura inicial — escrita concorrente/trigger entre leitura e
+    UPDATE fazia a resposta mentir o saldo gravado."""
+    row = conn.execute("SELECT coins FROM users WHERE CAST(username AS TEXT) = ?",
+                       (username,)).fetchone()
+    return _safe_int(row['coins']) if row else fallback
+
+
+def _display_name_changes_sane(raw) -> int:
+    """Beta 141 (500#322): contador de trocas de nome, fail-closed.
+
+    Só zero legível (int 0, float integral 0.0, texto/BLOB '0') vale a
+    troca grátis. Ilegível ('lixo', NULL, BLOB podre, float fracionário
+    ou não-finito), negativo e bool contam como >= 1, ou seja, cobram:
+    antes o _safe_int(..., 0) devolvia a troca grátis a cada corrupção
+    do contador. Valor legível gigante é limitado para o incremento
+    (+1 no UPDATE) nunca estourar a coluna; sequencial normal segue
+    cobrando a cada troca.
+    """
+    if isinstance(raw, bool):
+        return 1
+    if isinstance(raw, int):
+        return min(raw, 1_000_000) if raw >= 0 else 1
+    if isinstance(raw, float):
+        if raw == raw and abs(raw) != float('inf') and raw.is_integer() and raw >= 0:
+            return min(int(raw), 1_000_000)
+        return 1
+    text = _as_text(raw)
+    if text and all(char in '0123456789' for char in text):
+        # Sem int() em texto gigante: acima de 7 dígitos já é o teto.
+        digits = text.lstrip('0') or '0'
+        return min(int(digits), 1_000_000) if len(digits) <= 7 else 1_000_000
+    return 1
+
 
 def parse_inventory(raw) -> set:
     try:
@@ -32,151 +292,766 @@ def parse_inventory(raw) -> set:
     except (TypeError, ValueError):
         return set()
     return {item for item in parsed if isinstance(item, str)} if isinstance(parsed, list) else set()
-def user_is_calibrated(conn, username: str) -> bool:
-    # Calibração obrigatória foi excluída: ninguém fica bloqueado por ela.
-    # Mantido como função para os chamadores antigos não quebrarem.
-    return True
+
+
+
+
+def _refund_pending_gifts_to_recipient(conn, username) -> None:
+    """Estorna presentes pendentes RECEBIDOS por quem reinicia/exclui.
+
+    O DELETE de gift_requests do reset/delete apagava o presente
+    pendente sem devolver item_price+fee ao remetente (moedas sumiam).
+    Mesmo padrão de social.py (respond/sweep): a reivindicação é o
+    UPDATE de status com rowcount conferido — só credita quem
+    reivindicou, sem estorno duplicado. Auto-presente
+    (sender == recipient) não estorna aqui: no reset ele cai no
+    cancelamento do enviado (Beta 131, sem duplicar); na exclusão
+    a conta some junto. CAST/_as_text: sender/recipient/status
+    gravados em BLOB casam e a comparação sender != username é
+    feita já decodificada.
+    """
+    for gift in conn.execute(
+            "SELECT id, sender, status, item_id, item_price, fee FROM gift_requests "
+            "WHERE CAST(recipient AS TEXT) = ?", (username,)).fetchall():
+        sender = _as_text(gift['sender'])
+        if sender == username or _as_text(gift['status']) != 'pending':
+            continue
+        claimed = conn.execute(
+            "UPDATE gift_requests SET status = 'declined', "
+            "responded_at = CURRENT_TIMESTAMP "
+            "WHERE id = ? AND CAST(status AS TEXT) = 'pending'",
+            (gift['id'],))
+        if claimed.rowcount == 1:
+            conn.execute(
+                "UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ? "
+                "WHERE CAST(username AS TEXT) = ?",
+                (_gift_refund_amount(gift['item_id'], gift['item_price'], gift['fee'], SHOP_ITEMS), sender))  # Beta 115: clamp
+
+
+def _cancel_pending_gifts_sent_by(conn, username) -> int:
+    """Beta 131 (500#325): cancela presente pendente ENVIADO por quem
+    reinicia e devolve o total a estornar ao remetente (ele mesmo).
+
+    Antes o DELETE de gift_requests do reset apagava o pendente
+    enviado sem devolver item_price+fee — moeda sumia. A
+    reivindicação é o UPDATE de status com rowcount conferido,
+    como no recebido: só soma quem reivindicou, sem duplicar
+    (auto-presente incluso uma vez só). NÃO credita aqui: quem
+    chama (reset) soma o total ao saldo ANTES do teto/top-up de
+    moedas do reinício, senão reset viraria farm (presenteia,
+    reseta, recebe estorno + reposição). Na exclusão de conta
+    este caminho não roda — a conta e o saldo somem juntos.
+    """
+    total = 0
+    for gift in conn.execute(
+            "SELECT id, status, item_id, item_price, fee FROM gift_requests "
+            "WHERE CAST(sender AS TEXT) = ?", (username,)).fetchall():
+        if _as_text(gift['status']) != 'pending':
+            continue
+        claimed = conn.execute(
+            "UPDATE gift_requests SET status = 'declined', "
+            "responded_at = CURRENT_TIMESTAMP "
+            "WHERE id = ? AND CAST(status AS TEXT) = 'pending'",
+            (gift['id'],))
+        if claimed.rowcount == 1:
+            total += _gift_refund_amount(
+                gift['item_id'], gift['item_price'], gift['fee'], SHOP_ITEMS)
+    return total
+
+
+def _succeed_or_delete_led_clubs(conn, username: str) -> list:
+    """Beta 141 (500#326): sucessão dos clubes liderados por `username`.
+
+    Extraído do reset e reusado no delete: líder que sai transfere a
+    liderança ao sucessor (vice -> colíder -> membro mais antigo, com
+    conta existente); só apaga o clube inteiro quando não há sucessor.
+    Antes o delete apagava o clube com todos os membros dentro, ao
+    contrário do reset. Roda dentro da transação do chamador (BEGIN
+    IMMEDIATE + trava user:{username}), então leitura do sucessor e
+    transferência são atômicas com o resto do reset/delete; o
+    _purge_club_references do chamador roda depois e só limpa as
+    referências de quem saiu (founder/destaque/mensagens), sem tocar
+    no sucessor. CAST casa leader/username/role em BLOB. Devolve os
+    ids dos clubes transferidos, para recálculo de member_count.
+    """
+    transferred = []
+    for led in conn.execute(
+            "SELECT id FROM clubs WHERE CAST(leader AS TEXT) = ?",
+            (username,)).fetchall():
+        club_id = led['id']
+        successor = conn.execute(
+            "SELECT cm.username AS username FROM club_members cm "
+            "JOIN users u ON CAST(u.username AS TEXT) = CAST(cm.username AS TEXT) "
+            "WHERE cm.club_id = ? AND CAST(cm.username AS TEXT) <> ? "
+            "AND CAST(cm.username AS TEXT) <> '' "
+            "ORDER BY CASE CAST(cm.role AS TEXT) WHEN 'vice' THEN 0 WHEN 'coleader' THEN 1 ELSE 2 END, "
+            "CASE WHEN cm.joined_at IS NULL THEN 1 ELSE 0 END, "
+            "CAST(cm.joined_at AS TEXT) ASC, CAST(cm.username AS TEXT) ASC LIMIT 1",
+            (club_id, username)).fetchone()
+        successor_name = _as_text(successor['username']) if successor else ''
+        if successor_name:
+            conn.execute("UPDATE clubs SET leader = ? WHERE id = ?",
+                         (successor_name, club_id))
+            conn.execute(
+                "UPDATE club_members SET role = 'leader' WHERE club_id = ? AND CAST(username AS TEXT) = ?",
+                (club_id, successor_name))
+            transferred.append(club_id)
+        else:
+            delete_club_completely(conn, club_id)
+    return transferred
+
+
+def _purge_club_references(conn, username: str) -> None:
+    """Beta 72: limpa/anonimiza as referências ao username nas tabelas
+    novas de clube (Beta 71) que reset/delete não alcançavam. Conteúdo do
+    clube (enquete, evento, guerra) fica, sem o autor; participação e
+    mensagens do usuário somem, como já acontecia com club_messages.
+    Exceção documentada: o histórico em `games` é preservado no reset
+    (e anonimizado no delete), como já era o desenho."""
+    # Mensagem fixada do usuário: desfixa antes de apagar as mensagens.
+    # Beta 116 (S9): CAST em todas as referências abaixo — sender/
+    # created_by/banned_by/founder/featured_member em BLOB escapavam
+    # do purge e o nome sobrevivia ao reset/delete.
+    conn.execute(
+        "UPDATE clubs SET pinned_message_id = NULL WHERE pinned_message_id IN "
+        "(SELECT id FROM club_messages WHERE CAST(sender AS TEXT) = ?)", (username,))
+    # Beta 72: reações (de qualquer pessoa) às mensagens apagadas do
+    # usuário não ficam órfãs apontando para mensagem inexistente.
+    conn.execute(
+        "DELETE FROM club_message_reactions WHERE message_id IN "
+        "(SELECT id FROM club_messages WHERE CAST(sender AS TEXT) = ?)", (username,))
+    for table, column in (
+            ('club_events', 'actor'), ('club_war_messages', 'sender'),
+            ('club_invites', 'inviter')):
+        conn.execute(f"DELETE FROM {table} WHERE CAST({column} AS TEXT) = ?", (username,))  # Beta 115: BLOB
+    for table in ('club_polls', 'club_calendar_events',
+                  'club_tournaments', 'club_wars'):
+        conn.execute(f"UPDATE {table} SET created_by = '' WHERE CAST(created_by AS TEXT) = ?",
+                     (username,))
+    # Banimento imposto pelo usuário continua valendo, sem o autor.
+    conn.execute("UPDATE club_bans SET banned_by = '' WHERE CAST(banned_by AS TEXT) = ?",
+                 (username,))
+    for column in ('white_user', 'black_user'):
+        conn.execute(f"UPDATE club_war_games SET {column} = '' WHERE CAST({column} AS TEXT) = ?",
+                     (username,))
+    conn.execute("UPDATE clubs SET founder = '' WHERE CAST(founder AS TEXT) = ?", (username,))
+    conn.execute("UPDATE clubs SET featured_member = '' WHERE CAST(featured_member AS TEXT) = ?",
+                 (username,))
+    # Beta 109 (300#124): detail de evento é estruturado ("alvo:cargo") e
+    # notas/watchlist são texto da liderança que pode citar o nome — remove
+    # só a menção inteira. O REPLACE antigo era substring: apagar "ana"
+    # mutilava "anabela" ("bela") no feed e nas notas de terceiros.
+    mention = re.compile(r'(?<![\w.\-])' + re.escape(username) + r'(?![\w.\-])')
+    for row in conn.execute("SELECT id, detail FROM club_events").fetchall():
+        detail = _as_text(row['detail'])
+        if username in detail and mention.search(detail):
+            conn.execute("UPDATE club_events SET detail = ? WHERE id = ?",
+                         (mention.sub('', detail), row['id']))
+    for row in conn.execute(
+            "SELECT id, officer_notes, watchlist FROM clubs").fetchall():
+        for column in ('officer_notes', 'watchlist'):
+            text = _as_text(row[column])
+            if username in text and mention.search(text):
+                conn.execute(f"UPDATE clubs SET {column} = ? WHERE id = ?",
+                             (mention.sub('', text), row['id']))
 
 def classic_bot_rating(bot_number: int) -> int:
+    # Beta 95: domínio válido é 1..700+bônus; fora dele, clamp em vez de
+    # extrapolar a fórmula (bot 0 devolvia rating acima do teto).
+    bot_number = max(1, min(_safe_int(bot_number, 1) or 1, CLASSIC_BASE_BOT_COUNT + len(CLASSIC_BONUS_BOTS)))
     if len(CLASSIC_LEGENDS) < bot_number <= len(CLASSIC_LEGENDS) + len(CLASSIC_OFFICIAL_BOTS):
         return CLASSIC_OFFICIAL_BOTS[bot_number - len(CLASSIC_LEGENDS) - 1][1]
-    if 700 < bot_number <= 700 + len(CLASSIC_BONUS_BOTS):
-        return CLASSIC_BONUS_BOTS[bot_number - 701][1]
-    return round(300 + (700 - bot_number) * 2550 / 699)
+    if CLASSIC_BASE_BOT_COUNT < bot_number <= CLASSIC_BASE_BOT_COUNT + len(CLASSIC_BONUS_BOTS):
+        return CLASSIC_BONUS_BOTS[bot_number - CLASSIC_BASE_BOT_COUNT - 1][1]
+    return round(CLASSIC_BOT_LADDER_MIN_RATING
+                 + (CLASSIC_BASE_BOT_COUNT - bot_number)
+                 * CLASSIC_BOT_LADDER_SPAN / (CLASSIC_BASE_BOT_COUNT - 1))
+
+def _classic_profile_needs_write(conn, username: str) -> bool:
+    """Beta 120: pré-checagem SOMENTE-LEITURA do ensure_classic_profile.
+
+    GET /missions e /classic/ranking chamam o ensure a cada abertura;
+    com perfis+missões+bots completos ele tomava a trava de escrita e
+    rodava milhares de INSERT OR IGNORE à toa (sob trava externa o GET
+    esperava/500). Aqui só SELECT: falta qualquer peça -> True e o
+    caminho de escrita antigo garante só o que falta. Sem conta ->
+    False (nada a criar, como o Beta 109 já decidia sob a trava)."""
+    if not conn.execute("SELECT 1 FROM users WHERE CAST(username AS TEXT) = ?",
+                        (username,)).fetchone():
+        return False
+    modes = {_as_text(r['mode']) for r in conn.execute(
+        "SELECT mode FROM classic_profiles WHERE CAST(username AS TEXT) = ?",
+        (username,))}
+    if not set(CLASSIC_MODES) <= modes:
+        return True
+    # mission_id pode vir int, texto ou BLOB: normaliza para texto.
+    mission_ids = {(_as_text(r['mission_id'])
+                    if isinstance(r['mission_id'], (str, bytes))
+                    else str(r['mission_id']))
+                   for r in conn.execute(
+        "SELECT mission_id FROM missions WHERE CAST(username AS TEXT) = ?",
+        (username,))}
+    if not {str(m.id) for m in MISSION_DEFINITIONS} <= mission_ids:
+        return True
+    # Bots completos = números 1..700+bônus distintos em CADA modo.
+    expected_bots = CLASSIC_BASE_BOT_COUNT + len(CLASSIC_BONUS_BOTS)
+    bot_counts = {_as_text(r['mode']): _safe_int(r['n']) for r in conn.execute(
+        "SELECT CAST(mode AS TEXT) AS mode, "
+        "COUNT(DISTINCT CAST(bot_number AS INTEGER)) AS n "
+        "FROM classic_bots WHERE CAST(username AS TEXT) = ? "
+        "AND CAST(bot_number AS INTEGER) BETWEEN 1 AND ? "
+        "GROUP BY CAST(mode AS TEXT)", (username, expected_bots))}
+    return any(bot_counts.get(mode, 0) < expected_bots for mode in CLASSIC_MODES)
+
 
 def ensure_classic_profile(username: str):
+    # Beta 120: fast-path de leitura — completo (ou sem conta) não toma
+    # trava de escrita nenhuma.
+    with get_db() as conn:
+        if not _classic_profile_needs_write(conn, username):
+            return
     with get_db() as conn:
         begin_scoped_transaction(conn, f"classic:{username}")
         cursor = conn.cursor()
-        user = cursor.execute("SELECT rating, calibrated FROM users WHERE username = ?", (username,)).fetchone()
-        seed_rating = 400
-        cursor.executemany(
-            "INSERT OR IGNORE INTO classic_profiles (username, mode, rating) VALUES (?, ?, ?)",
-            [(username, mode, seed_rating) for mode in CLASSIC_MODES]
-        )
-        cursor.executemany(
-            "INSERT OR IGNORE INTO missions (username, mission_id) VALUES (?, ?)",
-            [(username, m[0]) for m in MISSION_DEFINITIONS]
-        )
-        row = cursor.execute("SELECT COUNT(*) as cnt FROM classic_bots WHERE username = ? AND mode = 'blitz'", (username,)).fetchone()
-        if row and row['cnt'] >= 700:
-            for mode in CLASSIC_MODES:
-                if mode == 'blitz':
-                    continue
-                cursor.execute("""
-                    INSERT OR IGNORE INTO classic_bots (username, bot_number, mode, name_pt, name_en, name_es, name_fr, rating, style)
-                    SELECT username, bot_number, ?, name_pt, name_en, name_es, name_fr, rating, style
-                    FROM classic_bots WHERE username = ? AND mode = 'blitz'
-                """, (mode, username))
-            bonus_rows = [
-                (username, 700 + index, mode, name, name, name, name, rating, CLASSIC_STYLES[(index - 1) % len(CLASSIC_STYLES)])
-                for index, (name, rating) in enumerate(CLASSIC_BONUS_BOTS, 1)
-                for mode in CLASSIC_MODES
-            ]
-            cursor.executemany("""
-                INSERT OR IGNORE INTO classic_bots
-                    (username, bot_number, mode, name_pt, name_en, name_es, name_fr, rating, style)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """, bonus_rows)
+        # Beta 109 (300#125): sem conta não cria perfil/missões/bots
+        # fantasma (eram 2.133 linhas para um username inexistente); a
+        # consulta de rating/calibrated era morta (seed é sempre 400).
+        if not cursor.execute("SELECT 1 FROM users WHERE CAST(username AS TEXT) = ?",
+                              (username,)).fetchone():
             return
-
-        bot_rows = []
-        for bot_number in range(1, 701):
+        seed_rating = CLASSIC_SEED_RATING
+        # Beta 117: perfil/missao em BLOB nao casa a PK do INSERT OR
+        # IGNORE (duplicava e resetava); insert so sem linha via CAST.
+        cursor.executemany(
+            "INSERT INTO classic_profiles (username, mode, rating) SELECT ?, ?, ? "
+            "WHERE NOT EXISTS (SELECT 1 FROM classic_profiles "
+            "WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?)",
+            [(username, mode, seed_rating, username, mode) for mode in CLASSIC_MODES]
+        )
+        cursor.executemany(
+            "INSERT INTO missions (username, mission_id) SELECT ?, ? WHERE NOT EXISTS "
+            "(SELECT 1 FROM missions WHERE CAST(username AS TEXT) = ? "
+            "AND CAST(mission_id AS TEXT) = CAST(? AS TEXT))",
+            [(username, m.id, username, m.id) for m in MISSION_DEFINITIONS]
+        )
+        # Beta 124: o atalho "blitz com >=700 linhas" nao reparava bot
+        # faltante (contagem inflada por numeros fora da faixa/gemeas
+        # passava, e a copia por modo nao recriava o que faltava no
+        # proprio blitz). Agora, ja sob a trava e so quando a
+        # pre-checagem apontou falta: 1) copia o blitz existente p/ os
+        # outros modos (preserva rating evoluido), 2) semeia o que
+        # ainda faltar em qualquer modo. Tudo com NOT EXISTS via CAST
+        # (gemea BLOB nao duplica) — fecha tambem o 300#126 (bonus_rows
+        # e copia por modo duplicados nos dois ramos).
+        blitz_by_number = {}
+        for r in cursor.execute(
+                "SELECT bot_number, name_pt, name_en, name_es, name_fr, rating, style "
+                "FROM classic_bots WHERE CAST(username AS TEXT) = ? "
+                "AND CAST(mode AS TEXT) = 'blitz'", (username,)).fetchall():
+            number = _safe_int(r['bot_number'], 0)
+            if 1 <= number <= CLASSIC_BASE_BOT_COUNT and number not in blitz_by_number:
+                blitz_by_number[number] = r
+        copy_rows = [
+            (username, number, mode, _as_text(r['name_pt']), _as_text(r['name_en']),
+             _as_text(r['name_es']), _as_text(r['name_fr']),
+             _safe_int(r['rating'], CLASSIC_SEED_RATING), _as_text(r['style']))
+            for number, r in sorted(blitz_by_number.items())
+            for mode in CLASSIC_MODES if mode != 'blitz'
+        ]
+        seed_rows = []
+        for bot_number in range(1, CLASSIC_BASE_BOT_COUNT + 1):
             if bot_number <= len(CLASSIC_LEGENDS):
                 names = [CLASSIC_LEGENDS[bot_number - 1]] * 4
             elif bot_number <= len(CLASSIC_LEGENDS) + len(CLASSIC_OFFICIAL_BOTS):
                 names = [CLASSIC_OFFICIAL_BOTS[bot_number - len(CLASSIC_LEGENDS) - 1][0]] * 4
             else:
                 names = [classic_bot_identity(bot_number)[0]] * 4
-            bot_rows.append((username, bot_number, 'blitz', *names, classic_bot_rating(bot_number), CLASSIC_STYLES[(bot_number - 1) % len(CLASSIC_STYLES)]))
-
+            for mode in CLASSIC_MODES:
+                seed_rows.append((username, bot_number, mode, *names,
+                                  classic_bot_rating(bot_number),
+                                  CLASSIC_STYLES[(bot_number - 1) % len(CLASSIC_STYLES)]))
+        for index, (name, rating) in enumerate(CLASSIC_BONUS_BOTS, 1):
+            for mode in CLASSIC_MODES:
+                seed_rows.append((username, CLASSIC_BASE_BOT_COUNT + index, mode, name, name, name, name,
+                                  rating, CLASSIC_STYLES[(index - 1) % len(CLASSIC_STYLES)]))
+        # Copia primeiro (rating evoluido), semente depois (so faltante).
         cursor.executemany("""
-            INSERT OR IGNORE INTO classic_bots (username, bot_number, mode, name_pt, name_en, name_es, name_fr, rating, style)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, bot_rows)
+            INSERT INTO classic_bots (username, bot_number, mode, name_pt, name_en, name_es, name_fr, rating, style)
+            SELECT ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (
+                SELECT 1 FROM classic_bots WHERE CAST(username AS TEXT) = CAST(? AS TEXT)
+                AND CAST(bot_number AS TEXT) = CAST(? AS TEXT) AND CAST(mode AS TEXT) = CAST(? AS TEXT))
+        """, [row + (row[0], row[1], row[2]) for row in copy_rows + seed_rows])
 
-        for mode in CLASSIC_MODES:
-            if mode == 'blitz':
-                continue
-            cursor.execute("""
-                INSERT OR IGNORE INTO classic_bots (username, bot_number, mode, name_pt, name_en, name_es, name_fr, rating, style)
-                SELECT username, bot_number, ?, name_pt, name_en, name_es, name_fr, rating, style
-                FROM classic_bots WHERE username = ? AND mode = 'blitz'
-            """, (mode, username))
-        bonus_rows = [
-            (username, 700 + index, mode, name, name, name, name, rating, CLASSIC_STYLES[(index - 1) % len(CLASSIC_STYLES)])
-            for index, (name, rating) in enumerate(CLASSIC_BONUS_BOTS, 1)
-            for mode in CLASSIC_MODES
-        ]
-        cursor.executemany("""
-            INSERT OR IGNORE INTO classic_bots
-                (username, bot_number, mode, name_pt, name_en, name_es, name_fr, rating, style)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-        """, bonus_rows)
+def _simulate_bot_matches(ratings: dict, matches: int, rng=random) -> None:
+    """Simula `matches` partidas bot x bot mexendo em `ratings`.
+
+    Beta 152 (300#128): antes cada partida copiava list(ratings) e
+    varria os ~711 bots p/ achar adversario a +-250 — 250 partidas
+    x 711 varreduras dentro da trava de escrita do ranking. Agora
+    os bots vivem ordenados por rating e a janela de adversarios
+    sai por bisect (log n); o sorteio continua uniforme entre os
+    adversarios da janela, sem montar a lista deles. A ordem
+    (rating, sequencia) usa sequencia unica p/ nunca comparar
+    bot_number de tipos mistos (int/texto/BLOB gemeos no banco).
+    Regras iguais as de antes: expectativa Elo, K por faixa,
+    rating preso entre 200 e 3000 (Beta 135, 500#341)."""
+    keys = list(ratings)
+    if len(keys) < 2 or matches <= 0:
+        return
+    seq = {num: index for index, num in enumerate(keys)}
+    ordered = sorted((ratings[num], seq[num]) for num in keys)
+    for _ in range(matches):
+        first_num = keys[rng.randrange(len(keys))]
+        first_r = ratings[first_num]
+        # Janela [first_r-250, first_r+250] na lista ordenada; a
+        # sequencia sentinela (-1 / len) inclui todos os empates
+        # de rating nas bordas.
+        lo = bisect.bisect_left(ordered, (first_r - CLASSIC_SIM_OPPONENT_WINDOW, -1))
+        hi = bisect.bisect_right(ordered, (first_r + CLASSIC_SIM_OPPONENT_WINDOW, len(keys)))
+        if hi - lo <= 1:
+            continue  # so ele mesmo na janela: sem adversario
+        self_idx = bisect.bisect_left(ordered, (first_r, seq[first_num]))
+        pick = lo + rng.randrange(hi - lo - 1)
+        if pick >= self_idx:
+            pick += 1  # pula o proprio bot sem montar lista
+        second_r, second_seq = ordered[pick]
+        second_num = keys[second_seq]
+
+        expected_1 = elo_expected(first_r, second_r)
+        score_1 = 1.0 if rng.random() < expected_1 else 0.0
+        k1 = (CLASSIC_SIM_K_ELITE if first_r >= CLASSIC_SIM_K_ELITE_THRESHOLD
+              else (CLASSIC_SIM_K_MID if first_r >= CLASSIC_SIM_K_MID_THRESHOLD
+                    else CLASSIC_SIM_K_BASE))
+        k2 = (CLASSIC_SIM_K_ELITE if second_r >= CLASSIC_SIM_K_ELITE_THRESHOLD
+              else (CLASSIC_SIM_K_MID if second_r >= CLASSIC_SIM_K_MID_THRESHOLD
+                    else CLASSIC_SIM_K_BASE))
+        new_first = min(CLASSIC_SIM_RATING_MAX, max(CLASSIC_SIM_RATING_MIN, round(
+            first_r + k1 * (score_1 - expected_1))))
+        new_second = min(CLASSIC_SIM_RATING_MAX, max(CLASSIC_SIM_RATING_MIN, round(
+            second_r + k2 * ((1.0 - score_1) - (1.0 - expected_1)))))
+        # Reposiciona os dois na ordenacao (remove pelos valores
+        # antigos, insere pelos novos) e grava no dict do chamador.
+        for num, old_r, new_r in ((first_num, first_r, new_first),
+                                  (second_num, second_r, new_second)):
+            del ordered[bisect.bisect_left(ordered, (old_r, seq[num]))]
+            bisect.insort(ordered, (new_r, seq[num]))
+            ratings[num] = new_r
+
 
 def simulate_classic_bots(username: str, mode: str = 'blitz'):
+    # Beta 120: pré-checagem somente-leitura — sem rodada vencida
+    # (menos de 10 min desde a última simulação) o GET do ranking não
+    # toma trava de escrita. Perfil ausente também é só leitura;
+    # last_simulation ilegível (elapsed NULL) segue para a escrita que
+    # reinicia o relógio, como antes. Sob a trava tudo é relido e a
+    # reivindicação guardada continua valendo.
+    with get_db() as conn:
+        peek = conn.execute(
+            f"SELECT CAST((julianday('now') - julianday(last_simulation)) * {CLASSIC_MINUTES_PER_DAY} AS INTEGER) as elapsed "
+            "FROM classic_profiles WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?",
+            (username, mode)).fetchone()
+        if not peek or (peek['elapsed'] is not None and 0 <= peek['elapsed'] < CLASSIC_SIM_INTERVAL_MINUTES):
+            return
     with get_db() as conn:
         begin_scoped_transaction(conn, f"classic:{username}:{mode}")
         cursor = conn.cursor()
         profile = cursor.execute(
-            "SELECT last_simulation, CAST((julianday('now') - julianday(last_simulation)) * 1440 AS INTEGER) as elapsed FROM classic_profiles WHERE username = ? AND mode = ?",
+            f"SELECT last_simulation, CAST((julianday('now') - julianday(last_simulation)) * {CLASSIC_MINUTES_PER_DAY} AS INTEGER) as elapsed FROM classic_profiles WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?",
             (username, mode)
         ).fetchone()
         if not profile:
             return
+        if profile['elapsed'] is None:
+            # Beta 99: last_simulation NULL/inválido congelava os bots do
+            # modo para sempre; reinicia o relógio da simulação.
+            cursor.execute(
+                "UPDATE classic_profiles SET last_simulation = CURRENT_TIMESTAMP "
+                "WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ? AND julianday(last_simulation) IS NULL",
+                (username, mode))
+            return
         elapsed_minutes = profile['elapsed'] or 0
-        rounds = min(10, elapsed_minutes // 10)
+        rounds = min(CLASSIC_SIM_MAX_ROUNDS,
+                     elapsed_minutes // CLASSIC_SIM_INTERVAL_MINUTES)
         if not rounds:
             return
+        # Beta 135 (500#341): bots conferidos ANTES do claim — com
+        # menos de 2 bots a simulacao nao roda e o claim antigo
+        # queimava o relogio (last_simulation=now) sem simular nada,
+        # adiando a rodada de verdade por mais 10 min a cada visita.
+        bot_rows = cursor.execute("SELECT bot_number, rating FROM classic_bots WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?", (username, mode)).fetchall()
+        ratings = {r['bot_number']: (_safe_int(r['rating'], CLASSIC_SEED_RATING) or CLASSIC_SEED_RATING) for r in bot_rows}
+        if len(ratings) < 2:
+            return  # Beta 95: perfil sem bots (purga parcial) não derruba com IndexError  # Beta 80: rating em texto quebrava a simulação a cada ranking/matchmake
         claimed = cursor.execute(
-            "UPDATE classic_profiles SET last_simulation = CURRENT_TIMESTAMP WHERE username = ? AND mode = ? AND last_simulation = ?",
+            "UPDATE classic_profiles SET last_simulation = CURRENT_TIMESTAMP WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ? AND last_simulation = ?",
             (username, mode, profile['last_simulation'])
         )
         if claimed.rowcount != 1:
             return
+        initial_ratings = dict(ratings)  # Beta 65: guarda da escrita final (comentário abaixo)
 
-        bot_rows = cursor.execute("SELECT bot_number, rating FROM classic_bots WHERE username = ? AND mode = ?", (username, mode)).fetchall()
-        ratings = {r['bot_number']: r['rating'] for r in bot_rows}
+        # Beta 152 (300#128): janela por bisect, sem varrer os
+        # ~711 bots por partida dentro da trava de escrita.
+        _simulate_bot_matches(ratings, rounds * CLASSIC_SIM_MATCHES_PER_ROUND)
 
-        for _ in range(rounds * 25):
-            first_num = random.choice(list(ratings))
-            first_r = ratings[first_num]
-            opponents = [num for num, r in ratings.items() if abs(r - first_r) <= 250 and num != first_num]
-            if not opponents:
-                continue
-            second_num = random.choice(opponents)
-            second_r = ratings[second_num]
-
-            expected_1 = elo_expected(first_r, second_r)
-            score_1 = 1.0 if random.random() < expected_1 else 0.0
-
-            k1 = 8 if first_r >= 2500 else (14 if first_r >= 1800 else 28)
-            k2 = 8 if second_r >= 2500 else (14 if second_r >= 1800 else 28)
-
-            ratings[first_num] = max(200, round(first_r + k1 * (score_1 - expected_1)))
-            ratings[second_num] = max(200, round(second_r + k2 * ((1.0 - score_1) - (1.0 - expected_1))))
-
+        # Beta 65: escrita guardada pelo rating lido no começo da simulação.
+        # A liquidação de uma partida Bermuda mexe no rating do bot sob outra
+        # trava (game:{id}); sem a guarda, esta escrita absoluta apagava a
+        # variação dela. Bot mexido no meio não é atualizado nesta rodada —
+        # a próxima simulação lê o valor novo.
         cursor.executemany(
-            "UPDATE classic_bots SET rating = ? WHERE username = ? AND mode = ? AND bot_number = ?",
-            [(r, username, mode, num) for num, r in ratings.items()]
+            "UPDATE classic_bots SET rating = ? WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ? AND bot_number = ? AND rating = ?",
+            [(r, username, mode, num, initial_ratings[num]) for num, r in ratings.items()]
         )
 
+def _avatar_dimensions(kind: str, raw: bytes):
+    """Beta 72: dimensões reais do avatar (PNG IHDR / JPEG SOF / WebP).
+
+    Antes só os magic bytes eram conferidos: um PNG de 100000x100000
+    (bomba de descompressão no cliente de quem visse o perfil) passava.
+    Retorna (largura, altura) ou None se a estrutura não fecha.
+    """
+    try:
+        if kind == 'png':
+            if len(raw) < 24 or raw[12:16] != b'IHDR':
+                return None
+            return (int.from_bytes(raw[16:20], 'big'),
+                    int.from_bytes(raw[20:24], 'big'))
+        if kind in ('jpeg', 'jpg'):
+            pos = 2
+            seen_dims = None  # Beta 117: dois SOF furavam o teto
+            while pos + 4 <= len(raw):
+                if raw[pos] != 0xFF:
+                    return None
+                marker = raw[pos + 1]
+                if marker == 0xDA:  # SOS: dados da imagem; SOF tinha que vir antes
+                    return seen_dims
+                if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+                    pos += 2
+                    continue
+                length = int.from_bytes(raw[pos + 2:pos + 4], 'big')
+                if length < 2 or pos + 2 + length > len(raw):
+                    return None
+                if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+                              0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                    if length < 7 or seen_dims is not None:
+                        return None
+                    seen_dims = (int.from_bytes(raw[pos + 7:pos + 9], 'big'),
+                                 int.from_bytes(raw[pos + 5:pos + 7], 'big'))
+                pos += 2 + length
+            return None
+        if kind == 'webp':
+            if len(raw) < 21:
+                return None
+            chunk = raw[12:16]
+            if chunk == b'VP8X' and len(raw) >= 30:
+                return (int.from_bytes(raw[24:27], 'little') + 1,
+                        int.from_bytes(raw[27:30], 'little') + 1)
+            if chunk == b'VP8 ' and len(raw) >= 30 and raw[23:26] == b'\x9d\x01\x2a':
+                return (int.from_bytes(raw[26:28], 'little') & 0x3FFF,
+                        int.from_bytes(raw[28:30], 'little') & 0x3FFF)
+            if chunk == b'VP8L' and len(raw) >= 25 and raw[20] == 0x2F:
+                bits = int.from_bytes(raw[21:25], 'little')
+                return ((bits & 0x3FFF) + 1, ((bits >> 14) & 0x3FFF) + 1)
+            return None
+    except (IndexError, ValueError):
+        return None
+    return None
+
+
+def _strip_jpeg_exif(raw: bytes) -> bytes:
+    """Beta 72: remove segmentos APP1 de EXIF (GPS/câmera) do JPEG antes
+    de gravar o avatar — a foto de perfil não pode vazar localização."""
+    if not raw.startswith(b'\xff\xd8'):
+        return raw
+    out = bytearray(raw[:2])
+    pos = 2
+    while pos + 4 <= len(raw):
+        if raw[pos] != 0xFF:
+            break
+        marker = raw[pos + 1]
+        if marker == 0xDA:  # SOS: resto é a imagem
+            # Beta 99: corta tudo depois do EOI (FFD9) — EXIF/metadado
+            # colado apos o fim da imagem nao pode ir gravado no avatar.
+            # Beta 116 (S14): o rfind mantinha o lixo ENTRE dois EOI
+            # (trailing com um segundo FFD9 no fim passava inteiro).
+            # Varre o scan de verdade: FF00 é byte escapado, FFD0-D7
+            # são RST e FF repetido é padding — nenhum é EOI. Outro
+            # marcador é segmento entre scans (JPEG progressivo: DHT/
+            # SOS de novo), pulado pelo tamanho; o corte é no PRIMEIRO
+            # FFD9 real.
+            scan = raw[pos:]
+            if len(scan) < 4:
+                return bytes(out) + b'\xff\xd9'
+            sos_length = int.from_bytes(scan[2:4], 'big')
+            if sos_length < 2 or 2 + sos_length > len(scan):
+                return bytes(out) + b'\xff\xd9'
+            i = 2 + sos_length
+            # Beta 119: APPn/COM ENTRE scans (progressivo) tambem sai —
+            # antes o segmento era pulado na varredura mas copiado junto
+            # no scan[:i+2] final, e o GPS ia gravado no avatar.
+            kept = bytearray(scan[:i])
+            copy_from = i
+            while i < len(scan):
+                if scan[i] != 0xFF:
+                    i += 1
+                    continue
+                if i + 1 >= len(scan):
+                    break  # FF solto no fim: scan truncado, mantém como veio
+                nxt = scan[i + 1]
+                if nxt == 0x00 or nxt == 0x01 or 0xD0 <= nxt <= 0xD7:
+                    i += 2  # escapado/TEM/RST: dado do scan
+                    continue
+                if nxt == 0xFF:
+                    i += 1  # padding: o próximo FF é o marcador
+                    continue
+                if nxt == 0xD9:
+                    kept += scan[copy_from:i + 2]
+                    out += kept
+                    return bytes(out)
+                # Marcador com segmento entre scans (progressivo).
+                if i + 4 > len(scan):
+                    kept += scan[copy_from:i]
+                    out += kept + b'\xff\xd9'
+                    return bytes(out)
+                seg_length = int.from_bytes(scan[i + 2:i + 4], 'big')
+                if seg_length < 2 or i + 2 + seg_length > len(scan):
+                    kept += scan[copy_from:i]
+                    out += kept + b'\xff\xd9'
+                    return bytes(out)
+                if 0xE0 <= nxt <= 0xEF or nxt == 0xFE:
+                    kept += scan[copy_from:i]  # descarta APPn/COM
+                    i += 2 + seg_length
+                    copy_from = i
+                else:
+                    i += 2 + seg_length
+            kept += scan[copy_from:]
+            out += kept
+            return bytes(out)
+        if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+            out += raw[pos:pos + 2]
+            pos += 2
+            continue
+        length = int.from_bytes(raw[pos + 2:pos + 4], 'big')
+        if length < 2 or pos + 2 + length > len(raw):
+            # Beta 99: segmento malformado truncava copiando o resto cru
+            # (EXIF/GPS depois do lixo ia gravado). Fecha no EOI e para.
+            return bytes(out) + b'\xff\xd9'
+        segment = raw[pos:pos + 2 + length]
+        # Beta 96: whitelist — APPn (EXIF/XMP/ICC) e COM podem carregar
+        # GPS/texto/polyglot; avatar nao precisa de nenhum deles.
+        if not (0xE0 <= marker <= 0xEF or marker == 0xFE):
+            out += segment
+        pos += 2 + length
+    # Beta 99: lixo fora de segmento nao e copiado (podia ser EXIF solto).
+    return bytes(out) + b'\xff\xd9'
+
+
+def _strip_png_metadata(raw: bytes) -> bytes:
+    """Beta 87 (C4): remove chunks de metadados do PNG (eXIf/tEXt/iTXt/zTXt)
+    antes de gravar o avatar — o strip da Beta 72 só cobria o JPEG."""
+    if not raw.startswith(b'\x89PNG\r\n\x1a\n'):
+        return raw
+    out = bytearray(raw[:8])
+    pos = 8
+    while pos + 8 <= len(raw):
+        length = int.from_bytes(raw[pos:pos + 4], 'big')
+        chunk_type = raw[pos + 4:pos + 8]
+        end = pos + 8 + length + 4
+        if length < 0 or end > len(raw):
+            return b''  # Beta 109 (300#120): truncado nao grava pela metade
+        # Beta 96: whitelist de chunks essenciais (fora iCCP/APNG/desconhecidos).
+        if chunk_type in (b'IHDR', b'PLTE', b'IDAT', b'IEND', b'tRNS', b'gAMA', b'cHRM', b'sRGB'):
+            out += raw[pos:end]
+        pos = end
+        if chunk_type == b'IEND':
+            break
+    # Beta 95: nada depois do IEND é imagem — trailing (metadado colado)
+    # era mantido porque out termina no CRC, nunca em b'IEND'.
+    # Beta 109: sem IEND a estrutura nao fecha — invalido, nao parcial.
+    return bytes(out) if out.endswith(b'\x00\x00\x00\x00IEND\xaeB`\x82') else b'' 
+
+
+def _strip_webp_metadata(raw: bytes) -> bytes:
+    """Beta 87 (C4): remove chunks EXIF/XMP do WebP (recalculando o
+    tamanho do RIFF) antes de gravar o avatar.
+
+    Beta 109 (300#120): limpa também as flags EXIF/XMP/ICC do VP8X (o
+    chunk sumia mas a flag anunciava metadado que não existe mais) e
+    chunk truncado/sobra no fim devolve b'' (imagem inválida) em vez de
+    descartar o pedaço em silêncio e gravar um WebP quebrado."""
+    if len(raw) < 12 or raw[:4] != b'RIFF' or raw[8:12] != b'WEBP':
+        return b''
+    out = bytearray(raw[:12])
+    pos = 12
+    while pos + 8 <= len(raw):
+        chunk_type = raw[pos:pos + 4]
+        size = int.from_bytes(raw[pos + 4:pos + 8], 'little')
+        end = pos + 8 + size + (size % 2)
+        if end > len(raw):
+            return b''  # chunk truncado: nao grava imagem pela metade
+        # Beta 117: whitelist (chunk desconhecido com GPS passava).
+        if chunk_type in (b'VP8X', b'VP8 ', b'VP8L', b'ALPH', b'ANIM', b'ANMF'):
+            chunk = bytearray(raw[pos:end])
+            if chunk_type == b'VP8X' and size >= 1:
+                chunk[8] &= ~0x2C  # flags ICC(0x20)|EXIF(0x08)|XMP(0x04)
+            out += chunk
+        pos = end
+    if pos != len(raw):
+        return b''  # sobra que nao fecha chunk: estrutura invalida
+    out[4:8] = (len(out) - 8).to_bytes(4, 'little')
+    return bytes(out)
+
+
+def _avatar_structure_ok(kind: str, raw: bytes) -> bool:
+    """Beta 109 (300#121, parcial): estrutura completa da imagem, não só
+    o cabeçalho — PNG só com IHDR, JPEG sem scan e WebP só com VP8X
+    passavam e viravam avatar quebrado (e polyglot) no perfil. Sem
+    Pillow no deploy, valida chunks/marcadores; a
+    decodificação total dos pixels segue pendente na lista."""
+    try:
+        if kind == 'png':
+            # Beta 136 (300#121, parcial): CRC de cada chunk +
+            # descompressao do IDAT com teto — PNG com IDAT lixo ou
+            # CRC errado passava e virava avatar quebrado. JPEG/WebP
+            # seguem so estruturais (sem Pillow no deploy).
+            import binascii as _binascii
+            import zlib as _zlib
+            pos, seen_idat, idat = 8, False, bytearray()
+            width = height = 0
+            while pos + 8 <= len(raw):
+                length = int.from_bytes(raw[pos:pos + 4], 'big')
+                chunk_type = raw[pos + 4:pos + 8]
+                end = pos + 8 + length + 4
+                if end > len(raw):
+                    return False
+                crc_stored = int.from_bytes(raw[pos + 8 + length:end], 'big')
+                if _binascii.crc32(raw[pos + 4:pos + 8 + length]) & 0xffffffff != crc_stored:
+                    return False
+                if chunk_type == b'IHDR' and length >= 8:
+                    width = int.from_bytes(raw[pos + 8:pos + 12], 'big')
+                    height = int.from_bytes(raw[pos + 12:pos + 16], 'big')
+                if chunk_type == b'IDAT' and length > 0:
+                    seen_idat = True
+                    idat += raw[pos + 8:pos + 8 + length]
+                    if len(idat) > AVATAR_PNG_IDAT_MAX_BYTES:
+                        return False
+                pos = end
+                if chunk_type == b'IEND':
+                    if not seen_idat or not (0 < width <= AVATAR_MAX_DIMENSION and 0 < height <= AVATAR_MAX_DIMENSION):
+                        return False
+                    # Teto de saida: pior caso RGBA 4 bytes/pixel +
+                    # filtro por linha; decompressobj com max_length
+                    # nao estoura memoria com zip-bomb de pixels.
+                    cap = height * (1 + width * 4) + AVATAR_PNG_DECODED_SLACK_BYTES
+                    try:
+                        out = _zlib.decompressobj().decompress(bytes(idat), cap + 1)
+                    except _zlib.error:
+                        return False
+                    return 0 < len(out) <= cap
+            return False
+        if kind in ('jpeg', 'jpg'):
+            pos, seen_sof = 2, False
+            while pos + 4 <= len(raw):
+                if raw[pos] != 0xFF:
+                    return False
+                marker = raw[pos + 1]
+                if marker == 0xDA:  # SOS: precisa de scan com dados ate o EOI
+                    scan = raw[pos + 2:]
+                    return seen_sof and len(scan) > 2 and b'\xff\xd9' in scan
+                if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:
+                    pos += 2
+                    continue
+                length = int.from_bytes(raw[pos + 2:pos + 4], 'big')
+                if length < 2 or pos + 2 + length > len(raw):
+                    return False
+                if marker in (0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7,
+                              0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF):
+                    seen_sof = True
+                pos += 2 + length
+            return False
+        if kind == 'webp':
+            pos, seen_image = 12, False
+            while pos + 8 <= len(raw):
+                chunk_type = raw[pos:pos + 4]
+                size = int.from_bytes(raw[pos + 4:pos + 8], 'little')
+                end = pos + 8 + size + (size % 2)
+                if end > len(raw):
+                    return False
+                if chunk_type in (b'VP8 ', b'VP8L', b'ANMF') and size > 0:
+                    seen_image = True
+                pos = end
+            return seen_image and pos == len(raw)
+    except (IndexError, ValueError):
+        return False
+    return False
+
+
+def _avatar_thumbnail(kind: str, raw: bytes):
+    """Beta 228 (300#121/500#232): decodifica os pixels de verdade com
+    Pillow e devolve a miniatura (maior lado 512) reencodada no mesmo
+    formato, ou None se a imagem nao decodifica (arquivo truncado ou
+    lixo estruturalmente plausivel vira avatar quebrado/polyglot).
+    A reencodacao tambem derruba EXIF/metadado por construcao.
+    Sem Pillow instalado, devolve raw intacto: a validacao estrutural
+    das Betas 72/109/136 segue valendo como rede de seguranca."""
+    try:
+        from PIL import Image
+    except ImportError:
+        return raw
+    try:
+        import io as _io
+        img = Image.open(_io.BytesIO(raw))
+        # Teto de dimensao pelo cabecalho ANTES de decodificar pixels
+        # (bomba de descompressao: 4096x4096x4 = 64 MiB no maximo).
+        if img.width > AVATAR_MAX_DIMENSION or img.height > AVATAR_MAX_DIMENSION:
+            return None
+        img.load()  # decodifica de verdade: truncado/lixo estoura aqui
+        img.thumbnail((AVATAR_THUMBNAIL_MAX_DIMENSION,
+                       AVATAR_THUMBNAIL_MAX_DIMENSION))
+        out = _io.BytesIO()
+        if kind == 'png':
+            if img.mode == 'P':
+                img = img.convert('RGBA' if 'transparency' in img.info else 'RGB')
+            img.save(out, 'PNG', optimize=True)
+        elif kind == 'webp':
+            if img.mode not in ('RGB', 'RGBA'):
+                img = img.convert('RGBA')
+            img.save(out, 'WEBP', quality=88)
+        else:  # jpeg/jpg: fundo branco p/ quem tem alfa, sem EXIF
+            if img.mode == 'RGB':
+                pass
+            elif img.mode in ('RGBA', 'LA', 'P'):
+                rgba = img.convert('RGBA')
+                fundo = Image.new('RGBA', rgba.size, (255, 255, 255, 255))
+                img = Image.alpha_composite(fundo, rgba).convert('RGB')
+            else:
+                img = img.convert('RGB')
+            img.save(out, 'JPEG', quality=88)
+        return out.getvalue() or None
+    except Exception:
+        return None
+
+
 @user_bp.route('/profile/avatar', methods=['POST'])
-@rate_limit(max_requests=10, window_seconds=60)
+@rate_limit(max_requests=PROFILE_AVATAR_RATE_LIMIT, window_seconds=PROFILE_RATE_WINDOW_SECONDS)
 def update_avatar():
-    data = request.get_json(silent=True) or {}
+    """Grava ou apaga a foto de perfil da propria conta. Acesso: logado (so a propria conta)."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username') or ''
     avatar = data.get('avatar', '')
     if avatar == '':
         if not username:
             return jsonify({"error": "Não autenticado."}), 401
         with get_db() as conn:
-            conn.execute("UPDATE users SET avatar = '' WHERE username = ?", (username,))
+            conn.execute("UPDATE users SET avatar = '' WHERE CAST(username AS TEXT) = ?", (username,))
         return jsonify({"success": True, "avatar": ""})
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401  # Beta 96: antes de processar imagem
     avatar = ''.join(avatar.split()) if isinstance(avatar, str) else avatar
     match = re.fullmatch(r'data:image/(png|jpe?g|webp);base64,([A-Za-z0-9+/=]+)', avatar) if isinstance(avatar, str) else None
     valid_image = False
-    if match and len(avatar) <= 1_400_000:
+    if match and len(avatar) <= AVATAR_MAX_DATA_URL_LENGTH:
         try:
             raw = base64.b64decode(match.group(2), validate=True)
         except (binascii.Error, ValueError):
@@ -186,58 +1061,141 @@ def update_avatar():
             (kind == 'png' and raw.startswith(b'\x89PNG\r\n\x1a\n')) or
             (kind in ('jpeg', 'jpg') and raw.startswith(b'\xff\xd8\xff')) or
             (kind == 'webp' and len(raw) >= 12 and raw[:4] == b'RIFF' and raw[8:12] == b'WEBP')
-        ) and 0 < len(raw) <= 1_048_576
+        ) and 0 < len(raw) <= AVATAR_MAX_RAW_BYTES
+        if valid_image:
+            # Beta 72: dimensões reais com teto 4096x4096 e EXIF removido
+            # do JPEG; o data URL gravado é o da imagem já limpa.
+            dimensions = _avatar_dimensions(kind, raw)
+            valid_image = bool(dimensions) and 1 <= dimensions[0] <= AVATAR_MAX_DIMENSION \
+                and 1 <= dimensions[1] <= AVATAR_MAX_DIMENSION \
+                and _avatar_structure_ok(kind, raw)  # Beta 109 (300#121)
+            if valid_image and kind in ('jpeg', 'jpg'):
+                raw = _strip_jpeg_exif(raw)
+            elif valid_image and kind == 'png':
+                raw = _strip_png_metadata(raw)  # Beta 87 (C4): eXIf/tEXt também vazavam GPS
+            elif valid_image and kind == 'webp':
+                raw = _strip_webp_metadata(raw)  # Beta 87 (C4): EXIF/XMP do WebP idem
+            if valid_image and not raw:
+                valid_image = False  # Beta 109: strip recusou (truncado)
+            if valid_image:
+                # Beta 228 (300#121/500#232): decodificacao real dos
+                # pixels + miniatura 512 — o que vai p/ o banco e a
+                # miniatura reencodada (sem EXIF, ~100x menor em listas).
+                raw = _avatar_thumbnail(kind, raw)
+                if not raw:
+                    valid_image = False  # nao decodifica: avatar invalido
+            if valid_image:
+                avatar = (f"data:image/{kind};base64,"
+                          + base64.b64encode(raw).decode('ascii'))
     if not username or not valid_image:
         return jsonify({"error": "Imagem inválida ou muito grande (máximo 1MB)."}), 400
 
     with get_db() as conn:
         cursor = conn.cursor()
-        cursor.execute("UPDATE users SET avatar = ? WHERE username = ? COLLATE NOCASE", (avatar, username))
+        cursor.execute("UPDATE users SET avatar = ? WHERE CAST(username AS TEXT) = ?", (avatar, username))  # Beta 96: match exato
         if cursor.rowcount != 1:
             return jsonify({"error": "Conta não encontrada."}), 404
 
     return jsonify({"success": True, "avatar": avatar})
 
 @user_bp.route('/profile/name', methods=['POST'])
-@rate_limit(max_requests=10, window_seconds=60)
+@rate_limit(max_requests=PROFILE_NAME_RATE_LIMIT, window_seconds=PROFILE_RATE_WINDOW_SECONDS)
 def update_profile_name():
+    """Troca o nome de exibicao (trocas seguintes cobram moedas). Acesso: logado (so a propria
+    conta).
+    """
     username = session.get('username')
-    data = request.get_json(silent=True) or {}
-    display_name = str(data.get('display_name', '')).strip()
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    # Beta 98: nome não-texto é recusado (antes "['x']" virava o nome de
+    # exibição — e ainda cobrava 100 moedas na troca seguinte).
+    if 'display_name' in data and not isinstance(data.get('display_name'), str):
+        return jsonify({"error": "O nome de perfil deve ter entre 1 e 30 caracteres."}), 400
+    # NFC: nome decomposto (NFD, macOS/iOS) é o mesmo nome — sem isto,
+    # a forma decomposta furava a anti-impersonação abaixo e gravava
+    # um nome visualmente igual ao username de outra conta.
+    display_name = unicodedata.normalize('NFC', _text_field(data.get('display_name', '')).strip())
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
-    if not display_name or len(display_name) > 30 or any(ord(char) < 32 or 0x202A <= ord(char) <= 0x202E or 0x2066 <= ord(char) <= 0x2069 for char in display_name):
+    # Beta 120: name_has_unsafe_chars cobre Cf inteira (U+2060, U+061C,
+    # bidi, zero-width), variation selectors e zalgo — antes só uma
+    # lista parcial de invisíveis era recusada.
+    if not display_name or len(display_name) > PROFILE_DISPLAY_NAME_MAX_LENGTH or any(ord(char) < PROFILE_TEXT_CONTROL_CHAR_LIMIT for char in display_name) or name_has_unsafe_chars(display_name):
         return jsonify({"error": "O nome de perfil deve ter entre 1 e 30 caracteres."}), 400
+    # Beta 87 (C7): mesmos reservados do cadastro + não pode ser o
+    # username de OUTRA conta (impersonation visual em perfil/busca/ranking).
+    # Beta 120: comparação pelo esqueleto confusável — homóglifo de
+    # reservado/ADMIN_USERS ('аdmin' cirílico, 'ａｄｍｉｎ' largura
+    # cheia) também é recusado; nome em outro alfabeto sem colisão
+    # continua válido.
+    # Beta 137 (300#152): regra unica de nome reservado.
+    skeleton_name = confusable_skeleton(display_name)
+    if is_reserved_name(display_name, ADMIN_USERS):
+        return jsonify({"error": "Esse nome não pode ser usado."}), 400
 
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
         user = conn.execute(
-            "SELECT display_name, display_name_changes, coins FROM users WHERE username = ?",
+            "SELECT display_name, display_name_changes, coins FROM users WHERE CAST(username AS TEXT) = ?",
             (username,)
         ).fetchone()
         if not user:
             return jsonify({"error": "Conta não encontrada."}), 404
+        # Beta 120: reenviar o nome atual não é troca — não cai na
+        # regra nova de colisão (nome legado segue como está).
+        _current_display = unicodedata.normalize(
+            'NFC', _as_text(user['display_name']) or username)
+        # Beta 87 (C7): nome igual ao username de outra conta é recusado.
+        # Beta 99: COLLATE NOCASE só dobra ASCII; casefold em Python pega
+        # 'MARIAÉ' vs conta 'mariaé' (impersonação visual).
+        # Beta 120: esqueleto confusável pega também o homóglifo
+        # ('mаria' com 'а' cirílico vs conta 'maria').
+        _others = conn.execute(
+            "SELECT username, display_name FROM users WHERE CAST(username AS TEXT) <> ?",
+            (username,)).fetchall()
+        if display_name != _current_display and any(
+                confusable_skeleton(_as_text(r['username'])) == skeleton_name
+                for r in _others):
+            return jsonify({"error": "Esse nome já é o usuário de outra conta."}), 400
+        # Beta 117: display name duplicado de outra conta tambem impersona.
+        if display_name != _current_display and any(
+                confusable_skeleton(_as_text(r['display_name'])) == skeleton_name
+                for r in _others if _as_text(r['display_name'])):
+            return jsonify({"error": "Esse nome já está em uso por outra conta."}), 400
 
-        current_name = user['display_name'] or username
-        changes = user['display_name_changes'] or 0
+        current_name = unicodedata.normalize('NFC', _as_text(user['display_name']) or username)  # Beta 99: BLOB não cobra troca para o mesmo nome; NFC idem p/ nome gravado decomposto
+        # Beta 141 (500#322): contador ilegível/negativo/bool/BLOB
+        # podre cobra (fail-closed); o UPDATE grava o saneado + 1.
+        changes = _display_name_changes_sane(user['display_name_changes'])
         if display_name == current_name:
             return jsonify({
                 "success": True,
                 "display_name": current_name,
                 "display_name_changes": changes,
-                "coins": user['coins'],
+                "coins": _safe_int(user['coins']),  # Beta 72
                 "charged": 0
             })
 
-        charged = 0 if changes == 0 else 100
-        if user['coins'] < charged:
+        charged = 0 if changes == 0 else PROFILE_NAME_CHANGE_COST_COINS
+        if _safe_int(user['coins']) < charged:  # Beta 72: coins NULL/texto
             return jsonify({"error": "São necessárias 100 moedas para alterar o nome novamente."}), 400
 
-        conn.execute(
-            "UPDATE users SET display_name = ?, display_name_changes = ?, coins = coins - ? WHERE username = ?",
-            (display_name, changes + 1, charged, username)
+        # Beta 64 (bug profundo): o débito ia sem guarda de saldo nem
+        # rowcount. No PostgreSQL, um gasto concorrente com trava por
+        # escopo (a compra) podia zerar o saldo entre a leitura acima e
+        # este UPDATE — o nome trocava e o saldo ia a negativo. Agora o
+        # UPDATE só vale com saldo (coins >= ?) e a troca só acontece com
+        # o débito reivindicado (rowcount == 1).
+        # Beta 82: COALESCE na guarda e no débito — com coins NULL a
+        # guarda `coins >= 0` virava NULL (falso) e até a troca grátis
+        # (charged=0) era recusada com erro de saldo.
+        charged_name = conn.execute(
+            "UPDATE users SET display_name = ?, display_name_changes = ?, coins = COALESCE(CAST(coins AS INTEGER), 0) - ? WHERE CAST(username AS TEXT) = ? AND COALESCE(CAST(coins AS INTEGER), 0) >= ?",
+            (display_name, changes + 1, charged, username, charged)
         )
-        remaining_coins = user['coins'] - charged
+        if charged_name.rowcount != 1:
+            conn.rollback()
+            return jsonify({"error": "São necessárias 100 moedas para alterar o nome novamente."}), 400
+        remaining_coins = _stored_coins(conn, username, _safe_int(user['coins']) - charged)  # Beta 109 (300#132)
     return jsonify({
         "success": True,
         "display_name": display_name,
@@ -247,26 +1205,42 @@ def update_profile_name():
     })
 
 @user_bp.route('/profile/bio', methods=['POST'])
-@rate_limit(max_requests=10, window_seconds=60)
+@rate_limit(max_requests=PROFILE_BIO_RATE_LIMIT, window_seconds=PROFILE_RATE_WINDOW_SECONDS)
 def update_profile_bio():
+    """Grava a bio curta do proprio perfil. Acesso: logado (so a propria conta)."""
     username = session.get('username')
-    data = request.get_json(silent=True) or {}
-    bio = str(data.get('bio', '')).strip()
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    # Beta 98: bio não-texto é recusada em vez de gravar a repr do JSON.
+    if 'bio' in data and not isinstance(data.get('bio'), str):
+        return jsonify({"error": "A bio deve ter no máximo 30 caracteres."}), 400
+    # Beta 121: NFC como no nome (bio decomposta do iOS/macOS é a
+    # mesma bio; sem isto o excesso de marcas combinantes do
+    # name_has_unsafe_chars recusaria bio acentuada legítima).
+    bio = unicodedata.normalize('NFC', _text_field(data.get('bio', '')).strip())
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
-    if len(bio) > 30 or any(ord(char) < 32 or 0x202A <= ord(char) <= 0x202E or 0x2066 <= ord(char) <= 0x2069 for char in bio):
+    # Beta 121: mesma regra do nome de exibição (Cf inteira, variation
+    # selectors, zalgo) — a lista manual antiga deixava passar U+2060,
+    # U+061C e variation selectors na bio.
+    if len(bio) > PROFILE_BIO_MAX_LENGTH or any(ord(char) < PROFILE_TEXT_CONTROL_CHAR_LIMIT for char in bio) or name_has_unsafe_chars(bio):
         return jsonify({"error": "A bio deve ter no máximo 30 caracteres."}), 400
+    # Beta 136 (500#323): bio nao e vitrine de link/phishing.
+    if re.search(r'(?i)(https?://|www\.|\b[a-z0-9-]+\.(com|net|org|io|br|gg|xyz|top|click|link)\b)', bio):
+        return jsonify({"error": "A bio não pode conter links."}), 400
 
     with get_db() as conn:
-        cursor = conn.execute("UPDATE users SET bio = ? WHERE username = ?", (bio, username))
+        cursor = conn.execute("UPDATE users SET bio = ? WHERE CAST(username AS TEXT) = ?", (bio, username))
         if cursor.rowcount != 1:
             return jsonify({"error": "Conta não encontrada."}), 404
     return jsonify({"success": True, "bio": bio})
 
 @user_bp.route('/profile/settings', methods=['POST'])
-@rate_limit(max_requests=20, window_seconds=60)
+@rate_limit(max_requests=PROFILE_SETTINGS_RATE_LIMIT, window_seconds=PROFILE_RATE_WINDOW_SECONDS)
 def profile_settings():
-    data = request.get_json(silent=True) or {}
+    """Grava preferencias do perfil (daltonismo, animacao, musica, selo). Acesso: logado (so a
+    propria conta).
+    """
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username')
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
@@ -278,67 +1252,74 @@ def profile_settings():
                 return jsonify({"error": "Configuração inválida."}), 400
             updates[field] = 1 if data[field] else 0
     if 'bgm_choice' in data:
-        bgm = parse_bounded_integer(data.get('bgm_choice'), 1, 4)
+        bgm = parse_bounded_integer(data.get('bgm_choice'), PROFILE_BGM_MIN, PROFILE_BGM_MAX)
         if bgm is None:
             return jsonify({"error": "Opção de música inválida."}), 400
         updates['bgm_choice'] = bgm
     if not updates:
         return jsonify({"error": "Nenhuma configuração enviada."}), 400
+    # Beta 128 (500#324/300#148): campo desconhecido (typo) junto de
+    # válido era ignorado com sucesso falso; rejeita antes de gravar.
+    # As colunas do UPDATE vêm só desta whitelist fixa, nunca do cliente.
+    if set(data) - {'colorblind_mode', 'skip_animation', 'confirm_moves',
+                    'show_seal', 'bgm_choice'}:
+        return jsonify({"error": "Configuração inválida."}), 400
 
     with get_db() as conn:
         assignments = ', '.join(f'{field} = ?' for field in updates)
-        conn.execute(f"UPDATE users SET {assignments} WHERE username = ?",
+        updated = conn.execute(f"UPDATE users SET {assignments} WHERE CAST(username AS TEXT) = ?",
                      (*updates.values(), username))
+        if updated.rowcount < 1:
+            return jsonify({"error": "Conta não encontrada."}), 404
         row = conn.execute(
-            "SELECT colorblind_mode, skip_animation, bgm_choice, confirm_moves, show_seal FROM users WHERE username = ?",
+            "SELECT colorblind_mode, skip_animation, bgm_choice, confirm_moves, show_seal FROM users WHERE CAST(username AS TEXT) = ?",
             (username,)).fetchone()
     if not row:
         return jsonify({"error": "Conta não encontrada."}), 404
     return jsonify({
         "success": True,
-        "colorblind_mode": bool(row['colorblind_mode']),
-        "skip_animation": bool(row['skip_animation']),
-        "bgm_choice": row['bgm_choice'],
-        "confirm_moves": bool(row['confirm_moves']),
-        "show_seal": bool(row['show_seal']),
+        "colorblind_mode": bool(_safe_int(row['colorblind_mode'], 0)),  # Beta 90: espelha /auth/me (Beta 89)
+        "skip_animation": bool(_safe_int(row['skip_animation'], 0)),  # Beta 90
+        "bgm_choice": max(PROFILE_BGM_MIN, min(PROFILE_BGM_MAX, _safe_int(row['bgm_choice'], PROFILE_BGM_MIN) or PROFILE_BGM_MIN)),  # Beta 90: texto não vaza cru
+        "confirm_moves": bool(_safe_int(row['confirm_moves'], 0)),  # Beta 90
+        "show_seal": bool(_safe_int(row['show_seal'], 0)),  # Beta 90
     })
 
-@user_bp.route('/profile/country', methods=['POST'])
-@rate_limit(max_requests=5, window_seconds=60)
-def set_profile_country():
-    username = session.get('username')
-    if not username:
-        return jsonify({"error": "Não autenticado."}), 401
-    return jsonify({
-        "error": "A bandeira é definida automaticamente pela região da conta Google e não pode ser alterada."
-    }), 403
-
 @user_bp.route('/profile/equip', methods=['POST'])
-@rate_limit(max_requests=20, window_seconds=60)
+@rate_limit(max_requests=PROFILE_EQUIP_RATE_LIMIT, window_seconds=PROFILE_RATE_WINDOW_SECONDS)
 def profile_equip():
-    data = request.get_json(silent=True) or {}
+    """Equipa ou desequipa item cosmetico do inventario. Acesso: logado dono do item."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username')
-    item_id = str(data.get('item', '')).strip()
+    item_id = _text_field(data.get('item', '')).strip()
 
     if not username:
         return jsonify({"error": "Usuário inválido."}), 400
 
     with get_db() as conn:
-        user = conn.execute("SELECT inventory, active_frame, active_banner, active_piece_skin FROM users WHERE username = ?", (username,)).fetchone()
+        # Beta 87 (C5): trava por usuário + guarda pelo inventário lido —
+        # antes, equip concorrente com reset gravava item não possuído.
+        conn.execute("BEGIN IMMEDIATE")
+        begin_scoped_transaction(conn, f"user:{username}")
+        user = conn.execute("SELECT inventory, active_frame, active_banner, active_piece_skin FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
         if not user:
             return jsonify({"error": "Conta não encontrada."}), 404
 
         inventory_items = parse_inventory(user['inventory'])
-        current_frame = user['active_frame'] or ''
-        current_banner = user['active_banner'] or ''
-        current_piece_skin = user['active_piece_skin'] or ''
+        current_frame = _as_text(user['active_frame'])  # Beta 95: BLOB no jsonify
+        current_banner = _as_text(user['active_banner'])
+        current_piece_skin = _as_text(user['active_piece_skin'])
 
         if not item_id:
-            slot = str(data.get('slot', '')).strip()
+            slot = _text_field(data.get('slot', '')).strip()
             columns = {'frame': 'active_frame', 'banner': 'active_banner', 'skin': 'active_piece_skin'}
             if slot not in columns:
                 return jsonify({"error": "Informe qual item deseja desequipar."}), 400
-            conn.execute(f"UPDATE users SET {columns[slot]} = '' WHERE username = ?", (username,))
+            # Beta 93: inventory NULL nunca casava `inventory = '[]'` (NULL =
+            # NULL é NULL) — desequipar ficava impossível para sempre (409).
+            unequipped = conn.execute(f"UPDATE users SET {columns[slot]} = '' WHERE CAST(username AS TEXT) = ? AND COALESCE(CAST(inventory AS TEXT), '') = COALESCE(?, '')", (username, _as_text(user['inventory'])))  # inventário BLOB: guarda em CAST e parâmetro decodificado
+            if unequipped.rowcount != 1:
+                return jsonify({"error": "Seu inventário mudou; tente de novo."}), 409
             if slot == 'frame': current_frame = ''
             elif slot == 'banner': current_banner = ''
             else: current_piece_skin = ''
@@ -347,141 +1328,325 @@ def profile_equip():
         if item_id not in inventory_items or (item_id not in SHOP_ITEMS and item_id not in MISSION_ITEMS):
             return jsonify({"error": "Você ainda não possui este item."}), 400
 
-        if item_id.startswith('frame_'):
-            current_frame = item_id
-            conn.execute("UPDATE users SET active_frame = ? WHERE username = ?", (current_frame, username))
-        elif item_id.startswith('banner_'):
-            current_banner = item_id
-            conn.execute("UPDATE users SET active_banner = ? WHERE username = ?", (current_banner, username))
-        elif item_id.startswith('skin_'):
-            current_piece_skin = item_id
-            conn.execute("UPDATE users SET active_piece_skin = ? WHERE username = ?", (current_piece_skin, username))
-        else:
+        equip_column = {'frame_': 'active_frame', 'banner_': 'active_banner', 'skin_': 'active_piece_skin'}
+        equip_prefix = next((prefix for prefix in equip_column if item_id.startswith(prefix)), None)
+        if equip_prefix is None:
             return jsonify({"error": "Item não equipável."}), 400
+        # Beta 93: mesma guarda COALESCE do desequipar (inventory NULL casava).
+        equipped = conn.execute(
+            f"UPDATE users SET {equip_column[equip_prefix]} = ? WHERE CAST(username AS TEXT) = ? AND COALESCE(CAST(inventory AS TEXT), '') = COALESCE(?, '')",
+            (item_id, username, _as_text(user['inventory'])))  # idem: parâmetro decodificado
+        if equipped.rowcount != 1:
+            return jsonify({"error": "Seu inventário mudou; tente de novo."}), 409
+        if equip_prefix == 'frame_':
+            current_frame = item_id
+        elif equip_prefix == 'banner_':
+            current_banner = item_id
+        else:
+            current_piece_skin = item_id
 
     return jsonify({"success": True, "active_frame": current_frame, "active_banner": current_banner, "active_piece_skin": current_piece_skin})
 
 @user_bp.route('/account/reset', methods=['POST'])
 @rate_limit(max_requests=5, window_seconds=300)
 def reset_account():
-    data = request.get_json(silent=True) or {}
+    """Reinicia o progresso da propria conta mantendo o login. Acesso: logado, com confirmacao
+    explicita e senha ou autenticacao fresca.
+    """
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username') or ''
     if not username or data.get('confirmation') != 'RESET_ACCOUNT':
         return jsonify({"error": "Confirmação de reinício inválida."}), 400
 
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        user = conn.execute("SELECT password, google_sub FROM users WHERE username = ?", (username,)).fetchone()
+        # Beta 72: reset também toma a trava user:{username} (a mesma da
+        # compra/resgate/presente), sempre DEPOIS da global — ordem fixa,
+        # sem ciclo: compra/resgate só tomam a de usuário e nunca pedem a
+        # global. Antes, no PostgreSQL, uma compra concorrente ao reset
+        # podia gravar inventário/saldo sobre a conta já reiniciada.
+        begin_scoped_transaction(conn, f"user:{username}")
+        user = conn.execute("SELECT password, google_sub, coins, auth_version FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()  # Beta 121: auth_version p/ revogação saneada
         if not user:
             return jsonify({"error": "Conta não encontrada."}), 404
-        if not user['google_sub']:
+        if not google_sub_sane(user['google_sub']):  # Beta 133 (500#327)
             supplied = data.get('password', '')
-            stored = user['password'] or ''
-            valid = isinstance(supplied, str) and stored.startswith(('pbkdf2:', 'scrypt:')) and check_password_hash(stored, supplied)
+            stored = _as_text(user['password'])  # Beta 95: senha em BLOB decodifica (500 no reset)
+            _v, _r, _exp = verify_password(stored, supplied) if isinstance(supplied, str) and _utf8_ok(supplied) else (False, False, False)
+            if not _exp and isinstance(supplied, str) and _utf8_ok(supplied):
+                check_password_limited(DUMMY_PASSWORD_HASH, supplied)  # Beta 136: tempo igual
+            valid = _v
             if not valid:
                 return jsonify({"error": "Digite sua senha para reiniciar a conta."}), 403
-        conn.execute("UPDATE users SET coins = 100, rating = 400, promo_count = 0, display_name = username, display_name_changes = 0, inventory = '[]', is_admin = 0, calibrated = 1, calibration_games = 0, avatar = '', bio = '', active_frame = '', active_banner = '', active_piece_skin = '', calib1_results = '[]', calib_base_rating = 0, calib2_games = 0, auth_version = auth_version + 1 WHERE username = ?", (username,))
-        for table, column in (
-            ('achievements', 'username'), ('missions', 'username'), ('mission_awards', 'username'),
-            ('classic_profiles', 'username'), ('classic_bots', 'username'),
-            ('game_rating_results', 'username'), ('game_coin_awards', 'username'),
-            ('ranked_queue', 'username'), ('user_presence', 'username'), ('auth_sessions', 'username'),
-            ('club_join_requests', 'username'),
-        ):
-            conn.execute(f"DELETE FROM {table} WHERE {column} = ?", (username,))
-        # Códigos de uso limitado (max_global_uses) guardam o resgate, anonimizado, para o limite global valer mesmo após excluir a conta.
-        limited_codes = [code for code, cfg in PROMO_CODES.items() if cfg.get('max_global_uses') is not None]
-        marks = ','.join(['?'] * len(limited_codes)) or "''"
-        conn.execute(f"DELETE FROM promo_redemptions WHERE username = ? AND code NOT IN ({marks})", (username, *limited_codes))
+        else:
+            # Beta 87 (C3): conta Google também prova frescor — sessão só
+            # restaurada pelo remember-token (sem auth_time) não apaga/
+            # reinicia conta com cookie vazado. Mesma regra do vínculo
+            # Google da Beta 72 (10 min).
+            auth_time = session.get('auth_time')
+            if isinstance(auth_time, bool) or not isinstance(auth_time, (int, float)) or not (0 <= time.time() - auth_time <= 600):  # Beta 117: futuro nao e fresco
+                return jsonify({"error": "Entre de novo com sua conta para reiniciar a conta."}), 403
+        # Beta 120 (anti-farm doar/presentear + reset): repor as moedas
+        # até 100 a cada reset cunhava 100 por ciclo (doa tudo ao cofre
+        # ou presenteia a alt, reseta, repete). A reposição (top-up)
+        # agora vale 1x por 24 h; dentro da janela o saldo fica
+        # MIN(coins, 100), sem ganhar nada. O instante fica em
+        # server_state (chave por usuário, sem migração de schema) e
+        # sobrevive ao reset — apagar a marca rearmaria o farm. Reset
+        # com saldo >= 100 não consome a janela (nada foi reposto).
+        # Marca ilegível ou no futuro distante é fail-closed, mas é
+        # regravada para agora: o bloqueio expira em 24 h, não é eterno.
+        # Beta 131 (500#325): presente pendente enviado e cancelado
+        # com estorno ao proprio remetente, somado ANTES do
+        # teto/top-up abaixo (sem farm de reposicao).
+        _sent_gift_refund = _cancel_pending_gifts_sent_by(conn, username)
+        _current_coins = _safe_int(user['coins']) + _sent_gift_refund
+        reset_coins = min(_current_coins, 100)
+        if _current_coins < 100:
+            _topup_key = f"reset_topup:{username.casefold()}"
+            _topup_row = conn.execute(
+                "SELECT value FROM server_state WHERE key = ?",
+                (_topup_key,)).fetchone()
+            _now_ts = time.time()
+            _last_topup = None
+            if _topup_row:
+                try:
+                    _last_topup = float(_as_text(_topup_row['value']))
+                except (TypeError, ValueError, OverflowError):
+                    _last_topup = None
+                if _last_topup is not None and not (
+                        _last_topup == _last_topup
+                        and abs(_last_topup) != float('inf')):
+                    _last_topup = None
+            _stamp_topup = None
+            if not _topup_row or (_last_topup is not None
+                                  and _now_ts - _last_topup >= 24 * 3600):
+                reset_coins = 100
+                _stamp_topup = _now_ts
+            elif _last_topup is None or _last_topup > _now_ts + 300:
+                _stamp_topup = _now_ts  # cura a marca, sem liberar o top-up
+            if _stamp_topup is not None:
+                conn.execute(
+                    "INSERT INTO server_state (key, value) VALUES (?, ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    (_topup_key, repr(_stamp_topup)))
+        # Beta 151 (500#81): is_admin NAO zera no reset — admin e
+        # concessao do dono gravada na coluna (ADMIN_USERS nao
+        # devolve mais); zerar aqui trancaria o dono fora ao
+        # reiniciar a propria conta. Revogar e is_admin=0 no banco.
+        conn.execute("UPDATE users SET coins = ?, rating = 400, promo_count = 0, display_name = username, display_name_changes = 0, inventory = '[]', calibrated = 1, calibration_games = 0, avatar = '', bio = '', active_frame = '', active_banner = '', active_piece_skin = '', calib1_results = '[]', calib_base_rating = 0, calib2_games = 0, auth_version = ? WHERE CAST(username AS TEXT) = ?", (reset_coins, next_auth_version(user['auth_version']), username))  # Beta 121: saneada+1 em Python ('lixo'/gigante não revogava sessão); Beta 120: coins calculado acima
+        # Beta 72: líder que reinicia NÃO volta ao clube no boot. A
+        # liderança passa ao próximo na sucessão (vice -> colíder -> mais
+        # antigo); líder único apaga o clube. Antes o reset só removia
+        # a participação e a cura do boot reinseria o líder em
+        # club_members.
+        # Beta 141 (500#326): sucessão extraída para helper, reusada
+        # no delete (ver _succeed_or_delete_led_clubs).
         club_ids = [r['club_id'] for r in conn.execute(
-            "SELECT club_id FROM club_members WHERE username = ?", (username,)).fetchall()]
-        conn.execute("DELETE FROM club_members WHERE username = ?", (username,))
-        for club_id in club_ids:
-            conn.execute(
-                "UPDATE clubs SET member_count = (SELECT COUNT(*) FROM club_members WHERE club_id = ?) WHERE id = ?",
-                (club_id, club_id))
-        for table, first, second in (
-            ('friend_requests', 'sender', 'recipient'), ('messages', 'sender', 'recipient'),
-            ('direct_challenges', 'sender', 'recipient'), ('gift_requests', 'sender', 'recipient'),
-            ('rematch_requests', 'requester', 'opponent'),
-        ):
-            conn.execute(f"DELETE FROM {table} WHERE {first} = ? OR {second} = ?", (username, username))
+            "SELECT club_id FROM club_members WHERE CAST(username AS TEXT) = ?", (username,)).fetchall()]
+        for club_id in _succeed_or_delete_led_clubs(conn, username):
+            if club_id not in club_ids:
+                club_ids.append(club_id)
+        # Beta 72: referências nas tabelas novas de clube (actor, sender
+        # de guerra, inviter, created_by, banned_by, founder/destaque...).
+        _purge_club_references(conn, username)
+        # Beta 61 (bug profundo): study_solved faltava aqui — as linhas
+        # sobreviviam ao reset e o próximo /studies/progress recalculava
+        # as missões de Estudos/gambitos a partir delas, completando de
+        # novo missões já resgatadas (moedas duplicadas a cada reset).
+        # club_messages/club_challenges/game_chat idem: reset apaga a
+        # participação em clubes, mas mensagens, desafios abertos e
+        # recados de partida do usuário ficavam para trás.
+        _purge_account_tables(conn, username)
+        # Beta 115: anti-farm de Estudos/Gambitos — study_solved e as
+        # missoes de estudo/gambito SOBREVIVEM ao reset (como o promo de
+        # uso limitado abaixo). Apagar os dois rearmava 3.435 moedas por
+        # ciclo: autodeclarar IDs, resgatar, transferir, resetar, repetir.
+        # As demais missoes apagam e precisam ser rejogadas.
+        _study_mission_ids = [m.id for m in MISSION_DEFINITIONS
+                              if m.event_key.startswith(('study', 'gambit'))]
+        _marks = sql_placeholders(len(_study_mission_ids)) or "''"
         conn.execute(
+            f"DELETE FROM missions WHERE CAST(username AS TEXT) = ? AND mission_id NOT IN ({_marks})",
+            (username, *_study_mission_ids))
+        # Códigos de uso limitado (max_global_uses) guardam o resgate, anonimizado, para o limite global valer mesmo após excluir a conta.
+        # Beta 151 (500#134): linhas de promo escassa/ADM vivem pela
+        # chave-hash; a lista vem de constants p/ nao divergir.
+        limited_codes = limited_promo_storage_keys()
+        marks = sql_placeholders(len(limited_codes)) or "''"
+        # Beta 116 (S9): CAST casa username/code em BLOB.
+        conn.execute(f"DELETE FROM promo_redemptions WHERE CAST(username AS TEXT) = ? AND CAST(code AS TEXT) NOT IN ({marks})", (username, *limited_codes))
+        conn.execute("DELETE FROM club_members WHERE CAST(username AS TEXT) = ?", (username,))
+        for club_id in club_ids:
+            recalc_club_member_count(conn, club_id)  # Beta 137 (300#93)
+        # Presente pendente recebido é estornado ao remetente antes de
+        # a linha sumir no DELETE abaixo (o enviado ja foi cancelado
+        # com estorno no inicio do reset, Beta 131).
+        _refund_pending_gifts_to_recipient(conn, username)
+        _purge_account_pairs(conn, username)
+        conn.execute(
+            # Beta 116 (S9): CAST casa status/jogadores em BLOB.
             "UPDATE games SET status = 'aborted', winner = 'aborted', termination_reason = 'Conta reiniciada.' "
-            "WHERE status IN ('active', 'waiting') AND (white_user = ? OR black_user = ? OR creator_user = ?)",
+            "WHERE CAST(status AS TEXT) IN ('active', 'waiting') AND (CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ? OR CAST(creator_user AS TEXT) = ?)",
             (username, username, username))
-    session.clear()
-    return clear_remember_cookie(jsonify({"success": True, "message": "Conta reiniciada com sucesso."}))
+    # Beta 120: saldo final vai na resposta (top-up de 24 h pode manter
+    # o saldo abaixo de 100; o cliente mostra o valor real).
+    # Beta 134 (residuo 500#36): como o logout — Clear-Site-Data e sem
+    # token remember pendente para o after_request regravar.
+    # Beta 140 (500#76, parcial): reset auditado, sem PII.
+    record_security_event('account_reset', username=username)  # Beta 150 (500#76)
+    return end_session_response({"success": True, "message": "Conta reiniciada com sucesso.", "coins": reset_coins}, clear_site_data=True)
 
 @user_bp.route('/account/delete', methods=['POST'])
 @rate_limit(max_requests=5, window_seconds=60)
 def delete_account():
-    """Exclui a conta e os dados pessoais (exigência da Play Store e direito da LGPD, art. 18)."""
-    data = request.get_json(silent=True) or {}
+    """Exclui a conta e os dados pessoais (exigência da Play Store e direito da LGPD, art. 18). Acesso: logado na propria conta, com senha e autenticacao fresca."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username')
     if not username or data.get('confirmation') != username:
         return jsonify({"error": "Digite o seu nome de usuário para confirmar a exclusão."}), 400
 
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        user = conn.execute("SELECT password, google_sub FROM users WHERE username = ?", (username,)).fetchone()
+        # Beta 72: mesma trava/ordem do reset (global, depois
+        # user:{username}) — serializa com compra/resgate no PostgreSQL
+        # sem deadlock (esses fluxos nunca pedem a trava global).
+        begin_scoped_transaction(conn, f"user:{username}")
+        user = conn.execute("SELECT password, google_sub FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
         if not user:
-            session.clear()
-            return jsonify({"error": "Conta não encontrada."}), 404
-        # Contas só com senha precisam provar a senha; contas vinculadas ao Google já provaram a identidade no login.
-        if not user['google_sub']:
-            password = str(data.get('password', ''))
-            stored = user['password'] or ''
-            valid = check_password_hash(stored, password) if stored.startswith(('pbkdf2:', 'scrypt:')) else False
+            # Beta 134 (residuo 500#36): sessao orfa encerrada como
+            # logout (sem cookie persistente regravado).
+            return end_session_response({"error": "Conta não encontrada."}, clear_site_data=True), 404
+        # Contas só com senha precisam provar a senha; contas vinculadas
+        # ao Google precisam de autenticação fresca (<10 min) — sessão só
+        # restaurada pelo remember-token não exclui a conta (Beta 87, C3).
+        if google_sub_sane(user['google_sub']):  # Beta 133 (500#327)
+            auth_time = session.get('auth_time')
+            if isinstance(auth_time, bool) or not isinstance(auth_time, (int, float)) or not (0 <= time.time() - auth_time <= 600):  # Beta 117: futuro nao e fresco
+                return jsonify({"error": "Entre de novo com sua conta para excluir a conta."}), 403
+        if not google_sub_sane(user['google_sub']):  # Beta 133 (500#327)
+            password = _text_field(data.get('password', ''))
+            stored = _as_text(user['password'])  # Beta 95: idem no delete
+            _v, _r, _exp = verify_password(stored, password) if _utf8_ok(password) else (False, False, False)
+            if not _exp and isinstance(password, str) and _utf8_ok(password):
+                check_password_limited(DUMMY_PASSWORD_HASH, password)  # Beta 136: tempo igual
+            valid = _v
             if not valid:
                 return jsonify({"error": "Senha incorreta."}), 403
 
+        # Beta 141 (500#326): clube liderado com sucessor é transferido
+        # (vice -> colíder -> mais antigo), como no reset; só apaga por
+        # inteiro (guerras, votos, RSVPs e reações inclusive) sem
+        # sucessor. Nos demais, a contagem é recalculada depois da
+        # saída (decremento cego podia negativar). O purge abaixo roda
+        # depois da transferência e só limpa quem saiu.
+        member_club_ids = [r['club_id'] for r in conn.execute(
+            "SELECT club_id FROM club_members WHERE CAST(username AS TEXT) = ?", (username,)).fetchall()]
+        for club_id in _succeed_or_delete_led_clubs(conn, username):
+            if club_id not in member_club_ids:
+                member_club_ids.append(club_id)
+        _purge_club_references(conn, username)
+        _purge_account_tables(conn, username, _ACCOUNT_PURGE_DELETE_ONLY)
+        # Idem ao reset: estorna o pendente recebido antes do DELETE.
+        _refund_pending_gifts_to_recipient(conn, username)
+        _purge_account_pairs(conn, username)
+        for club_id in member_club_ids:
+            recalc_club_member_count(conn, club_id)  # Beta 137 (300#93)
         conn.execute(
-            "UPDATE clubs SET member_count = member_count - 1 "
-            "WHERE leader != ? AND id IN (SELECT club_id FROM club_members WHERE username = ?)", (username, username))
-        for table, column in (
-            ('achievements', 'username'), ('user_presence', 'username'), ('ranked_queue', 'username'),
-            ('club_members', 'username'), ('game_aborts', 'username'), ('classic_profiles', 'username'),
-            ('classic_bots', 'username'), ('game_rating_results', 'username'), ('missions', 'username'),
-            ('club_messages', 'sender'), ('club_challenges', 'creator'), ('game_chat', 'sender'), ('mission_awards', 'username'),
-            ('auth_sessions', 'username'), ('club_join_requests', 'username'), ('game_coin_awards', 'username'),
-        ):
-            conn.execute(f"DELETE FROM {table} WHERE {column} = ?", (username,))
-        for table, first, second in (
-            ('friend_requests', 'sender', 'recipient'), ('direct_challenges', 'sender', 'recipient'),
-            ('messages', 'sender', 'recipient'), ('gift_requests', 'sender', 'recipient'),
-            ('rematch_requests', 'requester', 'opponent'),
-        ):
-            conn.execute(f"DELETE FROM {table} WHERE {first} = ? OR {second} = ?", (username, username))
-        led_clubs = [row['id'] for row in conn.execute("SELECT id FROM clubs WHERE leader = ?", (username,)).fetchall()]
-        for club_id in led_clubs:
-            for table in ('club_members', 'club_messages', 'club_challenges', 'club_join_requests'):
-                conn.execute(f"DELETE FROM {table} WHERE club_id = ?", (club_id,))
-            conn.execute("DELETE FROM clubs WHERE id = ?", (club_id,))
-        conn.execute(
+            # Beta 116 (S9): CAST casa status/jogadores em BLOB.
             "UPDATE games SET status = 'aborted', winner = 'aborted', termination_reason = 'Conta excluída.' "
-            "WHERE status IN ('active', 'waiting') AND (white_user = ? OR black_user = ? OR creator_user = ?)",
+            "WHERE CAST(status AS TEXT) IN ('active', 'waiting') AND (CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ? OR CAST(creator_user AS TEXT) = ?)",
             (username, username, username))
-        for column in ('white_user', 'black_user', 'creator_user'):
-            conn.execute(f"UPDATE games SET {column} = 'Conta excluída' WHERE {column} = ?", (username,))
+        # Beta 72: draw_offered_by/takeback_requested_by também guardavam
+        # o username excluído. O histórico da partida fica, anonimizado.
+        for column in ('white_user', 'black_user', 'creator_user',
+                       'draw_offered_by', 'takeback_requested_by'):
+            conn.execute(f"UPDATE games SET {column} = 'Conta excluída' WHERE CAST({column} AS TEXT) = ?", (username,))
         # O código promocional de uso único continua "usado", agora sem identificar ninguém.
-        conn.execute("UPDATE promo_redemptions SET username = ? WHERE username = ?", (f"excluida-{secrets.token_hex(6)}", username))
-        conn.execute("DELETE FROM users WHERE username = ?", (username,))
+        conn.execute("UPDATE promo_redemptions SET username = ? WHERE CAST(username AS TEXT) = ?", (f"excluida-{secrets.token_hex(6)}", username))  # Beta 116 (S9)
+        # Beta 146 (500#258): denuncia feita por quem exclui fica na
+        # fila (snapshot e prova de abuso), mas sem o nome do
+        # denunciante; o livro anti-farm de XP de clube (500#328)
+        # tambem fica, so com chave opaca (sem username gravado).
+        conn.execute("UPDATE message_reports SET reporter = '' WHERE CAST(reporter AS TEXT) = ?", (username,))
+        # Beta 121: marcas por usuario em server_state (moedas iniciais
+        # travadas, top-up do reset) tambem saem na exclusao — sem
+        # referencia ao nome excluido nem heranca p/ conta nova homonima.
+        # Beta 163 (500#67): o registro de aceite dos termos idem.
+        conn.execute("DELETE FROM server_state WHERE key IN (?, ?, ?)",
+                     (f"welcome_coins:{username.casefold()}",
+                      f"reset_topup:{username.casefold()}",
+                      f"terms_accepted:{username.casefold()}"))
+        conn.execute("DELETE FROM users WHERE CAST(username AS TEXT) = ?", (username,))
 
-    session.clear()
-    return clear_remember_cookie(jsonify({"success": True}))
+    # Beta 140 (500#76, parcial): exclusao auditada, sem PII.
+    record_security_event('account_delete', username=username)  # Beta 150 (500#76)
+    # Beta 134 (residuo 500#36): idem reset — como o logout.
+    return end_session_response({"success": True}, clear_site_data=True)
 
-@user_bp.route('/calibrate', methods=['POST'])
-@rate_limit(max_requests=10, window_seconds=60)
-def calibrate():
-    return jsonify({"error": "O rating é calibrado automaticamente ao concluir duas partidas contra os bots oficiais iniciais."}), 410
+@user_bp.route('/account/google/unlink', methods=['POST'])
+@rate_limit(max_requests=5, window_seconds=60)
+def unlink_google():
+    """Beta 142 (500#65): desvincula o Google (trocar = desvincular e
+    vincular o novo). Exige autenticacao fresca (<10 min por senha
+    ou Google, mesma regra do vinculo) E a senha atual provada —
+    conta criada pelo Google tem senha aleatoria desconhecida e
+    desvincular a trancaria fora; ela segue sem desvincular ate
+    existir fluxo de definir senha (decisao do dono/frontend).
+    Sucesso revoga todas as sessoes, como a troca de senha. Acesso: logado na propria conta, com autenticacao fresca e senha atual."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username')
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    auth_time = session.get('auth_time')
+    if session.get('auth_method') not in ('password', 'google') or \
+            isinstance(auth_time, bool) or not isinstance(auth_time, (int, float)) \
+            or not (0 <= time.time() - auth_time <= 600):  # Beta 117: futuro nao e fresco
+        return jsonify({"error": "Por segurança, entre novamente e desvincule o Google em até 10 minutos."}), 403
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        user = conn.execute(
+            "SELECT password, google_sub, auth_version FROM users "
+            "WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()  # Beta 110: BLOB
+        if not user:
+            return jsonify({"error": "Conta não encontrada."}), 404
+        if not google_sub_sane(user['google_sub']):  # Beta 133 (500#327)
+            return jsonify({"error": "Nenhuma conta Google vinculada."}), 409
+        supplied = data.get('password', '')
+        stored = _as_text(user['password'])  # Beta 92: BLOB decodifica
+        _v, _r, _exp = verify_password(stored, supplied) \
+            if isinstance(supplied, str) and _utf8_ok(supplied) and stored \
+            else (False, False, False)
+        if not _exp and isinstance(supplied, str) and _utf8_ok(supplied):
+            check_password_limited(DUMMY_PASSWORD_HASH, supplied)  # Beta 136: tempo igual
+        if not _v:
+            record_security_event('google_unlink_failed', username=username, conn=conn)  # Beta 150 (500#76)
+            return jsonify({"error": "Digite sua senha para desvincular o Google."}), 403
+        if conn.execute(
+                "UPDATE users SET google_sub = NULL, google_email = NULL, "
+                "auth_version = ? WHERE CAST(username AS TEXT) = ?",
+                (next_auth_version(user['auth_version']), username)).rowcount != 1:
+            return jsonify({"error": "Conta não encontrada."}), 404
+        # Beta 135 (500#10): outros aparelhos veem a marca no /auth/me.
+        conn.execute(
+            "INSERT INTO server_state (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (f"google_email_changed:{username.casefold()}", repr(time.time())))
+    revoke_user_sessions(username)
+    record_security_event('google_unlinked', username=username)  # Beta 150 (500#76)
+    return end_session_response(
+        {"success": True, "message": "Conta Google desvinculada. Entre novamente."},
+        clear_site_data=True)
 
 @user_bp.route('/purchase', methods=['POST'])
-@rate_limit(max_requests=15, window_seconds=60)
+@rate_limit(max_requests=PURCHASE_RATE_LIMIT, window_seconds=SHOP_PROMO_RATE_WINDOW_SECONDS)
 def purchase():
-    data = request.get_json(silent=True) or {}
+    """Compra item da loja com moedas e poe no inventario. Acesso: logado (so a propria conta; sem
+    conta, 404).
+    """
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username') or ''
-    item = str(data.get('item', '')).strip()
+    item = _text_field(data.get('item', '')).strip()
     price = SHOP_ITEMS.get(item)
 
     if item in MISSION_ITEMS:
@@ -491,80 +1656,178 @@ def purchase():
 
     with get_db() as conn:
         begin_scoped_transaction(conn, f"user:{username}")
-        user = conn.execute("SELECT coins, inventory FROM users WHERE username = ?", (username,)).fetchone()
+        user = conn.execute("SELECT coins, inventory FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
         if not user:
             return jsonify({"error": "Conta não encontrada."}), 404
-        coins = user['coins']
+        coins = _safe_int(user['coins'])  # Beta 72: coins NULL não é 500
         inventory = parse_inventory(user['inventory'])
         if item in inventory:
             return jsonify({"success": True, "already_owned": True, "coins": coins, "inventory": sorted(inventory)})
         if coins < price:
             return jsonify({"error": "Camarcoins insuficientes."}), 400
-        inventory.add(item)
-        remaining_coins = coins - price
-        updated = conn.execute(
-            "UPDATE users SET coins = coins - ?, inventory = ? WHERE username = ? AND coins >= ?",
-            (price, json.dumps(sorted(inventory)), username, price)
-        )
-        if updated.rowcount != 1:
+        # Beta 79: a escrita também guarda o inventário lido, com releitura
+        # (padrão do promo da Beta 66 e do presente). A trava da compra é
+        # user:{username} e a do promo unlock_all é a global — no
+        # PostgreSQL não serializam, e a escrita absoluta apagava item
+        # desbloqueado por código concorrente. Sem casar, relê a linha e
+        # refaz a união; se o item entrou por outro caminho, devolve
+        # already_owned sem debitar de novo.
+        read_inventory = _as_text(user['inventory'])  # Beta 92: BLOB não quebra a guarda
+        read_coins = coins
+        remaining_coins = read_coins - price
+        updated = None
+        for _attempt in range(PURCHASE_WRITE_ATTEMPTS):
+            inventory = parse_inventory(read_inventory)
+            if item in inventory:
+                return jsonify({"success": True, "already_owned": True, "coins": read_coins, "inventory": sorted(inventory)})
+            if read_coins < price:
+                return jsonify({"error": "Camarcoins insuficientes."}), 400
+            inventory.add(item)
+            remaining_coins = read_coins - price
+            updated = conn.execute(
+                "UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) - ?, inventory = ? WHERE CAST(username AS TEXT) = ? AND COALESCE(CAST(coins AS INTEGER), 0) >= ? AND COALESCE(CAST(inventory AS TEXT), '') = COALESCE(?, '')",
+                (price, json.dumps(sorted(inventory)), username, price, read_inventory)
+            )
+            if updated.rowcount == 1:
+                break
+            fresh = conn.execute("SELECT coins, inventory FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+            if not fresh:
+                return jsonify({"error": "Conta não encontrada."}), 404
+            read_coins = _safe_int(fresh['coins'])
+            read_inventory = _as_text(fresh['inventory'])  # Beta 92
+        if updated is None or updated.rowcount != 1:
             return jsonify({"error": "Camarcoins insuficientes."}), 400
+        remaining_coins = _stored_coins(conn, username, remaining_coins)  # Beta 109 (300#132)
 
     return jsonify({"success": True, "coins": remaining_coins, "inventory": sorted(inventory)})
 
 @user_bp.route('/redeem_promo', methods=['POST'])
-@rate_limit(max_requests=6, window_seconds=60)
+@rate_limit(max_requests=PROMO_RATE_LIMIT, window_seconds=SHOP_PROMO_RATE_WINDOW_SECONDS, by_ip=True)  # Beta 121: balde por IP (farm de alts resgatando promo)
 def redeem_promo():
-    data = request.get_json(silent=True) or {}
-    code = str(data.get('code', '')).strip().lower()
+    """Resgata codigo promocional uma vez por conta. Acesso: logado; codigo marcado admin_only so
+    para admin.
+    """
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    code = _text_field(data.get('code', '')).strip().lower()
     username = session.get('username') or ''
 
     if not username or not code:
         return jsonify({"error": "Dados inválidos."}), 400
 
-    promo_config = PROMO_CODES.get(code)
+    # Beta 136 (500#226): lockout de chute por IP+conta (10/15min),
+    # alem do rate generico; codigo nunca entra na chave/log.
+    _promo_key = f"promo:{request.remote_addr or 'unknown'}:{username.casefold()}"
+    if promo_failures.peek_count(_promo_key, PROMO_LOCKOUT_WINDOW_SECONDS) >= PROMO_LOCKOUT_MAX_FAILURES:
+        response = jsonify({"error": "Muitas tentativas. Aguarde alguns minutos e tente de novo."})
+        response.headers['Retry-After'] = str(promo_failures.retry_after(_promo_key, PROMO_LOCKOUT_MAX_FAILURES, PROMO_LOCKOUT_WINDOW_SECONDS) or PROMO_LOCKOUT_WINDOW_SECONDS)
+        return response, 429
+    # Beta 151 (500#134): promos escassas nao tem texto puro no
+    # fonte; find_promo_code casa pelo hash e devolve a chave de
+    # armazenamento (hash) que vai para promo_redemptions.
+    _promo_found = find_promo_code(code)
+    promo_config = _promo_found[1] if _promo_found else None
+    promo_storage = _promo_found[0] if _promo_found else code
     if not promo_config:
+        promo_failures.record(_promo_key)
         return jsonify({"error": "Código promocional inválido ou expirado."}), 400
 
     if promo_config.get('admin_only') and not is_user_admin(username):
-        return jsonify({"error": f"O código '{code}' é restrito ao Administrador do sistema."}), 403
+        # Beta 97: mesma resposta de código inválido — confirmar que o
+        # código existe e é de admin era oráculo para quem chuta códigos.
+        return jsonify({"error": "Código promocional inválido ou expirado."}), 400
+    if promo_config.get('type') not in ('unlock_all', 'coins'):
+        # Beta 97: tipo desconhecido não consome a redemption nem finge sucesso.
+        return jsonify({"error": "Código promocional inválido ou expirado."}), 400
 
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        user = conn.execute("SELECT id, coins, inventory FROM users WHERE username = ?", (username,)).fetchone()
+        user = conn.execute("SELECT id, coins, inventory FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
         if not user:
             return jsonify({"error": "Conta não encontrada."}), 404
 
-        used = conn.execute("SELECT 1 FROM promo_redemptions WHERE code = ? AND username = ?", (code, username)).fetchone()
+        # Beta 116 (S11): CAST casa code/username em BLOB (resgate duplo).
+        # Beta 151 (500#134): casa a chave-hash e a linha legada em
+        # texto puro (pre-migracao) — resgate antigo nao rearma.
+        used = conn.execute("SELECT 1 FROM promo_redemptions WHERE CAST(code AS TEXT) IN (?, ?) AND CAST(username AS TEXT) = ?", (promo_storage, code, username)).fetchone()
         if used:
             return jsonify({"error": "Este código já foi usado nesta conta."}), 400
 
         max_global = promo_config.get('max_global_uses')
         if max_global is not None:
-            g_count = conn.execute("SELECT COUNT(DISTINCT username) as cnt FROM promo_redemptions WHERE code = ?", (code,)).fetchone()
+            g_count = conn.execute("SELECT COUNT(DISTINCT CAST(username AS TEXT)) as cnt FROM promo_redemptions WHERE CAST(code AS TEXT) IN (?, ?)", (promo_storage, code)).fetchone()  # Beta 116 (S11): BLOB e texto são o mesmo usuário; Beta 151: hash + legado
             if g_count and g_count['cnt'] >= max_global:
                 return jsonify({"error": f"Limite global de {max_global} utilizadores atingido para este código."}), 400
 
-        conn.execute("INSERT INTO promo_redemptions (code, username) VALUES (?, ?)", (code, username))
+        conn.execute("INSERT INTO promo_redemptions (code, username) VALUES (?, ?)", (promo_storage, username))  # Beta 151: grava hash, nunca o codigo
         response_data = {"success": True}
 
         if promo_config['type'] == 'unlock_all':
-            owned_items = parse_inventory(user['inventory']) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys())
+            # Beta 66: escrita guardada com releitura, como nas liquidações
+            # da Beta 65. Este endpoint usa a trava global (BEGIN IMMEDIATE)
+            # e a compra/presente usam a trava por escopo user:{username} —
+            # no PostgreSQL as duas NÃO se serializam. Antes, o inventário e
+            # o saldo eram gravados absolutos a partir da leitura inicial:
+            # uma compra concorrente entre a leitura e esta escrita era
+            # apagada (item pago sumia do inventário e o débito voltava).
+            # Agora o UPDATE só vale sobre os valores lidos; sem casar,
+            # relê a linha atual, refaz a união do inventário e preserva a
+            # variação de saldo concorrente sobre o set_coins pretendido.
             set_coins = promo_config.get('set_coins')
+            base_coins = _safe_int(user['coins'])  # Beta 72
+            read_inventory = _as_text(user['inventory'])  # Beta 92: BLOB não quebra a guarda
+            read_coins = _safe_int(user['coins'])
+            owned_items = sorted(parse_inventory(read_inventory) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys()))
+            applied = False
+            for _attempt in range(PROMO_UNLOCK_WRITE_ATTEMPTS):
+                if set_coins is not None:
+                    # Beta 72: alvo nunca abaixo de 0 — gasto concorrente
+                    # maior que o set_coins deixava o saldo negativo.
+                    target_coins = 0 if _safe_int(set_coins) < 0 else max(read_coins, _safe_int(set_coins) + (read_coins - base_coins))  # Beta 96: unlock nao reduz saldo
+                    # Beta 82: guarda com COALESCE(coins, 0) — com coins
+                    # NULL, `coins = 0` nunca casava e o unlock_all
+                    # respondia 400 para sempre (todas as tentativas).
+                    updated = conn.execute(
+                        "UPDATE users SET inventory = ?, coins = ?, promo_count = COALESCE(CAST(promo_count AS INTEGER), 0) + 1 WHERE CAST(username AS TEXT) = ? AND COALESCE(CAST(coins AS INTEGER), 0) = ? AND COALESCE(CAST(inventory AS TEXT), '') = COALESCE(?, '')",  # Beta 109 (300#134): unlock_all conta no promo_count
+                        (json.dumps(owned_items), target_coins, username, read_coins, read_inventory),
+                    )
+                else:
+                    target_coins = read_coins
+                    updated = conn.execute(
+                        "UPDATE users SET inventory = ?, promo_count = COALESCE(CAST(promo_count AS INTEGER), 0) + 1 WHERE CAST(username AS TEXT) = ? AND COALESCE(CAST(inventory AS TEXT), '') = COALESCE(?, '')",  # Beta 109 (300#134)
+                        (json.dumps(owned_items), username, read_inventory),
+                    )
+                if updated.rowcount == 1:
+                    applied = True
+                    break
+                fresh = conn.execute("SELECT coins, inventory FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+                if not fresh:
+                    break
+                read_coins = _safe_int(fresh['coins'])
+                read_inventory = _as_text(fresh['inventory'])  # Beta 92
+                owned_items = sorted(parse_inventory(read_inventory) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys()))
+            if not applied:
+                conn.rollback()
+                return jsonify({"error": "Não foi possível aplicar o código agora; tente novamente."}), 400
+            response_data['inventory'] = owned_items
             if set_coins is not None:
-                conn.execute("UPDATE users SET inventory = ?, coins = ? WHERE username = ?", (json.dumps(sorted(owned_items)), int(set_coins), username))
-            else:
-                conn.execute("UPDATE users SET inventory = ? WHERE username = ?", (json.dumps(sorted(owned_items)), username))
-            response_data['inventory'] = sorted(owned_items)
-            if set_coins is not None:
-                response_data['coins'] = int(set_coins)
+                response_data['coins'] = _stored_coins(conn, username, target_coins)  # Beta 109 (300#132)
             response_data['message'] = "Todos os itens da loja foram liberados com sucesso!"
         elif promo_config['type'] == 'coins':
             amount = promo_config['amount']
-            new_coins = user['coins'] + amount
-            conn.execute("UPDATE users SET coins = ?, promo_count = promo_count + 1 WHERE username = ?", (new_coins, username))
-            response_data['coins'] = new_coins
+            new_coins = _safe_int(user['coins']) + amount  # Beta 72
+            # Beta 64: crédito atômico (coins + ?), não absoluto a partir da
+            # leitura. Com o valor absoluto, um gasto concorrente com trava
+            # por escopo (a compra) entre a leitura e este UPDATE era
+            # apagado — o saldo voltava ao valor lido + prêmio, como se a
+            # compra não tivesse acontecido (dinheiro de graça).
+            # Beta 82: COALESCE nos dois — com coins/promo_count NULL o
+            # prêmio e o contador sumiam, mas a redemption já estava
+            # gravada (segunda tentativa: "já usado").
+            conn.execute("UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ?, promo_count = COALESCE(CAST(promo_count AS INTEGER), 0) + 1 WHERE CAST(username AS TEXT) = ?", (amount, username))  # Beta 96 CAST
+            response_data['coins'] = _stored_coins(conn, username, new_coins)  # Beta 109 (300#132)
             response_data['message'] = f"+{amount} Camarcoins adicionadas com sucesso à sua conta!"
 
+    promo_failures.clear(_promo_key)  # Beta 136 (500#226): acerto zera
     return jsonify(response_data)
 
 def _mission_item_info(mission_id):
@@ -578,16 +1841,44 @@ def _mission_item_info(mission_id):
 
 def _grant_mission_items(conn, username, mission_ids):
     """Entrega ao inventário os itens exclusivos das missões resgatadas. Devolve (novos, inventário)."""
-    row = conn.execute("SELECT inventory FROM users WHERE username = ?", (username,)).fetchone()
-    inventory = parse_inventory(row['inventory'] if row else '[]')
+    # Beta 78: a escrita era absoluta sem guarda — no PostgreSQL a trava
+    # user:{username} do resgate não serializa contra o BEGIN IMMEDIATE
+    # global do promo unlock_all (Beta 66), e o item do código sumia.
+    # Agora o UPDATE só vale sobre o inventário lido; sem casar, relê e
+    # refaz a união (mesmo padrão do promo).
     granted = []
-    for mission_id in mission_ids:
-        info = _mission_item_info(mission_id)
-        if info and info['id'] not in inventory:
-            inventory.add(info['id'])
-            granted.append(info)
-    if granted:
-        conn.execute("UPDATE users SET inventory = ? WHERE username = ?", (json.dumps(sorted(inventory)), username))
+    inventory = set()
+    # Beta 80: eram 3 tentativas e, esgotadas, a função devolvia sucesso
+    # sem ter gravado — o claim já estava marcado e o item se perdia em
+    # silêncio com a resposta afirmando o contrário. Agora 10 tentativas
+    # (como as demais liquidações) e retorno relido do banco.
+    for _attempt in range(MISSION_ITEM_GRANT_WRITE_ATTEMPTS):
+        row = conn.execute("SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+        raw_inventory = row['inventory'] if row else '[]'
+        inventory = parse_inventory(raw_inventory)
+        granted = []
+        for mission_id in mission_ids:
+            info = _mission_item_info(mission_id)
+            if info and info['id'] not in inventory:
+                inventory.add(info['id'])
+                granted.append(info)
+        if not granted:
+            return granted, sorted(inventory)
+        updated = conn.execute(
+            "UPDATE users SET inventory = ? WHERE CAST(username AS TEXT) = ? AND COALESCE(CAST(inventory AS TEXT), '') = COALESCE(?, '')",
+            (json.dumps(sorted(inventory)), username, _as_text(raw_inventory)))  # Beta 95: inventário BLOB nunca casava a guarda
+        if updated.rowcount == 1:
+            # Beta 133 (500#331): devolve o inventario RELIDO, nao o
+            # calculado — escrita concorrente absoluta entre o UPDATE
+            # e a resposta apagava o item e a resposta afirmava o
+            # contrario (claim consumido, item perdido).
+            fresh = conn.execute("SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+            real_inventory = parse_inventory(fresh['inventory']) if fresh else set()
+            granted = [info for info in granted if info['id'] in real_inventory]
+            return granted, sorted(real_inventory)
+    row = conn.execute("SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+    inventory = parse_inventory(row['inventory']) if row else set()
+    granted = [info for info in granted if info['id'] in inventory]
     return granted, sorted(inventory)
 
 
@@ -602,8 +1893,11 @@ def _study_puzzle_themes():
             raw = open(path, encoding='utf-8').read().strip()
             puzzles = json.loads(raw.removeprefix('window.CAPYBARA_PUZZLES = ').removesuffix(';'))
             _STUDY_PUZZLE_THEMES = {p['id']: p['theme'] for p in puzzles}
-        except (OSError, ValueError, KeyError, TypeError):
-            _STUDY_PUZZLE_THEMES = {}
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            # Beta 109 (300#135): nao cacheia a falha (proxima chamada tenta
+            # de novo) e registra — antes {} ficava para sempre sem log.
+            logger.warning('temas de estudos ilegíveis: %s', exc)
+            return {}
     return _STUDY_PUZZLE_THEMES
 
 
@@ -621,23 +1915,63 @@ def _gambit_exercise_themes():
                 exercise['id']: gambit['id']
                 for gambit in gambits for exercise in gambit['exercises']
             }
-        except (OSError, ValueError, KeyError, TypeError):
-            _GAMBIT_EXERCISE_THEMES = {}
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            # Beta 109 (300#135): nao cacheia a falha (proxima chamada tenta
+            # de novo) e registra — antes {} ficava para sempre sem log.
+            logger.warning('temas de gambitos ilegíveis: %s', exc)
+            return {}
     return _GAMBIT_EXERCISE_THEMES
 
 
-@user_bp.route('/studies/progress', methods=['POST'])
-@rate_limit(max_requests=30, window_seconds=60)
-def sync_study_progress():
-    """Sincroniza os problemas resolvidos e atualiza as missões de Estudos."""
+@user_bp.route('/studies/progress', methods=['GET'])
+@rate_limit(max_requests=STUDY_PROGRESS_RATE_LIMIT,
+            window_seconds=STUDY_MISSIONS_RATE_WINDOW_SECONDS)
+def get_study_progress():
+    """Beta 136 (500#336): progresso de Estudos volta em outro
+    aparelho — antes so havia POST e o cliente lia so o
+    localStorage (trocar de celular zerava a tela). Devolve os ids
+    gravados da propria conta; o cliente faz uniao com o local. Acesso: logado (so o progresso da propria conta)."""
     username = session.get('username') or ''
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
-    data = request.get_json(silent=True) or {}
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT CAST(puzzle_id AS TEXT) AS pid FROM study_solved "
+            "WHERE CAST(username AS TEXT) = ?", (username,)).fetchall()
+    solved, gambits, fast = [], [], []
+    for row in rows:
+        pid = _as_text(row['pid'])
+        if pid.startswith(('kids:', 'abc:')):
+            continue  # Beta 289: progresso Kids/ABC tem rota propria
+        if pid.endswith(STUDY_FAST_SUFFIX):
+            fast.append(pid[:-len(STUDY_FAST_SUFFIX)])
+        elif pid.startswith('gambit:') or pid in _gambit_exercise_themes():
+            gambits.append(pid)
+        else:
+            solved.append(pid)
+    return jsonify({"solved_ids": sorted(set(solved)),
+                    "gambit_ids": sorted(set(gambits)),
+                    "fast_ids": sorted(set(fast))})
+
+
+@user_bp.route('/studies/progress', methods=['POST'])
+@rate_limit(max_requests=STUDY_PROGRESS_RATE_LIMIT,
+            window_seconds=STUDY_MISSIONS_RATE_WINDOW_SECONDS)
+def sync_study_progress():
+    """Sincroniza os problemas resolvidos e atualiza as missões de Estudos. Acesso: logado (so o progresso da propria conta)."""
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     solved_ids = data.get('solved_ids') or []
     gambit_ids = data.get('gambit_ids') or []
-    if (not isinstance(solved_ids, list) or len(solved_ids) > 2500
-            or not isinstance(gambit_ids, list) or len(gambit_ids) > 500):
+    fast_ids = data.get('fast_ids') or []
+    if (not isinstance(solved_ids, list)
+            or len(solved_ids) > STUDY_MAX_SOLVED_IDS_PER_SYNC
+            or not isinstance(gambit_ids, list)
+            or len(gambit_ids) > STUDY_MAX_GAMBIT_IDS_PER_SYNC
+            or not isinstance(fast_ids, list)
+            or len(fast_ids) > STUDY_MAX_FAST_IDS_PER_SYNC):
         return jsonify({"error": "Progresso de Estudos inválido."}), 400
     themes_by_id = _study_puzzle_themes()
     valid = []
@@ -650,26 +1984,112 @@ def sync_study_progress():
     for exercise_id in gambit_ids:
         if isinstance(exercise_id, str) and exercise_id in gambit_themes_by_id and exercise_id not in seen:
             seen.add(exercise_id)
-            valid.append((username, exercise_id, 'gambit_' + gambit_themes_by_id[exercise_id]))
-    study_themes = ['attack', 'defense', 'mate1', 'mate2', 'mate3', 'pawn', 'knight', 'bishop', 'queen', 'king']
-    gambit_ids_all = ['kings', 'queens', 'evans', 'danish', 'scotch',
-                      'budapest', 'benko', 'latvian', 'englund', 'smith-morra']
+            valid.append((username, exercise_id,
+                          GAMBIT_THEME_PREFIX + gambit_themes_by_id[exercise_id]))
+    # Problemas resolvidos em até 15s contam para as missões contra o tempo.
+    # Beta 72 (mitigação, sem quebrar o cliente atual): fast_ids precisa
+    # ser subconjunto dos solved_ids enviados ou já gravados — antes dava
+    # para declarar "rápido" problema nunca resolvido. A validação do
+    # lance no servidor continua pendência de desenho (o cliente ainda
+    # autodeclara a resolução; o teto abaixo limita o estrago por vez).
+    sent_solved = {puzzle_id for _u, puzzle_id, _t in valid}
+    fast_candidates = []
+    for puzzle_id in fast_ids:
+        if (isinstance(puzzle_id, str) and puzzle_id in themes_by_id
+                and puzzle_id + STUDY_FAST_SUFFIX not in seen):
+            seen.add(puzzle_id + STUDY_FAST_SUFFIX)
+            fast_candidates.append(puzzle_id)
+    # Beta 173 (300#100): temas/gambitos contados vem das constantes
+    # do topo (mesma ordem das listas locais de antes).
+    study_themes = STUDY_THEMES
+    gambit_ids_all = GAMBIT_IDS_ALL
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
+        # Beta 115: mesma trava do reset/delete e conta precisa existir
+        # (sync concorrente ao delete gravava estudos/missoes fantasmas
+        # herdaveis por recadastro com o mesmo username).
+        begin_scoped_transaction(conn, f"user:{username}")
+        if not conn.execute("SELECT 1 FROM users WHERE CAST(username AS TEXT) = ?",
+                            (username,)).fetchone():
+            return jsonify({"error": "Conta não encontrada."}), 404
+        # Beta 116 (S10): CAST + decodificar — puzzle_id em BLOB não
+        # casava o já-registrado, entrava como novo e contava 2x.
+        # Beta 289 (300#137 parcial): a leitura era de TODOS os
+        # resolvidos da conta a cada sync; so os candidatos desta
+        # sincronizacao importam (novo x ja gravado, fast subconjunto),
+        # entao a consulta vai escopada neles. As contagens por tema
+        # seguem agregadas no SQL, como antes.
+        _candidate_ids = sorted({pid for _u, pid, _t in valid}
+                                | set(fast_candidates)
+                                | {pid + STUDY_FAST_SUFFIX
+                                   for pid in fast_candidates})
+        already_recorded = set()
+        if _candidate_ids:
+            already_recorded = {_as_text(row['puzzle_id']) for row in conn.execute(
+                "SELECT puzzle_id FROM study_solved "
+                "WHERE CAST(username AS TEXT) = ? "
+                f"AND CAST(puzzle_id AS TEXT) IN ({sql_placeholders(len(_candidate_ids))})",
+                (username, *_candidate_ids)).fetchall()}
+        for puzzle_id in fast_candidates:
+            if puzzle_id in sent_solved or puzzle_id in already_recorded:
+                valid.append((username, puzzle_id + STUDY_FAST_SUFFIX, 'study_fast'))
+        # Beta 72: teto de IDs NOVOS por requisição (ressincronizar os já
+        # gravados segue ilimitado). 300 não quebra o uso legítimo — os
+        # testes/cliente sincronizam ~100-150 por vez — e impede declarar
+        # os 3.000 problemas de uma só vez.
+        new_ids = [puzzle_id for _u, puzzle_id, _t in valid
+                   if puzzle_id not in already_recorded]
+        if len(new_ids) > STUDY_MAX_NEW_IDS_PER_SYNC:
+            return jsonify({
+                "error": "Progresso de Estudos grande demais para uma "
+                         f"sincronização (máximo de {STUDY_MAX_NEW_IDS_PER_SYNC} "
+                         "problemas novos por vez)."
+            }), 400
+        # Beta 289 (500#335): teto diario (ver constantes). Conta o que
+        # entrou nas ultimas 24 h pelo carimbo do servidor (janela
+        # fechada com tolerancia de relogio, como nas guerras); linhas
+        # Kids/ABC nao consomem o teto de Estudos.
+        if new_ids:
+            _today = conn.execute(
+                "SELECT COUNT(*) AS n, "
+                "SUM(CASE WHEN CAST(theme AS TEXT) = 'study_fast' THEN 1 ELSE 0 END) AS fast_n "
+                "FROM study_solved WHERE CAST(username AS TEXT) = ? "
+                "AND CAST(theme AS TEXT) NOT LIKE 'kids:%' "
+                "AND CAST(theme AS TEXT) != 'abc' "
+                "AND CAST(solved_at AS TEXT) BETWEEN datetime('now', '-1 day') "
+                "AND datetime('now', '+5 minutes')", (username,)).fetchone()
+            _new_fast = sum(1 for pid in new_ids
+                            if pid.endswith(STUDY_FAST_SUFFIX))
+            if (_safe_int(_today['n']) + len(new_ids) > STUDY_MAX_NEW_IDS_PER_DAY
+                    or _safe_int(_today['fast_n']) + _new_fast
+                    > STUDY_MAX_NEW_FAST_PER_DAY):
+                return jsonify({"error": "Progresso de Estudos inválido."}), 400
         conn.executemany(
             "INSERT OR IGNORE INTO study_solved (username, puzzle_id, theme) VALUES (?, ?, ?)", valid)
         conn.executemany(
-            "INSERT OR IGNORE INTO missions (username, mission_id) VALUES (?, ?)",
-            [(username, mission[0]) for mission in MISSION_DEFINITIONS])
+            # Beta 119: missao em BLOB nao casa a PK do INSERT OR IGNORE
+            # e duplicava (claim queimava as duas sem pagar). Mesmo
+            # NOT EXISTS via CAST do ensure_classic_profile.
+            "INSERT INTO missions (username, mission_id) SELECT ?, ? WHERE NOT EXISTS "
+            "(SELECT 1 FROM missions WHERE CAST(username AS TEXT) = ? "
+            "AND CAST(mission_id AS TEXT) = CAST(? AS TEXT))",
+            [(username, mission.id, username, mission.id) for mission in MISSION_DEFINITIONS])
         counts = {theme: 0 for theme in study_themes}
         gambit_counts = {gambit_id: 0 for gambit_id in gambit_ids_all}
         for row in conn.execute(
-                "SELECT theme, COUNT(*) AS n FROM study_solved WHERE username = ? GROUP BY theme",
+                # Beta 116 (S10): agrupa pelo tema decodificado e conta
+                # puzzle_id distinto decodificado (linha BLOB + linha
+                # texto do mesmo problema são um só).
+                "SELECT CAST(theme AS TEXT) AS theme, "
+                "COUNT(DISTINCT CAST(puzzle_id AS TEXT)) AS n FROM study_solved "
+                "WHERE CAST(username AS TEXT) = ? GROUP BY CAST(theme AS TEXT)",
                 (username,)).fetchall():
-            if row['theme'] in counts:
-                counts[row['theme']] = row['n']
-            elif row['theme'].startswith('gambit_') and row['theme'][7:] in gambit_counts:
-                gambit_counts[row['theme'][7:]] = row['n']
+            _theme = _as_text(row['theme'])  # Beta 100: theme em BLOB derrubava o sync com 500 (startswith)
+            if _theme in counts:
+                counts[_theme] += _safe_int(row['n'])
+            elif (_theme and _theme.startswith(GAMBIT_THEME_PREFIX)
+                  and _theme[len(GAMBIT_THEME_PREFIX):] in gambit_counts):  # Beta 80: theme NULL não derruba o sync de Estudos
+                gambit_counts[_theme[len(GAMBIT_THEME_PREFIX):]] += _safe_int(row['n'])
         computed = {
             'study_solved': sum(counts.values()),
             'study_mate': counts['mate1'] + counts['mate2'] + counts['mate3'],
@@ -677,13 +2097,24 @@ def sync_study_progress():
         }
         for theme in study_themes:
             computed[f'study_{theme}'] = counts[theme]
+        computed['study_fast'] = conn.execute(
+            "SELECT COUNT(DISTINCT CAST(puzzle_id AS TEXT)) AS n FROM study_solved "
+            "WHERE CAST(username AS TEXT) = ? AND CAST(theme AS TEXT) = 'study_fast'",
+            (username,)).fetchone()['n']  # Beta 116 (S10)
         computed['gambit_solved'] = sum(gambit_counts.values())
         computed['gambit_each'] = min(gambit_counts.values()) if gambit_counts else 0
         for gambit_id in gambit_ids_all:
             computed[f'gambit_{gambit_id}'] = gambit_counts[gambit_id]
+        # Beta 116 (S10): mission_id é inteiro; em BLOB/texto ('41')
+        # normaliza para int, senão a missão some do mapa e não cura.
+        def _mission_key(value):
+            if isinstance(value, int) and not isinstance(value, bool):
+                return value
+            text = _as_text(value).strip()
+            return int(text) if text.lstrip('-').isdigit() else text
         rows = {
-            row['mission_id']: row for row in conn.execute(
-                "SELECT mission_id, progress, completed FROM missions WHERE username = ?",
+            _mission_key(row['mission_id']): row for row in conn.execute(
+                "SELECT mission_id, progress, completed FROM missions WHERE CAST(username AS TEXT) = ?",
                 (username,)).fetchall()
         }
         newly_completed = []
@@ -694,12 +2125,20 @@ def sync_study_progress():
             if not current:
                 continue
             progress = min(target, computed[event_key])
-            completed = int(bool(current['completed']) or progress >= target)
-            if progress != current['progress'] or completed != current['completed']:
-                conn.execute(
-                    "UPDATE missions SET progress = ?, completed = ? WHERE username = ? AND mission_id = ?",
-                    (progress, completed, username, mission_id))
-            if completed and not current['completed']:
+            completed = int(bool(_safe_int(current['completed'])) or progress >= target)
+            # Beta 72: progress/completed em texto não quebram a comparação.
+            # Beta 86: escrita guardada pelos valores lidos (CAST casa texto
+            # podre) e o prêmio só sai com rowcount == 1 — syncs simultâneos
+            # não duplicam mission_awards (mesmo padrão da Beta 65).
+            if progress != _safe_int(current['progress']) or completed != _safe_int(current['completed']):
+                updated = conn.execute(
+                    "UPDATE missions SET progress = ?, completed = ? WHERE CAST(username AS TEXT) = ? AND CAST(mission_id AS TEXT) = ? "
+                    "AND COALESCE(CAST(progress AS INTEGER), 0) = ? AND COALESCE(CAST(completed AS INTEGER), 0) = ?",  # Beta 115: NULL nao trava a missao
+                    (progress, completed, username, str(mission_id),  # Beta 116: CAST compara texto
+                     _safe_int(current['progress']), _safe_int(current['completed'])))
+                if updated.rowcount != 1:
+                    continue
+            if completed and not _safe_int(current['completed']):
                 newly_completed.append(mission_id)
                 conn.execute(
                     "INSERT INTO mission_awards (username, mission_id, game_id) VALUES (?, ?, NULL)",
@@ -714,99 +2153,382 @@ def sync_study_progress():
     })
 
 
+
+# Beta 289 (fila Kids/ABC): progresso do Modo Kids e do ABC do Xadrez
+# sincronizado na conta -- antes vivia so no localStorage do aparelho
+# (trocar de celular zerava estrelas e checks). Guardado em
+# study_solved com prefixo proprio ('kids:<fase>', 'abc:<capitulo>',
+# tema 'kids'/'abc'; estrelas do Kids no tema 'kids:<0-3>'), sem
+# tabela nova e sem tocar nas contagens de Estudos (temas fora das
+# listas contadas). Validacao fechada: so IDs da whitelist abaixo
+# (espelho de LESSONS/CHAPTERS dos JS), estrelas inteiras 0..3, listas
+# com teto; a fusao e uniao/maximo (progresso nunca regride nem e
+# apagado pelo cliente). Reset de conta preserva, como ja preserva
+# study_solved; exclusao de conta apaga junto. Sem mensagem nova do
+# servidor (reusa as de Estudos, ja traduzidas).
+LEARNING_KIDS_LESSONS = ('pawn', 'knight', 'rook', 'bishop', 'queen',
+                         'king', 'check', 'mate', 'memory')
+LEARNING_ABC_CHAPTERS = ('board', 'pawn', 'rook', 'knight', 'bishop',
+                         'queen', 'king', 'mate', 'castling', 'enpassant',
+                         'promotion', 'values', 'openings', 'fork', 'pin',
+                         'skewer', 'scholarsmate', 'defend', 'endgame',
+                         'notation', 'clock')
+LEARNING_PROGRESS_LIST_MAX = 64  # teto defensivo das listas recebidas
+
+
+def _learning_progress_payload(conn, username):
+    """Le o progresso Kids/ABC gravado (linhas podres sao ignoradas)."""
+    kids_done, kids_stars, abc_done = [], {}, []
+    for row in conn.execute(
+            "SELECT CAST(puzzle_id AS TEXT) AS pid, CAST(theme AS TEXT) AS theme "
+            "FROM study_solved WHERE CAST(username AS TEXT) = ? "
+            "AND (CAST(puzzle_id AS TEXT) LIKE 'kids:%' "
+            "OR CAST(puzzle_id AS TEXT) LIKE 'abc:%')", (username,)).fetchall():
+        pid, theme = _as_text(row['pid']), _as_text(row['theme'])
+        if pid.startswith('kids:') and pid[5:] in LEARNING_KIDS_LESSONS:
+            if pid[5:] not in kids_done:
+                kids_done.append(pid[5:])
+            stars = _safe_int(theme[5:], 0) if theme.startswith('kids:') else 0
+            if 0 < stars <= 3:
+                kids_stars[pid[5:]] = max(kids_stars.get(pid[5:], 0), stars)
+        elif pid.startswith('abc:') and pid[4:] in LEARNING_ABC_CHAPTERS:
+            if pid[4:] not in abc_done:
+                abc_done.append(pid[4:])
+    return {"kids": {"done": sorted(kids_done), "stars": kids_stars},
+            "abc": {"done": sorted(abc_done)}}
+
+
+@user_bp.route('/studies/learning-progress', methods=['GET'])
+@rate_limit(max_requests=STUDY_PROGRESS_RATE_LIMIT,
+            window_seconds=STUDY_MISSIONS_RATE_WINDOW_SECONDS)
+def get_learning_progress():
+    """Progresso Kids/ABC da propria conta. Acesso: logado."""
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        return jsonify(_learning_progress_payload(conn, username))
+
+
+@user_bp.route('/studies/learning-progress', methods=['POST'])
+@rate_limit(max_requests=STUDY_PROGRESS_RATE_LIMIT,
+            window_seconds=STUDY_MISSIONS_RATE_WINDOW_SECONDS)
+def sync_learning_progress():
+    """Funde (uniao/maximo) o progresso Kids/ABC enviado. Acesso: logado."""
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    data = _json_dict(request.get_json(silent=True))
+    kids = data.get('kids') if isinstance(data.get('kids'), dict) else {}
+    abc = data.get('abc') if isinstance(data.get('abc'), dict) else {}
+    kids_done = kids.get('done') or []
+    kids_stars = kids.get('stars') if isinstance(kids.get('stars'), dict) else {}
+    abc_done = abc.get('done') or []
+    if (not isinstance(kids_done, list) or not isinstance(abc_done, list)
+            or len(kids_done) > LEARNING_PROGRESS_LIST_MAX
+            or len(abc_done) > LEARNING_PROGRESS_LIST_MAX
+            or len(kids_stars) > LEARNING_PROGRESS_LIST_MAX):
+        return jsonify({"error": "Progresso de Estudos inválido."}), 400
+    # So whitelist entra; estrela valida e inteiro (bool fora) 0..3.
+    wanted = {}
+    for lesson in kids_done:
+        if isinstance(lesson, str) and lesson in LEARNING_KIDS_LESSONS:
+            wanted[f'kids:{lesson}'] = 0
+    for lesson, stars in kids_stars.items():
+        if (isinstance(lesson, str) and lesson in LEARNING_KIDS_LESSONS
+                and isinstance(stars, int) and not isinstance(stars, bool)
+                and 0 <= stars <= 3):
+            wanted[f'kids:{lesson}'] = max(wanted.get(f'kids:{lesson}', 0), stars)
+    abc_wanted = {f'abc:{ch}' for ch in abc_done
+                  if isinstance(ch, str) and ch in LEARNING_ABC_CHAPTERS}
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        begin_scoped_transaction(conn, f"user:{username}")
+        if not conn.execute("SELECT 1 FROM users WHERE CAST(username AS TEXT) = ?",
+                            (username,)).fetchone():
+            return jsonify({"error": "Conta não encontrada."}), 404
+        current = _learning_progress_payload(conn, username)
+        for pid, stars in wanted.items():
+            lesson = pid[5:]
+            best = max(stars, current['kids']['stars'].get(lesson, 0))
+            conn.execute(
+                "INSERT INTO study_solved (username, puzzle_id, theme) "
+                "VALUES (?, ?, ?) ON CONFLICT(username, puzzle_id) "
+                "DO UPDATE SET theme = excluded.theme",
+                (username, pid, f'kids:{best}'))
+        for pid in abc_wanted:
+            conn.execute(
+                "INSERT OR IGNORE INTO study_solved (username, puzzle_id, theme) "
+                "VALUES (?, ?, 'abc')", (username, pid))
+        return jsonify(_learning_progress_payload(conn, username))
+
+
 @user_bp.route('/missions', methods=['GET'])
+@rate_limit(max_requests=MISSION_LIST_RATE_LIMIT,
+            window_seconds=STUDY_MISSIONS_RATE_WINDOW_SECONDS)
 def list_missions():
+    """Missoes da conta com progresso e resgates. Acesso: logado (so as proprias)."""
     username = session.get('username') or ''
     if not username:
         return jsonify({"error": "Não autenticado.", "missions": []}), 401
 
-    ensure_classic_profile(username)
+    # Beta 135 (500#333): GET /missions nao chama ensure_classic_profile
+    # — abrir a lista de missoes criava perfil classico + 2.133 bots
+    # fantasma de quem nunca jogou Bermuda. A escrita propria abaixo
+    # ja garante as linhas de missao; perfil/bots nascem no ranking/
+    # matchmake Bermuda, como antes p/ quem joga.
+    # Beta 120: pré-checagem somente-leitura — missões completas e
+    # rating_peak já sincronizado não tomam trava de escrita no GET
+    # (antes begin_scoped + INSERTs rodavam em toda abertura). Só
+    # falta/stale entra no caminho de escrita abaixo, que relê tudo
+    # sob a trava user:{username} do reset/delete (Beta 115).
+    with get_db() as peek_conn:
+        _peek_user = peek_conn.execute(
+            "SELECT rating FROM users WHERE CAST(username AS TEXT) = ?",
+            (username,)).fetchone()
+        _peek_rating = _safe_int(_peek_user['rating']) if _peek_user else 0
+        _peek_missions = {(_as_text(r['mission_id'])
+                           if isinstance(r['mission_id'], (str, bytes))
+                           else str(r['mission_id'])): r
+                          for r in peek_conn.execute(
+            "SELECT mission_id, progress, completed FROM missions "
+            "WHERE CAST(username AS TEXT) = ?", (username,))}
+        # Beta 135 (500#333): sem conta nao escreve missao fantasma.
+        _missions_need_write = bool(_peek_user) and (
+            not {str(m.id) for m in MISSION_DEFINITIONS} <= set(_peek_missions) or \
+            any(
+                min(m[2], max(_safe_int(_peek_missions[str(m.id)]['progress']),
+                              _peek_rating)) != _safe_int(_peek_missions[str(m.id)]['progress'])
+                or int(bool(_safe_int(_peek_missions[str(m.id)]['completed']))
+                       or _peek_rating >= m[2]) != _safe_int(_peek_missions[str(m.id)]['completed'])
+                for m in MISSION_DEFINITIONS
+                if m.event_key == 'rating_peak' and str(m.id) in _peek_missions))
     with get_db() as conn:
-        rows = conn.execute("SELECT mission_id, progress, completed, claimed FROM missions WHERE username = ?", (username,)).fetchall()
-        row_dict = {r['mission_id']: dict(r) for r in rows}
+        if _missions_need_write:
+            # Beta 115: mesma trava user:{username} do reset/delete — sem
+            # ela, GET /missions concorrente ao reset lia o rating antigo e
+            # gravava missoes rating_peak completadas na conta reiniciada.
+            begin_scoped_transaction(conn, f"user:{username}")
+            # Recompensa a cada 100 de rating recorde: o progresso guarda o
+            # maior rating já visto, então cair depois não perde a conquista.
+            user_row = conn.execute("SELECT rating FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+            # Beta 72: rating em texto/NULL não derruba a lista de missões.
+            current_rating = _safe_int(user_row['rating']) if user_row else 0
+            conn.executemany(
+                # Beta 119: missao em BLOB nao casa a PK do INSERT OR IGNORE
+                # e duplicava (claim queimava as duas sem pagar). Mesmo
+                # NOT EXISTS via CAST do ensure_classic_profile.
+                "INSERT INTO missions (username, mission_id) SELECT ?, ? WHERE NOT EXISTS "
+                "(SELECT 1 FROM missions WHERE CAST(username AS TEXT) = ? "
+                "AND CAST(mission_id AS TEXT) = CAST(? AS TEXT))",
+                [(username, mission.id, username, mission.id) for mission in MISSION_DEFINITIONS])
+            for mission_id, _title, target, _reward, _difficulty, event_key in MISSION_DEFINITIONS:
+                if event_key != 'rating_peak':
+                    continue
+                row = conn.execute(
+                    "SELECT progress, completed FROM missions WHERE CAST(username AS TEXT) = ? AND CAST(mission_id AS TEXT) = CAST(? AS TEXT)",
+                    (username, mission_id)).fetchone()
+                progress = min(target, max(_safe_int(row['progress']), current_rating))
+                completed = int(bool(_safe_int(row['completed'])) or current_rating >= target)
+                if progress != _safe_int(row['progress']) or completed != _safe_int(row['completed']):
+                    # Beta 65: escrita guardada pela linha lida — duas leituras
+                    # simultâneas da lista não registram a mesma conquista duas
+                    # vezes no mission_awards.
+                    # Beta 89: com progress/completed NULL a guarda crua
+                    # (progress = NULL) nunca casava e a missão rating_peak
+                    # ficava inconclusível para sempre. COALESCE+CAST espelha
+                    # o sync de Estudos da Beta 86 (NULL vira 0 e a linha cura).
+                    updated = conn.execute(
+                        "UPDATE missions SET progress = ?, completed = ? "
+                        "WHERE CAST(username AS TEXT) = ? AND CAST(mission_id AS TEXT) = CAST(? AS TEXT) "
+                        "AND COALESCE(CAST(progress AS INTEGER), 0) = ? "
+                        "AND COALESCE(CAST(completed AS INTEGER), 0) = ?",
+                        (progress, completed, username, mission_id,
+                         _safe_int(row['progress']), _safe_int(row['completed'])))
+                    if updated.rowcount == 1 and completed and not _safe_int(row['completed']):
+                        conn.execute(
+                            "INSERT INTO mission_awards (username, mission_id, game_id) VALUES (?, ?, NULL)",
+                            (username, mission_id))
+        rows = conn.execute("SELECT mission_id, progress, completed, claimed FROM missions WHERE CAST(username AS TEXT) = ?", (username,)).fetchall()  # Beta 119
+        # Beta 123: mission_id em BLOB (b'2') nao casava a chave int e a
+        # missao concluida sumia do payload (mas seguia resgatavel).
+        row_dict = {_safe_int(r['mission_id']): dict(r) for r in rows}
         # Onde cada missão foi conquistada (partida, adversário e resultado), para o jogador poder conferir.
         earned_notes = {}
+        # Beta 72: só o ÚLTIMO prêmio de cada missão, filtrado no SQL —
+        # antes lia o histórico inteiro e o dict sobrescrevia em Python.
         for award in conn.execute(
             """SELECT a.mission_id, a.awarded_at, g.white_user, g.black_user, g.winner, g.termination_reason
                FROM mission_awards a LEFT JOIN games g ON g.id = a.game_id
-               WHERE a.username = ? ORDER BY a.id""", (username,)
+               WHERE CAST(a.username AS TEXT) = ?
+                 AND a.id = (SELECT MAX(a2.id) FROM mission_awards a2
+                             WHERE CAST(a2.username AS TEXT) = CAST(a.username AS TEXT)
+                               AND CAST(a2.mission_id AS TEXT) = CAST(a.mission_id AS TEXT))""", (username,)
         ).fetchall():
-            if award['mission_id'] >= 61:
-                earned_notes[award['mission_id']] = f"Conquistada nos Gambitos · {(award['awarded_at'] or '')[:10]}"
-            elif award['mission_id'] >= 41:
-                earned_notes[award['mission_id']] = f"Conquistada nos Estudos · {(award['awarded_at'] or '')[:10]}"
-            elif award['white_user']:
-                opponent = award['black_user'] if award['white_user'] == username else award['white_user']
-                side = 'white' if award['white_user'] == username else 'black'
-                outcome = 'vitória' if award['winner'] == side else ('empate' if award['winner'] == 'draw' else 'derrota')
-                earned_notes[award['mission_id']] = f"Conquistada contra {opponent} · {outcome} · {(award['awarded_at'] or '')[:10]}"
+            # Beta 85: mission_id em texto ('abc') derrubava as comparações
+            # abaixo com TypeError — tela de missões em 500 permanente.
+            award_mission_id = _safe_int(award['mission_id'])
+            # Beta 109 (300#139): nota pelo event_key da definicao (sem faixa
+            # magica de ids) e awarded_at decodificado (BLOB virava "b'...'").
+            event_key = next((m.event_key for m in MISSION_DEFINITIONS
+                              if m.id == award_mission_id), '')
+            awarded_day = _as_text(award['awarded_at'])[:MISSION_EARNED_DAY_LENGTH]
+            if event_key == 'study_fast':
+                earned_notes[award_mission_id] = f"Conquistada contra o tempo · {awarded_day}"
+            elif event_key == 'rating_peak':
+                earned_notes[award_mission_id] = f"Conquistada pelo rating recorde · {awarded_day}"
+            elif event_key.startswith('gambit'):
+                earned_notes[award_mission_id] = f"Conquistada nos Gambitos · {awarded_day}"
+            elif event_key.startswith('study'):
+                earned_notes[award_mission_id] = f"Conquistada nos Estudos · {awarded_day}"
+            elif _as_text(award['white_user']) and username in (
+                    _as_text(award['white_user']), _as_text(award['black_user'])) \
+                    and _as_text(award['winner']) in ('white', 'black', 'draw'):
+                # Beta 101: BLOB mostrava b'alice'; Beta 128 (500#334):
+                # award apontando p/ partida de terceiros vazava nome
+                # e inventava "derrota"; vencedor inválido idem — omite.
+                _aw = _as_text(award['white_user'])
+                opponent = _as_text(award['black_user']) if _aw == username else _aw
+                side = 'white' if _aw == username else 'black'
+                outcome = 'vitória' if _as_text(award['winner']) == side else ('empate' if _as_text(award['winner']) == 'draw' else 'derrota')
+                earned_notes[award_mission_id] = f"Conquistada contra {opponent} · {outcome} · {_as_text(award['awarded_at'])[:MISSION_EARNED_DAY_LENGTH]}"
 
     return jsonify({"missions": [{
-        "id": mission[0], "title": mission[1], "target": mission[2],
-        "reward": mission[3], "difficulty": mission[4],
-        "progress": min(row_dict.get(mission[0], {}).get('progress', 0), mission[2]),
-        "completed": row_dict.get(mission[0], {}).get('completed', 0),
-        "claimed": row_dict.get(mission[0], {}).get('claimed', 0),
-        "earned_note": earned_notes.get(mission[0], ""),
-        "item": _mission_item_info(mission[0])
+        "id": mission.id, "title": mission[1], "target": mission.target,
+        "reward": mission.reward, "difficulty": mission[4],
+        # Beta 72: progress/completed/claimed corrompidos viram número.
+        "progress": min(_safe_int(row_dict.get(mission.id, {}).get('progress', 0)), mission.target),
+        # Beta 121: flag corrompida normaliza p/ 0/1 no payload
+        # (completed=2/claimed=-1 vazavam crus p/ a tela).
+        "completed": 1 if _safe_int(row_dict.get(mission.id, {}).get('completed', 0)) >= 1 else 0,
+        "claimed": 1 if _safe_int(row_dict.get(mission.id, {}).get('claimed', 0)) >= 1 else 0,
+        "earned_note": earned_notes.get(mission.id, ""),
+        "item": _mission_item_info(mission.id)
     } for mission in MISSION_DEFINITIONS]})
 
+
+def _sanitize_mission_row(conn, username, mission_id, row):
+    """Beta 139 (500#332): CAST SQL e _safe_int divergiam em texto
+    corrompido ('1_0': CAST=1, _safe_int=0) — a pre-checagem liberava
+    e a guarda do UPDATE recusava, missao irresgatavel para sempre.
+    Sob a trava do usuario, normaliza progress/completed/claimed
+    para o inteiro saneado antes das guardas (idempotente)."""
+    if row is None:
+        return
+    # Beta 168 (300#51): as tres colunas sao garantidas pelo schema de
+    # missions e selecionadas nas duas consultas que chamam daqui.
+    clean = {k: _safe_int(row[k])
+             for k in ('progress', 'completed', 'claimed')}
+    if all(isinstance(row[k], int) and not isinstance(row[k], bool)
+           for k in clean):
+        return
+    sets = ', '.join(f'{k} = ?' for k in clean)
+    conn.execute(
+        f"UPDATE missions SET {sets} WHERE CAST(username AS TEXT) = ? "
+        "AND CAST(mission_id AS TEXT) = CAST(? AS TEXT)",
+        (*clean.values(), username, mission_id))
+
 @user_bp.route('/missions/claim', methods=['POST'])
-@rate_limit(max_requests=15, window_seconds=60)
+@rate_limit(max_requests=MISSION_CLAIM_RATE_LIMIT,
+            window_seconds=STUDY_MISSIONS_RATE_WINDOW_SECONDS)
 def claim_mission():
-    data = request.get_json(silent=True) or {}
+    """Resgata a recompensa de uma missao concluida. Acesso: logado dono da missao."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username') or ''
-    mission_id = parse_bounded_integer(data.get('mission_id'), 1, 100000)
+    mission_id = parse_bounded_integer(data.get('mission_id'),
+                                       MISSION_ID_MIN, MISSION_ID_MAX)
 
     if not username or mission_id is None:
         return jsonify({"error": "Missão inválida."}), 400
 
-    mission = next((m for m in MISSION_DEFINITIONS if m[0] == mission_id), None)
+    mission = next((m for m in MISSION_DEFINITIONS if m.id == mission_id), None)
     if not mission:
         return jsonify({"error": "Missão não encontrada."}), 404
 
     with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
+        # Beta 64: trava por usuário (a mesma da compra), não a global.
+        # O resgate lê-e-grava o inventário (itens de missão) e a compra
+        # também; no PostgreSQL a trava global não serializa contra a
+        # trava por escopo da compra, e um podia sobrescrever o inventário
+        # do outro (item pago sumindo). Mesmo escopo = exclusão mútua.
+        # No SQLite as duas são BEGIN IMMEDIATE, sem mudança de comportamento.
+        begin_scoped_transaction(conn, f"user:{username}")
         row = conn.execute(
-            "SELECT progress, completed, claimed FROM missions WHERE username = ? AND mission_id = ?",
+            "SELECT progress, completed, claimed FROM missions WHERE CAST(username AS TEXT) = ? AND CAST(mission_id AS TEXT) = CAST(? AS TEXT)",
             (username, mission_id)
         ).fetchone()
-        if not row or row['completed'] == 0 or row['claimed'] == 1:
+        # Beta 86: conclusão efetiva — completed/claimed em texto ('abc')
+        # não prendem a missão num 409 eterno: vale completed saneado OU
+        # progresso cheio (a meta é mission.target); a guarda usa CAST espelhando
+        # a mesma regra, então texto podre com progresso cheio resgata e
+        # claimed podre não duplica (CAST('xyz') = 0 = ainda não resgatada).
+        _sanitize_mission_row(conn, username, mission_id, row)
+        target = mission.target
+        # Beta 121: claimed negativo é "não resgatada" (a guarda SQL
+        # abaixo era = 0 e claimed=-1 ficava irresgatável p/ sempre);
+        # completed >= 1 conta como concluída (completed=2 recusava).
+        if (not row or _safe_int(row['claimed']) >= 1  # Beta 117: claimed=2 nao prende em 409 eterno
+                or (_safe_int(row['completed']) < 1 and _safe_int(row['progress']) < target)):
             return jsonify({"error": "Missão ainda não disponível para resgate."}), 400
 
-        u_row = conn.execute("SELECT coins FROM users WHERE username = ?", (username,)).fetchone()
+        u_row = conn.execute("SELECT coins FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
         if not u_row:
             return jsonify({"error": "Conta não encontrada."}), 404
-        coins = u_row['coins']
+        coins = _safe_int(u_row['coins'])  # Beta 72
         cursor = conn.execute(
-            "UPDATE missions SET claimed = 1 WHERE username = ? AND mission_id = ? AND completed = 1 AND claimed = 0",
-            (username, mission_id)
+            "UPDATE missions SET claimed = 1 WHERE CAST(username AS TEXT) = ? AND CAST(mission_id AS TEXT) = CAST(? AS TEXT) "
+            "AND (CAST(completed AS INTEGER) >= 1 OR CAST(progress AS INTEGER) >= ?) "
+            "AND COALESCE(CAST(claimed AS INTEGER), 0) <= 0",  # Beta 121: claimed=-1 resgata
+            (username, mission_id, target)
         )
-        if cursor.rowcount != 1:
+        # Beta 119: duplicata legada (BLOB+texto) atualiza 2 linhas; a
+        # guarda claimed=0 ja garante pagamento unico — exigir ==1
+        # queimava as duas sem pagar nada.
+        if cursor.rowcount < 1:
             return jsonify({"error": "Esta recompensa já foi resgatada."}), 409
-        conn.execute("UPDATE users SET coins = coins + ? WHERE username = ?", (mission[3], username))
+        conn.execute("UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ? WHERE CAST(username AS TEXT) = ?", (mission.reward, username))  # Beta 115: coins texto nao cunha/destroi
         granted, inventory_now = _grant_mission_items(conn, username, [mission_id])
+        # Beta 133 (500#331): item da missao precisa estar no inventario
+        # relido; escrita concorrente absoluta que o apagou nao consome
+        # claim/moedas — rollback e retry legitimo.
+        _expected_item = _mission_item_info(mission_id)
+        if _expected_item and _expected_item['id'] not in inventory_now:
+            conn.rollback()
+            return jsonify({"error": "Não foi possível resgatar agora; tente novamente."}), 409
+        coins = _stored_coins(conn, username, coins + mission.reward)  # Beta 109 (300#132)
 
-    return jsonify({"success": True, "coins": coins + mission[3], "reward": mission[3], "items": granted, "inventory": inventory_now})
+    return jsonify({"success": True, "coins": coins, "reward": mission.reward, "items": granted, "inventory": inventory_now})
 
 @user_bp.route('/missions/claim_all', methods=['POST'])
-@rate_limit(max_requests=15, window_seconds=60)
+@rate_limit(max_requests=MISSION_CLAIM_RATE_LIMIT,
+            window_seconds=STUDY_MISSIONS_RATE_WINDOW_SECONDS)
 def claim_all_missions():
-    data = request.get_json(silent=True) or {}
+    # Beta 136 (300#140): sem parse de 'data' morto.
+    """Resgata de uma vez todas as missoes concluidas. Acesso: logado (so as proprias)."""
     username = session.get('username') or ''
     if not username:
         return jsonify({"error": "Conta inválida."}), 400
 
-    rewards = {mission[0]: mission[3] for mission in MISSION_DEFINITIONS}
+    rewards = {mission.id: mission.reward for mission in MISSION_DEFINITIONS}
+    targets = {mission.id: mission.target for mission in MISSION_DEFINITIONS}  # Beta 86
 
     with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
-        u_row = conn.execute("SELECT coins FROM users WHERE username = ?", (username,)).fetchone()
+        # Beta 64: mesma trava por usuário do resgate individual (acima) —
+        # serializa com a compra, que também lê-e-grava o inventário.
+        begin_scoped_transaction(conn, f"user:{username}")
+        u_row = conn.execute("SELECT coins FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
         if not u_row:
             return jsonify({"error": "Conta não encontrada."}), 404
 
+        # Beta 86: busca as não resgatadas (CAST casa claimed em texto) e
+        # filtra pela conclusão efetiva — completed saneado OU progresso
+        # cheio — espelhando a guarda do UPDATE (mesma regra do claim).
         rows = conn.execute(
-            "SELECT mission_id FROM missions WHERE username = ? AND completed = 1 AND claimed = 0",
+            # Beta 121: claimed=-1 entra (era = 0, irresgatável).
+            # Beta 139 (500#332): sem filtro CAST de claimed — '1_0'
+            # (CAST=1, _safe_int=0) nem entrava na lista; filtra e
+            # saneia em Python, mesma regra do claim individual.
+            "SELECT mission_id, progress, completed, claimed FROM missions WHERE CAST(username AS TEXT) = ?",
             (username,)
         ).fetchall()
 
@@ -814,29 +2536,53 @@ def claim_all_missions():
         count = 0
         claimed_ids = []
         for row in rows:
-            mission_id = row['mission_id']
+            mission_id = _safe_int(row['mission_id'])
             if mission_id not in rewards:
                 continue
+            if _safe_int(row['claimed']) >= 1:
+                continue
+            if _safe_int(row['completed']) < 1 and _safe_int(row['progress']) < targets[mission_id]:  # Beta 121: completed=2 conclui
+                continue
+            _sanitize_mission_row(conn, username, mission_id, row)
             cursor = conn.execute(
-                "UPDATE missions SET claimed = 1 WHERE username = ? AND mission_id = ? AND completed = 1 AND claimed = 0",
-                (username, mission_id)
+                "UPDATE missions SET claimed = 1 WHERE CAST(username AS TEXT) = ? AND CAST(mission_id AS TEXT) = CAST(? AS TEXT) "
+                "AND (CAST(completed AS INTEGER) >= 1 OR CAST(progress AS INTEGER) >= ?) "
+                "AND COALESCE(CAST(claimed AS INTEGER), 0) <= 0",  # Beta 121: idem claim individual
+                (username, mission_id, targets[mission_id])
             )
-            if cursor.rowcount == 1:
+            if cursor.rowcount >= 1:  # Beta 119: idem claim individual
                 total += rewards[mission_id]
                 count += 1
                 claimed_ids.append(mission_id)
 
         if count == 0:
-            return jsonify({"success": True, "coins": u_row['coins'], "reward": 0, "count": 0, "items": []})
+            # Beta 136 (300#140): mesmo schema do resgate com premio.
+            inv_row = conn.execute("SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+            return jsonify({"success": True, "coins": _safe_int(u_row['coins']), "reward": 0, "count": 0, "items": [],
+                            "inventory": sorted(parse_inventory(_as_text(inv_row['inventory']) if inv_row else ''))})
 
-        conn.execute("UPDATE users SET coins = coins + ? WHERE username = ?", (total, username))
-        coins = u_row['coins'] + total
+        conn.execute("UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ? WHERE CAST(username AS TEXT) = ?", (total, username))  # Beta 115
+        coins = _stored_coins(conn, username, _safe_int(u_row['coins']) + total)  # Beta 109 (300#132)
         granted_all, inventory_now = _grant_mission_items(conn, username, claimed_ids)
+        # Beta 133 (500#331): idem claim_all — nenhum item esperado
+        # pode faltar no inventario relido sem desfazer o resgate.
+        _missing_items = [info['id'] for mid in claimed_ids
+                          if (info := _mission_item_info(mid)) and info['id'] not in inventory_now]
+        if _missing_items:
+            conn.rollback()
+            return jsonify({"error": "Não foi possível resgatar agora; tente novamente."}), 409
 
     return jsonify({"success": True, "coins": coins, "reward": total, "count": count, "items": granted_all, "inventory": inventory_now})
 
 @user_bp.route('/classic/ranking', methods=['GET'])
+# Beta 70: o refresh do cliente é de 15 s (4/min); teto anti-martelada
+# (esta rota também roda a simulação dos bots a cada chamada).
+@rate_limit(max_requests=CLASSIC_RANKING_RATE_LIMIT,
+            window_seconds=CLASSIC_RATE_WINDOW_SECONDS)
 def classic_ranking():
+    """Ranking Bermuda do modo: o jogador, os bots e outros jogadores. Acesso: logado (so o proprio
+    perfil classico).
+    """
     username = session.get('username') or ''
     language = request.args.get('language', 'pt')
     mode = request.args.get('mode', 'blitz')
@@ -845,105 +2591,209 @@ def classic_ranking():
     if not username:
         return jsonify({"error": "Ranking inválido."}), 400
 
-    with get_db() as conn:
-        if not user_is_calibrated(conn, username):
-            return jsonify({"error": "Conclua duas partidas de calibração antes de acessar o modo clássico."}), 403
-
+    # Beta 44: portão de calibração removido por completo (a função sempre
+    # devolvia True; a decisão do Gabriel é não bloquear nada por calibração).
     ensure_classic_profile(username)
     simulate_classic_bots(username, mode)
 
     with get_db() as conn:
-        p_row = conn.execute("SELECT rating FROM classic_profiles WHERE username = ? AND mode = ?", (username, mode)).fetchone()
-        player_rating = p_row['rating'] if p_row else 400
+        p_row = conn.execute("SELECT rating FROM classic_profiles WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?", (username, mode)).fetchone()
+        player_rating = _safe_int(p_row['rating'], CLASSIC_SEED_RATING) if p_row else CLASSIC_SEED_RATING  # Beta 72
         col_name = LANGUAGE_COLUMN_WHITELIST.get(language, "name_pt")
         bot_rows = conn.execute(
-            f"SELECT bot_number, {col_name} as bname, rating, style FROM classic_bots WHERE username = ? AND mode = ? ORDER BY rating DESC, bot_number ASC",
+            f"SELECT bot_number, {col_name} as bname, rating, style FROM classic_bots WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ? ORDER BY CAST(rating AS INTEGER) DESC, bot_number ASC",  # Beta 87 (C9)
             (username, mode)
         ).fetchall()
-        bots = [{"rank": idx, "number": r['bot_number'], "name": r['bname'], "rating": r['rating'], "style": r['style'], "country": classic_bot_country(r['bot_number'])} for idx, r in enumerate(bot_rows, 1)]
+        # Beta 133: gemea TEXT+BLOB do mesmo bot duplicava no ranking
+        # (711 -> 712, rank do jogador deslocado). Dedup por numero
+        # mantendo a primeira (maior rating, pela ordem da consulta).
+        _seen_bots = set()
+        _dedup_rows = []
+        for _r in bot_rows:
+            _num = _safe_int(_r['bot_number'], 0)
+            if _num in _seen_bots:
+                continue
+            _seen_bots.add(_num)
+            _dedup_rows.append(_r)
+        bots = [{"rank": idx, "number": _safe_int(r['bot_number'], 0), "name": _as_text(r['bname']), "rating": _safe_int(r['rating'], CLASSIC_SEED_RATING), "style": _as_text(r['style']), "country": classic_bot_country(_safe_int(r['bot_number'], 0))} for idx, r in enumerate(_dedup_rows, 1)]  # Beta 80; Beta 90: bot_number saneado; Beta 93: textos BLOB
         player_rank = 1 + sum(b["rating"] > player_rating for b in bots)
 
     with get_db() as conn:
         player_rows = conn.execute(
-            "SELECT username, rating FROM classic_profiles WHERE mode = ? ORDER BY rating DESC LIMIT 100",
+            # Beta 124: gemea TEXT+BLOB de perfil duplicava o jogador;
+            # agrupa pelo username decodificado (maior rating das gemeas).
+            # Beta 131 (500#340): JOIN users com CAST — perfil sem
+            # conta (fantasma de conta excluida/corrompido) fora do
+            # ranking publico.
+            "SELECT CAST(cp.username AS TEXT) AS username, MAX(CAST(cp.rating AS INTEGER)) AS rating "
+            "FROM classic_profiles cp "
+            "JOIN users u ON CAST(u.username AS TEXT) = CAST(cp.username AS TEXT) "
+            "WHERE CAST(cp.mode AS TEXT) = ? "
+            f"GROUP BY CAST(cp.username AS TEXT) ORDER BY rating DESC LIMIT {CLASSIC_RANKING_PLAYERS_LIMIT}",  # Beta 87 (C9)
             (mode,)).fetchall()
-    players = [{"rank": i, "name": r['username'], "rating": r['rating']} for i, r in enumerate(player_rows, 1)]
+    players = [{"rank": i, "name": _as_text(r['username']), "rating": _safe_int(r['rating'], CLASSIC_SEED_RATING)} for i, r in enumerate(player_rows, 1)]  # Beta 86/94: BLOB não derruba o ranking clássico
     return jsonify({"mode": mode, "player": {"name": username, "rating": player_rating, "rank": player_rank}, "bots": bots, "players": players})
 
-@user_bp.route('/classic/result', methods=['POST'])
-@rate_limit(max_requests=15, window_seconds=60)
-def classic_result():
-    return jsonify({"error": "O resultado clássico é processado automaticamente ao encerrar a partida."}), 410
-
 @user_bp.route('/classic/matchmake', methods=['POST'])
-@rate_limit(max_requests=15, window_seconds=60)
+@rate_limit(max_requests=CLASSIC_MATCH_RATE_LIMIT,
+            window_seconds=CLASSIC_RATE_WINDOW_SECONDS)
 def classic_matchmake():
-    data = request.get_json(silent=True) or {}
+    """Sorteia oponente bot Bermuda na faixa de rating pedida. Acesso: logado (so o proprio perfil
+    classico).
+    """
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username') or ''
     language = request.args.get('language') or data.get('language', 'pt')
     mode = data.get('mode', 'blitz')
+    # Beta 72: mode/language em tipo errado (lista/dict) estouravam
+    # TypeError no `in`/`.get` de dict (500). Tipo errado é 400.
+    if not isinstance(mode, str) or not isinstance(language, str):
+        return jsonify({"error": "Emparelhamento inválido."}), 400
     if mode not in CLASSIC_MODES:
         mode = 'blitz'
     if not username:
         return jsonify({"error": "Emparelhamento inválido."}), 400
 
-    with get_db() as conn:
-        if not user_is_calibrated(conn, username):
-            return jsonify({"error": "Conclua duas partidas de calibração antes de buscar bots clássicos."}), 403
-
-    min_offset = parse_bounded_integer(data.get('min_offset', -100), -100000, 200)
-    max_offset = parse_bounded_integer(data.get('max_offset', 200), -300, 100000)
-    if min_offset is None or max_offset is None or max_offset < min_offset:
+    # Beta 44: idem — nada de bloqueio por calibração no modo clássico.
+    min_offset = parse_bounded_integer(
+        data.get('min_offset', CLASSIC_MATCH_DEFAULT_MIN_OFFSET),
+        -CLASSIC_MATCH_OFFSET_PARSE_LIMIT, CLASSIC_MATCH_MIN_OFFSET_CEILING)
+    max_offset = parse_bounded_integer(
+        data.get('max_offset', CLASSIC_MATCH_DEFAULT_MAX_OFFSET),
+        CLASSIC_MATCH_MAX_OFFSET_FLOOR, CLASSIC_MATCH_OFFSET_PARSE_LIMIT)
+    # Beta 141 (500#119): a faixa tem de conter o próprio rating —
+    # min_offset > 0 (só bot mais forte) ou max_offset < 0 (só bot
+    # mais fraco) é faixa inválida, não atalho para farmar/escolher.
+    if (min_offset is None or max_offset is None or max_offset < min_offset
+            or min_offset > 0 or max_offset < 0):
         return jsonify({"error": "Faixa de rating inválida."}), 400
     # -9999 ou menos = aberto para baixo; 9999 ou mais = aberto para cima.
     # Mesmo com faixa aberta, o pareamento é aleatório dentro da faixa efetiva.
-    open_below = min_offset <= -9999
-    open_above = max_offset >= 9999
-    exclude_bot_number = parse_bounded_integer(data.get('exclude_bot_number', 0), 0, 100000) or 0
+    open_below = min_offset <= -CLASSIC_MATCH_OPEN_OFFSET
+    open_above = max_offset >= CLASSIC_MATCH_OPEN_OFFSET
+    exclude_bot_number = parse_bounded_integer(
+        data.get('exclude_bot_number', 0), 0,
+        CLASSIC_MATCH_OFFSET_PARSE_LIMIT) or 0
 
     ensure_classic_profile(username)
     simulate_classic_bots(username, mode)
     with get_db() as conn:
-        p_row = conn.execute("SELECT rating FROM classic_profiles WHERE username = ? AND mode = ?", (username, mode)).fetchone()
-        player_rating = p_row['rating'] if p_row else 400
+        p_row = conn.execute("SELECT rating FROM classic_profiles WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?", (username, mode)).fetchone()
+        player_rating = _safe_int(p_row['rating'], CLASSIC_SEED_RATING) if p_row else CLASSIC_SEED_RATING  # Beta 72
         col_name = LANGUAGE_COLUMN_WHITELIST.get(language, "name_pt")
-        minimum_rating = 0 if open_below else max(0, player_rating + min_offset)
+        # Beta 289 (500#339): piso efetivo (ver constante) vale mesmo
+        # com faixa aberta para baixo.
+        minimum_rating = max(0, player_rating - CLASSIC_MATCH_MAX_DROP_BELOW_PLAYER,
+                             0 if open_below else player_rating + min_offset)
         maximum_rating = (
-            2147483647 if open_above else max(0, player_rating + max_offset)
+            CLASSIC_MATCH_OPEN_MAX_RATING if open_above else max(0, player_rating + max_offset)
         )
 
         candidates = conn.execute(f"""
             SELECT bot_number, {col_name} as bname, rating, style
             FROM classic_bots
-            WHERE username = ? AND mode = ? AND rating BETWEEN ? AND ?
+            WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ? AND CAST(rating AS INTEGER) BETWEEN ? AND ?
             ORDER BY bot_number
         """, (username, mode, minimum_rating, maximum_rating)).fetchall()
 
     if not candidates:
         # Elo fora da escala dos bots (muito baixo ou muito alto): joga contra o bot mais próximo em vez de falhar.
         with get_db() as conn:
-            span = conn.execute("SELECT MIN(rating) AS low, MAX(rating) AS high FROM classic_bots WHERE username = ? AND mode = ?", (username, mode)).fetchone()
-            if span and span['low'] is not None and (player_rating < span['low'] or player_rating > span['high']):
+            span = conn.execute("SELECT MIN(CAST(rating AS INTEGER)) AS low, MAX(CAST(rating AS INTEGER)) AS high FROM classic_bots WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?", (username, mode)).fetchone()  # Beta 92: CAST no span
+            # Beta 85: rating de bot em texto fazia MAX(rating) devolver texto
+            # e a comparação abaixo estourar TypeError (500 no matchmake).
+            span_low = _safe_int(span['low']) if span and span['low'] is not None else None
+            span_high = _safe_int(span['high']) if span and span['high'] is not None else None
+            if span_low is not None and span_high is not None and (player_rating < span_low or player_rating > span_high):
                 candidates = conn.execute(
                     f"""SELECT bot_number, {col_name} as bname, rating, style FROM classic_bots
-                        WHERE username = ? AND mode = ? ORDER BY ABS(rating - ?), bot_number LIMIT 1""",
+                        WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ? ORDER BY ABS(CAST(rating AS INTEGER) - ?), bot_number LIMIT 1""",  # Beta 90: CAST — rating texto não distorce a faixa
                     (username, mode, player_rating)
                 ).fetchall()
     if not candidates:
         return jsonify({"error": "Nenhum adversário disponível nesta faixa."}), 404
 
-    alternatives = [c for c in candidates if c['bot_number'] != exclude_bot_number]
+    # Beta 133: gemea do mesmo bot nao dobra a chance no sorteio.
+    _seen_candidates = set()
+    _unique_candidates = []
+    for _c in candidates:
+        _n = _safe_int(_c['bot_number'], 0)
+        if _n not in _seen_candidates:
+            _seen_candidates.add(_n)
+            _unique_candidates.append(_c)
+    candidates = _unique_candidates
+    alternatives = [c for c in candidates if _safe_int(c['bot_number']) != exclude_bot_number]  # Beta 109 (300#142): bot_number BLOB/texto nao repetia a exclusao
     bot = random.choice(alternatives or candidates)
-    return jsonify({"success": True, "mode": mode, "player_rating": player_rating, "bot": {"number": bot['bot_number'], "name": bot['bname'], "rating": bot['rating'], "style": bot['style'], "country": classic_bot_country(bot['bot_number'])}})
+    return jsonify({"success": True, "mode": mode, "player_rating": player_rating, "bot": {"number": _safe_int(bot['bot_number'], 0), "name": _as_text(bot['bname']), "rating": _safe_int(bot['rating'], CLASSIC_SEED_RATING), "style": _as_text(bot['style']), "country": classic_bot_country(_safe_int(bot['bot_number'], 0))}})  # Beta 86; Beta 90: bot_number saneado; Beta 93: textos BLOB
 
 @user_bp.route('/classic/rematch', methods=['POST'])
-@rate_limit(max_requests=15, window_seconds=60)
+@rate_limit(max_requests=CLASSIC_MATCH_RATE_LIMIT,
+            window_seconds=CLASSIC_RATE_WINDOW_SECONDS)
 def classic_rematch():
-    accepted = random.random() < 0.6
+    # Beta 118: exige conta e partida Bermuda encerrada do proprio
+    # jogador. Beta 124 (300#143): a decisao morava num dict de sessao
+    # com teto de 20 — expulsar a partida do dict (ou trocar de sessao)
+    # rerrolava ate aceitar, e status corrompido ('xyz') passava como
+    # encerrada. Agora a decisao e derivada por HMAC com a SECRET_KEY
+    # sobre (jogador, partida): estavel para sempre, sem estado, sem
+    # rerrolagem, e imprevisivel sem a chave. Status/classic_mode fora
+    # do conhecido recusam (fail-closed, espelha game.FINISHED_STATUSES).
+    """Decide se o bot Bermuda aceita revanche da partida encerrada. Acesso: logado participante da
+    partida Bermuda encerrada.
+    """
+    username = session.get('username')
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    data = _json_dict(request.get_json(silent=True))
+    game_id = _text_field(data.get('game_id', '')).strip()
+    if not game_id or len(game_id) > CLASSIC_REMATCH_GAME_ID_MAX_LENGTH:
+        return jsonify({"error": "Partida inválida."}), 400
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT white_user, black_user, status, classic_mode FROM games "
+            "WHERE CAST(id AS TEXT) = ?", (game_id,)).fetchone()
+    if not row or username not in (_as_text(row['white_user']), _as_text(row['black_user'])):
+        return jsonify({"error": "Partida não encontrada."}), 404
+    finished = {
+        'checkmate', 'stalemate', 'insufficient_material', 'dead_position',
+        'seventy_five_moves', 'fivefold_repetition', 'threefold_repetition',
+        'fifty_moves', 'draw_agreed', 'draw', 'resigned', 'timeout',
+        'aborted', 'finished',
+    }
+    if _as_text(row['status']) not in finished or _as_text(row['classic_mode']) not in CLASSIC_MODES:
+        return jsonify({"error": "A revanche Bermuda vale para partida encerrada."}), 400
+    digest = hmac.new(SECRET_KEY.encode('utf-8'),
+                      f"classic-rematch:{username}:{game_id}".encode('utf-8'),
+                      hashlib.sha256).digest()
+    accepted = int.from_bytes(digest[:8], 'big') / 2**64 < CLASSIC_REMATCH_ACCEPT_PROBABILITY
     return jsonify({"accepted": accepted})
 
 
+def _shop_item_category(item_id):
+    # Beta 137 (500#342): categoria derivada do prefixo, nos mesmos
+    # nomes das abas da loja (frames/banners/pieces).
+    if item_id.startswith('frame_'):
+        return 'frames'
+    if item_id.startswith('banner_'):
+        return 'banners'
+    if item_id.startswith('skin_'):
+        return 'pieces'
+    return 'other'
+
+
 @user_bp.route('/shop/catalog', methods=['GET'])
+@rate_limit(max_requests=60, window_seconds=60)
 def shop_catalog():
-    return jsonify({"items": [{"id": k, "price": v} for k, v in sorted(SHOP_ITEMS.items())],
-                    "mission_items": sorted(MISSION_ITEMS)})
+    # Beta 137 (500#342): metadados no catalogo (category nos itens;
+    # name/rarity/mission_id nos de missao) mantendo os campos que ja
+    # existiam (id/price; mission_items segue ordenado por id).
+    """Catalogo da loja: itens, precos e itens de missao. Acesso: logado (guarda global)."""
+    return jsonify({
+        "items": [{"id": k, "price": v, "category": _shop_item_category(k)}
+                  for k, v in sorted(SHOP_ITEMS.items())],
+        "mission_items": [
+            {"id": item_id, "name": name, "rarity": rarity,
+             "mission_id": mission_id,
+             "category": _shop_item_category(item_id)}
+            for item_id, (name, mission_id, rarity)
+            in sorted(MISSION_ITEMS.items())]})

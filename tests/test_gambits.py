@@ -18,7 +18,7 @@ from core.security import limiter  # noqa: E402
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 app = _install_csrf_client(xadrez.app)
 errors = []
-PASSWORD = 'Senha123!'
+PASSWORD = 'Capy!9876'
 
 
 def check(condition, label):
@@ -65,7 +65,7 @@ for gambit in gambits:
 check(legal, 'lições e exercícios são sequências legais do lado do gambito')
 check(unique_positions, 'posições dos exercícios não se repetem dentro do gambito')
 
-gambit_missions = [mission for mission in MISSION_DEFINITIONS if mission[0] >= 61]
+gambit_missions = [mission for mission in MISSION_DEFINITIONS if 61 <= mission[0] <= 80]
 check(len(gambit_missions) == 20, 'existem 20 missões de gambitos')
 check([mission[0] for mission in gambit_missions] == list(range(61, 81)),
       'missões de gambitos usam ids 61 a 80')
@@ -109,7 +109,7 @@ claimed = client.post('/missions/claim', json={'mission_id': 61})
 check(claimed.status_code == 200, 'resgata recompensa de missão de gambito')
 
 html = open(os.path.join(BASE_DIR, 'templates', 'index.html', 'index.html'), encoding='utf-8').read()
-check('Estudos de gambitos' in html and 'capybara-gambits.js?v=beta39' in html,
+check('Estudos de gambitos' in html and 'capybara-gambits.js?v=beta289' in html,
       'página tem a parte Estudos de gambitos')
 
 if errors:

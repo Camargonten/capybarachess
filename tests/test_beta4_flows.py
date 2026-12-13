@@ -106,10 +106,10 @@ if custom.get('game_id'):
 # Takeback contra bot marca partida assistida.
 with get_db() as conn:
     conn.execute(
-        "INSERT INTO games (id, white_user, black_user, creator_user, game_type, status, history, fen, turn) "
+        "INSERT INTO games (id, white_user, black_user, creator_user, game_type, status, history, fen, turn, time_initial, time_increment, white_time, black_time, last_move_time) "
         "VALUES ('b4-takeback', 'b4_alice', 'Bot: Teste', 'b4_alice', 'bot', 'active', "
         "'[{\"uci\":\"e2e4\",\"san\":\"e4\",\"turn\":\"w\"},{\"uci\":\"e7e5\",\"san\":\"e5\",\"turn\":\"b\"}]', "
-        "'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', 'w')"
+        "'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', 'w', 180, 2, 180, 180, strftime('%s','now'))"
     )
 limiter._requests.clear()
 taken = alice.post('/game/b4-takeback/takeback', json={}).get_json()
@@ -155,14 +155,20 @@ check(app.test_client().post('/login', json={'username': 'b4_carol', 'password':
 # Foto de perfil (PNG pequeno válido) e código ADM uma única vez.
 import base64 as _b64
 _png = _b64.b64encode(bytes.fromhex(
+    # Beta 136: PNG 1x1 RGBA valido de verdade (CRC/zlib; a fixture
+    # antiga tinha CRC do IDAT errado e so passava sem decodificar).
     '89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c489'
-    '0000000a49444154789c6360000000020001e221bc330000000049454e44ae426082')).decode()
+    '0000000b49444154789c6360000200000500017a5eab3f0000000049454e44ae426082')).decode()
 limiter._requests.clear()
 _avatar = f'data:image/png;base64,{_png}'
 check(alice.post('/profile/avatar', json={'avatar': _avatar}).status_code == 200,
       'foto de perfil é aceita')
-check(alice.get('/auth/me').get_json().get('avatar') == _avatar,
-      'foto de perfil fica salva e volta no login')
+# Beta 228: o servidor decodifica e regrava a miniatura reencodada —
+# o data URL volta equivalente (PNG 1x1), nao byte-identico ao envio.
+_salvo4 = alice.get('/auth/me').get_json().get('avatar') or ''
+check(_salvo4.startswith('data:image/png;base64,')
+      and _b64.b64decode(_salvo4.split(',', 1)[1]).startswith(b'\x89PNG'),
+      'foto de perfil fica salva (miniatura reencodada) e volta no login')
 limiter._requests.clear()
 adm = alice.post('/redeem_promo', json={'code': 'ADM'})
 check(adm.status_code == 400, 'código ADM não existe no código-fonte (só vale com ADM_PROMO_CODE no servidor)')

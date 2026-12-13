@@ -65,12 +65,34 @@ CLASSIC_COUNTRY_NAMES = {
            ["Andersson", "Johansson", "Lindqvist", "Nilsson", "Eriksson", "Bergström", "Holm", "Sjöberg", "Lundgren", "Forsberg", "Nyström", "Åberg"]),
 }
 
+# Beta 124 (300#180): as listas paralelas acima sao indexadas pela
+# posicao nas listas de bots — divergir o tamanho trocava pais/bandeira
+# em silencio (ou IndexError no bot novo). Falha no import, nao no jogo.
+assert len(CLASSIC_LEGEND_COUNTRIES) == len(CLASSIC_LEGENDS)
+assert len(CLASSIC_OFFICIAL_COUNTRIES) == len(CLASSIC_OFFICIAL_BOTS)
+assert len(CLASSIC_BONUS_COUNTRIES) == len(CLASSIC_BONUS_BOTS)
+assert set(CLASSIC_COUNTRY_ORDER) == set(CLASSIC_COUNTRY_NAMES)
+assert all(len(firsts) == len(lasts) for firsts, lasts in CLASSIC_COUNTRY_NAMES.values())
+
 CLASSIC_COMMON_FIRST_NUMBER = len(CLASSIC_LEGENDS) + len(CLASSIC_OFFICIAL_BOTS) + 1
 CLASSIC_COMMON_LAST_NUMBER = 700
 
 
 def classic_bot_identity(bot_number: int):
-    """(nome, país) do bot do Clássico `bot_number`. O nome é igual em todos os idiomas."""
+    """(nome, país) do bot do Clássico `bot_number`. O nome é igual em todos os idiomas.
+
+    Beta 72: número <= 0 (ou não inteiro, ex.: NULL do banco) devolve
+    identidade neutra sem bandeira. Antes, 0/negativo caía no ramo das
+    lendas com índice negativo e devolvia a ÚLTIMA lenda (nome e país
+    errados). Os chamadores (user.py/db.py/game.py) só passam números
+    válidos >= 1 ou o 0 de "sem bot clássico", então o neutro não quebra
+    nenhum contrato — só deixa de inventar uma lenda.
+    """
+    # Beta 95: bool/float/texto são corrupção, não número de bot válido.
+    if isinstance(bot_number, bool) or not isinstance(bot_number, int):
+        return "Bot", ""
+    if bot_number <= 0:
+        return "Bot", ""
     legends, officials = len(CLASSIC_LEGENDS), len(CLASSIC_OFFICIAL_BOTS)
     if bot_number <= legends:
         return CLASSIC_LEGENDS[bot_number - 1], CLASSIC_LEGEND_COUNTRIES[bot_number - 1]

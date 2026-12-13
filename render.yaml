@@ -30,5 +30,13 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
+      - key: ADMIN_USERS
+        sync: false
+      - key: ADM_PROMO_CODE
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: SECRET_KEY_FALLBACKS
+        sync: false
       - key: STOCKFISH_PATH
         value: /usr/local/bin/stockfish

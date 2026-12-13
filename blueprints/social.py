@@ -1,31 +1,926 @@
+"""Social: ranking, amigos, presentes, mensagens, desafios diretos e
+clubes (cargos, guerras, cofre, enquetes, eventos, torneios).
+
+Permissões de clube são conferidas no servidor por cargo
+(líder > vice > colíder > membro); payload de não-membro não vaza
+presença/doações/feed. Escrita social usa BEGIN IMMEDIATE ou trava por
+escopo — ver core/db.py.
+"""
+import csv
+import hashlib
+import io
 import json
 import random
 import re
 import secrets
 import time
+import unicodedata
 from flask import Blueprint, jsonify, request, session
-from werkzeug.security import generate_password_hash, check_password_hash
-from core.db import get_db, cleanup_ephemeral_sessions
+from werkzeug.security import generate_password_hash
+from core.db import begin_scoped_transaction, get_db, sql_placeholders, cleanup_ephemeral_sessions, lock_user_games_pair, IntegrityError, delete_club_completely, recalc_club_member_count, club_xp_ledger_key, club_xp_ledger_record, club_xp_ledger_seen, club_xp_ledger_day_totals, block_between, user_opted_out_direct_challenges, direct_challenges_opted_out_value, user_presence_invisible, presence_invisible_value, insert_game  # Beta 166 (300#41/#95): INSERT de partida unico  # Beta 137 (300#88/#93); Beta 146 (500#328): livro anti-farm; Beta 147 (500#265): bloqueio social; Beta 148 (500#244): opt-out de desafio  # Beta 116 (#78): só integridade vira 409
+from blueprints.auth import is_user_admin  # Beta 146 (500#258): fila de denuncias so p/ admin
 from core.engine import categorize_time_control
-from core.constants import CLASSIC_MODES, CLAN_BADGES, SHOP_ITEMS, TIME_CONTROLS, DEFAULT_TIME_CONTROL
-from core.security import rate_limit, parse_bounded_integer, google_account_is_linked
+from core.constants import CLASSIC_MODES, CLAN_BADGES, SHOP_ITEMS, DEFAULT_TIME_CONTROL, TIME_CONTROLS, parse_time_control, canonical_time_control
+from core.security import PASSWORD_HASH_METHOD, verify_password, RESERVED_NAME_SKELETONS, club_join_failures, confusable_skeleton, name_has_unsafe_chars, rate_limit, parse_bounded_integer, google_account_is_linked  # Beta 99: hash pinado; Beta 120: esqueleto confusável; Beta 134: lockout de entrada em clube
+from core.sanitize import safe_int as _safe_int, as_text as _as_text, text_field as _text_field, json_dict as _json_dict, gift_refund_amount as _gift_refund_amount  # Beta 95: helpers únicos (antes copiados em 6 módulos)
 
 social_bp = Blueprint('social', __name__)
+
+# Beta 134 (500#223/#224): lockout de falhas de entrada em clube.
+# Teto folgado: 10 falhas em 15 min por IP+alvo travam novas
+# tentativas naquele alvo ate a janela andar; acerto zera o
+# contador. O alvo e o id do clube (senha) ou o SHA-256 do codigo
+# de convite tentado — codigo cru nunca vira chave nem vai a log.
+# Contagem em memoria, por processo (ver club_join_failures em
+# core/security.py).
+_CLUB_JOIN_MAX_FAILURES = 10
+_CLUB_JOIN_FAILURE_WINDOW = 15 * 60
+# Beta 140 (500#225, parcial): balde IP-wide do codigo de convite.
+# O lockout por codigo tentado nao trava enumeracao (cada codigo
+# novo nasce zerado); este balde conta TODAS as falhas de codigo do
+# IP: 20 em 15 min travam novas tentativas, e acerto NAO zera.
+_CLUB_CODE_IP_MAX_FAILURES = 20
+# Beta 140 (500#266): tetos de participacao/fundacao de clubes.
+# Quem ja passa do teto (legado) mantem os clubes (grandfather);
+# so entrada/fundacao nova e barrada.
+CLUB_MAX_PARTICIPATIONS = 20
+CLUB_MAX_FOUNDED = 5
+# Beta 140 (500#295/#296): tetos diarios de XP via cofre, por clube.
+CLUB_DONATE_XP_DAILY_CAP = 500
+CLUB_XP_UPGRADES_PER_DAY = 3
+# Beta 160 (500#225): codigo de convite de clube expira e tem teto
+# de usos. Decisao de UX (regra do Gabriel: decidir pelo mais
+# logico): 30 dias acompanha o prazo ja usado p/ convite direto
+# pendente, e 50 usos = tamanho padrao do clube (max_members);
+# clube maior gira o codigo (1 toque da lideranca) e ganha outro
+# ciclo. Codigo vazado nao vale para sempre nem enche o clube.
+CLUB_INVITE_CODE_TTL_DAYS = 30
+CLUB_INVITE_CODE_MAX_USES = 50
+
+# Beta 169 (300#100, parcial): presenca e expiracoes do desafio direto
+# com constantes nomeadas numa fonte so. Antes os mesmos numeros de
+# regra viviam soltos em SQL/Python repetidos (janela online de 90 s em
+# 8 consultas + clube, tolerancia futura de 5 s em 15 pontos, validade
+# de 2 min do convite em 5 pontos): mudar a regra exigia cacar literal
+# por literal e uma copia esquecida divergia em silencio. Valores e
+# comportamento identicos aos literais antigos -- as consultas so
+# interpolam estas constantes inteiras do modulo (nunca entrada do
+# usuario), entao o SQL executado e o mesmo de antes. Restam numeros
+# magicos de custos/tetos em outras areas do social (item segue aberto).
+# Janela "online": o dobro do ping do cliente (45 s), senao atraso de
+# rede faz o amigo piscar offline (Beta 47).
+PRESENCE_ONLINE_WINDOW_SECONDS = 90
+# Tolerancia p/ relogio adiantado: presenca futura alem disso nao e
+# "online para sempre" nem trava a escrita do ping (Beta 99).
+PRESENCE_FUTURE_TOLERANCE_SECONDS = 5
+# Ping nao regrava presenca mais nova que isto (cliente pinga a cada
+# 45 s; escrita condicional barata no poll, Beta 136).
+PRESENCE_PING_MIN_INTERVAL_SECONDS = 30
+# Convite de desafio direto vive 2 min (envio, lista, aceite e a
+# varredura de expirados leem a mesma validade).
+DIRECT_CHALLENGE_TTL_MINUTES = 2
+# Convite com created_at futuro alem disto conta como expirado, nao
+# como pendente eterno (Betas 119/121). Mesmo valor da tolerancia de
+# presenca hoje, mas regra propria: pode divergir sem arrastar a outra.
+DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS = 5
+# Apos recusa, o mesmo par espera este cooldown p/ redesafiar (Beta
+# 121); responded_at futuro dentro da tolerancia ainda conta.
+DIRECT_CHALLENGE_DECLINE_COOLDOWN_MINUTES = 10
+DIRECT_CHALLENGE_DECLINE_FUTURE_TOLERANCE_MINUTES = 5
+# Teto de convites pendentes por remetente p/ destinatarios distintos
+# (Beta 97) e tetos das listas recebidos/enviados da caixa.
+DIRECT_CHALLENGE_MAX_PENDING_PER_SENDER = 5
+DIRECT_CHALLENGE_INCOMING_LIMIT = 10
+DIRECT_CHALLENGE_OUTGOING_LIMIT = 20
+# Enviados aparecem na caixa por este historico (depois somem da lista).
+DIRECT_CHALLENGE_OUTGOING_HISTORY_DAYS = 1
+# Varreduras de expirados (desafio direto e notificacoes) rodam no
+# maximo 1x neste intervalo por processo; entre varreduras os SELECTs
+# filtram o vencido, entao o atraso nao mostra nada expirado.
+EXPIRY_SWEEP_INTERVAL_SECONDS = 60
+
+# Beta 174 (300#100, parcial): custos/tetos da economia do clube e da
+# moeda inicial travada com constantes nomeadas numa fonte so. Antes os
+# mesmos numeros de regra viviam soltos e repetidos (custo do upgrade
+# so no dict local, XP do check-in/meta/upgrade em dois sitios cada --
+# credito e livro-razao/resposta --, teto de vagas padrao 50 em cinco
+# saneamentos, meta semanal padrao 10 em tres): mudar a regra exigia
+# cacar literal por literal e uma copia esquecida divergia em
+# silencio (ex.: pagar 30 de XP e responder outro valor). Valores e
+# comportamento identicos aos literais antigos; nenhum SQL muda (os
+# numeros vao como parametros ou Python, como antes). Restam numeros
+# magicos de outras areas do social (presentes/amigos/mensagens,
+# clubes nao-economicos, guerras) e demais blueprints.
+# Moeda inicial: ate este valor fica travado p/ transferencia nas
+# primeiras 24 h da conta (anti-farm de alts, Beta 121); marca com
+# relogio futuro alem da tolerancia e regravada p/ agora.
+WELCOME_COINS_MAX_LOCKED = 100
+WELCOME_COINS_LOCK_SECONDS = 86400
+WELCOME_COINS_FUTURE_TOLERANCE_SECONDS = 300
+# Doacao ao cofre: faixa do valor por doacao e conversao p/ XP do
+# clube (1 XP a cada 10 moedas, com teto diario ja nomeado acima).
+CLUB_DONATE_MIN_AMOUNT = 1
+CLUB_DONATE_MAX_AMOUNT = 100000
+CLUB_DONATE_COINS_PER_XP = 10
+# Tetos de requisicao da economia do clube (doacao mais folgada que
+# upgrade/check-in/meta), todos na mesma janela.
+CLUB_DONATE_RATE_LIMIT = 20
+CLUB_ECONOMY_WRITE_RATE_LIMIT = 10
+CLUB_ECONOMY_RATE_WINDOW_SECONDS = 60
+# Upgrade do cofre: preco em moedas de cada tipo e o que ele entrega
+# (+10 vagas ou +100 XP, este com teto diario ja nomeado acima).
+CLUB_TREASURY_SLOTS_COST = 500
+CLUB_TREASURY_XP_COST = 300
+CLUB_TREASURY_SLOTS_PER_UPGRADE = 10
+CLUB_TREASURY_XP_PER_UPGRADE = 100
+# Vagas do clube: padrao de clube novo/linha corrompida, minimo que
+# ainda e teto valido, teto que o upgrade pago alcanca e teto do
+# saneamento/payload (settings so mantem/reduz, nunca compra vagas).
+CLUB_DEFAULT_MAX_MEMBERS = 50
+CLUB_MIN_MAX_MEMBERS = 2
+CLUB_MAX_MEMBERS_UPGRADE_CAP = 5000
+CLUB_MAX_MEMBERS_SANE_CAP = 100000
+# XP de rotina do clube: check-in diario, meta semanal resgatada,
+# entrada de membro (1x por usuario/clube) e 1a criacao do dia de
+# enquete/evento/torneio. Entrada e criacao valem o mesmo hoje, mas
+# sao regras distintas e podem divergir sem arrastar a outra.
+CLUB_CHECKIN_XP = 2
+CLUB_WEEKLY_GOAL_XP = 30
+CLUB_JOIN_XP = 5
+CLUB_DAILY_CREATION_XP = 5
+# Meta semanal de partidas: faixa que a lideranca pode gravar e
+# padrao/minimo do saneamento de linha corrompida.
+CLUB_WEEKLY_GOAL_MIN = 1
+CLUB_WEEKLY_GOAL_MAX = 200
+CLUB_WEEKLY_GOAL_DEFAULT = 10
+# Nivel do clube: XP por nivel (nivel = 1 + XP // isto; o payload
+# mostra o XP do proximo nivel com a mesma conta) e divisoes por
+# trofeus de guerra, da maior p/ a menor.
+CLUB_XP_PER_LEVEL = 100
+CLUB_DIVISION_THRESHOLDS = ((20, 'Mestre'), (10, 'Diamante'),
+                            (5, 'Ouro'), (3, 'Prata'), (1, 'Bronze'))
+
+# Beta 175 (300#100, parcial): presentes, amigos e mensagens diretas
+# com constantes nomeadas numa fonte so. Antes os mesmos numeros de
+# regra viviam soltos e repetidos (validade do presente de 7 dias em
+# 4 consultas + expiracao, validade do pedido de amizade de 30 dias
+# em 5 pontos, teto da caixa de 50 em lista e notificacao, mensagem
+# de 500 caracteres no envio/edicao/snapshot da denuncia): mudar a
+# regra exigia cacar literal por literal e uma copia esquecida
+# divergia em silencio (ex.: caixa menor que o teto de pendentes
+# escondia presente legitimo). Valores e comportamento identicos aos
+# literais antigos -- as consultas so interpolam estas constantes
+# inteiras do modulo (nunca entrada do usuario), entao o SQL
+# executado e o mesmo de antes. Textos de erro com o numero escrito
+# ("maximo 200 caracteres") seguem literais, como os demais textos
+# traduzidos. Restam numeros magicos de outras areas do social
+# (clubes nao-economicos, guerras, bloqueio/silencio) e blueprints.
+# Janela comum dos rate limits deste dominio e teto das leituras
+# (caixa de avisos, lista de amigos, partidas ao vivo).
+SOCIAL_RATE_WINDOW_SECONDS = 60
+SOCIAL_READ_RATE_LIMIT = 60
+# Presentes: envio mais restrito que responder/cancelar; taxa fixa
+# somada ao preco do item; recado curto opcional.
+GIFT_SEND_RATE_LIMIT = 8
+GIFT_ACTION_RATE_LIMIT = 15
+GIFT_MESSAGE_MAX_CHARS = 200
+GIFT_FEE_COINS = 50
+# Presente pendente vive 7 dias (varredura, caixa, tetos e resposta
+# leem a mesma validade); created_at futuro alem da tolerancia
+# expira, nao fica pendente eterno (Beta 115).
+GIFT_TTL_DAYS = 7
+GIFT_FUTURE_TOLERANCE_DAYS = 1
+# Tetos de pendentes: por remetente e por destinatario (este no
+# tamanho da caixa, senao presente novo some alem do limite dela).
+GIFT_MAX_PENDING_PER_SENDER = 20
+GIFT_MAX_PENDING_PER_RECIPIENT = 50
+GIFT_INBOX_LIMIT = 50
+# Tentativas da escrita guardada do inventario no aceite (Beta 81)
+# antes do ultimo recurso sem guarda.
+GIFT_INVENTORY_WRITE_ATTEMPTS = 10
+# Amizade: pedir mais restrito que responder/remover.
+FRIEND_REQUEST_SEND_RATE_LIMIT = 10
+FRIEND_ACTION_RATE_LIMIT = 15
+# Pedido pendente vive 30 dias (envio, reciproco, resposta, lista e
+# caixa leem a mesma validade), com a mesma tolerancia futura do
+# presente hoje -- regra propria, pode divergir sem arrastar a outra.
+FRIEND_REQUEST_TTL_DAYS = 30
+FRIEND_REQUEST_FUTURE_TOLERANCE_DAYS = 1
+# Apos recusa, o mesmo par espera este cooldown p/ pedir de novo.
+FRIEND_DECLINE_COOLDOWN_HOURS = 24
+# Tetos de pendentes enviados/recebidos (recebido no tamanho da
+# caixa) e teto da caixa de pedidos recebidos.
+FRIEND_MAX_PENDING_SENT = 20
+FRIEND_MAX_PENDING_RECEIVED = 50
+FRIEND_INBOX_LIMIT = 50
+# Lista de amigos confirmados e rating de linha corrompida.
+FRIENDS_LIST_LIMIT = 500
+FRIEND_RATING_FALLBACK = 400
+# Partidas ao vivo p/ espectar: teto da descoberta, tolerancia p/
+# updated_at futuro e relogio de linha corrompida.
+ACTIVE_GAMES_DISCOVERY_LIMIT = 20
+ACTIVE_GAMES_FUTURE_TOLERANCE_DAYS = 1
+ACTIVE_GAMES_TIME_INITIAL_FALLBACK = 180
+ACTIVE_GAMES_TIME_INCREMENT_FALLBACK = 2
+# Mensagem direta: rota de leitura+envio, tamanho maximo (envio,
+# edicao e snapshot da denuncia) e pagina da conversa.
+DIRECT_MESSAGE_RATE_LIMIT = 90
+DIRECT_MESSAGE_MAX_CHARS = 500
+DIRECT_MESSAGE_PAGE_LIMIT = 50
+# Apagar/editar a propria mensagem e denunciar a recebida; motivo
+# da denuncia e curto, como o recado do presente.
+DIRECT_MESSAGE_ACTION_RATE_LIMIT = 30
+DIRECT_MESSAGE_REPORT_RATE_LIMIT = 10
+DIRECT_MESSAGE_REPORT_REASON_MAX_CHARS = 200
+# Fila de denuncias do admin: teto por leitura e de requisicoes.
+MESSAGE_REPORTS_QUEUE_LIMIT = 100
+MESSAGE_REPORTS_QUEUE_RATE_LIMIT = 30
+
+# Beta 176 (300#100, parcial): bloqueio, silencio e preferencias de
+# privacidade (opt-out de desafio direto e presenca invisivel) com
+# constantes nomeadas numa fonte so. Antes os tetos de bloqueio/mute
+# viviam soltos no meio do arquivo, longe das demais constantes, e
+# os rate limits das 10 rotas eram literais repetidos (20/60 em
+# 60 s): mudar a regra exigia cacar literal por literal e uma copia
+# esquecida divergia em silencio. Valores e comportamento identicos
+# aos literais antigos; a janela reusa SOCIAL_RATE_WINDOW_SECONDS
+# (Beta 175), como as demais rotas sociais. Restam numeros magicos
+# de clubes nao-economicos, guerras e demais blueprints.
+# Tetos por conta: bloquear/silenciar alem disto e recusado (quem ja
+# passa do teto mantem a lista; so entrada nova e barrada) e as
+# listas devolvem no maximo o teto, na mesma fonte.
+USER_BLOCKS_MAX = 500
+USER_MUTES_MAX = 500
+# Bloquear/desbloquear e silenciar/dessilenciar: acoes de escrita
+# com o mesmo teto hoje, mas regras distintas (podem divergir).
+USER_BLOCK_ACTION_RATE_LIMIT = 20
+USER_MUTE_ACTION_RATE_LIMIT = 20
+# Listas de bloqueados/silenciados (leitura da propria lista).
+PRIVACY_LIST_RATE_LIMIT = 60
+# Preferencias de privacidade: ler mais folgado que gravar (gravar
+# opt-out/invisivel expira convites pendentes na mesma transacao).
+PRIVACY_PREFERENCE_READ_RATE_LIMIT = 60
+PRIVACY_PREFERENCE_WRITE_RATE_LIMIT = 20
+
+# Beta 177 (300#100, parcial): guerras de clube com constantes
+# nomeadas numa fonte so. Antes os numeros de regra viviam soltos e
+# repetidos (duracao padrao 24 h em declarar/aceitar/payload, teto
+# de 168 h em declarar/aceitar, empate valendo 0,5 em pontuacao,
+# payload e agregado do clube, XP 50/30/20 so no encerramento,
+# rate limits das 5 rotas como literais) e o teto de partidas/
+# meios-lances vivia no meio do arquivo, longe das demais
+# constantes: mudar a regra exigia cacar literal por literal e uma
+# copia esquecida divergia em silencio (ex.: aceitar guerra mais
+# longa que o declarar permite). Valores e comportamento identicos
+# aos literais antigos -- as consultas so interpolam estas
+# constantes numericas do modulo (nunca entrada do usuario), entao
+# o SQL executado e o mesmo de antes; a janela reusa
+# SOCIAL_RATE_WINDOW_SECONDS (Beta 175). Restam numeros magicos de
+# clubes nao-economicos (criar/entrar/detalhe/cargos/enquetes/
+# eventos/torneios/convites) e demais blueprints.
+# Declarar/render sao as acoes mais raras; responder/cancelar a
+# pendente ficam no meio; o chat da guerra e o mais folgado.
+CLUB_WAR_DECLARE_RATE_LIMIT = 5
+CLUB_WAR_SURRENDER_RATE_LIMIT = 5
+CLUB_WAR_RESPOND_RATE_LIMIT = 10
+CLUB_WAR_CANCEL_RATE_LIMIT = 10
+CLUB_WAR_MESSAGE_RATE_LIMIT = 30
+# Duracao da guerra: padrao de quem nao informa (e de linha
+# corrompida no aceite/payload) e teto que o declarar aceita e o
+# aceite saneia -- as duas pontas leem a mesma faixa.
+CLUB_WAR_DURATION_DEFAULT_HOURS = 24
+CLUB_WAR_DURATION_MAX_HOURS = 168
+# Guerra pendente sem resposta expira neste prazo; created_at
+# futuro alem da tolerancia de relogio tambem expira (Beta 108),
+# nao fica pendente eterna bloqueando os dois clubes.
+CLUB_WAR_PENDING_TTL_HOURS = 48
+CLUB_WAR_PENDING_FUTURE_TOLERANCE_MINUTES = 5
+# Cooldown entre o mesmo par apos encerrar/recusar/expirar (anti
+# farm de trofeu/XP redeclarando na hora); finished_at futuro
+# dentro da tolerancia ainda conta, alem dela nao bloqueia p/
+# sempre (Beta 116). Tolerancia propria, distinta da pendente.
+CLUB_WAR_PAIR_COOLDOWN_HOURS = 1
+CLUB_WAR_COOLDOWN_FUTURE_TOLERANCE_MINUTES = 5
+# Recompensa: so guerra com este minimo de partidas pontuadas
+# paga trofeu/XP (rendicao instantanea cancela sem pagar), e
+# trofeu/XP so 1x por clube nesta janela (rotacionar adversario
+# nao farma), com a mesma tolerancia p/ finished_at futuro.
+CLUB_WAR_MIN_SCORED_GAMES = 2
+CLUB_WAR_REWARD_WINDOW_DAYS = 1
+CLUB_WAR_REWARD_FUTURE_TOLERANCE_MINUTES = 5
+# XP do encerramento recompensado: vencedor, empate (os dois) e
+# perdedor que pontuou; perdedor zerado nao ganha (Beta 143).
+CLUB_WAR_WINNER_XP = 50
+CLUB_WAR_DRAW_XP = 30
+CLUB_WAR_LOSER_XP = 20
+# Pontos por partida: vitoria e empate, na pontuacao da guerra,
+# no payload (MVP) e no agregado de pontos do clube -- uma fonte
+# so p/ as tres contas nunca divergirem.
+CLUB_WAR_WIN_POINTS = 1.0
+CLUB_WAR_DRAW_POINTS = 0.5
+# Beta 143 (500#315/#316): teto de partidas pontuadas por jogador
+# e meios-lances minimos para pontuar na guerra. Rendicao/
+# abandono combinado exige o dobro: 10 meios-lances e render era
+# o farm mais barato de ponto de guerra; mate/empate pelo
+# tabuleiro segue em 10.
+CLUB_WAR_PLAYER_GAME_CAP = 10
+CLUB_WAR_MIN_PLIES = 10
+CLUB_WAR_RESIGN_MIN_PLIES = 20
+# Payload da guerra: tabela de jogadores (MVP primeiro), chat
+# recente e historico de guerras do clube no detalhe.
+CLUB_WAR_MEMBER_STATS_LIMIT = 10
+CLUB_WAR_MESSAGES_LIMIT = 30
+CLUB_WAR_HISTORY_LIMIT = 12
+CLUB_WAR_HISTORY_PAYLOAD_LIMIT = 8
+# Chat da guerra: mensagem curta, como o recado do presente.
+CLUB_WAR_MESSAGE_MAX_CHARS = 400
+
+# Beta 178 (300#100, parcial): clubes nao-economicos (lista/criar/
+# entrar/detalhe/pedidos/sair, ranking, settings, cargos/membros,
+# codigo de convite e convites diretos) com constantes nomeadas numa
+# fonte so. Antes os numeros de regra viviam soltos e repetidos
+# (senha 4-128 em criar/settings/entrar, rating de reserva 400 em
+# lista/entrar/detalhe/pedido/convite, convite e pedido de entrada
+# de 30 dias em varredura/lista/resposta, pontos do ranking em lista
+# e ranking, rate limits das 19 rotas como literais): mudar a regra
+# exigia cacar literal por literal e uma copia esquecida divergia em
+# silencio (ex.: aceitar convite mais velho que a lista mostra).
+# Valores e comportamento identicos aos literais antigos -- as
+# consultas so interpolam estas constantes inteiras do modulo
+# (nunca entrada do usuario), entao o SQL executado e o mesmo de
+# antes; a janela reusa SOCIAL_RATE_WINDOW_SECONDS (Beta 175).
+# Textos de erro com o numero escrito ("entre 3 e 30 caracteres")
+# seguem literais, como os demais textos traduzidos. O chat/desafio
+# interno/pin/like/follow/enquetes/eventos/torneios/export ganharam
+# as constantes proprias logo abaixo (Beta 179); restam numeros
+# magicos dos demais blueprints (payload extra: Beta 180).
+# Leitura da lista/detalhe e a mais folgada; criar/transferir sao
+# raros; entrar/sair ficam no meio; gestao (settings/cargos/kick/
+# unban/mute/perfil/pedidos/convites) num teto so; ranking e a
+# caixa de convites recebidos leem no mesmo ritmo.
+CLUB_READ_RATE_LIMIT = 120
+CLUB_CREATE_RATE_LIMIT = 5
+CLUB_JOIN_RATE_LIMIT = 15
+CLUB_LEAVE_RATE_LIMIT = 15
+CLUB_MANAGE_RATE_LIMIT = 20
+CLUB_TRANSFER_RATE_LIMIT = 5
+CLUB_RANKING_RATE_LIMIT = 60
+CLUB_INVITE_CODE_ROTATE_RATE_LIMIT = 10
+CLUB_MY_INVITES_RATE_LIMIT = 60
+# Lista e ranking de clubes: teto de linhas devolvidas em cada um.
+CLUB_LIST_LIMIT = 50
+CLUB_RANKING_LIMIT = 50
+# Rating de linha corrompida/ausente nas contas de entrada e no
+# recomendado/detalhe (rating inicial do jogo).
+CLUB_RATING_FALLBACK = 400
+# Pontos exibidos na lista/ranking: por trofeu e XP por ponto
+# (mais o numero de membros, 1 ponto cada) -- uma fonte so p/ as
+# duas telas nunca divergirem.
+CLUB_RANKING_POINTS_PER_TROPHY = 10
+CLUB_RANKING_XP_PER_POINT = 10
+# Brasao do clube: padrao de linha corrompida/ausente e faixa que
+# criar/settings aceitam.
+CLUB_BADGE_ID_DEFAULT = 1
+CLUB_BADGE_ID_MIN = 1
+CLUB_BADGE_ID_MAX = 10
+# Rating minimo de entrada: teto que criar/settings aceitam.
+CLUB_ENTRY_MIN_RATING_MAX = 3000
+# Nome do clube: faixa de caracteres da fundacao.
+CLUB_NAME_MIN_CHARS = 3
+CLUB_NAME_MAX_CHARS = 30
+# Descricao do clube: teto na fundacao e nas settings (mesma regra).
+CLUB_DESCRIPTION_MAX_CHARS = 200
+# Senha do clube privado: faixa aceita ao criar/trocar e teto
+# conferido antes do scrypt na entrada.
+# Beta 289 (500#224): senha NOVA (criar/trocar) exige 8+; o minimo
+# antigo de 4 segue como piso historico — clube ja criado com senha
+# curta continua entrando com ela (join nao confere minimo, so o
+# hash + lockout por IP+clube), sem invalidar ninguem de surpresa.
+# Quem trocar a senha ja cai na regra nova.
+CLUB_PASSWORD_MIN_CHARS = 4
+CLUB_PASSWORD_NEW_MIN_CHARS = 8
+CLUB_PASSWORD_MAX_CHARS = 128
+# Custo de fundar um clube, em Camacoins (conferencia, debito
+# guardado e saldo devolvido leem o mesmo valor).
+CLUB_CREATE_COST_COINS = 600
+# Pedido de entrada: validade do pendente, tolerancia p/ data
+# futura na lista da lideranca, teto da lista e cooldown apos
+# recusa antes de pedir de novo.
+CLUB_JOIN_REQUEST_TTL_DAYS = 30
+CLUB_JOIN_REQUEST_FUTURE_TOLERANCE_DAYS = 1
+CLUB_JOIN_REQUESTS_PAYLOAD_LIMIT = 100
+CLUB_JOIN_DECLINE_COOLDOWN_HOURS = 24
+# Detalhe do clube: pagina de membros (padrao e teto), teto do
+# deslocamento, pagina do chat (padrao e teto) e desafios abertos
+# listados.
+CLUB_DETAIL_MEMBERS_LIMIT = 500
+CLUB_DETAIL_MEMBERS_OFFSET_MAX = 10000
+CLUB_DETAIL_MESSAGES_DEFAULT_LIMIT = 40
+CLUB_DETAIL_MESSAGES_MAX_LIMIT = 100
+CLUB_DETAIL_CHALLENGES_LIMIT = 10
+# Textos das settings do clube: teto de cada campo (descricao ja
+# nomeada acima, vale p/ fundacao e settings).
+CLUB_ANNOUNCEMENT_MAX_CHARS = 300
+CLUB_WELCOME_MESSAGE_MAX_CHARS = 300
+CLUB_RULES_MAX_CHARS = 500
+CLUB_SLOGAN_MAX_CHARS = 80
+CLUB_TAG_MAX_CHARS = 8
+CLUB_OFFICER_NOTES_MAX_CHARS = 500
+CLUB_WATCHLIST_MAX_CHARS = 300
+# Transferir a lideranca exige autenticacao fresca neste prazo.
+CLUB_TRANSFER_FRESH_AUTH_SECONDS = 600
+# Silencio no chat do clube: duracao padrao e teto (0 remove).
+CLUB_MUTE_DEFAULT_HOURS = 24
+CLUB_MUTE_MAX_HOURS = 720
+# Apelido/titulo do membro no clube: mesmo teto nos dois campos.
+CLUB_MEMBER_PROFILE_TEXT_MAX_CHARS = 24
+# Snapshot de auditoria da expulsao: apelido cortado neste teto.
+CLUB_KICK_SNAPSHOT_NICKNAME_MAX_CHARS = 40
+# Convite direto da lideranca: validade do pendente (varredura,
+# caixa e resposta leem a mesma) e tolerancia p/ data futura.
+CLUB_INVITE_TTL_DAYS = 30
+CLUB_INVITE_FUTURE_TOLERANCE_DAYS = 1
+# Codigo de convite gerado: tamanho normal, tentativas de nao
+# colidir e tamanho maior do ultimo recurso.
+CLUB_INVITE_CODE_BYTES = 5
+CLUB_INVITE_CODE_ATTEMPTS = 20
+CLUB_INVITE_CODE_FALLBACK_BYTES = 6
+# Feed/auditoria do clube: teto do detalhe gravado e retencao
+# (exceto 'join', livro-razao do XP de entrada).
+CLUB_EVENT_DETAIL_MAX_CHARS = 200
+CLUB_EVENT_RETENTION_DAYS = 180
+
+# Beta 179 (300#100): chat do clube (mensagem/pin/like/apagar),
+# follow, desafio interno, enquetes, eventos, torneios e export
+# com constantes nomeadas numa fonte so, no mesmo padrao da Beta
+# 178. Antes os numeros de regra viviam soltos (rate limits das 15
+# rotas, teto da mensagem, validade do desafio repetida na criacao
+# e no aceite, faixa de opcoes da enquete separada do indice maximo
+# do voto, duracao do torneio, tetos do CSV): mudar a regra exigia
+# cacar literal por literal. Valores e comportamento identicos --
+# as consultas so interpolam estas constantes inteiras do modulo
+# (nunca entrada do usuario), entao o SQL executado e o mesmo; a
+# janela reusa SOCIAL_RATE_WINDOW_SECONDS e o rating de reserva do
+# export reusa CLUB_RATING_FALLBACK. Os tetos ja nomeados na Beta
+# 71 (enquetes abertas/idade, eventos futuros/horizonte/RSVP,
+# torneios ativos) seguem onde estavam. Restam numeros magicos
+# dos demais blueprints (payload extra: Beta 180).
+# Rate limits: ler/curtir e folgado; criar torneio e raro; criar/
+# encerrar enquete e evento, exportar ficam no meio; postar/votar/
+# confirmar presenca/seguir/apagar no mesmo ritmo; desafio interno
+# (criar/aceitar/cancelar) num teto so.
+CLUB_CHAT_MESSAGE_RATE_LIMIT = 30
+CLUB_CHAT_PIN_RATE_LIMIT = 20
+CLUB_CHAT_LIKE_RATE_LIMIT = 60
+CLUB_CHAT_DELETE_RATE_LIMIT = 30
+CLUB_FOLLOW_RATE_LIMIT = 30
+CLUB_CHALLENGE_RATE_LIMIT = 15
+CLUB_POLL_MANAGE_RATE_LIMIT = 10
+CLUB_POLL_VOTE_RATE_LIMIT = 30
+CLUB_EVENT_CREATE_RATE_LIMIT = 10
+CLUB_EVENT_RSVP_RATE_LIMIT = 30
+CLUB_TOURNAMENT_CREATE_RATE_LIMIT = 5
+CLUB_EXPORT_RATE_LIMIT = 10
+# Mensagem do chat do clube: teto de caracteres aceito.
+CLUB_MESSAGE_MAX_CHARS = 400
+# Auditoria da mensagem apagada: trecho do hash do conteudo.
+CLUB_MESSAGE_DELETE_AUDIT_HASH_CHARS = 16
+# Desafio interno aberto: validade e tolerancia p/ data futura
+# (criacao e aceite varrem com a mesma regra).
+CLUB_CHALLENGE_TTL_DAYS = 1
+CLUB_CHALLENGE_FUTURE_TOLERANCE_DAYS = 1
+# Partida do desafio aceito: tamanho do id gerado e limiar do
+# sorteio de cor (abaixo dele o criador joga de brancas).
+CLUB_CHALLENGE_GAME_ID_BYTES = 8
+CLUB_CHALLENGE_WHITE_DRAW_THRESHOLD = 0.5
+# Beta 289 (500#275): desafio interno de clube e adversario escolhido
+# a dedo -- sem teto, duas contas combinadas jogavam ranqueado o dia
+# inteiro uma contra a outra (o antifarm de par encolhe rating/moedas,
+# mas as 3 primeiras do dia valiam integral e o ciclo reabria todo
+# dia). Decisao (delegada por Gabriel, melhor UX): o desafio continua
+# existindo e valendo rating nas 3 primeiras partidas do par no dia
+# (mesma janela integral do antifarm de par); da 4a em diante no mesmo
+# dia a partida acontece igual, mas amistosa (rated=0). Ritmo
+# personalizado tambem nao vale rating no clube (mesma regra da fila,
+# 500#120): ranqueado so em ritmo pronto. Bermuda (classic) segue
+# valendo no rating Bermuda, como antes.
+CLUB_CHALLENGE_RATED_PAIR_DAILY_MAX = 3  # ranqueadas do par/dia no clube
+# Enquete: teto da pergunta, faixa de opcoes, teto de cada opcao
+# e indice maximo do voto (opcoes maximas menos um).
+CLUB_POLL_QUESTION_MAX_CHARS = 160
+CLUB_POLL_OPTIONS_MIN = 2
+CLUB_POLL_OPTIONS_MAX = 10
+CLUB_POLL_OPTION_MAX_CHARS = 60
+CLUB_POLL_OPTION_INDEX_MAX = 9
+# Evento do clube: teto do titulo.
+CLUB_CALENDAR_EVENT_TITLE_MAX_CHARS = 120
+# Torneio interno: teto do nome e duracao padrao/faixa em dias.
+CLUB_TOURNAMENT_NAME_MAX_CHARS = 80
+CLUB_TOURNAMENT_DAYS_DEFAULT = 7
+CLUB_TOURNAMENT_DAYS_MIN = 1
+CLUB_TOURNAMENT_DAYS_MAX = 30
+# Export CSV de membros: teto da consulta e teto final de linhas
+# apos deduplicar gemeas TEXT/BLOB.
+CLUB_EXPORT_ROWS_SQL_LIMIT = 10000
+CLUB_EXPORT_ROWS_MAX = 5000
+
+# Beta 180 (300#100, parcial): payload extra do clube
+# (_club_extra_payload) com constantes nomeadas numa fonte so, no
+# mesmo padrao das Betas 178/179. Antes os numeros de regra viviam
+# soltos na montagem do detalhe (meta de check-ins/mensagens
+# repetida no progresso e na meta, limiares das conquistas, tetos
+# das listas do payload, pontos do torneio interno, tolerancia
+# futura das partidas ao vivo/recentes e rating de reserva ainda
+# literal): mudar a regra exigia cacar literal por literal e uma
+# copia esquecida divergia em silencio (ex.: progresso cortado
+# numa meta e exibido com outra). Valores e comportamento
+# identicos -- as consultas so interpolam estas constantes
+# numericas do modulo (nunca entrada do usuario), entao o SQL
+# executado e o mesmo; o rating de reserva reusa
+# CLUB_RATING_FALLBACK (Beta 178). Formatos de texto/data
+# (substr de 10/7 caracteres, arredondar contribuicao em 1 casa)
+# e 0/1 de presenca seguem literais: nao sao regra do payload.
+# Restam numeros magicos dos demais blueprints.
+# Contribuicao do membro: pontos de guerra + check-ins + doado
+# convertido nesta taxa (moedas doadas por ponto).
+CLUB_CONTRIBUTION_DONATED_COINS_PER_POINT = 100
+# Atividade do clube: hoje e os dias anteriores da janela (a tela
+# mostra 7 dias: hoje mais este retrocesso).
+CLUB_ACTIVITY_LOOKBACK_DAYS = 6
+# Missoes semanais do payload: meta de check-ins e de mensagens
+# (a de partidas e a meta semanal configurada do clube).
+CLUB_MISSION_CHECKINS_GOAL = 5
+CLUB_MISSION_MESSAGES_GOAL = 20
+# Conquistas do clube: limiar de cada selo (o numero no nome e o
+# da chave que a tela ja conhece; o valor mora so aqui).
+CLUB_ACHIEVEMENT_MEMBERS_5 = 5
+CLUB_ACHIEVEMENT_MEMBERS_10 = 10
+CLUB_ACHIEVEMENT_MEMBERS_25 = 25
+CLUB_ACHIEVEMENT_XP_100 = 100
+CLUB_ACHIEVEMENT_XP_500 = 500
+CLUB_ACHIEVEMENT_TROPHY_1 = 1
+CLUB_ACHIEVEMENT_TROPHY_5 = 5
+CLUB_ACHIEVEMENT_CHAT_50 = 50
+CLUB_ACHIEVEMENT_ACTIVE_10 = 10
+# Listas do payload: enquetes encerradas recentes (as abertas
+# entram todas), eventos buscados com folga e exibidos, torneios
+# recentes e tabela de cada um, feed de auditoria, partidas ao
+# vivo/recentes, rankings internos e banidos (so oficial ve).
+CLUB_CLOSED_POLLS_PAYLOAD_LIMIT = 3
+CLUB_EVENTS_PAYLOAD_FETCH_LIMIT = 50
+CLUB_EVENTS_PAYLOAD_LIMIT = 5
+CLUB_TOURNAMENTS_PAYLOAD_LIMIT = 3
+CLUB_TOURNAMENT_STANDINGS_LIMIT = 10
+CLUB_FEED_PAYLOAD_LIMIT = 20
+CLUB_LIVE_GAMES_PAYLOAD_LIMIT = 10
+CLUB_RECENT_GAMES_PAYLOAD_LIMIT = 10
+CLUB_INTERNAL_RANKING_LIMIT = 10
+CLUB_TOP_CONTRIBUTORS_LIMIT = 5
+CLUB_STUDY_RANKING_LIMIT = 5
+CLUB_HALL_OF_FAME_LIMIT = 5
+CLUB_BANS_PAYLOAD_LIMIT = 200
+# Pontos da tabela do torneio interno: vitoria e empate (regra
+# propria, distinta dos pontos de guerra ja nomeados na Beta 177).
+CLUB_TOURNAMENT_WIN_POINTS = 1.0
+CLUB_TOURNAMENT_DRAW_POINTS = 0.5
+# Partida ao vivo/recente com updated_at futuro alem disto nao
+# entra no payload (relogio adiantado nao fixa partida no topo).
+CLUB_PAYLOAD_GAMES_FUTURE_TOLERANCE_DAYS = 1
+
+# Beta 154 (300#101): listas explicitas unicas das linhas de clube,
+# no mesmo padrao de _GAME_ROW_COLUMNS (Beta 153). Antes eram 19
+# SELECT * (clubes/guerras/enquetes/eventos/torneios/convites): toda
+# coluna nova no schema entrava na linha lida sem ninguem decidir.
+# Cada lista e exatamente o schema real da tabela (base + migracoes
+# de core/db.py), conferida por teste contra PRAGMA table_info; os
+# payloads seguem montados campo a campo (password_hash nunca sai,
+# officer_notes/watchlist so para oficial, como ja era).
+_CLUB_ROW_COLUMNS = (
+    'id, name, description, leader, badge_id, privacy, password_hash, '
+    'min_rating, member_count, created_at, announcement, '
+    'pinned_message_id, xp, trophies, invite_code, max_members, '
+    'invite_code_created_at, invite_code_uses, '  # Beta 160 (500#225)
+    'recruiting_open, welcome_message, rules, slogan, tag, accent, '
+    'treasury, weekly_goal, goal_claimed_week, founder, '
+    'featured_member, officer_notes, watchlist')
+_CLUB_WAR_ROW_COLUMNS = (
+    'id, club_a, club_b, status, friendly, duration_hours, starts_at, '
+    'ends_at, winner_club_id, score_a, score_b, created_by, '
+    'created_at, finished_at')
+_CLUB_POLL_ROW_COLUMNS = (
+    'id, club_id, question, options, created_by, status, created_at')
+_CLUB_EVENT_ROW_COLUMNS = (
+    'id, club_id, title, starts_at, created_by, created_at')
+_CLUB_TOURNAMENT_ROW_COLUMNS = (
+    'id, club_id, name, starts_at, ends_at, status, created_by, '
+    'created_at')
+_CLUB_INVITE_ROW_COLUMNS = (
+    'id, club_id, inviter, invitee, status, created_at')
+
+
+def _club_join_failure_key(target):
+    return f"club-join:{request.remote_addr or 'unknown'}:{target}"
+
+
+def _club_join_lockout_response(key, max_failures=_CLUB_JOIN_MAX_FAILURES):
+    # Resposta 429 pronta se o IP ja estourou as falhas neste alvo,
+    # senao None. Espiar sem registrar: tentativa barrada nao
+    # renova a propria trava. Beta 140: max_failures permite o
+    # balde IP-wide do codigo (20) reusar a mesma resposta.
+    if club_join_failures.peek_count(key, _CLUB_JOIN_FAILURE_WINDOW) \
+            < max_failures:
+        return None
+    response = jsonify({"error": "Muitas tentativas incorretas. Aguarde alguns minutos e tente de novo."})
+    response.headers['Retry-After'] = str(
+        club_join_failures.retry_after(
+            key, max_failures, _CLUB_JOIN_FAILURE_WINDOW)
+        or _CLUB_JOIN_FAILURE_WINDOW)
+    return response, 429
+
+
+def _utcnow_naive():
+    # Beta 128 (300#91): datetime.utcnow() depreciado fora; o banco
+    # guarda UTC ingênuo ('YYYY-MM-DD HH:MM:SS'), então devolve o
+    # mesmo formato sem tzinfo, sem mudar comparações existentes.
+    import datetime as _dt
+    return _dt.datetime.now(_dt.timezone.utc).replace(tzinfo=None)
+
+
+def _canonical_username(conn, name):
+    # Beta 128 (500#259): destinatário digitado com caixa/acento
+    # diferente ('ANA' p/ conta 'Ana') resolve p/ o username real,
+    # espelhando o login (NFC+casefold, acerto exato primeiro p/
+    # gêmeas legadas). Sem conta, devolve o nome digitado.
+    if not name:
+        return name
+    row = conn.execute(
+        "SELECT username FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+        (name,)).fetchone()
+    if row:
+        return _as_text(row['username'])
+    wanted = unicodedata.normalize('NFC', name).casefold()
+    for r in conn.execute("SELECT username FROM users"):
+        candidate = _as_text(r['username'])
+        if unicodedata.normalize('NFC', candidate).casefold() == wanted:
+            return candidate
+    return name
+
+# Beta 157 (300#149, parcial): avatar base64 (ate ~1 MB por pessoa)
+# voltava inteiro em toda lista social (ranking 100, amigos/clube
+# ate 500). Mesmo contrato do /auth/me (Beta 156) e do estado da
+# partida (Beta 138), adaptado p/ lista: cliente que ja tem as
+# fotos devolve ?avatar_hashes=usuario:hash,usuario2:hash e cada
+# entrada inalterada vem com avatar='' + avatar_unchanged=True,
+# mantendo a copia local. Opt-in pela presenca do parametro: sem
+# ele o payload e identico ao de antes (cliente atual nao muda) e
+# o servidor nem hasheia centenas de fotos a toa. Com o parametro
+# (mesmo vazio) cada entrada traz avatar_hash p/ o cliente guardar.
+# Username valido nao tem ':' nem ',' (core/security); nome legado
+# corrompido com esses caracteres so perde a omissao (foto integral),
+# nunca quebra. Hash curto so p/ igualdade, nao e segredo nem prova
+# de posse: quem nao podia ver a foto segue sem ver (auth/privacidade
+# das rotas nao mudam).
+_AVATAR_HASHES_MAX_CHARS = 32768  # ~600 pares usuario:hash
+_AVATAR_HASHES_MAX_ENTRIES = 600
+_AVATAR_HASH_RE = re.compile(r'[0-9a-f]{16}')
+
+
+def _known_avatar_hashes():
+    """Mapa usuario->hash conhecido do cliente, ou None sem opt-in.
+
+    Par malformado (sem ':', hash fora do formato, nome gigante) e
+    ignorado: aquela foto volta integral. Teto de tamanho/entradas
+    p/ parametro gigante nao virar trabalho infinito."""
+    raw = request.args.get('avatar_hashes')
+    if raw is None:
+        return None
+    known = {}
+    for pair in raw[:_AVATAR_HASHES_MAX_CHARS].split(
+            ',', _AVATAR_HASHES_MAX_ENTRIES):
+        if len(known) >= _AVATAR_HASHES_MAX_ENTRIES:
+            break
+        name, sep, digest = pair.rpartition(':')
+        if not sep or not name or len(name) > 64:
+            continue
+        if _AVATAR_HASH_RE.fullmatch(digest) is None:
+            continue
+        known[name] = digest
+    return known
+
+
+def _avatar_fields(raw_avatar, known_hashes, username):
+    """Campos de avatar de uma entrada social (Beta 157, 300#149).
+
+    Sem opt-in (known_hashes None): so {'avatar': texto}, como
+    antes. Com opt-in: soma avatar_hash/avatar_unchanged e omite a
+    foto inalterada. Saneia 1x (BLOB/surrogate viram texto seguro)
+    e so entao hasheia, igual a Beta 156; foto vazia tem hash vazio
+    e nunca conta como inalterada (cliente nao fica com foto velha
+    de quem removeu a foto)."""
+    text = _as_text(raw_avatar)
+    if known_hashes is None:
+        return {"avatar": text}
+    digest = hashlib.sha256(
+        text.encode('utf-8', 'replace')).hexdigest()[:16] if text else ''
+    unchanged = bool(digest) and known_hashes.get(username) == digest
+    return {
+        "avatar": '' if unchanged else text,
+        "avatar_hash": digest,
+        "avatar_unchanged": unchanged,
+    }
+
+
+def _message_has_unsafe_chars(text) -> bool:
+    # Beta 131 (500#234): mensagem com bidi/zero-width/Cf engana quem
+    # le (inverte trecho, esconde palavra). Equivalente ao
+    # name_has_unsafe_chars, mas p/ texto longo: variation selector
+    # de emoji (U+FE0F) e acento combinante legitimo passam, e o
+    # ZWJ (U+200D) de emoji composto (familia/profissao) tambem.
+    # O resto da categoria Cf (bidi, zero-width, soft hyphen,
+    # word joiner, marca arabe) e recusado.
+    if not isinstance(text, str):
+        return True
+    for i, ch in enumerate(text):
+        if ch == '\u200d':
+            # ZWJ so entre caracteres visiveis (emoji composto);
+            # solto/na borda e invisivel como os demais Cf.
+            if 0 < i < len(text) - 1 and not text[i - 1].isspace() \
+                    and not text[i + 1].isspace():
+                continue
+            return True
+        if unicodedata.category(ch) == 'Cf':
+            return True
+        if ord(ch) in (0x034f, 0x180e):  # joiners invisiveis fora de Cf
+            return True
+    return False
+
+
+# Beta 47: última varredura de expirados do /notifications (ver a rota).
+_last_notification_sweep = 0.0
+# Beta 70: última varredura de expirados dos desafios diretos (ver a rota).
+_last_direct_challenge_sweep = 0.0
 
 def format_user_id(user_id: int) -> str:
     return f"#{int(user_id):02d}"
 
+# Beta 47: a janela de presença (90 s) é o dobro do ping do cliente (45 s).
+# Com janela igual ao intervalo, qualquer atraso de rede fazia o amigo piscar offline.
 def is_user_online(conn, username: str) -> bool:
+    # Beta 149 (500#263): quem ligou a presenca invisivel aparece
+    # offline em toda superficie (perfil aqui; ranking/busca/amigos/
+    # clube nas consultas abaixo; desafio direto responde o 404 de
+    # offline). A linha de presenca segue existindo por dentro: fila
+    # ranqueada e partida ativa nao dependem de aparecer online.
+    if user_presence_invisible(conn, username):
+        return False
     return conn.execute(
-        "SELECT 1 FROM user_presence WHERE username = ? AND last_seen_at >= datetime('now', '-45 seconds')",
+        # Beta 99: presença futura não é online para sempre (janela com teto).
+        f"SELECT 1 FROM user_presence WHERE CAST(username AS TEXT) = CAST(? AS TEXT) AND julianday(CAST(last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')",
         (username,)
     ).fetchone() is not None
+
+# Beta 72: ids de rota <int:...> gigantes estouravam o bind do SQLite
+# (OverflowError -> 500). Qualquer id fora da faixa de 32 bits não existe.
+def _id_in_range(value) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 2_147_483_647
+
+
+def _timestamp_expired(value, days):
+    """Beta 115: timestamp do banco vencido há `days` dias?
+
+    Ilegível (lixo/BLOB sem data) ou futuro além de 1 dia de tolerância
+    conta como expirado (fail-closed) — padrão das guerras/enquetes da
+    Beta 108, agora também em presente/convite.
+    """
+    import datetime as _dt
+    text = _as_text(value).strip()
+    parsed = None
+    for fmt in ('%Y-%m-%d %H:%M:%S', '%Y-%m-%dT%H:%M:%S', '%Y-%m-%d'):
+        try:
+            parsed = _dt.datetime.strptime(text[:19], fmt)
+            break
+        except ValueError:
+            continue
+    if parsed is None:
+        return True
+    now = _utcnow_naive()
+    return parsed < now - _dt.timedelta(days=days) or parsed > now + _dt.timedelta(days=1)
+
+
+def _welcome_coins_locked(conn, username) -> int:
+    """Beta 121 (anti-farm de alts): moedas iniciais ainda não transferíveis.
+
+    O cadastro grava a marca `welcome_coins:<nick>` em server_state
+    (instante:valor). Nas primeiras 24 h, esse valor não sai por
+    doação ao cofre nem presente — era o ciclo cadastrar (100 moedas)
+    -> doar/presentear -> excluir -> recriar, que cunhava sem teto.
+    Gastar na loja/nome/clube não é afetado, e moeda ganha depois
+    (acima do valor travado) transfere normalmente. Sem marca (conta
+    antiga ou via Google) nada trava. Marca ilegível ou no futuro
+    distante é regravada para agora (fail-closed por 24 h, não eterno,
+    mesmo padrão da marca do top-up do reset). Quem chama já está em
+    transação de escrita (presente/doação), então curar aqui é seguro.
+    """
+    row = conn.execute(
+        "SELECT value FROM server_state WHERE key = ?",
+        (f"welcome_coins:{username.casefold()}",)).fetchone()
+    if not row:
+        return 0
+    raw = _as_text(row['value'])
+    stamp_text, _, amount_text = raw.partition(':')
+    try:
+        stamp = float(stamp_text)
+    except (TypeError, ValueError, OverflowError):
+        stamp = None
+    if stamp is not None and not (stamp == stamp and abs(stamp) != float('inf')):
+        stamp = None
+    amount = max(0, min(_safe_int(amount_text, WELCOME_COINS_MAX_LOCKED),
+                        WELCOME_COINS_MAX_LOCKED))
+    now = time.time()
+    if stamp is None or stamp > now + WELCOME_COINS_FUTURE_TOLERANCE_SECONDS:
+        conn.execute(
+            "UPDATE server_state SET value = ? WHERE key = ?",
+            (f"{now:.3f}:{amount}", f"welcome_coins:{username.casefold()}"))
+        return amount
+    return amount if now - stamp < WELCOME_COINS_LOCK_SECONDS else 0
+
+
+# Beta 72: JSON corrompido (inventário/opções/histórico) não derruba a rota.
+def _safe_json_list(value):
+    try:
+        parsed = json.loads(value or '[]')
+    except (ValueError, TypeError):
+        return []
+    return parsed if isinstance(parsed, list) else []
+
+
+
+
+def _finite_float(value, default=0.0):
+    # Beta 85: SUM corrompido pode virar inf (REAL) ou estourar OverflowError
+    # no float() — placar/pontos não-finitos voltam ao padrão (sem Infinity
+    # no JSON e sem troféu pago ao clube errado).
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return default
+    return number if number == number and abs(number) != float('inf') else default
+
+
+# Beta 72: escapar curingas do LIKE na busca de clubes (% _ \ literais).
+def _like_escape(text):
+    return text.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+
+
+# Beta 107 (300#64): variantes acentuadas da primeira letra, para a busca
+# sem acento achar 'João'/'Ângela' mesmo quando o cliente digitou sem
+# acento — o LIKE do SQLite não dobra acentos (só ASCII) e o PostgreSQL
+# também não. A chave é a letra sem acento; o valor inclui a letra crua.
+_ACCENT_VARIANTS = {
+    'a': ('a', 'à', 'á', 'â', 'ã', 'ä', 'å'),
+    'e': ('e', 'è', 'é', 'ê', 'ë'),
+    'i': ('i', 'ì', 'í', 'î', 'ï'),
+    'o': ('o', 'ò', 'ó', 'ô', 'õ', 'ö'),
+    'u': ('u', 'ù', 'ú', 'û', 'ü'),
+    'c': ('c', 'ç'),
+    'n': ('n', 'ñ'),
+    'y': ('y', 'ý', 'ÿ'),
+}
+
+
+def _fold_accents(text):
+    """Beta 107 (300#64): dobra acentos e caixa ('João' -> 'joao') para
+    comparar busca e nome no Python. NFKD separa o acento da letra e o
+    filtro tira as marcas de combinação; casefold dobra a caixa."""
+    import unicodedata
+    return ''.join(
+        ch for ch in unicodedata.normalize('NFKD', text or '')
+        if not unicodedata.combining(ch)).casefold()
+
+
+def _refund_gift_to_sender(conn, gift, sender=None) -> int:
+    """Beta 142 (300#94): estorno de presente numa fonte so.
+
+    Antes o mesmo UPDATE clampado era copiado em 6 sitios (expiracao
+    no /notifications, duplicatas, respond expirado/recusado/aceito
+    e cancelamento). Devolve o valor estornado; quem chama ja
+    reivindicou a transicao do presente (rowcount conferido), entao
+    o estorno nunca sai duas vezes pelo mesmo presente."""
+    refunded = _gift_refund_amount(
+        gift['item_id'], gift['item_price'], gift['fee'], SHOP_ITEMS)
+    conn.execute(
+        "UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ? "
+        "WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+        (refunded, _as_text(sender) if sender is not None
+         else _as_text(gift['sender'])))
+    return refunded
+
 
 def are_friends(conn, first_user: str, second_user: str) -> bool:
     row = conn.execute("""
         SELECT 1 FROM friend_requests
-        WHERE status = 'accepted' AND (
-            (sender = ? AND recipient = ?) OR (sender = ? AND recipient = ?)
+        WHERE CAST(status AS TEXT) = 'accepted' AND (
+            (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)) OR (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT))
         )
     """, (first_user, second_user, second_user, first_user)).fetchone()
     return row is not None
@@ -33,47 +928,55 @@ def are_friends(conn, first_user: str, second_user: str) -> bool:
 @social_bp.route('/ranking/online', methods=['GET'])
 @rate_limit(max_requests=300, window_seconds=60)
 def ranking_online():
+    """Ranking online (top 100) com presenca e posicao de quem consulta. Acesso: publico; posicao
+    propria so com sessao.
+    """
     current_user = session.get('username')
     with get_db() as conn:
-        rows = conn.execute("""
+        rows = conn.execute(f"""
                  SELECT u.id, u.username, u.display_name, u.rating, u.avatar, u.active_frame,
-                     u.active_banner, u.calibrated,
-                     (SELECT a.seal FROM achievements a WHERE a.username = u.username ORDER BY a.earned_at DESC LIMIT 1) AS seal,
-                     CASE WHEN p.last_seen_at >= datetime('now', '-45 seconds') THEN 1 ELSE 0 END AS online
-                 FROM users u LEFT JOIN user_presence p ON p.username = u.username
+                     u.active_banner, u.show_seal,  -- Beta 99 (500#239); Beta 134 (500#264): calibrated fora do ranking
+                     (SELECT a.seal FROM achievements a WHERE CAST(a.username AS TEXT) = CAST(u.username AS TEXT) AND CAST(a.earned_at AS TEXT) <= datetime('now', '+1 day') ORDER BY CAST(a.earned_at AS TEXT) DESC LIMIT 1) AS seal,  -- Beta 124: selo futuro nao e o mais recente
+                     CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
+                 FROM users u
                  WHERE u.rating IS NOT NULL
-                 ORDER BY u.rating DESC, u.id ASC
+                 ORDER BY CAST(u.rating AS INTEGER) DESC, u.id ASC
             LIMIT 100
         """).fetchall()
 
         ranking = []
         user_rank = None
+        known_hashes = _known_avatar_hashes()  # Beta 157 (300#149)
         for idx, row in enumerate(rows, 1):
-            uname = row['username']
-            seal = row['seal']
+            uname = _as_text(row['username'])  # Beta 94: BLOB não derruba o ranking
+            seal = _as_text(row['seal']) if _safe_int(row['show_seal'], 0) == 1 else ''  # Beta 99 (500#239): selo oculto não vaza no ranking
 
             ranking.append({
                 "rank": idx,
                 "user_id": row['id'],
                 "formatted_id": format_user_id(row['id']),
                 "username": uname,
-                "display_name": row['display_name'] or uname,
-                "rating": row['rating'],
-                "avatar": row['avatar'] or '',
-                "active_frame": row['active_frame'] or '',
-                "active_banner": row['active_banner'] or '',
+                "display_name": _as_text(row['display_name']) or uname,  # Beta 94
+                # Beta 86: rating em texto no banco não vaza como string no payload.
+                "rating": _safe_int(row['rating'], 400),
+                **_avatar_fields(row['avatar'], known_hashes, uname),  # Beta 94/157 (300#149)
+                "active_frame": _as_text(row['active_frame']),  # Beta 94
+                "active_banner": _as_text(row['active_banner']),  # Beta 94
                 "seal": seal,
-                "calibrated": bool(row['calibrated']),
-                "online": bool(row['online'])
+                # Beta 134 (500#264): sem campo calibrated — a
+                # calibracao nao existe mais e o flag so vazava
+                # estado interno no ranking publico.
+                "online": bool(_safe_int(row['online'], 0))  # Beta 90
             })
             if current_user and uname == current_user:
                 user_rank = idx
         total_players = conn.execute("SELECT COUNT(*) AS n FROM users WHERE rating IS NOT NULL").fetchone()['n']
         if current_user and user_rank is None:
-            mine = conn.execute("SELECT rating FROM users WHERE username = ?", (current_user,)).fetchone()
+            mine = conn.execute("SELECT id, rating FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)", (current_user,)).fetchone()
             if mine and mine['rating'] is not None:
                 ahead = conn.execute(
-                    "SELECT COUNT(*) AS n FROM users WHERE rating > ?", (mine['rating'],)
+                    # Beta 86: compara com o rating saneado (texto cru não conta certo).
+                    "SELECT COUNT(*) AS n FROM users WHERE CAST(rating AS INTEGER) > ? OR (CAST(rating AS INTEGER) = ? AND id < ?)", (_safe_int(mine['rating'], 400), _safe_int(mine['rating'], 400), mine['id'])  # Beta 95: mesmo desempate por id do ORDER BY
                 ).fetchone()['n']
                 user_rank = ahead + 1
 
@@ -87,47 +990,93 @@ def ranking_online():
 @social_bp.route('/users/search', methods=['GET'])
 @rate_limit(max_requests=30, window_seconds=60)
 def search_users():
+    """Busca jogadores por prefixo do nick/nome ou #id. Acesso: logado; busca curta recebe lista
+    vazia.
+    """
     username = session.get('username') or ''
     query = request.args.get('query', '').strip()
     if not username or not query:
         return jsonify({"users": []})
+    # Beta 131 (500#240): prefixo de 1 caractere enumerava a base
+    # (top 10 por rating de cada letra). Minimo de 2; busca por
+    # #id segue ('#5' tem 2 caracteres). Sem erro: lista vazia.
+    if len(query) < 2:
+        return jsonify({"users": []})
 
     id_match = re.fullmatch(r'#?(\d+)', query)
+    # Beta 72: # com dígitos demais não quebra (conversão/bind estouravam).
+    if id_match and (len(id_match.group(1)) > 10
+                     or int(id_match.group(1)) > 2_147_483_647):
+        return jsonify({"users": []})
     with get_db() as conn:
         if id_match and query.startswith('#'):
-            rows = conn.execute("""
+            rows = conn.execute(f"""
                 SELECT u.id, u.username, u.display_name, u.rating, u.avatar,
-                       CASE WHEN p.last_seen_at >= datetime('now', '-45 seconds') THEN 1 ELSE 0 END AS online
-                FROM users u LEFT JOIN user_presence p ON p.username = u.username
+                       CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
+                FROM users u
                 WHERE u.username != ? AND u.id = ?
                 ORDER BY u.id ASC LIMIT 10
             """, (username, int(id_match.group(1)))).fetchall()
         elif id_match:
-            rows = conn.execute("""
+            rows = conn.execute(f"""
                 SELECT u.id, u.username, u.display_name, u.rating, u.avatar,
-                       CASE WHEN p.last_seen_at >= datetime('now', '-45 seconds') THEN 1 ELSE 0 END AS online
-                FROM users u LEFT JOIN user_presence p ON p.username = u.username
-                WHERE u.username != ? AND (u.id = ? OR u.username = ? COLLATE NOCASE OR u.display_name = ? COLLATE NOCASE)
-                ORDER BY u.id ASC LIMIT 10
-            """, (username, int(id_match.group(1)), query, query)).fetchall()
+                       CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
+                FROM users u
+                WHERE u.username != ? AND (u.id = ? OR CAST(u.username AS TEXT) = CAST(? AS TEXT) COLLATE NOCASE OR u.display_name = ? COLLATE NOCASE)
+                -- Beta 132 (500#241): id exato primeiro, username exato depois.
+                ORDER BY CASE WHEN u.id = ? THEN 0 WHEN LOWER(CAST(u.username AS TEXT)) = LOWER(?) THEN 1 ELSE 2 END, u.id ASC LIMIT 10
+            """, (username, int(id_match.group(1)), query, query, int(id_match.group(1)), query)).fetchall()
         else:
-            prefix = query.replace(chr(92), chr(92)*2).replace('%', chr(92)+'%').replace('_', chr(92)+'_') + '%'
-            rows = conn.execute("""
+            # Beta 107 (300#63): o escape de LIKE agora usa o helper único
+            # _like_escape (antes era uma cópia inline que divergia dele).
+            prefix = _like_escape(query) + '%'
+            rows = conn.execute(f"""
                 SELECT u.id, u.username, u.display_name, u.rating, u.avatar,
-                       CASE WHEN p.last_seen_at >= datetime('now', '-45 seconds') THEN 1 ELSE 0 END AS online
-                FROM users u LEFT JOIN user_presence p ON p.username = u.username
+                       CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
+                FROM users u
                 WHERE u.username != ? AND (u.username LIKE ? ESCAPE '\\' COLLATE NOCASE
                       OR u.display_name LIKE ? ESCAPE '\\' COLLATE NOCASE)
-                ORDER BY u.rating DESC LIMIT 10
+                ORDER BY CAST(u.rating AS INTEGER) DESC LIMIT 10
             """, (username, prefix, prefix)).fetchall()
+            if len(rows) < 10:
+                # Beta 107 (300#64): segunda passada sem acento — o LIKE
+                # acima não acha 'João Costa' buscando 'joao' (o NOCASE do
+                # SQLite só dobra ASCII). Candidatos pela primeira letra
+                # (com variantes acentuadas) e filtro exato em Python, sem
+                # trazer a tabela inteira; completa até 10 sem repetir.
+                folded = _fold_accents(query)
+                first_variants = _ACCENT_VARIANTS.get(
+                    folded[:1], (folded[:1],)) if folded else ()
+                if first_variants:
+                    marks = sql_placeholders(len(first_variants))
+                    extra = conn.execute(f"""
+                        SELECT u.id, u.username, u.display_name, u.rating, u.avatar,
+                               CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
+                        FROM users u
+                        WHERE u.username != ?
+                          AND (LOWER(SUBSTR(u.username, 1, 1)) IN ({marks})
+                               OR LOWER(SUBSTR(u.display_name, 1, 1)) IN ({marks}))
+                        ORDER BY CAST(u.rating AS INTEGER) DESC LIMIT 300
+                    """, (username, *first_variants, *first_variants)).fetchall()
+                    seen = {row['id'] for row in rows}
+                    for row in extra:
+                        if len(rows) >= 10:
+                            break
+                        if row['id'] in seen:
+                            continue
+                        if (_fold_accents(_as_text(row['username'])).startswith(folded)
+                                or _fold_accents(_as_text(row['display_name'])).startswith(folded)):
+                            rows.append(row)
+                            seen.add(row['id'])
+        known_hashes = _known_avatar_hashes()  # Beta 157 (300#149)
         users = [{
             "user_id": row['id'],
             "formatted_id": format_user_id(row['id']),
-            "username": row['username'],
-            "display_name": row['display_name'] or row['username'],
-            "rating": row['rating'],
-            "avatar": row['avatar'] or '',
-            "online": bool(row['online'])
+            "username": _as_text(row['username']),  # Beta 94
+            "display_name": _as_text(row['display_name']) or _as_text(row['username']),  # Beta 94
+            "rating": _safe_int(row['rating'], 400),  # Beta 86: rating saneado no payload
+            **_avatar_fields(row['avatar'], known_hashes, _as_text(row['username'])),  # Beta 94/157 (300#149)
+            "online": bool(_safe_int(row['online'], 0))  # Beta 90
         } for row in rows]
 
     return jsonify({"users": users})
@@ -135,10 +1084,17 @@ def search_users():
 @social_bp.route('/players/<username>', methods=['GET'])
 @rate_limit(max_requests=60, window_seconds=60)
 def player_profile(username):
+    """Perfil de um jogador (rating, bio, historico recente, relacao de amizade). Acesso:
+    logado (a guarda global recusa anonimo).
+    """
     viewer = session.get('username') or ''
     with get_db() as conn:
+        # Beta 131: caixa/acento diferente resolve p/ a conta real,
+        # como no resto do social (500#259); 'self' tambem casa.
+        username = _canonical_username(conn, username)
         player = conn.execute(
-            "SELECT id, username, display_name, bio, rating, avatar, country_code, active_banner, active_frame FROM users WHERE username = ?",
+            # Beta 116 (S12): CAST casa username gravado em BLOB (era 404).
+            "SELECT id, username, display_name, bio, rating, avatar, country_code, active_banner, active_frame FROM users WHERE CAST(username AS TEXT) = ?",
             (username,)
         ).fetchone()
         if not player:
@@ -152,11 +1108,11 @@ def player_profile(username):
                 friend_status = 'friends'
             else:
                 sent = conn.execute(
-                    "SELECT 1 FROM friend_requests WHERE sender = ? AND recipient = ? AND status = 'pending'",
+                    "SELECT 1 FROM friend_requests WHERE CAST(sender AS TEXT) = ? AND CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending'",
                     (viewer, username)
                 ).fetchone()
                 received = conn.execute(
-                    "SELECT 1 FROM friend_requests WHERE sender = ? AND recipient = ? AND status = 'pending'",
+                    "SELECT 1 FROM friend_requests WHERE CAST(sender AS TEXT) = ? AND CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending'",
                     (username, viewer)
                 ).fetchone()
                 friend_status = 'sent' if sent else 'received' if received else 'none'
@@ -166,63 +1122,79 @@ def player_profile(username):
             SELECT id, white_user, black_user, status, winner, termination_reason, created_at,
                    game_type, time_initial, time_increment, rated, classic_mode
             FROM games
-            WHERE (white_user = ? OR black_user = ?) AND status NOT IN ('waiting', 'active', 'pending')
-            ORDER BY created_at DESC LIMIT 25 OFFSET ?
+            WHERE (CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ?) AND CAST(status AS TEXT) IN ('checkmate','stalemate','insufficient_material','dead_position','seventy_five_moves','fivefold_repetition','threefold_repetition','fifty_moves','draw_agreed','draw','resigned','timeout','aborted','finished')  -- Beta 117: whitelist fail-closed
+            ORDER BY CASE WHEN datetime(CAST(created_at AS TEXT)) IS NULL OR CAST(created_at AS TEXT) > datetime('now', '+1 day') THEN 1 ELSE 0 END, CAST(created_at AS TEXT) DESC, CAST(id AS TEXT) DESC LIMIT 25 OFFSET ?  -- Beta 124: futuro nao esconde legitima; Beta 99 paginacao
         """, (username, username, parse_bounded_integer(request.args.get('offset'), 0, 100000) or 0)).fetchall()
         stats = conn.execute("""
             SELECT COUNT(*) AS played,
-                   SUM(CASE WHEN (white_user = ? AND winner = 'white') OR (black_user = ? AND winner = 'black') THEN 1 ELSE 0 END) AS wins,
-                   SUM(CASE WHEN winner = 'draw' THEN 1 ELSE 0 END) AS draws
+                   SUM(CASE WHEN (CAST(white_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'white') OR (CAST(black_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'black') THEN 1 ELSE 0 END) AS wins,
+                   SUM(CASE WHEN CAST(winner AS TEXT) = 'draw' THEN 1 ELSE 0 END) AS draws,  -- Beta 101: CAST casa texto em BLOB
+                   SUM(CASE WHEN CAST(winner AS TEXT) IS NULL OR CAST(winner AS TEXT) NOT IN ('white', 'black', 'draw') THEN 1 ELSE 0 END) AS unknown  -- Beta 107 (300#65): encerrada sem vencedor válido não é derrota
             FROM games
-            WHERE (white_user = ? OR black_user = ?) AND status NOT IN ('waiting', 'active', 'pending', 'aborted')
+            WHERE (CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ?) AND CAST(status AS TEXT) IN ('checkmate','stalemate','insufficient_material','dead_position','seventy_five_moves','fivefold_repetition','threefold_repetition','fifty_moves','draw_agreed','draw','resigned','timeout','finished')  -- Beta 117: idem
         """, (username, username, username, username)).fetchone()
         online = is_user_online(conn, username)
 
     history = []
     for game in games:
-        player_side = 'white' if game['white_user'] == username else 'black'
+        # Beta 101: comparações decodificadas — white_user/winner em BLOB invertiam lado e resultado
+        player_side = 'white' if _as_text(game['white_user']) == username else 'black'
         opponent = game['black_user'] if player_side == 'white' else game['white_user']
-        if game['status'] == 'aborted' or not game['winner']:
+        if _as_text(game['status']) == 'aborted':
             result = 'aborted'
-        elif game['winner'] == 'draw':
+        elif not _as_text(game['winner']) or _as_text(game['winner']) not in ('white', 'black', 'draw'):
+            # Beta 107 (300#65): partida encerrada sem vencedor registrado
+            # (dado corrompido) não é aborto nem derrota — fica sem resultado.
+            result = 'unknown'
+        elif _as_text(game['winner']) == 'draw':
             result = 'draw'
         else:
-            result = 'win' if game['winner'] == player_side else 'loss'
-        if game['game_type'] == 'bot':
+            result = 'win' if _as_text(game['winner']) == player_side else 'loss'
+        if _as_text(game['game_type']) == 'bot':
             kind = 'bot'
         else:
-            kind = 'ranked' if game['rated'] else ('bermuda' if game['classic_mode'] else 'friendly')
+            _cm = game['classic_mode']
+            _cm_text = _cm.decode('utf-8', 'replace') if isinstance(_cm, bytes) else (_cm if isinstance(_cm, str) else '')  # Beta 92: BLOB decodifica; '0' corrupto não é modo
+            kind = 'ranked' if _safe_int(game['rated'], 0) else ('bermuda' if _cm_text not in ('', '0') else 'friendly')  # Beta 89: rated texto saneado
         history.append({
             "game_id": game['id'],
-            "opponent": opponent or 'Desconhecido',
+            "opponent": _as_text(opponent) or 'Desconhecido',  # Beta 93
             "result": result,
-            "status": game['status'],
-            "termination_reason": game['termination_reason'] or '',
-            "played_at": game['created_at'] or '',
+            "status": _as_text(game['status']),  # Beta 93
+            "termination_reason": _as_text(game['termination_reason']),  # Beta 93
+            "played_at": _as_text(game['created_at']),  # Beta 93: BLOB derrubava o perfil
             "kind": kind,
-            "time_initial": game['time_initial'],
-            "time_increment": game['time_increment'],
+            "time_initial": _safe_int(game['time_initial'], 180),  # Beta 89: tempo cru vazava texto
+            "time_increment": _safe_int(game['time_increment'], 2),
             "player_color": player_side
         })
 
+    # Beta 157 (300#149): perfil aceita o mapa das listas e tambem o
+    # ?avatar_hash= unico do /auth/me; sem nenhum dos dois, payload
+    # identico ao de antes.
+    known_hashes = _known_avatar_hashes()
+    if 'avatar_hash' in request.args:
+        known_hashes = dict(known_hashes or {})
+        known_hashes[username] = request.args.get('avatar_hash') or ''
     return jsonify({
         "success": True,
         "user_id": player['id'],
         "formatted_id": format_user_id(player['id']),
-        "username": player['username'],
-        "display_name": player['display_name'] or player['username'],
-        "bio": player['bio'] or '',
-        "rating": player['rating'],
-        "country_code": player['country_code'] or '',
-        "avatar": player['avatar'] or '',
-        "active_banner": player['active_banner'] or '',
-        "active_frame": player['active_frame'] or '',
+        "username": _as_text(player['username']),  # Beta 93
+        "display_name": _as_text(player['display_name']) or _as_text(player['username']),  # Beta 93
+        "bio": _as_text(player['bio']),  # Beta 93: BLOB derrubava o perfil com 500
+        "rating": _safe_int(player['rating'], 400),  # Beta 86: rating saneado no payload
+        "country_code": _as_text(player['country_code']),  # Beta 93
+        **_avatar_fields(player['avatar'], known_hashes, username),  # Beta 93/157 (300#149)
+        "active_banner": _as_text(player['active_banner']),  # Beta 93
+        "active_frame": _as_text(player['active_frame']),  # Beta 93
         "online": online,
         "stats": {
             "played": stats['played'] or 0,
             "wins": stats['wins'] or 0,
             "draws": stats['draws'] or 0,
-            "losses": (stats['played'] or 0) - (stats['wins'] or 0) - (stats['draws'] or 0)
+            "unknown": stats['unknown'] or 0,  # Beta 107 (300#65): sem vencedor válido
+            "losses": (stats['played'] or 0) - (stats['wins'] or 0) - (stats['draws'] or 0) - (stats['unknown'] or 0)
         },
         "friend_status": friend_status,
         "history": history
@@ -231,13 +1203,23 @@ def player_profile(username):
 @social_bp.route('/presence/ping', methods=['POST'])
 @rate_limit(max_requests=60, window_seconds=60)
 def presence_ping():
+    """Marca a propria presenca como online agora. Acesso: logado (so a propria conta)."""
     username = session.get('username')
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
     with get_db() as conn:
-        conn.execute("""
+        # Beta 119: presenca em BLOB nao casa a PK do upsert e nascia uma
+        # segunda linha (ranking duplicava a pessoa). Remove a linha de
+        # outro tipo da mesma conta antes de gravar a canonica.
+        # Beta 136 (500#243): ping nao escreve se a presenca e nova
+        # (<30s; cliente pinga a cada 45s, janela de frescor 120s).
+        # A limpeza da gemea BLOB segue (barata, indice CAST).
+        conn.execute("DELETE FROM user_presence WHERE CAST(username AS TEXT) = ? AND username <> CAST(username AS TEXT)", (username,))
+        conn.execute(f"""
             INSERT INTO user_presence (username, last_seen_at) VALUES (?, CURRENT_TIMESTAMP)
             ON CONFLICT(username) DO UPDATE SET last_seen_at = CURRENT_TIMESTAMP
+            WHERE CAST(user_presence.last_seen_at AS TEXT) < datetime('now', '-{PRESENCE_PING_MIN_INTERVAL_SECONDS} seconds')
+               OR CAST(user_presence.last_seen_at AS TEXT) > datetime('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')
         """, (username,))
         cleanup_ephemeral_sessions(conn, username)
     return jsonify({"success": True})
@@ -245,34 +1227,105 @@ def presence_ping():
 @social_bp.route('/challenges/direct', methods=['POST'])
 @rate_limit(max_requests=15, window_seconds=60)
 def send_direct_challenge():
+    """Envia desafio direto a um amigo online. Acesso: logado com Google vinculado e amigo do
+    destinatario; bloqueio, opt-out e presenca invisivel respondem como offline.
+    """
     sender = session.get('username')
-    data = request.get_json(silent=True) or {}
-    recipient = str(data.get('recipient', '')).strip()
-    time_control = str(data.get('time_control', DEFAULT_TIME_CONTROL))
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    recipient = _text_field(data.get('recipient', '')).strip()
+    time_control = _text_field(data.get('time_control', DEFAULT_TIME_CONTROL))
     if not sender:
         return jsonify({"error": "Não autenticado."}), 401
     if not recipient or recipient == sender:
         return jsonify({"error": "Desafio inválido."}), 400
-    if time_control not in TIME_CONTROLS:
+    # Beta 138 (500#262, parcial): forma canonica gravada ('060,00'
+    # vira '60,0').
+    # Beta 289 (500#262, decisao registrada): SEM faixa de rating
+    # forcada e sem lista fechada de ritmos no desafio direto. E
+    # partida amistosa entre amigos (amizade exigida, rated=0 no
+    # aceite): rating nao esta em jogo, o destinatario ve o ritmo
+    # no convite e aceita/recusa livremente (com opt-out, bloqueio
+    # e cooldown apos recusa). Forcar faixa impediria amigo forte
+    # de jogar com amigo iniciante — o oposto do produto. O ritmo
+    # ja e limitado pela forma canonica (10 s a 2 h, acrescimo ate
+    # 60 s, igual ao personalizado do resto do jogo).
+    time_control = canonical_time_control(time_control)
+    if time_control is None:
         return jsonify({"error": "Controle de tempo inválido."}), 400
 
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
+        recipient = _canonical_username(conn, recipient)  # Beta 128 (500#259)
+        if recipient == sender:
+            return jsonify({"error": "Desafio inválido."}), 400
+        # Beta 147 (500#244/#265): desafio direto nao fura bloqueio;
+        # bloqueado ve o mesmo erro de jogador offline.
+        _block = block_between(conn, sender, recipient)
+        if _block == 'in':
+            return jsonify({"error": "Este jogador não está online."}), 404
+        if _block == 'out':
+            return jsonify({"error": "Desafio inválido."}), 400
+        # Beta 148 (500#244): opt-out do destinatario barra o desafio
+        # com o MESMO 404 de jogador offline (sem error_code): quem
+        # desafia nao descobre a preferencia, igual ao bloqueio 'in'.
+        # Antes da checagem Google do remetente p/ a resposta nao
+        # variar conforme o estado de quem desafia.
+        if user_opted_out_direct_challenges(conn, recipient):
+            return jsonify({"error": "Este jogador não está online."}), 404
+        # Beta 149 (500#263): destinatario invisivel idem — desafio
+        # nao pode ser o oraculo que revela quem esta online escondido.
+        if user_presence_invisible(conn, recipient):
+            return jsonify({"error": "Este jogador não está online."}), 404
         if not google_account_is_linked(conn, sender):
             return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil."}), 403
-        target = conn.execute("""
+        target = conn.execute(f"""
             SELECT u.id, u.display_name FROM users u
-            JOIN user_presence p ON p.username = u.username
-            WHERE u.username = ? AND p.last_seen_at >= datetime('now', '-45 seconds')
+            JOIN user_presence p ON CAST(p.username AS TEXT) = CAST(u.username AS TEXT)
+            WHERE CAST(u.username AS TEXT) = CAST(? AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')
         """, (recipient,)).fetchone()
         if not target:
             return jsonify({"error": "Este jogador não está online."}), 404
-        pending = conn.execute("""
+        # Beta 159 (500#244, decisao de Gabriel em 2026-12-11):
+        # desafio direto exige amizade confirmada. A conferencia fica
+        # DEPOIS de bloqueio/opt-out/invisivel/offline (esses seguem
+        # com o 404 indistinto de sempre, sem virar oraculo) e antes
+        # de qualquer escrita: nao-amigo online recebe erro claro e
+        # amigavel, traduzido nos 7 idiomas no cliente, sem convite
+        # criado. are_friends casa BLOB legado via CAST.
+        if not are_friends(conn, sender, recipient):
+            return jsonify({"error": "Desafio direto é só entre amigos. Adicione este jogador como amigo para desafiar."}), 403
+        # Beta 121: janela bilateral — created_at no futuro (corrompido)
+        # contava como pendente eterno (bloqueava o par e era aceitável
+        # para sempre, pois só o piso de -2 min era conferido).
+        pending = conn.execute(f"""
             SELECT id FROM direct_challenges
-            WHERE sender = ? AND recipient = ? AND status = 'pending'
+            WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'
+              AND CAST(created_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_TTL_MINUTES} minutes') AND datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds')  -- Beta 99/119/121
         """, (sender, recipient)).fetchone()
         if pending:
             return jsonify({"error": "Já existe um convite pendente para este jogador."}), 409
+        # Beta 121: cooldown de 10 min por par após recusa — recusar e
+        # redesafiar na hora era spam sem teto contra quem já disse não
+        # (mesma ideia do cooldown de amizade/guerra, janela curta
+        # porque o convite em si vive só 2 min). Janela fechada: recusa
+        # com data ilegível/futura distante não bloqueia para sempre.
+        declined = conn.execute(f"""
+            SELECT id FROM direct_challenges
+            WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)
+              AND CAST(status AS TEXT) = 'declined'
+              AND CAST(responded_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_DECLINE_COOLDOWN_MINUTES} minutes') AND datetime('now', '+{DIRECT_CHALLENGE_DECLINE_FUTURE_TOLERANCE_MINUTES} minutes')
+            LIMIT 1
+        """, (sender, recipient)).fetchone()
+        if declined:
+            return jsonify({"error": "Muitas requisições em curto intervalo. Aguarde alguns instantes."}), 429
+        # Beta 97: teto de convites pendentes por remetente — sem isso, spam
+        # para destinatários distintos escondia convites novos na caixa.
+        pending_total = conn.execute(
+            "SELECT COUNT(*) AS n FROM direct_challenges WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) "
+            f"AND CAST(status AS TEXT) = 'pending' AND CAST(created_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_TTL_MINUTES} minutes') AND datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds')",  # Beta 121: futuro não conta
+            (sender,)).fetchone()['n']
+        if _safe_int(pending_total, 0) >= DIRECT_CHALLENGE_MAX_PENDING_PER_SENDER:
+            return jsonify({"error": f"Você já tem {DIRECT_CHALLENGE_MAX_PENDING_PER_SENDER} convites pendentes. Aguarde a resposta."}), 429
         challenge = conn.execute(
             "INSERT INTO direct_challenges (sender, recipient, time_control) VALUES (?, ?, ?)",
             (sender, recipient, time_control)
@@ -282,47 +1335,67 @@ def send_direct_challenge():
     return jsonify({"success": True, "challenge_id": challenge_id, "message": "Convite enviado."})
 
 @social_bp.route('/challenges/direct', methods=['GET'])
+@rate_limit(max_requests=120, window_seconds=60)
 def list_direct_challenges():
+    """Desafios diretos pendentes recebidos e enviados. Acesso: logado (so os proprios)."""
+    global _last_direct_challenge_sweep
     username = session.get('username')
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
     with get_db() as conn:
-        conn.execute("""
-            UPDATE direct_challenges SET status = 'expired', responded_at = CURRENT_TIMESTAMP
-            WHERE status = 'pending' AND created_at < datetime('now', '-2 minutes')
-        """)
-        incoming_rows = conn.execute("""
+        # Beta 70 (bug de fluidez): esta consulta roda a cada 8 s no cliente
+        # e fazia um UPDATE global de expiração em TODA chamada — escrita
+        # serializada por poll de cada pessoa online, sem rate limit nenhum
+        # (130 chamadas seguidas respondiam 200, reproduzido). Agora a
+        # varredura roda no máximo 1x por minuto no processo (mesmo padrão
+        # da Beta 47 no /notifications) e a lista de entrada filtra os
+        # expirados de 2 minutos direto no SELECT — a mesma janela que o
+        # /respond já usava — então nada vencido aparece entre varreduras.
+        if time.time() - _last_direct_challenge_sweep > EXPIRY_SWEEP_INTERVAL_SECONDS:
+            _last_direct_challenge_sweep = time.time()
+            conn.execute(f"""
+                UPDATE direct_challenges SET status = 'expired', responded_at = CURRENT_TIMESTAMP
+                WHERE CAST(status AS TEXT) = 'pending' AND (CAST(created_at AS TEXT) < datetime('now', '-{DIRECT_CHALLENGE_TTL_MINUTES} minutes')
+                      OR CAST(created_at AS TEXT) > datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds'))  -- Beta 119/121: BLOB e futuro expiram
+            """)
+        incoming_rows = conn.execute(f"""
             SELECT c.id, c.sender, c.time_control, u.id AS user_id, u.display_name
-            FROM direct_challenges c JOIN users u ON u.username = c.sender
-            WHERE c.recipient = ? AND c.status = 'pending'
-            ORDER BY c.created_at ASC LIMIT 10
+            FROM direct_challenges c JOIN users u ON CAST(u.username AS TEXT) = CAST(c.sender AS TEXT)
+            WHERE CAST(c.recipient AS TEXT) = ? AND CAST(c.status AS TEXT) = 'pending'  -- Beta 116 (S12): status BLOB era invisível
+              AND CAST(c.created_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_TTL_MINUTES} minutes') AND datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds')  -- Beta 119/121
+            ORDER BY c.id DESC LIMIT {DIRECT_CHALLENGE_INCOMING_LIMIT}  -- Beta 117 (500#246): novos primeiro
         """, (username,)).fetchall()
-        outgoing_rows = conn.execute("""
+        outgoing_rows = conn.execute(f"""
             SELECT c.id, c.recipient, c.status, c.game_id
             FROM direct_challenges c
-            WHERE c.sender = ? AND c.created_at >= datetime('now', '-1 day')
-            ORDER BY c.id DESC LIMIT 20
+            WHERE CAST(c.sender AS TEXT) = ? AND CAST(c.created_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_OUTGOING_HISTORY_DAYS} day') AND datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds')  -- Beta 121
+            ORDER BY c.id DESC LIMIT {DIRECT_CHALLENGE_OUTGOING_LIMIT}
         """, (username,)).fetchall()
     return jsonify({
         "incoming": [{
-            "id": row['id'], "sender": row['sender'],
-            "display_name": row['display_name'] or row['sender'],
-            "time_control": row['time_control'],
+            "id": row['id'], "sender": _as_text(row['sender']),  # Beta 94
+            "display_name": _as_text(row['display_name']) or _as_text(row['sender']),  # Beta 94
+            "time_control": _as_text(row['time_control']),  # Beta 94
             "formatted_id": format_user_id(row['user_id'])
         } for row in incoming_rows],
         "outgoing": [{
-            "id": row['id'], "recipient": row['recipient'],
-            "status": row['status'], "game_id": row['game_id']
+            "id": row['id'], "recipient": _as_text(row['recipient']),  # Beta 94
+            "status": _as_text(row['status']), "game_id": _as_text(row['game_id'])  # Beta 94
         } for row in outgoing_rows]
     })
 
 @social_bp.route('/challenges/direct/respond', methods=['POST'])
 @rate_limit(max_requests=15, window_seconds=60)
 def respond_direct_challenge():
+    """Aceita ou recusa desafio direto pendente e cria a partida ao aceitar. Acesso: logado
+    destinatario, amigo do remetente, com Google vinculado dos dois lados.
+    """
     recipient = session.get('username')
-    data = request.get_json(silent=True) or {}
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     challenge_id = parse_bounded_integer(data.get('challenge_id'), 1, 2_147_483_647)
-    accept = data.get('accept') is True
+    accept = data.get('accept')
+    if not isinstance(accept, bool):  # Beta 95: 'true'/1/ausente não vira recusa destrutiva
+        return jsonify({"error": "Resposta inválida."}), 400
     if not recipient:
         return jsonify({"error": "Não autenticado."}), 401
     if challenge_id is None:
@@ -330,274 +1403,532 @@ def respond_direct_challenge():
 
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        challenge = conn.execute("""
+        challenge = conn.execute(f"""
             SELECT sender, recipient, time_control FROM direct_challenges
-            WHERE id = ? AND recipient = ? AND status = 'pending'
-              AND created_at >= datetime('now', '-2 minutes')
+            WHERE id = ? AND CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending'
+              AND CAST(created_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_TTL_MINUTES} minutes') AND datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds')  -- Beta 119/121: futuro = expirado
         """, (challenge_id, recipient)).fetchone()
         if not challenge:
             return jsonify({"error": "Convite não encontrado ou já respondido."}), 404
 
         game_id = None
         if accept:
+            # Beta 159 (500#244): amizade tambem no aceite — convite
+            # legado (antes da regra) ou amizade desfeita depois do
+            # envio nao vira partida. Recusar segue livre sempre.
+            if not are_friends(conn, recipient, _as_text(challenge['sender'])):
+                return jsonify({"error": "Desafio direto é só entre amigos. Adicione este jogador como amigo para desafiar."}), 403
             if not google_account_is_linked(conn, recipient) or not google_account_is_linked(conn, challenge['sender']):
                 return jsonify({"error": "Para jogar online, os dois jogadores precisam vincular uma conta Google."}), 403
+            # Beta 68: trava comum do par antes da conferência de partida
+            # ativa — a mesma que fila/join/clube/revanche tomam.
+            lock_user_games_pair(conn, recipient, challenge['sender'])
             active = conn.execute(
-                "SELECT 1 FROM games WHERE status = 'active' AND (white_user IN (?, ?) OR black_user IN (?, ?)) LIMIT 1",
+                "SELECT 1 FROM games WHERE CAST(status AS TEXT) = 'active' AND (CAST(white_user AS TEXT) IN (?, ?) OR CAST(black_user AS TEXT) IN (?, ?)) LIMIT 1",
                 (recipient, challenge['sender'], recipient, challenge['sender'])
             ).fetchone()
             if active:
                 return jsonify({"error": "Um dos jogadores já está em uma partida ativa."}), 409
-            try:
-                initial_time, increment = (int(part) for part in challenge['time_control'].split(',', 1))
-            except (ValueError, AttributeError):
-                initial_time, increment = 180, 2
+            # Beta 83: ritmo gravado corrompido (ex.: inteiro gigante) fazia
+            # float(initial_time) estourar OverflowError no INSERT (500) —
+            # parse_time_control valida a faixa (10–7200/0–60) antes, como o
+            # caminho de clube; fora da faixa cai no ritmo padrão.
+            parsed_tc = parse_time_control(challenge['time_control']) if isinstance(challenge['time_control'], str) else None
+            initial_time, increment = parsed_tc if parsed_tc is not None else (180, 2)
             game_id = secrets.token_urlsafe(8)
             white_user, black_user = ((challenge['sender'], recipient) if random.random() < 0.5
                                       else (recipient, challenge['sender']))
-            conn.execute("""
-                INSERT INTO games (
-                    id, white_user, black_user, creator_user, creator_color, game_type,
-                    time_initial, time_increment, white_time, black_time, last_move_time,
-                    fen, history, turn, status, rated
-                ) VALUES (?, ?, ?, ?, 'random', 'pvp', ?, ?, ?, ?, ?,
-                          'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', '[]', 'w', 'active', 0)
-            """, (
-                game_id, white_user, black_user, challenge['sender'],
-                initial_time, increment, float(initial_time), float(initial_time), time.time()
-            ))
+            # Beta 166 (300#41/#95): INSERT unico (core/db.insert_game).
+            insert_game(conn, game_id=game_id, white_user=white_user,
+                        black_user=black_user,
+                        creator_user=challenge['sender'],
+                        creator_color='random', game_type='pvp',
+                        time_initial=initial_time, time_increment=increment,
+                        white_time=float(initial_time),
+                        black_time=float(initial_time),
+                        last_move_time=time.time(), status='active', rated=0)
         status = 'accepted' if accept else 'declined'
-        conn.execute(
-            "UPDATE direct_challenges SET status = ?, game_id = ?, responded_at = CURRENT_TIMESTAMP WHERE id = ?",
+        # Beta 59: mesmo padrão do aceite de desafio de clube — o UPDATE só
+        # vale sobre o convite ainda pendente, com rowcount conferido; se
+        # outro caminho já respondeu, a partida criada volta atrás (rollback)
+        # em vez de ficar órfã com o game_id sobrescrito.
+        claimed_challenge = conn.execute(
+            "UPDATE direct_challenges SET status = ?, game_id = ?, responded_at = CURRENT_TIMESTAMP WHERE id = ? AND CAST(status AS TEXT) = 'pending'",
             (status, game_id, challenge_id)
         )
+        if claimed_challenge.rowcount != 1:
+            conn.rollback()
+            return jsonify({"error": "Convite não encontrado ou já respondido."}), 409
     return jsonify({"success": True, "status": status, "game_id": game_id})
 
 @social_bp.route('/notifications', methods=['GET'])
-@rate_limit(max_requests=60, window_seconds=60)
+@rate_limit(max_requests=SOCIAL_READ_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def notifications():
+    """Caixa de avisos: pedidos de amizade, presentes, revanche e desafios de clube. Acesso: logado
+    (so os proprios).
+    """
+    global _last_notification_sweep
     username = session.get('username')
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
 
     with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
-        expired_gifts = conn.execute("""
-            SELECT id, sender, item_price, fee FROM gift_requests
-            WHERE status = 'pending' AND created_at < datetime('now', '-7 days')
-              AND (sender = ? OR recipient = ?)
-        """, (username, username)).fetchall()
-        for gift in expired_gifts:
-            conn.execute(
-                "UPDATE gift_requests SET status = 'expired', responded_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'pending'",
-                (gift['id'],)
-            )
-            conn.execute(
-                "UPDATE users SET coins = coins + ? WHERE username = ?",
-                (gift['item_price'] + gift['fee'], gift['sender'])
-            )
-        conn.execute("""
-            UPDATE rematch_requests SET status = 'expired'
-            WHERE status = 'pending' AND created_at < datetime('now', '-7 days')
-              AND (requester = ? OR opponent = ?)
-        """, (username, username))
-        rows = conn.execute("""
+        # Beta 47: a varredura de expirados abria BEGIN IMMEDIATE e fazia
+        # UPDATEs em toda consulta (o cliente busca a cada ~60 s). Agora ela
+        # roda no máximo 1× por minuto no processo, como a limpeza da fila:
+        # o atraso é irrelevante perto da expiração de 7 dias e os polls
+        # viram só leitura, sem serializar escrita no SQLite.
+        if time.time() - _last_notification_sweep > EXPIRY_SWEEP_INTERVAL_SECONDS:
+            _last_notification_sweep = time.time()
+            conn.execute("BEGIN IMMEDIATE")
+            # Beta 106 (300#69): a varredura era filtrada pelo usuário atual
+            # (sender/recipient = quem consultou) — presente/rematch vencido
+            # de outro jogador nunca expirava enquanto ele não abria as
+            # notificações, e o estorno ficava travado até 7 dias depois do
+            # vencimento. A expiração é global (o throttle de 60 s segue) e
+            # o estorno continua guardado por rowcount (Beta 59).
+            expired_gifts = conn.execute(f"""
+                SELECT id, sender, item_id, item_price, fee FROM gift_requests
+                WHERE CAST(status AS TEXT) = 'pending' AND (created_at < datetime('now', '-{GIFT_TTL_DAYS} days') OR CAST(created_at AS TEXT) > datetime('now', '+{GIFT_FUTURE_TOLERANCE_DAYS} day') OR datetime(CAST(created_at AS TEXT)) IS NULL)  -- Beta 115: expiracao fail-closed
+            """).fetchall()
+            for gift in expired_gifts:
+                # Beta 59: o estorno só sai quando o UPDATE reivindicou o
+                # presente (rowcount=1). Sem a conferência, um presente já
+                # aceito/recusado por outro caminho seria estornado de novo.
+                claimed_gift = conn.execute(
+                    "UPDATE gift_requests SET status = 'expired', responded_at = CURRENT_TIMESTAMP WHERE id = ? AND CAST(status AS TEXT) = 'pending'",
+                    (gift['id'],)
+                )
+                if claimed_gift.rowcount == 1:
+                    _refund_gift_to_sender(conn, gift)
+            conn.execute("""
+                UPDATE rematch_requests SET status = 'expired'
+                WHERE CAST(status AS TEXT) = 'pending' AND (created_at < datetime('now', '-7 days') OR CAST(created_at AS TEXT) > datetime('now', '+1 day') OR datetime(CAST(created_at AS TEXT)) IS NULL)  -- Beta 124: futuro/ilegivel expira, como presente
+            """)  # Beta 106 (300#69): expiração global, como os presentes acima
+        rows = conn.execute(f"""
             SELECT fr.sender, u.display_name, fr.created_at
-            FROM friend_requests fr JOIN users u ON u.username = fr.sender
-            WHERE fr.recipient = ? AND fr.status = 'pending'
-            ORDER BY fr.created_at DESC
+            FROM friend_requests fr JOIN users u ON CAST(u.username AS TEXT) = CAST(fr.sender AS TEXT)
+            WHERE CAST(fr.recipient AS TEXT) = ? AND CAST(fr.status AS TEXT) = 'pending'  -- Beta 116 (S12): status BLOB era invisível
+              AND CAST(fr.created_at AS TEXT) BETWEEN datetime('now', '-{FRIEND_REQUEST_TTL_DAYS} days') AND datetime('now', '+{FRIEND_REQUEST_FUTURE_TOLERANCE_DAYS} day')  -- Beta 121: expirado (30 d) não ocupa a caixa
+            ORDER BY CAST(fr.created_at AS TEXT) DESC, fr.sender DESC LIMIT {FRIEND_INBOX_LIMIT}  -- Beta 121: mesmo teto/ordem do /friends
         """, (username,)).fetchall()
         rematches = conn.execute("""
             SELECT rr.id, rr.requester, u.display_name, rr.created_at
             FROM rematch_requests rr
-            JOIN users u ON u.username = rr.requester
-            WHERE rr.opponent = ? AND rr.status = 'pending'
-            ORDER BY rr.created_at DESC
+            JOIN users u ON CAST(u.username AS TEXT) = CAST(rr.requester AS TEXT)
+            WHERE CAST(rr.opponent AS TEXT) = ? AND CAST(rr.status AS TEXT) = 'pending'  -- Beta 116 (S12): idem
+              AND CAST(rr.created_at AS TEXT) BETWEEN datetime('now', '-7 days') AND datetime('now', '+1 day')  -- Beta 124: futuro nao esconde legitimo no LIMIT
+            ORDER BY CAST(rr.created_at AS TEXT) DESC, rr.id DESC LIMIT 50
         """, (username,)).fetchall()
         rematch_updates = conn.execute("""
             SELECT id, status, new_game_id, responded_at
             FROM rematch_requests
-            WHERE requester = ? AND status IN ('accepted', 'declined')
-              AND responded_at >= datetime('now', '-1 day')
-            ORDER BY responded_at DESC
+            WHERE CAST(requester AS TEXT) = ? AND CAST(status AS TEXT) IN ('accepted', 'declined')
+              AND CAST(responded_at AS TEXT) BETWEEN datetime('now', '-1 day') AND datetime('now', '+1 day')  -- Beta 124: teto futuro idem
+            ORDER BY CAST(responded_at AS TEXT) DESC, id DESC LIMIT 50
         """, (username,)).fetchall()
         club_games = conn.execute("""
             SELECT cc.game_id, cc.club_id
             FROM club_challenges cc JOIN games g ON g.id = cc.game_id
-            WHERE cc.creator = ? AND cc.status = 'accepted' AND g.status = 'active'
+            WHERE CAST(cc.creator AS TEXT) = CAST(? AS TEXT) AND CAST(cc.status AS TEXT) = 'accepted' AND CAST(g.status AS TEXT) = 'active'
             ORDER BY cc.id DESC LIMIT 5
         """, (username,)).fetchall()
-        gifts = conn.execute("""
+        # Beta 135 (500#260): desafio aberto de clube do qual sou membro
+        # (e nao o criador) tambem notifica — antes so o criador via o
+        # jogo aceito e quem podia aceitar nunca ficava sabendo.
+        # Janela de 1 dia = validade do desafio aberto; teto 5.
+        club_challenges = conn.execute("""
+            SELECT cc.id, cc.club_id, c.name AS club_name, cc.creator,
+                   cc.time_control, cc.mode, cc.created_at
+            FROM club_challenges cc
+            JOIN clubs c ON c.id = cc.club_id
+            WHERE CAST(cc.status AS TEXT) = 'open'
+              AND CAST(cc.creator AS TEXT) != CAST(? AS TEXT)
+              AND CAST(cc.created_at AS TEXT) BETWEEN datetime('now', '-1 day') AND datetime('now', '+1 day')
+              AND EXISTS (SELECT 1 FROM club_members cm
+                          WHERE cm.club_id = cc.club_id
+                            AND CAST(cm.username AS TEXT) = CAST(? AS TEXT))
+            ORDER BY cc.id DESC LIMIT 5
+        """, (username, username)).fetchall()
+        gifts = conn.execute(f"""
             SELECT gr.id, gr.sender, u.display_name, gr.item_id, gr.message,
                    gr.item_price, gr.fee, gr.created_at
             FROM gift_requests gr
-            JOIN users u ON u.username = gr.sender
-            WHERE gr.recipient = ? AND gr.status = 'pending'
-            ORDER BY gr.created_at DESC
+            JOIN users u ON CAST(u.username AS TEXT) = CAST(gr.sender AS TEXT)  -- Beta 121: remetente em BLOB sumia da caixa
+            WHERE CAST(gr.recipient AS TEXT) = ? AND CAST(gr.status AS TEXT) = 'pending'
+              AND CAST(gr.created_at AS TEXT) BETWEEN datetime('now', '-{GIFT_TTL_DAYS} days') AND datetime('now', '+{GIFT_FUTURE_TOLERANCE_DAYS} day')  -- Beta 121: vencido/futuro não esconde legítimo
+            ORDER BY CAST(gr.created_at AS TEXT) DESC, gr.id DESC LIMIT {GIFT_INBOX_LIMIT}
         """, (username,)).fetchall()
 
     return jsonify({
         "notifications": [
-        {"sender": row['sender'], "display_name": row['display_name'] or row['sender'], "created_at": row['created_at']}
+        {"sender": _as_text(row['sender']), "display_name": _as_text(row['display_name']) or _as_text(row['sender']), "created_at": _as_text(row['created_at'])}  # Beta 94
         for row in rows
         ],
         "rematches": [
-            {"id": row['id'], "requester": row['requester'], "display_name": row['display_name'] or row['requester'], "created_at": row['created_at']}
+            {"id": row['id'], "requester": _as_text(row['requester']), "display_name": _as_text(row['display_name']) or _as_text(row['requester']), "created_at": _as_text(row['created_at'])}  # Beta 94
             for row in rematches
         ],
         "rematch_updates": [
-            {"id": row['id'], "status": row['status'], "game_id": row['new_game_id']}
+            {"id": row['id'], "status": _as_text(row['status']), "game_id": _as_text(row['new_game_id'])}  # Beta 94
             for row in rematch_updates
         ],
         "club_games": [
-            {"game_id": row['game_id'], "club_id": row['club_id']} for row in club_games
+            {"game_id": _as_text(row['game_id']), "club_id": row['club_id']} for row in club_games  # Beta 94
+        ],
+        "club_challenges": [
+            {"id": row['id'], "club_id": row['club_id'],
+             "club_name": _as_text(row['club_name']),
+             "creator": _as_text(row['creator']),
+             "time_control": _as_text(row['time_control']),
+             "mode": _as_text(row['mode']),
+             "created_at": _as_text(row['created_at'])}
+            for row in club_challenges
         ],
         "gifts": [
             {
-                "id": row['id'], "sender": row['sender'],
-                "display_name": row['display_name'] or row['sender'],
-                "item_id": row['item_id'], "message": row['message'],
-                "item_price": row['item_price'], "fee": row['fee'],
-                "created_at": row['created_at']
+                "id": row['id'], "sender": _as_text(row['sender']),  # Beta 94
+                "display_name": _as_text(row['display_name']) or _as_text(row['sender']),  # Beta 94
+                "item_id": _as_text(row['item_id']), "message": _as_text(row['message']),  # Beta 94
+                # Beta 89: preço/taxa crus vazavam texto corrompido no payload.
+                "item_price": _safe_int(row['item_price']), "fee": _safe_int(row['fee']),
+                "created_at": _as_text(row['created_at'])  # Beta 94
             }
             for row in gifts
         ]
     })
 
 @social_bp.route('/gifts', methods=['POST'])
-@rate_limit(max_requests=8, window_seconds=60)
+@rate_limit(max_requests=GIFT_SEND_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def send_gift():
+    """Envia item da loja de presente cobrando preco mais taxa. Acesso: logado, so para amigo
+    confirmado.
+    """
     sender = session.get('username')
     if not sender:
         return jsonify({"error": "Entre na sua conta para enviar presentes."}), 401
-    data = request.get_json(silent=True) or {}
-    recipient = str(data.get('recipient', '')).strip()
-    item_id = str(data.get('item_id', '')).strip()
-    message = data.get('message', '')
-    if not isinstance(message, str) or len(message) > 200:
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    recipient = _text_field(data.get('recipient', '')).strip()
+    item_id = _text_field(data.get('item_id', '')).strip()
+    if not isinstance(data.get('message', ''), str) or len(data.get('message', '')) > GIFT_MESSAGE_MAX_CHARS:
         return jsonify({"error": "A mensagem deve ter no máximo 200 caracteres."}), 400
-    message = message.strip()
+    message = _text_field(data.get('message', '')).strip()  # Beta 99: surrogate não vira 500
     item_price = SHOP_ITEMS.get(item_id)
     if not recipient or recipient == sender or item_price is None:
         return jsonify({"error": "Destinatário ou item inválido."}), 400
 
-    fee = 50
+    fee = GIFT_FEE_COINS
     total = item_price + fee
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
+        recipient = _canonical_username(conn, recipient)  # Beta 128 (500#259)
+        if recipient == sender:
+            return jsonify({"error": "Destinatário ou item inválido."}), 400
         recipient_row = conn.execute(
-            "SELECT inventory FROM users WHERE username = ?",
+            "SELECT inventory FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
             (recipient,)
         ).fetchone()
         sender_row = conn.execute(
-            "SELECT coins FROM users WHERE username = ?",
+            "SELECT COALESCE(coins, 0) AS coins FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
             (sender,)
         ).fetchone()
         if not recipient_row or not sender_row:
             return jsonify({"error": "Conta de origem ou destinatário não encontrada."}), 404
         if not are_friends(conn, sender, recipient):
             return jsonify({"error": "Só é possível enviar presentes a amigos."}), 403
-        recipient_inventory = set(json.loads(recipient_row['inventory'] or '[]'))
+        # Beta 72: inventário corrompido vira conjunto vazio, sem 500.
+        recipient_inventory = {i for i in _safe_json_list(recipient_row['inventory']) if isinstance(i, str)}
         if item_id in recipient_inventory:
             return jsonify({"error": "Seu amigo já possui este item."}), 409
-        if sender_row['coins'] < total:
+        # Beta 121: 1 pendente por (remetente, destinatário, item) e
+        # teto de pendentes por remetente (20) e por destinatário (50,
+        # o tamanho da caixa em /notifications) — sem isso, repetir o
+        # mesmo presente ou inundar a caixa escondia presente legítimo
+        # além do LIMIT e travava moedas em duplicidade. Só conta
+        # pendente dentro da validade de 7 dias (vencido aguardando a
+        # varredura não bloqueia presente novo).
+        _gift_window = ("CAST(status AS TEXT) = 'pending' AND CAST(created_at AS TEXT) "
+                        f"BETWEEN datetime('now', '-{GIFT_TTL_DAYS} days') AND datetime('now', '+{GIFT_FUTURE_TOLERANCE_DAYS} day')")
+        if conn.execute(
+                f"SELECT 1 FROM gift_requests WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) "
+                f"AND CAST(recipient AS TEXT) = CAST(? AS TEXT) AND CAST(item_id AS TEXT) = CAST(? AS TEXT) "
+                f"AND {_gift_window}",
+                (sender, recipient, item_id)).fetchone():
+            return jsonify({"error": "Já existe um convite pendente para este jogador."}), 409
+        _pending_sender = _safe_int(conn.execute(
+            f"SELECT COUNT(*) AS n FROM gift_requests WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND {_gift_window}",
+            (sender,)).fetchone()['n'])
+        _pending_recipient = _safe_int(conn.execute(
+            f"SELECT COUNT(*) AS n FROM gift_requests WHERE CAST(recipient AS TEXT) = CAST(? AS TEXT) AND {_gift_window}",
+            (recipient,)).fetchone()['n'])
+        if _pending_sender >= GIFT_MAX_PENDING_PER_SENDER or _pending_recipient >= GIFT_MAX_PENDING_PER_RECIPIENT:
+            return jsonify({"error": "Muitas requisições em curto intervalo. Aguarde alguns instantes."}), 429
+        # Beta 121: moeda inicial de conta nova não presenteia nas
+        # primeiras 24 h (farm de alts); a guarda do débito abaixo
+        # repete a conta no SQL.
+        locked = _welcome_coins_locked(conn, sender)
+        if _safe_int(sender_row['coins'], 0) < total + locked:  # Beta 80: coins em texto não trava o envio
             return jsonify({"error": "Saldo insuficiente para o item e a taxa de emissão."}), 400
 
-        conn.execute(
-            "UPDATE users SET coins = coins - ? WHERE username = ? AND coins >= ?",
-            (total, sender, total)
+        # Beta 64 (bug profundo): o débito ia sem conferir o rowcount. No
+        # PostgreSQL, um gasto concorrente com trava por escopo (a compra
+        # usa user:{username}) podia drenar o saldo entre a leitura acima e
+        # este UPDATE — o UPDATE guardado casava 0 linhas e o presente era
+        # criado mesmo assim (item de graça). Sem reivindicar o débito
+        # (rowcount == 1), nada é inserido.
+        debit = conn.execute(
+            # Beta 121: a guarda exige total + travado, p/ gasto
+            # concorrente não drenar a parte transferível e o presente
+            # sair das moedas iniciais.
+            "UPDATE users SET coins = COALESCE(coins, 0) - ? WHERE CAST(username AS TEXT) = CAST(? AS TEXT) AND COALESCE(coins, 0) >= ?",
+            (total, sender, total + locked)
         )
-        conn.execute("""
+        if debit.rowcount != 1:
+            conn.rollback()
+            return jsonify({"error": "Saldo insuficiente para o item e a taxa de emissão."}), 400
+        # Beta 134 (500#249): id do presente na resposta, para o
+        # remetente poder cancelar (POST /gifts/cancel) sem depender
+        # da caixa de notificacoes do destinatario.
+        gift_id = conn.execute("""
             INSERT INTO gift_requests (sender, recipient, item_id, message, item_price, fee)
             VALUES (?, ?, ?, ?, ?, ?)
-        """, (sender, recipient, item_id, message, item_price, fee))
-        remaining = sender_row['coins'] - total
+        """, (sender, recipient, item_id, message, item_price, fee)).lastrowid
+        # Beta 129 (500#252): saldo relido apos o debito (gasto concorrente
+        # com outra trava fazia a resposta mentir o saldo exibido).
+        _fresh = conn.execute("SELECT coins FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)", (sender,)).fetchone()
+        remaining = _safe_int(_fresh['coins'], 0) if _fresh else _safe_int(sender_row['coins'], 0) - total
 
-    return jsonify({"success": True, "coins": remaining, "total_charged": total})
+    return jsonify({"success": True, "gift_id": gift_id, "coins": remaining, "total_charged": total})  # Beta 134 (500#249)
+
+def _refund_duplicate_gifts(conn, recipient, item_id, exclude_id):
+    """Beta 106 (300#70): devolve presentes pendentes do MESMO item para o
+    MESMO destinatário, de outros remetentes, quando o item passa a ser
+    dele (aceite ou já possuía). Sem isso, aceitar o presente de um
+    remetente deixava o do outro pendente e as moedas dele travadas até
+    7 dias — ou até ele responder e levar 409. O estorno só sai com a
+    reivindicação confirmada (rowcount=1), como nos demais ramos."""
+    item_id = _as_text(item_id)
+    for row in conn.execute("""
+        SELECT id, sender, item_id, item_price, fee FROM gift_requests
+        WHERE CAST(recipient AS TEXT) = ? AND CAST(item_id AS TEXT) = ? AND id != ? AND CAST(status AS TEXT) = 'pending'
+    """, (recipient, item_id, exclude_id)).fetchall():
+        claimed = conn.execute("""
+            UPDATE gift_requests SET status = 'declined', responded_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND CAST(status AS TEXT) = 'pending'
+        """, (row['id'],))
+        if claimed.rowcount == 1:
+            _refund_gift_to_sender(conn, row)
+
 
 @social_bp.route('/gifts/respond', methods=['POST'])
-@rate_limit(max_requests=15, window_seconds=60)
+@rate_limit(max_requests=GIFT_ACTION_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def respond_gift():
+    """Aceita ou recusa presente pendente (recusa estorna o remetente). Acesso: logado destinatario
+    do presente.
+    """
     recipient = session.get('username')
     if not recipient:
         return jsonify({"error": "Entre na sua conta para responder ao presente."}), 401
-    data = request.get_json(silent=True) or {}
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     gift_id = parse_bounded_integer(data.get('gift_id'), 1, 2_147_483_647)
     accept = data.get('accept')
     if gift_id is None or not isinstance(accept, bool):
         return jsonify({"error": "Resposta ao presente inválida."}), 400
 
     with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
+        # Beta 64: trava por usuário (a mesma da compra), não a global.
+        # Inventário é lido-e-gravado aqui e na compra; no PostgreSQL a
+        # trava global não serializa contra a trava por escopo da compra e
+        # um dos dois podia sobrescrever o inventário do outro (item pago
+        # sumindo). Com o mesmo escopo, os dois fluxos se excluem. Os
+        # estornos ao remetente são incrementos atômicos (coins + ?), que
+        # não precisam da trava dele.
+        begin_scoped_transaction(conn, f"user:{recipient}")
+        # Beta 153 (300#101): colunas explicitas (as lidas abaixo e no
+        # estorno), sem SELECT * mudar o payload a cada coluna nova.
         gift = conn.execute("""
-            SELECT * FROM gift_requests
-            WHERE id = ? AND recipient = ? AND status = 'pending'
+            SELECT id, sender, item_id, message, item_price, fee, created_at
+            FROM gift_requests
+            WHERE id = ? AND CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending'
         """, (gift_id, recipient)).fetchone()
         if not gift:
             return jsonify({"error": "Presente não encontrado ou já respondido."}), 404
-        expired = conn.execute(
-            "SELECT ? < datetime('now', '-7 days') AS expired",
-            (gift['created_at'],)
-        ).fetchone()['expired']
+        # Beta 116 (S2): item_id decodificado UMA vez. Em BLOB ele não
+        # casava o inventário (conjunto de str) e o json.dumps do aceite
+        # estourava 500 depois da reivindicação; item fora do catálogo
+        # (legado/corrompido) era entregue ao inventário como se valesse.
+        item_id = _as_text(gift['item_id'])
+        # Beta 115: created_at ilegível/futuro expira (fail-closed);
+        # a comparação SQL antiga era falsa e travava as moedas.
+        expired = _timestamp_expired(gift['created_at'], days=GIFT_TTL_DAYS)
         if expired:
-            conn.execute("""
+            # Beta 59: estorno só quando o UPDATE reivindicou o presente
+            # (rowcount=1), como na varredura de expirados em /notifications.
+            claimed_expired = conn.execute("""
                 UPDATE gift_requests SET status = 'expired', responded_at = CURRENT_TIMESTAMP
-                WHERE id = ? AND status = 'pending'
+                WHERE id = ? AND CAST(status AS TEXT) = 'pending'
             """, (gift_id,))
-            conn.execute(
-                "UPDATE users SET coins = coins + ? WHERE username = ?",
-                (gift['item_price'] + gift['fee'], gift['sender'])
-            )
+            if claimed_expired.rowcount != 1:
+                # Beta 128 (500#251): outra varredura reivindicou antes;
+                # não afirmar expiração/estorno que não fizemos.
+                conn.rollback()
+                return jsonify({"error": "Presente não encontrado ou já respondido."}), 404
+            _refund_gift_to_sender(conn, gift)
             return jsonify({"error": "O presente expirou e o valor foi devolvido ao remetente."}), 410
 
         if not accept:
-            conn.execute("""
+            claimed_declined = conn.execute("""
                 UPDATE gift_requests SET status = 'declined', responded_at = CURRENT_TIMESTAMP
-                WHERE id = ? AND status = 'pending'
+                WHERE id = ? AND CAST(status AS TEXT) = 'pending'
             """, (gift_id,))
-            conn.execute(
-                "UPDATE users SET coins = coins + ? WHERE username = ?",
-                (gift['item_price'] + gift['fee'], gift['sender'])
-            )
+            if claimed_declined.rowcount != 1:
+                conn.rollback()  # Beta 128 (500#251): sucesso falso fora
+                return jsonify({"error": "Presente não encontrado ou já respondido."}), 404
+            _refund_gift_to_sender(conn, gift)
             return jsonify({"success": True, "status": "declined"})
 
         user = conn.execute(
-            "SELECT inventory FROM users WHERE username = ?",
+            "SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?",
             (recipient,)
         ).fetchone()
-        inventory = set(json.loads(user['inventory'] or '[]'))
-        if gift['item_id'] in inventory:
-            conn.execute("""
+        if not user:
+            # Beta 128 (500#251): conta apagada/sessão órfã era 500
+            # (user['inventory'] em None); presente segue pendente.
+            conn.rollback()
+            return jsonify({"error": "Conta não encontrada."}), 404
+        inventory = {i for i in _safe_json_list(user['inventory']) if isinstance(i, str)}  # Beta 72: JSON corrompido não derruba
+        # Beta 116 (S2): item desconhecido é recusado e estornado pelo
+        # mesmo caminho do já-possui, ANTES de reivindicar como aceito.
+        if item_id not in SHOP_ITEMS or item_id in inventory:
+            # Beta 59: idem — estorno só com a reivindicação confirmada.
+            claimed_owned = conn.execute("""
                 UPDATE gift_requests SET status = 'declined', responded_at = CURRENT_TIMESTAMP
-                WHERE id = ? AND status = 'pending'
+                WHERE id = ? AND CAST(status AS TEXT) = 'pending'
             """, (gift_id,))
-            conn.execute(
-                "UPDATE users SET coins = coins + ? WHERE username = ?",
-                (gift['item_price'] + gift['fee'], gift['sender'])
-            )
+            if claimed_owned.rowcount != 1:
+                conn.rollback()  # Beta 128 (500#251)
+                return jsonify({"error": "Presente não encontrado ou já respondido."}), 404
+            _refund_gift_to_sender(conn, gift)
+            # Beta 106 (300#70): já tinha o item antes — as demais
+            # duplicatas pendentes também são devolvidas agora.
+            _refund_duplicate_gifts(conn, recipient, item_id, gift['id'])
+            if item_id not in SHOP_ITEMS:
+                return jsonify({"error": "Este item não está mais disponível; o presente foi devolvido ao remetente."}), 409
             return jsonify({"error": "Você já possui este item; o presente foi devolvido ao remetente."}), 409
 
-        inventory.add(gift['item_id'])
-        conn.execute(
-            "UPDATE users SET inventory = ? WHERE username = ?",
-            (json.dumps(sorted(inventory)), recipient)
-        )
-        conn.execute("""
+        # Beta 64: reivindicar ANTES de entregar. Antes o inventário era
+        # gravado primeiro e o UPDATE de aceite ia sem conferir rowcount —
+        # se o presente já tivesse sido respondido por outro caminho, o
+        # item era entregue de novo. Agora só entrega com a reivindicação
+        # confirmada (rowcount == 1), como nos ramos de recusa/expirado.
+        claimed_accept = conn.execute("""
             UPDATE gift_requests SET status = 'accepted', responded_at = CURRENT_TIMESTAMP
-            WHERE id = ? AND status = 'pending'
+            WHERE id = ? AND CAST(status AS TEXT) = 'pending'
         """, (gift_id,))
+        if claimed_accept.rowcount != 1:
+            conn.rollback()
+            return jsonify({"error": "Presente não encontrado ou já respondido."}), 404
+        # Beta 79: escrita guardada pelo inventário lido, com releitura e
+        # união (padrão do promo da Beta 66 e do grant da Beta 78). A trava
+        # daqui é user:{recipient} e a do promo unlock_all é a global — no
+        # PostgreSQL não serializam, e a escrita absoluta apagava os itens
+        # do código promo (a linha em promo_redemptions já consumida).
+        raw_inventory = user['inventory']
+        applied_inv = False
+        # Beta 81: 10 tentativas guardadas (eram 3) antes do último recurso
+        # sem guarda abaixo — colisão 10x seguida é muito menos provável
+        # que 3x quando promo/compra disputam o mesmo inventário no PG.
+        for _attempt in range(GIFT_INVENTORY_WRITE_ATTEMPTS):
+            inventory = {i for i in _safe_json_list(raw_inventory) if isinstance(i, str)}
+            inventory.add(item_id)
+            updated_inv = conn.execute(
+                # Inventário em BLOB: CAST na guarda e parâmetro
+                # decodificado, senão texto nunca casa com BLOB.
+                "UPDATE users SET inventory = ? WHERE CAST(username AS TEXT) = ? AND COALESCE(CAST(inventory AS TEXT), '') = COALESCE(?, '')",
+                (json.dumps(sorted(inventory)), recipient, _as_text(raw_inventory)))
+            if updated_inv.rowcount == 1:
+                applied_inv = True
+                break
+            fresh_user = conn.execute(
+                "SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?", (recipient,)).fetchone()
+            if not fresh_user:
+                break
+            raw_inventory = fresh_user['inventory']
+        if not applied_inv:
+            # Último recurso após as tentativas guardadas: grava a união da leitura mais
+            # recente (nunca a leitura inicial, que apagaria item alheio).
+            inventory = {i for i in _safe_json_list(raw_inventory) if isinstance(i, str)}
+            inventory.add(item_id)
+            conn.execute(
+                "UPDATE users SET inventory = ? WHERE CAST(username AS TEXT) = ?",
+                (json.dumps(sorted(inventory)), recipient))
+        # Beta 106 (300#70): o destinatário agora tem o item — as demais
+        # duplicatas pendentes do mesmo item são devolvidas na hora.
+        _refund_duplicate_gifts(conn, recipient, item_id, gift['id'])
 
     return jsonify({
-        "success": True, "status": "accepted", "item_id": gift['item_id'],
-        "sender": gift['sender'], "message": gift['message']
+        # Beta 95: BLOB nestes campos derrubava o jsonify DEPOIS de entregar.
+        "success": True, "status": "accepted", "item_id": item_id,
+        "sender": _as_text(gift['sender']), "message": _as_text(gift['message'])
     })
 
-@social_bp.route('/friends/request', methods=['POST'])
-@rate_limit(max_requests=10, window_seconds=60)
-def send_friend_request():
-    data = request.get_json(silent=True) or {}
+@social_bp.route('/gifts/cancel', methods=['POST'])
+@rate_limit(max_requests=GIFT_ACTION_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def cancel_gift():
+    """Beta 134 (500#249): remetente cancela presente ainda pendente
+    e recebe o estorno na hora, sem esperar recusa/expiracao de 7
+    dias. Espelha o respond_gift: so reivindica com rowcount=1 na
+    transicao pending -> cancelled, e o estorno (clampado por
+    _gift_refund_amount) so sai com a reivindicacao confirmada —
+    segundo cancelamento, terceiro ou destinatario tentando
+    cancelar caem no mesmo 404, sem estorno duplo. Acesso: logado remetente do presente ainda pendente."""
     sender = session.get('username')
-    recipient = str(data.get('recipient', '')).strip()
+    if not sender:
+        return jsonify({"error": "Entre na sua conta para cancelar o presente."}), 401
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    gift_id = parse_bounded_integer(data.get('gift_id'), 1, 2_147_483_647)
+    if gift_id is None:
+        return jsonify({"error": "Cancelamento de presente inválido."}), 400
+
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        # So o remetente enxerga o presente aqui: para qualquer
+        # outra pessoa (inclusive o destinatario) ele nao existe.
+        # Beta 153 (300#101): idem — so o que o estorno le.
+        gift = conn.execute("""
+            SELECT id, sender, item_id, item_price, fee
+            FROM gift_requests
+            WHERE id = ? AND CAST(sender AS TEXT) = ? AND CAST(status AS TEXT) = 'pending'
+        """, (gift_id, sender)).fetchone()
+        if not gift:
+            return jsonify({"error": "Presente não encontrado ou já respondido."}), 404
+        claimed = conn.execute("""
+            UPDATE gift_requests SET status = 'cancelled', responded_at = CURRENT_TIMESTAMP
+            WHERE id = ? AND CAST(status AS TEXT) = 'pending'
+        """, (gift_id,))
+        if claimed.rowcount != 1:
+            # Outra transacao respondeu/expirou/cancelou antes:
+            # nenhum estorno nosso, sucesso falso fora.
+            conn.rollback()
+            return jsonify({"error": "Presente não encontrado ou já respondido."}), 404
+        refunded = _refund_gift_to_sender(conn, gift, sender)
+        # Saldo relido apos o estorno, como no envio (Beta 129).
+        _fresh = conn.execute(
+            "SELECT coins FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (sender,)).fetchone()
+        coins = _safe_int(_fresh['coins'], 0) if _fresh else None
+
+    return jsonify({"success": True, "status": "cancelled",
+                    "gift_id": gift_id, "refunded": refunded, "coins": coins})
+
+
+@social_bp.route('/friends/request', methods=['POST'])
+@rate_limit(max_requests=FRIEND_REQUEST_SEND_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def send_friend_request():
+    """Envia pedido de amizade. Acesso: logado; bloqueio em qualquer sentido recusa sem revelar."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    sender = session.get('username')
+    recipient = _text_field(data.get('recipient', '')).strip()
 
     if not sender:
         return jsonify({"error": "Não autenticado."}), 401
@@ -606,147 +1937,320 @@ def send_friend_request():
 
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        source = conn.execute("SELECT 1 FROM users WHERE username = ?", (sender,)).fetchone()
-        target = conn.execute("SELECT 1 FROM users WHERE username = ?", (recipient,)).fetchone()
+        recipient = _canonical_username(conn, recipient)  # Beta 128 (500#259)
+        if recipient == sender:
+            return jsonify({"error": "Pedido de amizade inválido."}), 400
+        source = conn.execute("SELECT 1 FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)", (sender,)).fetchone()
+        target = conn.execute("SELECT 1 FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)", (recipient,)).fetchone()
         if not source:
             return jsonify({"error": "Conta remetente não encontrada."}), 404
         if not target:
             return jsonify({"error": "Usuário não encontrado."}), 404
+        # Beta 147 (500#265): quem foi bloqueado ve o mesmo 404 de
+        # conta inexistente; quem bloqueou recebe invalido generico.
+        _block = block_between(conn, sender, recipient)
+        if _block == 'in':
+            return jsonify({"error": "Usuário não encontrado."}), 404
+        if _block == 'out':
+            return jsonify({"error": "Pedido de amizade inválido."}), 400
         if are_friends(conn, sender, recipient):
             return jsonify({"error": "Este usuário já é seu amigo."}), 400
 
+        # Beta 121 (500#253): pedido expira em 30 dias (fail-closed:
+        # ilegível ou futuro além de 1 dia também). Pedido recíproco
+        # vencido não vira amizade sozinho; ele é marcado 'expired'
+        # (sem cooldown de recusa — ninguém recusou) e o pedido novo
+        # segue o caminho normal abaixo.
         reverse = conn.execute(
-            "SELECT 1 FROM friend_requests WHERE sender = ? AND recipient = ? AND status = 'pending'",
+            "SELECT created_at FROM friend_requests WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'",
             (recipient, sender)
         ).fetchone()
-        if reverse:
+        if reverse and not _timestamp_expired(reverse['created_at'], days=FRIEND_REQUEST_TTL_DAYS):
             conn.execute(
-                "UPDATE friend_requests SET status = 'accepted' WHERE sender = ? AND recipient = ?",
+                "UPDATE friend_requests SET status = 'accepted' WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'",
                 (recipient, sender)
             )
             return jsonify({"success": True, "accepted": True, "message": "Pedido recíproco aceito; vocês agora são amigos."})
+        if reverse:
+            conn.execute(
+                "UPDATE friend_requests SET status = 'expired' WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'",
+                (recipient, sender)
+            )
 
+        # Beta 120: teto de 20 pedidos pendentes enviados (spam de
+        # pedidos sem limite) e cooldown de 24 h por par após recusa —
+        # a linha 'declined' fica gravada com created_at = instante da
+        # recusa (todas as consultas filtram pending/accepted, então
+        # ela não aparece em lista/notificação/amizade). Passado o
+        # cooldown, o reenvio reativa a mesma linha.
         existing = conn.execute(
-            "SELECT 1 FROM friend_requests WHERE sender = ? AND recipient = ? AND status = 'pending'",
+            "SELECT status, created_at FROM friend_requests WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)",
             (sender, recipient)
         ).fetchone()
-        if existing:
+        existing_status = _as_text(existing['status']) if existing else ''
+        # Beta 121: pendente vencido (30 d) não trava o par para sempre
+        # em "Pedido já enviado" — o reenvio reativa a mesma linha com
+        # data nova (sujeito aos tetos abaixo, como pedido novo).
+        if existing_status == 'pending' and \
+                not _timestamp_expired(existing['created_at'], days=FRIEND_REQUEST_TTL_DAYS):
             return jsonify({"error": "Pedido já enviado."}), 400
-
-        conn.execute(
-            "INSERT INTO friend_requests (sender, recipient, status) VALUES (?, ?, 'pending')",
-            (sender, recipient)
-        )
+        if existing_status == 'accepted':
+            return jsonify({"error": "Este usuário já é seu amigo."}), 400
+        if existing_status == 'declined':
+            declined_at = _club_parse_text(_as_text(existing['created_at']))
+            import datetime as _dt_friend
+            # Data ilegível não bloqueia para sempre (reativa e regrava);
+            # data no futuro conta como recusa recente (fail-closed).
+            if declined_at is not None and \
+                    _utcnow_naive() - declined_at < _dt_friend.timedelta(hours=FRIEND_DECLINE_COOLDOWN_HOURS):
+                return jsonify({"error": "Este pedido foi recusado recentemente. Aguarde 24 horas para enviar de novo."}), 429
+        # Beta 121: os tetos só contam pendente dentro da validade —
+        # vencido aguardando reativação/expiração não ocupa vaga. Teto
+        # por destinatário (50, o tamanho da caixa) além do de
+        # remetente: inundar um destinatário escondia pedido legítimo
+        # além do LIMIT da lista/notificação.
+        _friend_window = ("CAST(status AS TEXT) = 'pending' AND CAST(created_at AS TEXT) "
+                          f"BETWEEN datetime('now', '-{FRIEND_REQUEST_TTL_DAYS} days') AND datetime('now', '+{FRIEND_REQUEST_FUTURE_TOLERANCE_DAYS} day')")
+        pending_sent = conn.execute(
+            f"SELECT COUNT(*) AS n FROM friend_requests WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND {_friend_window}",
+            (sender,)).fetchone()['n']
+        if _safe_int(pending_sent) >= FRIEND_MAX_PENDING_SENT:
+            return jsonify({"error": "Você já tem 20 pedidos de amizade pendentes. Aguarde as respostas."}), 429
+        pending_received = conn.execute(
+            f"SELECT COUNT(*) AS n FROM friend_requests WHERE CAST(recipient AS TEXT) = CAST(? AS TEXT) AND {_friend_window}",
+            (recipient,)).fetchone()['n']
+        if _safe_int(pending_received) >= FRIEND_MAX_PENDING_RECEIVED:
+            return jsonify({"error": "Muitas requisições em curto intervalo. Aguarde alguns instantes."}), 429
+        if existing:
+            claimed = conn.execute(
+                # Beta 121: reativa declined/expired/pending-vencido e
+                # status corrompido/NULL; accepted nunca (já retornou).
+                "UPDATE friend_requests SET status = 'pending', created_at = CURRENT_TIMESTAMP "
+                "WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT) "
+                "AND COALESCE(CAST(status AS TEXT), '') != 'accepted'",
+                (sender, recipient))
+            if claimed.rowcount != 1:
+                return jsonify({"error": "Pedido já enviado."}), 400
+        else:
+            conn.execute(
+                "INSERT INTO friend_requests (sender, recipient, status) VALUES (?, ?, 'pending')",
+                (sender, recipient)
+            )
 
     return jsonify({"success": True, "message": "Pedido de amizade enviado!"})
 
 @social_bp.route('/friends/respond', methods=['POST'])
-@rate_limit(max_requests=15, window_seconds=60)
+@rate_limit(max_requests=FRIEND_ACTION_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def respond_friend_request():
-    data = request.get_json(silent=True) or {}
+    """Aceita ou recusa pedido de amizade pendente. Acesso: logado destinatario do pedido."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     recipient = session.get('username')
-    sender = str(data.get('sender', '')).strip()
-    accept = data.get('accept') is True
+    sender = _text_field(data.get('sender', '')).strip()
+    accept = data.get('accept')
+    if not isinstance(accept, bool):  # Beta 95: 'true'/1/ausente não vira recusa destrutiva
+        return jsonify({"error": "Resposta inválida."}), 400
     if not recipient:
         return jsonify({"error": "Não autenticado."}), 401
 
     with get_db() as conn:
+        # Beta 59 (bug profundo): esta era a única resposta sem trava. Aceitar
+        # e recusar ao mesmo tempo (duplo toque, duas abas) lia 'pending' nas
+        # duas, e o DELETE da recusa apagava a amizade recém-aceita — as duas
+        # respostas saiam como sucesso. Agora a transação serializa e o
+        # UPDATE/DELETE só vale sobre o pedido ainda pendente (rowcount
+        # conferido): a segunda resposta recebe 404 "já respondido".
+        conn.execute("BEGIN IMMEDIATE")
+        # Beta 131: sender com caixa/acento diferente resolve p/ a
+        # conta real; responder ao proprio pedido segue recusado.
+        sender = _canonical_username(conn, sender)
+        if sender == recipient:
+            return jsonify({"error": "Resposta inválida."}), 400
         req = conn.execute(
-            "SELECT 1 FROM friend_requests WHERE sender = ? AND recipient = ? AND status = 'pending'",
+            "SELECT created_at FROM friend_requests WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'",
             (sender, recipient)
         ).fetchone()
         if not req:
             return jsonify({"error": "Pedido não encontrado."}), 404
+        # Beta 121 (500#253): pedido com mais de 30 dias (ou data
+        # ilegível/futura distante) expira aqui, fail-closed — aceitar
+        # pedido esquecido de meses atrás não é consentimento atual.
+        # Vira 'expired', não 'declined': sem cooldown p/ quem pediu.
+        if _timestamp_expired(req['created_at'], days=FRIEND_REQUEST_TTL_DAYS):
+            conn.execute(
+                "UPDATE friend_requests SET status = 'expired' WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'",
+                (sender, recipient))
+            return jsonify({"error": "Pedido não encontrado."}), 404
 
+        if accept and not conn.execute(
+                "SELECT 1 FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+                (sender,)).fetchone():
+            # Beta 133 (500#247): pedido de conta que nao existe mais
+            # (apagada/corrompida) nao vira amizade fantasma; expira.
+            conn.execute(
+                "UPDATE friend_requests SET status = 'expired' WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'",
+                (sender, recipient))
+            return jsonify({"error": "Pedido não encontrado."}), 404
         if accept:
-            conn.execute("UPDATE friend_requests SET status = 'accepted' WHERE sender = ? AND recipient = ?", (sender, recipient))
+            claimed = conn.execute(
+                "UPDATE friend_requests SET status = 'accepted' WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'",
+                (sender, recipient))
         else:
-            conn.execute("DELETE FROM friend_requests WHERE sender = ? AND recipient = ?", (sender, recipient))
+            # Beta 120: recusa NÃO apaga a linha — vira 'declined' com
+            # created_at = instante da recusa, para o cooldown de 24 h
+            # do reenvio (antes recusar e reenviar era spam infinito).
+            claimed = conn.execute(
+                "UPDATE friend_requests SET status = 'declined', created_at = CURRENT_TIMESTAMP WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'",
+                (sender, recipient))
+        if claimed.rowcount != 1:
+            conn.rollback()
+            return jsonify({"error": "Pedido já respondido."}), 404
 
     return jsonify({"success": True})
 
 @social_bp.route('/friends', methods=['GET'])
+@rate_limit(max_requests=SOCIAL_READ_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def list_friends():
+    """Amigos confirmados com detalhes e pedidos recebidos. Acesso: logado (so os proprios)."""
     username = session.get('username')
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
     with get_db() as conn:
-        f_rows = conn.execute("""
-            SELECT CASE WHEN sender = ? THEN recipient ELSE sender END as friend
-            FROM friend_requests
-            WHERE status = 'accepted' AND (sender = ? OR recipient = ?)
-        """, (username, username, username)).fetchall()
-        friends = [r['friend'] for r in f_rows]
+        # Beta 128 (500#255): DISTINCT + JOIN users — linhas recíprocas
+        # legadas duplicavam o amigo e conta apagada entrava em
+        # 'friends' mas sumia de 'friend_details' (payload incoerente).
+        # Subconsulta: no PostgreSQL, DISTINCT + ORDER BY LOWER(friend)
+        # (traducao do COLLATE NOCASE) e erro; ordenar fora resolve.
+        f_rows = conn.execute(f"""
+            SELECT friend FROM (
+                SELECT DISTINCT CAST(CASE WHEN CAST(fr.sender AS TEXT) = CAST(? AS TEXT) THEN fr.recipient ELSE fr.sender END AS TEXT) as friend
+                FROM friend_requests fr
+                JOIN users u ON CAST(u.username AS TEXT) = CAST(CASE WHEN CAST(fr.sender AS TEXT) = CAST(? AS TEXT) THEN fr.recipient ELSE fr.sender END AS TEXT)
+                WHERE CAST(fr.status AS TEXT) = 'accepted' AND (CAST(fr.sender AS TEXT) = CAST(? AS TEXT) OR CAST(fr.recipient AS TEXT) = CAST(? AS TEXT))
+            ) ORDER BY friend COLLATE NOCASE ASC
+            LIMIT {FRIENDS_LIST_LIMIT}
+        """, (username, username, username, username)).fetchall()
+        friends = [_as_text(r['friend']) for r in f_rows]  # Beta 94
         friend_details = []
-        for name in friends:
-            row = conn.execute("""
+        # Beta 44: uma consulta só para todos os amigos (antes era 1 SELECT por
+        # amigo dentro do loop). A ordem da lista é preservada pelo dicionário.
+        if friends:
+            placeholders = sql_placeholders(len(friends))
+            detail_rows = conn.execute(f"""
                 SELECT u.username, u.display_name, u.rating, u.avatar,
-                       CASE WHEN p.last_seen_at >= datetime('now', '-45 seconds') THEN 1 ELSE 0 END AS online
-                FROM users u LEFT JOIN user_presence p ON p.username = u.username
-                WHERE u.username = ?
-            """, (name,)).fetchone()
-            if row:
-                friend_details.append({"username": row['username'],
-                    "display_name": row['display_name'] or row['username'],
-                    "rating": row['rating'], "avatar": row['avatar'] or '',
-                    "online": bool(row['online'])})
+                       CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
+                FROM users u
+                WHERE CAST(u.username AS TEXT) IN ({placeholders})
+            """, friends).fetchall()
+            by_name = {_as_text(row['username']): row for row in detail_rows}  # Beta 94
+            known_hashes = _known_avatar_hashes()  # Beta 157 (300#149)
+            for name in friends:
+                row = by_name.get(name)
+                if row:
+                    friend_details.append({"username": _as_text(row['username']),  # Beta 94
+                        "display_name": _as_text(row['display_name']) or _as_text(row['username']),  # Beta 94
+                        "rating": _safe_int(row['rating'], FRIEND_RATING_FALLBACK),  # Beta 86
+                        **_avatar_fields(row['avatar'], known_hashes, name),  # Beta 94/157 (300#149)
+                        "online": bool(_safe_int(row['online'], 0))})  # Beta 90
 
+        # Beta 121: era ASC LIMIT 100 — com mais de 100 pendentes o
+        # pedido mais NOVO sumia da lista (e a notificação, DESC 50,
+        # mostrava outro conjunto). Agora os dois são DESC LIMIT 50,
+        # só dentro da validade de 30 dias, e o teto por destinatário
+        # garante que pedido novo sempre caiba na caixa.
         inc_rows = conn.execute(
-            "SELECT sender FROM friend_requests WHERE recipient = ? AND status = 'pending'", (username,)
+            # Beta 128 (500#255): remetente apagado não aparece.
+            "SELECT fr.sender FROM friend_requests fr JOIN users u ON CAST(u.username AS TEXT) = CAST(fr.sender AS TEXT) "
+            "WHERE CAST(fr.recipient AS TEXT) = CAST(? AS TEXT) AND CAST(fr.status AS TEXT) = 'pending' "
+            f"AND CAST(fr.created_at AS TEXT) BETWEEN datetime('now', '-{FRIEND_REQUEST_TTL_DAYS} days') AND datetime('now', '+{FRIEND_REQUEST_FUTURE_TOLERANCE_DAYS} day') "
+            f"ORDER BY CAST(fr.created_at AS TEXT) DESC, fr.sender DESC LIMIT {FRIEND_INBOX_LIMIT}", (username,)
         ).fetchall()
-        incoming = [r['sender'] for r in inc_rows]
+        incoming = [_as_text(r['sender']) for r in inc_rows]  # Beta 94
 
     return jsonify({"friends": friends, "friend_details": friend_details, "incoming": incoming})
 
 @social_bp.route('/friends/active_games', methods=['GET'])
+# Beta 70: poll de 15 s do cliente (4/min); o teto só barra martelada.
+@rate_limit(max_requests=SOCIAL_READ_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def friend_active_games():
+    """Partidas ativas para assistir (PvP e contra bot). Acesso: qualquer logado (espectador
+    livre); presenca invisivel e bloqueio escondem a partida da lista.
+    """
     username = session.get('username')
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
 
     with get_db() as conn:
-        # Only accepted friends' active games are discoverable by spectators.
-        rows = conn.execute("""
+        # Beta 159 (500#142, decisao de Gabriel em 2026-12-11):
+        # espectador livre — qualquer pessoa logada descobre e assiste
+        # qualquer partida ativa (PvP ou bot), sem exigir amizade.
+        # Presenca invisivel segue fora da DESCOBERTA (500#263) e
+        # bloqueio em qualquer sentido esconde a partida da lista
+        # (quem bloqueou nao quer ver; quem foi bloqueado nao e
+        # exposto a ele). O caminho da rota segue o mesmo por
+        # compatibilidade com o cliente.
+        rows = conn.execute(f"""
             SELECT g.id, g.white_user, g.black_user, g.game_type,
                    g.time_initial, g.time_increment, g.updated_at,
                    white.display_name AS white_display_name,
                    black.display_name AS black_display_name
             FROM games g
-            LEFT JOIN users white ON white.username = g.white_user
-            LEFT JOIN users black ON black.username = g.black_user
-            WHERE g.status = 'active'
-              AND (g.game_type = 'pvp' OR g.game_type = 'bot')
-              AND EXISTS (
-                  SELECT 1 FROM friend_requests fr
-                  WHERE fr.status = 'accepted' AND (
-                      (fr.sender = ? AND fr.recipient = g.white_user) OR
-                      (fr.recipient = ? AND fr.sender = g.white_user) OR
-                      (fr.sender = ? AND fr.recipient = g.black_user) OR
-                      (fr.recipient = ? AND fr.sender = g.black_user)
-                  )
+            LEFT JOIN users white ON CAST(white.username AS TEXT) = CAST(g.white_user AS TEXT)  -- Beta 129 (500#256)
+            LEFT JOIN users black ON CAST(black.username AS TEXT) = CAST(g.black_user AS TEXT)
+            WHERE CAST(g.status AS TEXT) = 'active'
+              AND CAST(g.updated_at AS TEXT) <= datetime('now', '+{ACTIVE_GAMES_FUTURE_TOLERANCE_DAYS} day')  -- Beta 124: futuro nao esconde legitima no LIMIT
+              AND (CAST(g.game_type AS TEXT) = 'pvp' OR CAST(g.game_type AS TEXT) = 'bot')
+              AND NOT EXISTS (
+                  SELECT 1 FROM user_blocks ub
+                  WHERE (CAST(ub.blocker AS TEXT) = CAST(? AS TEXT)
+                         AND CAST(ub.blocked AS TEXT) IN (CAST(g.white_user AS TEXT), CAST(g.black_user AS TEXT)))
+                     OR (CAST(ub.blocked AS TEXT) = CAST(? AS TEXT)
+                         AND CAST(ub.blocker AS TEXT) IN (CAST(g.white_user AS TEXT), CAST(g.black_user AS TEXT)))
               )
-            ORDER BY g.updated_at DESC LIMIT 20
-        """, (username, username, username, username)).fetchall()
+              -- Beta 149 (500#263): amigo invisivel nao aparece jogando
+              -- p/ espectador; quem participa da partida segue vendo a
+              -- propria (a lista e de descoberta, nao de retorno).
+              AND NOT EXISTS (
+                  SELECT 1 FROM users iu
+                  WHERE CAST(iu.username AS TEXT) IN (CAST(g.white_user AS TEXT), CAST(g.black_user AS TEXT))
+                    AND CAST(? AS TEXT) NOT IN (CAST(g.white_user AS TEXT), CAST(g.black_user AS TEXT))
+                    AND iu.presence_invisible IS NOT NULL
+                    AND LOWER(TRIM(CAST(iu.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')
+              )
+            ORDER BY CAST(g.updated_at AS TEXT) DESC LIMIT {ACTIVE_GAMES_DISCOVERY_LIMIT}
+        """, (username, username, username)).fetchall()  # Beta 159: bloqueio x2 + invisivel
 
     active_games = [{
         "game_id": row['id'],
-        "white_user": row['white_display_name'] or row['white_user'],
-        "black_user": row['black_display_name'] or row['black_user'],
-        "game_type": row['game_type'],
-        "time_initial": row['time_initial'],
-        "time_increment": row['time_increment'],
-        "updated_at": row['updated_at'] or ''
+        # Beta 129 (500#256): identidade e username; display vai a parte.
+        "white_user": _as_text(row['white_user']),
+        "black_user": _as_text(row['black_user']),
+        "white_display_name": _as_text(row['white_display_name']) or _as_text(row['white_user']),
+        "black_display_name": _as_text(row['black_display_name']) or _as_text(row['black_user']),
+        "game_type": _as_text(row['game_type']),  # Beta 94
+        "time_initial": _safe_int(row['time_initial'], ACTIVE_GAMES_TIME_INITIAL_FALLBACK),  # Beta 89: tempo cru vazava texto
+        "time_increment": _safe_int(row['time_increment'], ACTIVE_GAMES_TIME_INCREMENT_FALLBACK),
+        "updated_at": _as_text(row['updated_at'])  # Beta 94
     } for row in rows]
     return jsonify({"games": active_games})
 
 @social_bp.route('/messages', methods=['GET', 'POST'])
-@rate_limit(max_requests=90, window_seconds=60)
+@rate_limit(max_requests=DIRECT_MESSAGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def messages():
+    """Conversa direta: GET le, POST envia. Acesso: logado, so com amigo confirmado e sem bloqueio
+    entre os dois.
+    """
     if request.method == 'POST':
-        data = request.get_json(silent=True) or {}
+        data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
         sender = session.get('username')
-        recipient = str(data.get('recipient', '')).strip()
-        content = str(data.get('content', '')).strip()[:500]
+        recipient = _text_field(data.get('recipient', '')).strip()
+        # Beta 98: conteúdo não-texto é recusado (antes virava "['x']" na conversa).
+        if 'content' in data and not isinstance(data.get('content'), str):
+            return jsonify({"error": "Mensagem inválida."}), 400
+        content = _text_field(data.get('content', '')).strip()
+        if len(content) > DIRECT_MESSAGE_MAX_CHARS:  # Beta 129 (500#273): nao truncar em silencio
+            return jsonify({"error": "Mensagem inválida."}), 400
+        if _message_has_unsafe_chars(content):  # Beta 131 (500#234)
+            return jsonify({"error": "Mensagem inválida."}), 400
 
         if not sender:
             return jsonify({"error": "Não autenticado."}), 401
@@ -754,7 +2258,24 @@ def messages():
             return jsonify({"error": "Mensagem inválida."}), 400
 
         with get_db() as conn:
+            # Beta 147 (500#265): BEGIN IMMEDIATE serializa com o
+            # bloqueio — sem ele, conferir amizade/bloqueio e inserir
+            # em transacoes separadas deixava a DM furar um bloqueio
+            # gravado entre a conferencia e o INSERT.
+            conn.execute("BEGIN IMMEDIATE")
+            recipient = _canonical_username(conn, recipient)  # Beta 128 (500#259)
+            # Beta 133 (500#247): amizade legada com conta apagada nao
+            # recebe mensagem nova (linha orfa sem dono).
+            if not conn.execute(
+                    "SELECT 1 FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+                    (recipient,)).fetchone():
+                return jsonify({"error": "Você só pode conversar com amigos confirmados."}), 403
             if not are_friends(conn, sender, recipient):
+                return jsonify({"error": "Você só pode conversar com amigos confirmados."}), 403
+            # Beta 147 (500#265): bloqueio barra a DM mesmo se uma
+            # amizade legada/corrompida sobreviver; mesmo erro de
+            # nao-amigo, sem revelar o bloqueio.
+            if block_between(conn, sender, recipient):
                 return jsonify({"error": "Você só pode conversar com amigos confirmados."}), 403
             conn.execute(
                 "INSERT INTO messages (sender, recipient, content) VALUES (?, ?, ?)",
@@ -768,308 +2289,813 @@ def messages():
     if not user:
         return jsonify({"error": "Não autenticado."}), 401
     with get_db() as conn:
-        if not are_friends(conn, user, friend):
+        friend = _canonical_username(conn, friend)  # Beta 128 (500#259)
+        if not are_friends(conn, user, friend) \
+                or block_between(conn, user, friend):  # Beta 147 (500#265)
             return jsonify({"error": "Você só pode conversar com amigos confirmados."}), 403
-        rows = conn.execute("""
-            SELECT id, sender, content, sent_at FROM messages
-            WHERE ((sender = ? AND recipient = ?) OR (sender = ? AND recipient = ?)) AND id > ?
-            ORDER BY id DESC LIMIT 50
-        """, (user, friend, friend, user, after_id)).fetchall()
-        messages_list = [{"id": r['id'], "sender": r['sender'], "content": r['content'], "sent_at": r['sent_at']} for r in reversed(rows)]
+        # Beta 127 (500#257): sem 'after', a tela quer as ULTIMAS 50 (antes
+        # vinha o lote mais antigo e mensagem nova nunca aparecia depois
+        # da 50a). Com 'after', segue a pagina crescente a partir do id.
+        if after_id:
+            rows = conn.execute(f"""
+                SELECT id, sender, content, sent_at, edited_at FROM messages
+                WHERE ((CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)) OR (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT))) AND CAST(id AS INTEGER) > ?
+                ORDER BY CAST(id AS INTEGER) ASC LIMIT {DIRECT_MESSAGE_PAGE_LIMIT}
+            """, (user, friend, friend, user, after_id)).fetchall()
+        else:
+            rows = conn.execute(f"""
+                SELECT id, sender, content, sent_at, edited_at FROM (
+                    SELECT id, sender, content, sent_at, edited_at FROM messages
+                    WHERE ((CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)) OR (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)))
+                    ORDER BY CAST(id AS INTEGER) DESC LIMIT {DIRECT_MESSAGE_PAGE_LIMIT}
+                ) ORDER BY CAST(id AS INTEGER) ASC
+            """, (user, friend, friend, user)).fetchall()
+        messages_list = [{"id": r['id'], "sender": _as_text(r['sender']), "content": _as_text(r['content']), "sent_at": _as_text(r['sent_at']), "edited_at": _as_text(r['edited_at']) or None} for r in rows]  # Beta 94; Beta 146 (500#258): edited_at anuncia edicao
 
     return jsonify({"messages": messages_list})
 
+@social_bp.route('/messages/<int:message_id>/delete', methods=['POST'])
+@rate_limit(max_requests=DIRECT_MESSAGE_ACTION_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)  # Beta 141: mesmo limite do delete de mensagem de clube
+def delete_direct_message(message_id):
+    """Beta 141 (500#258, parcial): apaga mensagem direta do próprio autor.
+
+    Hard delete como no clube. Só o autor da sessão apaga (destinatário
+    não apaga a conversa do outro); mensagem alheia e inexistente dão o
+    mesmo 404, sem revelar se o id existe. O DELETE com o autor na
+    condição é a reivindicação atômica: corrida de dois deletes só
+    apaga uma vez, o segundo cai no 404. CAST casa sender em BLOB.
+    O botão na tela é outra frente; a rota funciona sozinha.
+
+    Acesso: logado autor da mensagem (alheia e inexistente dao o mesmo 404).
+    """
+    username = session.get('username')
+    if not isinstance(username, str) or not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    if not _id_in_range(message_id):
+        return jsonify({"error": "Mensagem não encontrada."}), 404
+    with get_db() as conn:
+        deleted = conn.execute(
+            "DELETE FROM messages WHERE id = ? "
+            "AND CAST(sender AS TEXT) = CAST(? AS TEXT)",
+            (message_id, username))
+        if deleted.rowcount != 1:
+            return jsonify({"error": "Mensagem não encontrada."}), 404
+    return jsonify({"success": True})
+
+@social_bp.route('/messages/<int:message_id>/edit', methods=['POST'])
+@rate_limit(max_requests=DIRECT_MESSAGE_ACTION_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def edit_direct_message(message_id):
+    """Beta 146 (500#258): edita mensagem direta do proprio autor.
+
+    Mesmas regras do envio (texto, 1-500, sem bidi/zero-width) e o
+    mesmo 404 indistinto do delete p/ mensagem alheia/inexistente.
+    edited_at fica gravado e vai no GET: editar nao reescreve a
+    conversa em silencio. Editar p/ o mesmo texto e no-op (nao
+    marca edited_at). O UPDATE com autor na condicao e atomico:
+    delete concorrente faz rowcount 0 e vira 404, sem ressuscitar.
+    Botao na tela e outra frente; a rota funciona sozinha.
+
+    Acesso: logado autor da mensagem (alheia e inexistente dao o mesmo 404).
+    """
+    username = session.get('username')
+    if not isinstance(username, str) or not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    if not _id_in_range(message_id):
+        return jsonify({"error": "Mensagem não encontrada."}), 404
+    data = _json_dict(request.get_json(silent=True))
+    if not isinstance(data.get('content'), str):
+        return jsonify({"error": "Mensagem inválida."}), 400
+    content = _text_field(data.get('content')).strip()
+    if not content or len(content) > DIRECT_MESSAGE_MAX_CHARS or _message_has_unsafe_chars(content):
+        return jsonify({"error": "Mensagem inválida."}), 400
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT content FROM messages WHERE id = ? "
+            "AND CAST(sender AS TEXT) = CAST(? AS TEXT)",
+            (message_id, username)).fetchone()
+        if not row:
+            return jsonify({"error": "Mensagem não encontrada."}), 404
+        if _as_text(row['content']) == content:
+            return jsonify({"success": True, "edited": False})
+        updated = conn.execute(
+            "UPDATE messages SET content = ?, edited_at = CURRENT_TIMESTAMP "
+            "WHERE id = ? AND CAST(sender AS TEXT) = CAST(? AS TEXT)",
+            (content, message_id, username))
+        if updated.rowcount != 1:
+            return jsonify({"error": "Mensagem não encontrada."}), 404
+    return jsonify({"success": True, "edited": True})
+
+@social_bp.route('/messages/<int:message_id>/report', methods=['POST'])
+@rate_limit(max_requests=DIRECT_MESSAGE_REPORT_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def report_direct_message(message_id):
+    """Beta 146 (500#258): denuncia mensagem direta recebida.
+
+    So o destinatario denuncia (autor denunciando a propria e
+    terceiro de fora recebem o mesmo 404 de inexistente). A denuncia
+    guarda snapshot do conteudo: o autor apagar/editar depois nao
+    apaga a prova. Uma denuncia por pessoa/mensagem (repetir e
+    sucesso idempotente, sem duplicar a fila). Motivo opcional,
+    texto curto com as mesmas regras anti-bidi do chat.
+
+    Acesso: logado destinatario da mensagem recebida.
+    """
+    username = session.get('username')
+    if not isinstance(username, str) or not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    if not _id_in_range(message_id):
+        return jsonify({"error": "Mensagem não encontrada."}), 404
+    data = _json_dict(request.get_json(silent=True))
+    if 'reason' in data and not isinstance(data.get('reason'), str):
+        return jsonify({"error": "Mensagem inválida."}), 400
+    reason = _text_field(data.get('reason') or '').strip()
+    if len(reason) > DIRECT_MESSAGE_REPORT_REASON_MAX_CHARS or _message_has_unsafe_chars(reason):
+        return jsonify({"error": "Mensagem inválida."}), 400
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT sender, content FROM messages WHERE id = ? "
+            "AND CAST(recipient AS TEXT) = CAST(? AS TEXT) "
+            "AND CAST(sender AS TEXT) != CAST(? AS TEXT)",
+            (message_id, username, username)).fetchone()
+        if not row:
+            return jsonify({"error": "Mensagem não encontrada."}), 404
+        # NOT EXISTS via CAST: denuncia gemea em BLOB nao duplica
+        # (mesmo padrao das missoes, Beta 119).
+        inserted = conn.execute(
+            "INSERT INTO message_reports "
+            "(message_id, reporter, reported_user, content_snapshot, reason) "
+            "SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS "
+            "(SELECT 1 FROM message_reports "
+            "WHERE CAST(message_id AS INTEGER) = CAST(? AS INTEGER) "
+            "AND CAST(reporter AS TEXT) = CAST(? AS TEXT))",
+            (message_id, username, _as_text(row['sender']),
+             _as_text(row['content'])[:DIRECT_MESSAGE_MAX_CHARS], reason,
+             message_id, username))
+    return jsonify({"success": True,
+                    "already_reported": inserted.rowcount != 1})
+
+@social_bp.route('/admin/message-reports', methods=['GET'])
+@rate_limit(max_requests=MESSAGE_REPORTS_QUEUE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def admin_message_reports():
+    """Beta 146 (500#258): fila de denuncias, so p/ admin.
+
+    Sem isto a denuncia era gravada e ninguem lia. Nao-admin (e
+    anonimo) recebe o mesmo 404 de rota inexistente, sem oraculo.
+    Mais recentes primeiro, teto de 100 por leitura.
+
+    Acesso: somente admin (logado nao-admin recebe 404; anonimo, 401 da guarda global).
+    """
+    username = session.get('username')
+    if not isinstance(username, str) or not username:
+        return jsonify({"error": "Mensagem não encontrada."}), 404
+    with get_db() as conn:
+        if not is_user_admin(username, conn):
+            return jsonify({"error": "Mensagem não encontrada."}), 404
+        rows = conn.execute(
+            "SELECT id, message_id, reporter, reported_user, "
+            "content_snapshot, reason, created_at FROM message_reports "
+            f"ORDER BY CAST(id AS INTEGER) DESC LIMIT {MESSAGE_REPORTS_QUEUE_LIMIT}").fetchall()
+    return jsonify({"reports": [{
+        "id": r['id'], "message_id": r['message_id'],
+        "reporter": _as_text(r['reporter']),
+        "reported_user": _as_text(r['reported_user']),
+        "content_snapshot": _as_text(r['content_snapshot']),
+        "reason": _as_text(r['reason']),
+        "created_at": _as_text(r['created_at']),
+    } for r in rows]})
+
 # --- SISTEMA DE CLUBES ---
 @social_bp.route('/clubs/list', methods=['GET'])
+@rate_limit(max_requests=CLUB_READ_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def clubs_list():
+    """Lista e busca clubes com ordenacao. Acesso: logado; dados de clube privado ficam ocultos
+    para nao-membro.
+    """
     username = session.get('username') or ''
     query = request.args.get('q', '').strip().lower()
+    sort = request.args.get('sort', '')
 
     with get_db() as conn:
+        # Beta 72: recomendados ordena no SQL antes do LIMIT (antes ordenava
+        # só os 50 primeiros por tamanho, escondendo clubes mais adequados)
+        # e a busca escapa % _ \\ do LIKE; NULLs viram 0 via COALESCE.
+        my_rating = None
+        if sort == 'recommended' and username:
+            me = conn.execute(
+                f"SELECT COALESCE(CAST(rating AS INTEGER), {CLUB_RATING_FALLBACK}) AS rating FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+                (username,)).fetchone()
+            my_rating = _safe_int(me['rating'], CLUB_RATING_FALLBACK) if me else None  # Beta 88: rating texto não distorce o recomendado
+        select = """
+            SELECT id, name, description, leader, badge_id, privacy,
+                   COALESCE(CAST(min_rating AS INTEGER), 0) AS min_rating,
+                   COALESCE(CAST(member_count AS INTEGER), 0) AS member_count, created_at,
+                   COALESCE(xp, 0) AS xp, COALESCE(trophies, 0) AS trophies,
+                   tag, slogan, recruiting_open
+            FROM clubs
+        """
+        where, params = '', []
         if query:
-            rows = conn.execute("""
-                SELECT id, name, description, leader, badge_id, privacy, min_rating, member_count, created_at
-                FROM clubs WHERE LOWER(name) LIKE ? ORDER BY member_count DESC, id ASC LIMIT 50
-            """, (f"%{query}%",)).fetchall()
+            pattern = '%' + _like_escape(query) + '%'
+            where = " WHERE LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(COALESCE(tag, '')) LIKE ? ESCAPE '\\'"
+            params = [pattern, pattern]
+        if sort == 'recommended' and my_rating is not None:
+            order = (" ORDER BY COALESCE(CAST(recruiting_open AS INTEGER), 0) DESC,"  # Beta 91: texto 'abc' ordenava acima de 1 aberto
+                     " ABS(COALESCE(CAST(min_rating AS INTEGER), 0) - ?) ASC,"  # Beta 88: CAST como no B5
+                     f" COALESCE(CAST(member_count AS INTEGER), 0) DESC, id ASC LIMIT {CLUB_LIST_LIMIT}")
+            params = params + [my_rating]
+        elif sort == 'ranking':
+            order = (" ORDER BY COALESCE(CAST(trophies AS INTEGER), 0) DESC, COALESCE(CAST(xp AS INTEGER), 0) DESC,"  # Beta 87 (B5)
+                     f" COALESCE(CAST(member_count AS INTEGER), 0) DESC, id ASC LIMIT {CLUB_LIST_LIMIT}")  # Beta 88: member_count também com CAST
         else:
-            rows = conn.execute("""
-                SELECT id, name, description, leader, badge_id, privacy, min_rating, member_count, created_at
-                FROM clubs ORDER BY member_count DESC, id ASC LIMIT 50
-            """).fetchall()
+            order = f" ORDER BY COALESCE(CAST(member_count AS INTEGER), 0) DESC, id ASC LIMIT {CLUB_LIST_LIMIT}"  # Beta 88
+        rows = conn.execute(select + where + order, params).fetchall()
 
         user_club_ids = set()
         if username:
-            u_clubs = conn.execute("SELECT club_id FROM club_members WHERE username = ?", (username,)).fetchall()
+            u_clubs = conn.execute("SELECT club_id FROM club_members WHERE CAST(username AS TEXT) = CAST(? AS TEXT)", (username,)).fetchall()
             user_club_ids = {r['club_id'] for r in u_clubs}
 
     clubs = []
     for r in rows:
         cid = r['id']
         badge_id = r['badge_id']
-        badge_info = CLAN_BADGES.get(badge_id, CLAN_BADGES[1])
+        # Beta 106 (300#76): badge_id em BLOB (b'2') não casava a chave int
+        # do dicionário — o payload devolvia badge_id 2 mas o nome/ícone do
+        # brasão 1. O _safe_int já saneava o payload; a busca usa o saneado.
+        badge_info = CLAN_BADGES.get(_safe_int(badge_id, CLUB_BADGE_ID_DEFAULT), CLAN_BADGES[CLUB_BADGE_ID_DEFAULT])
+        # Beta 134 (500#228): clube nao-publico para quem nao e
+        # membro mostra so o cartao de visita (nome, brasao,
+        # privacidade, has_password, member_count). Descricao,
+        # lider, tag, slogan e numeros internos (xp/trofeus/
+        # pontos, e nivel/divisao derivados) zeram — antes a lista
+        # vazava o conteudo que o detalhe ja protegia com 403.
+        # Privacy corrompida conta como nao-publica (fail-closed).
+        _hidden = _as_text(r['privacy']) != 'public' and cid not in user_club_ids
         clubs.append({
             "id": cid,
-            "name": r['name'],
-            "description": r['description'] or '',
-            "leader": r['leader'],
-            "badge_id": badge_id,
+            "name": _as_text(r['name']),  # Beta 93: BLOB derrubava a lista com 500
+            "description": "" if _hidden else _as_text(r['description']),  # Beta 93/134
+            "leader": "" if _hidden else _as_text(r['leader']),  # Beta 93/134
+            "badge_id": _safe_int(badge_id, CLUB_BADGE_ID_DEFAULT),  # Beta 91: texto/BLOB não vaza cru
             "badge_name": badge_info["name"],
-            "badge_icon": badge_info["icon"],
-            "privacy": r['privacy'],
-            "has_password": r['privacy'] == 'private_password',
-            "min_rating": r['min_rating'],
-            "member_count": r['member_count'],
+            "privacy": _as_text(r['privacy']),  # Beta 93
+            "has_password": _as_text(r['privacy']) == 'private_password',  # Beta 94: BLOB comparava errado
+            "min_rating": _safe_int(r['min_rating'], 0),  # Beta 88: texto podre não vaza como string
+            "member_count": _safe_int(r['member_count'], 0),  # Beta 88: idem (a Beta 87 B5 castou só trophies/xp)
             "is_member": cid in user_club_ids,
-            "is_leader": r['leader'] == username
+            "is_leader": not _hidden and _as_text(r['leader']) == username,  # Beta 106 (300#105); Beta 134: lider oculto nao se revela
+            "xp": 0 if _hidden else _safe_int(r['xp'], 0), "level": _club_level(0 if _hidden else r['xp']),  # Beta 80/134
+            "trophies": 0 if _hidden else _safe_int(r['trophies'], 0), "division": _club_division(0 if _hidden else r['trophies']),  # Beta 80/134
+            "tag": "" if _hidden else _as_text(r['tag']), "slogan": "" if _hidden else _as_text(r['slogan']),  # Beta 93/134
+            "recruiting_open": bool(_safe_int(r['recruiting_open'], 0)),  # Beta 90
+            "points": 0 if _hidden else _safe_int(r['trophies'], 0) * CLUB_RANKING_POINTS_PER_TROPHY + _safe_int(r['xp'], 0) // CLUB_RANKING_XP_PER_POINT + _safe_int(r['member_count'], 0),  # Beta 80/134
         })
     return jsonify({"success": True, "clubs": clubs})
 
 @social_bp.route('/clubs/create', methods=['POST'])
-@rate_limit(max_requests=5, window_seconds=60)
+@rate_limit(max_requests=CLUB_CREATE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def clubs_create():
-    data = request.get_json(silent=True) or {}
+    """Cria clube cobrando o custo em moedas e vira lider. Acesso: logado."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username') or ''
     if not username:
         return jsonify({"error": "Faça login para criar um clube."}), 401
 
-    name = str(data.get('name', '')).strip()
-    description = str(data.get('description', '')).strip()[:200]
-    badge_id = parse_bounded_integer(data.get('badge_id', 1), 1, 10)
+    # Beta 98: textos não-texto são recusados (nome/descrição virariam repr).
+    if any(not isinstance(data.get(f), str) for f in ('name', 'description', 'password') if f in data):
+        return jsonify({"error": "Dados inválidos."}), 400
+    # NFC: nome decomposto é o mesmo nome (idem ao perfil/cadastro).
+    name = unicodedata.normalize('NFC', _text_field(data.get('name', '')).strip())
+    description = _text_field(data.get('description', '')).strip()[:CLUB_DESCRIPTION_MAX_CHARS]
+    badge_id = parse_bounded_integer(data.get('badge_id', CLUB_BADGE_ID_DEFAULT), CLUB_BADGE_ID_MIN, CLUB_BADGE_ID_MAX)
     if badge_id is None:
         return jsonify({"error": "Brasão inválido."}), 400
     privacy = data.get('privacy', 'public')
     if privacy not in ('public', 'private_password', 'private_approval'):
-        privacy = 'public'
-    password = str(data.get('password', '')).strip()
-    min_rating = parse_bounded_integer(data.get('min_rating', 0), 0, 3000)
+        # Beta 95: privacy inválida virava 'public' em silêncio — quem
+        # queria clube privado expunha o clube por erro de digitação.
+        return jsonify({"error": "Privacidade inválida."}), 400
+    password = _text_field(data.get('password', '')).strip()  # Beta 98: não-texto vira '' (recusado abaixo se privado)
+    min_rating = parse_bounded_integer(data.get('min_rating', 0), 0, CLUB_ENTRY_MIN_RATING_MAX)
     if min_rating is None:
         return jsonify({"error": "Rating mínimo inválido."}), 400
 
-    if not name or len(name) < 3 or len(name) > 30 or any(ord(char) < 32 for char in name):
+    # Beta 120: invisível/variation selector/zalgo não entra no nome,
+    # e homóglifo de reservado ('аdmin', 'ｃａｐｙｂａｒａ') também não.
+    if not name or len(name) < CLUB_NAME_MIN_CHARS or len(name) > CLUB_NAME_MAX_CHARS or any(ord(char) < 32 for char in name) or name_has_unsafe_chars(name):
         return jsonify({"error": "Nome do clube deve ter entre 3 e 30 caracteres."}), 400
-    if privacy == 'private_password' and len(password) < 4:
-        return jsonify({"error": "Clube com senha precisa de uma senha com pelo menos 4 caracteres."}), 400
+    if confusable_skeleton(name) in RESERVED_NAME_SKELETONS:
+        return jsonify({"error": "Esse nome de clube não pode ser usado."}), 400
+    if privacy == 'private_password' and not (CLUB_PASSWORD_NEW_MIN_CHARS <= len(password) <= CLUB_PASSWORD_MAX_CHARS):
+        # Beta 289 (500#224): mensagem ja traduzida + error_code e
+        # limites estruturados p/ o cliente montar a frase exata.
+        return jsonify({"error": "Dados inválidos.",
+                        "error_code": "club_password_length",
+                        "min_length": CLUB_PASSWORD_NEW_MIN_CHARS,
+                        "max_length": CLUB_PASSWORD_MAX_CHARS}), 400
 
-    password_hash = generate_password_hash(password) if privacy == 'private_password' and password else None
+    password_hash = generate_password_hash(password, method=PASSWORD_HASH_METHOD) if privacy == 'private_password' and password else None
 
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        u_row = conn.execute("SELECT coins FROM users WHERE username = ?", (username,)).fetchone()
+        u_row = conn.execute("SELECT COALESCE(coins, 0) AS coins FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)", (username,)).fetchone()
         if not u_row:
             return jsonify({"error": "Conta não encontrada."}), 404
-        if conn.execute("SELECT 1 FROM clubs WHERE LOWER(name) = LOWER(?)", (name,)).fetchone():
+        # Beta 140 (500#266): teto de clubes fundados, conferido
+        # dentro do BEGIN IMMEDIATE e ANTES do debito de 600 —
+        # fundacao barrada nao cobra nada. CAST casa founder em
+        # BLOB; quem ja fundou mais (legado) mantem os clubes.
+        _founded = conn.execute(
+            "SELECT COUNT(*) AS n FROM clubs "
+            "WHERE CAST(founder AS TEXT) = CAST(? AS TEXT)",
+            (username,)).fetchone()['n']
+        if _safe_int(_founded) >= CLUB_MAX_FOUNDED:
+            return jsonify({"error": "Você já fundou o limite de 5 clubes."}), 409
+        # Beta 140 (500#266): fundar tambem e participar — sem isto,
+        # quem ja esta em 20 clubes fundava o 21o e furava o teto.
+        _parts = conn.execute(
+            "SELECT COUNT(DISTINCT CAST(club_id AS TEXT)) AS n "
+            "FROM club_members WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (username,)).fetchone()['n']
+        if _safe_int(_parts) >= CLUB_MAX_PARTICIPATIONS:
+            return jsonify({"error": "Você já participa do limite de 20 clubes. Saia de um clube para entrar em outro."}), 409
+        # LOWER() do SQLite só dobra ASCII ('Clube É' e 'CLUBE É' ou a
+        # forma decomposta coexistiam); NFC+casefold em Python, como no
+        # cadastro/perfil. Já dentro do BEGIN IMMEDIATE, sem corrida.
+        # Beta 120: esqueleto confusável — clube homóglifo de outro
+        # ('Clube А' cirílico vs 'Clube A') também colide.
+        wanted_club = confusable_skeleton(name)
+        if any(confusable_skeleton(_as_text(r['name'])) == wanted_club
+               for r in conn.execute("SELECT name FROM clubs")):
             return jsonify({"error": "Já existe um clube com esse nome."}), 409
-        coins = u_row['coins']
-        if coins < 600:
+        coins = _safe_int(u_row['coins'], 0)  # Beta 80: coins em texto não trava a fundação
+        if coins < CLUB_CREATE_COST_COINS:
             return jsonify({"error": "Saldo insuficiente: criar um clube custa 600 Camacoins."}), 400
         try:
-            debit = conn.execute("UPDATE users SET coins = coins - 600 WHERE username = ? AND coins >= 600", (username,))
+            debit = conn.execute(f"UPDATE users SET coins = COALESCE(coins, 0) - {CLUB_CREATE_COST_COINS} WHERE CAST(username AS TEXT) = CAST(? AS TEXT) AND COALESCE(coins, 0) >= {CLUB_CREATE_COST_COINS}", (username,))
             if debit.rowcount != 1:
                 return jsonify({"error": "Saldo insuficiente: criar um clube custa 600 Camacoins."}), 400
             cursor = conn.cursor()
             cursor.execute("""
-                INSERT INTO clubs (name, description, leader, badge_id, privacy, password_hash, min_rating, member_count)
-                VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-            """, (name, description, username, badge_id, privacy, password_hash, min_rating))
+                INSERT INTO clubs (name, description, leader, badge_id, privacy, password_hash, min_rating, member_count, founder, invite_code, invite_code_created_at, invite_code_uses)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 0)
+            """, (name, description, username, badge_id, privacy, password_hash, min_rating,
+                  username, _club_new_invite_code(conn), _club_now_text()))  # Beta 160 (500#225)
             club_id = cursor.lastrowid
             conn.execute("""
                 INSERT INTO club_members (club_id, username, role) VALUES (?, ?, 'leader')
             """, (club_id, username))
-        except Exception:
+            _club_event(conn, club_id, username, 'founded', name)
+            _fresh = conn.execute("SELECT coins FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)", (username,)).fetchone()
+            coins = _safe_int(_fresh['coins'], 0) + CLUB_CREATE_COST_COINS if _fresh else coins  # Beta 129 (500#252)
+        except IntegrityError:
+            # Beta 116 (#78/S3): só violação de integridade (nome único)
+            # é 409; erro de banco (disco, trava, conexão) sobe como 500
+            # em vez de fingir nome duplicado e esconder a falha real.
             conn.rollback()
             return jsonify({"error": "Já existe um clube com esse nome."}), 409
 
-    return jsonify({"success": True, "club_id": club_id, "coins_remaining": coins - 600, "message": "Clube fundado com sucesso!"})
+    return jsonify({"success": True, "club_id": club_id, "coins_remaining": coins - CLUB_CREATE_COST_COINS, "message": "Clube fundado com sucesso!"})
 
 @social_bp.route('/clubs/join', methods=['POST'])
-@rate_limit(max_requests=15, window_seconds=60)
+# Beta 134 (500#223): by_ip — trocar de conta nao zera o teto de
+# tentativas de senha de clube vindas do mesmo IP.
+@rate_limit(max_requests=CLUB_JOIN_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS, by_ip=True)
 def clubs_join():
-    data = request.get_json(silent=True) or {}
+    """Entra num clube ou pede aprovacao, conforme a privacidade. Acesso: logado, respeitando senha
+    do clube, rating minimo, ban e limite de membros.
+    """
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username') or ''
     club_id = parse_bounded_integer(data.get('club_id'), 1, 2_147_483_647)
-    password = str(data.get('password', '')).strip()
+    password = _text_field(data.get('password', '')).strip()  # Beta 98: não-texto vira '' e falha na senha como antes
 
     if not username or club_id is None:
         return jsonify({"error": "Dados inválidos."}), 400
 
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        u_row = conn.execute("SELECT rating FROM users WHERE username = ?", (username,)).fetchone()
+        u_row = conn.execute(f"SELECT COALESCE(rating, {CLUB_RATING_FALLBACK}) AS rating FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)", (username,)).fetchone()
         if not u_row:
             return jsonify({"error": "Usuário não encontrado."}), 404
-        user_rating = u_row['rating']
+        user_rating = _safe_int(u_row['rating'], CLUB_RATING_FALLBACK)  # Beta 80
 
-        c_row = conn.execute("SELECT * FROM clubs WHERE id = ?", (club_id,)).fetchone()
+        c_row = conn.execute(f"SELECT {_CLUB_ROW_COLUMNS} FROM clubs WHERE id = ?", (club_id,)).fetchone()
         if not c_row:
             return jsonify({"error": "Clube não encontrado."}), 404
+        # Fail-closed: privacy fora do conjunto conhecido (dado legado/
+        # corrompido, ex.: 'private') não é entrada direta — antes caía
+        # no INSERT de membro, enquanto o detalhe já tratava como privado.
+        if _as_text(c_row['privacy']) not in ('public', 'private_password', 'private_approval'):
+            return jsonify({"error": "Este clube é privado. Entre nele para ver membros, mensagens e desafios."}), 403
 
-        min_r = c_row['min_rating']
+        min_r = _safe_int(c_row['min_rating'], 0)  # Beta 72/80: NULL/texto não quebra a comparação
         if user_rating < min_r:
             return jsonify({"error": f"Rating mínimo de {min_r} necessário (seu rating: {user_rating})."}), 403
 
-        if c_row['privacy'] == 'private_password':
-            pwd_hash = c_row['password_hash']
-            if not pwd_hash or not check_password_hash(pwd_hash, password):
+        # Beta 129 (500#268): ban/fechado/cheio/rating ANTES da senha
+        # — quem nao pode entrar nao testa a senha do clube (oraculo)
+        # nem paga scrypt a toa.
+        # Beta 71: ban, recrutamento fechado e limite de membros valem para
+        # qualquer entrada (o rating mínimo já foi conferido acima).
+        join_error = _club_can_join(conn, c_row, username)
+        if join_error:
+            return join_error
+        if _as_text(c_row['privacy']) == 'private_password':  # Beta 94: BLOB pulava a senha do clube
+            # Beta 134 (500#223): lockout por IP+clube apos falhas
+            # repetidas — conferido depois de ban/fechado/cheio/
+            # rating (500#268) e antes do scrypt. Minimo de 4 da
+            # senha do clube segue como esta; quem protege a senha
+            # curta e este teto de falhas.
+            _join_key = _club_join_failure_key(f"club:{club_id}")
+            _locked = _club_join_lockout_response(_join_key)
+            if _locked:
+                return _locked
+            if len(password) > CLUB_PASSWORD_MAX_CHARS:  # Beta 97: teto antes do scrypt (custo por tentativa)
+                club_join_failures.record(_join_key)
                 return jsonify({"error": "Senha do clube incorreta."}), 403
+            pwd_hash = c_row['password_hash']
+            if isinstance(pwd_hash, bytes):  # Beta 92: BLOB decodifica em vez de 500 no join
+                pwd_hash = pwd_hash.decode('utf-8', 'replace')
+            if not pwd_hash or not pwd_hash.startswith(('pbkdf2:', 'scrypt:')) or not verify_password(pwd_hash, password)[0]:  # Beta 129 (500#5)
+                club_join_failures.record(_join_key)  # Beta 134 (500#223)
+                return jsonify({"error": "Senha do clube incorreta."}), 403
+            club_join_failures.clear(_join_key)  # Beta 134: acerto zera as falhas
 
-        existing = conn.execute("SELECT 1 FROM club_members WHERE club_id = ? AND username = ?", (club_id, username)).fetchone()
-        if existing:
-            return jsonify({"error": "Você já é membro deste clube."}), 400
-        if c_row['privacy'] == 'private_approval':
+        if _as_text(c_row['privacy']) == 'private_approval':  # Beta 94
+            # Beta 121: cooldown de 24 h após recusa da liderança — a
+            # recusa grava created_at = instante da recusa (ver respond)
+            # e pedir de novo na hora era spam infinito p/ a liderança.
+            # Data ilegível não bloqueia para sempre; futura conta como
+            # recusa recente (fail-closed), como no pedido de amizade.
+            existing_request = conn.execute(
+                "SELECT status, created_at FROM club_join_requests "
+                "WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+                (club_id, username)).fetchone()
+            if existing_request and _as_text(existing_request['status']) == 'declined':
+                import datetime as _dt_club_join
+                declined_at = _club_parse_text(_as_text(existing_request['created_at']))
+                if declined_at is not None and \
+                        _utcnow_naive() - declined_at < _dt_club_join.timedelta(hours=CLUB_JOIN_DECLINE_COOLDOWN_HOURS):
+                    return jsonify({"error": "Este pedido foi recusado recentemente. Aguarde 24 horas para enviar de novo."}), 429
+            # Beta 72: pedido recusado/aceito antigo volta a 'pending' —
+            # antes o INSERT OR IGNORE mantinha 'declined' para sempre e o
+            # jogador nunca conseguia pedir entrada de novo.
+            # Beta 121: o WHERE cru não reativava status NULL/BLOB
+            # (NULL != 'pending' é NULL) mas a resposta dizia
+            # pending_approval — pedido fantasma que a liderança nunca
+            # via. COALESCE+CAST reativa qualquer não-pendente.
             conn.execute(
-                "INSERT OR IGNORE INTO club_join_requests (club_id, username, status) VALUES (?, ?, 'pending')",
+                "INSERT INTO club_join_requests (club_id, username, status) VALUES (?, ?, 'pending') "
+                "ON CONFLICT(club_id, username) DO UPDATE SET status = 'pending', "
+                "created_at = CURRENT_TIMESTAMP "
+                "WHERE COALESCE(CAST(club_join_requests.status AS TEXT), '') != 'pending'",
                 (club_id, username)
             )
             return jsonify({"success": True, "pending_approval": True, "message": "Pedido enviado. O líder do clube precisa aprovar sua entrada."})
         conn.execute("INSERT INTO club_members (club_id, username, role) VALUES (?, ?, 'member')", (club_id, username))
-        conn.execute("UPDATE clubs SET member_count = (SELECT COUNT(*) FROM club_members WHERE club_id = ?) WHERE id = ?", (club_id, club_id))
+        recalc_club_member_count(conn, club_id)  # Beta 137 (300#93)
+        _club_join_xp(conn, club_id, username)  # Beta 72: XP de entrada só 1x por usuário/clube
+        _club_event(conn, club_id, username, 'join')
 
-    return jsonify({"success": True, "message": f"Você entrou no clube {c_row['name']}!"})
+    return jsonify({"success": True, "message": f"Você entrou no clube {_as_text(c_row['name'])}!", "welcome_message": _as_text(c_row['welcome_message'])})  # Beta 94: BLOB derrubava o join com 500
 
 @social_bp.route('/clubs/<int:club_id>', methods=['GET'])
+@rate_limit(max_requests=CLUB_READ_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def clubs_detail(club_id):
+    """Detalhe do clube: membros, mensagens, desafios, enquetes e guerras. Acesso: logado;
+    clube publico aberto a logado, clube privado so para membro.
+    """
     username = session.get('username') or ''
+    if not _id_in_range(club_id):  # Beta 72: id gigante não quebra o bind
+        return jsonify({"error": "Clube não encontrado."}), 404
     with get_db() as conn:
-        c_row = conn.execute("SELECT * FROM clubs WHERE id = ?", (club_id,)).fetchone()
+        c_row = conn.execute(f"SELECT {_CLUB_ROW_COLUMNS} FROM clubs WHERE id = ?", (club_id,)).fetchone()
         if not c_row:
             return jsonify({"error": "Clube não encontrado."}), 404
 
         badge_id = c_row['badge_id']
-        badge_info = CLAN_BADGES.get(badge_id, CLAN_BADGES[1])
+        # Beta 106 (300#76): idem à lista — BLOB decodificado antes da busca.
+        badge_info = CLAN_BADGES.get(_safe_int(badge_id, CLUB_BADGE_ID_DEFAULT), CLAN_BADGES[CLUB_BADGE_ID_DEFAULT])
         member_row = conn.execute(
-            "SELECT role FROM club_members WHERE club_id = ? AND username = ?", (club_id, username)
+            "SELECT role FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)", (club_id, username)
         ).fetchone()
-        if c_row['privacy'] != 'public' and not member_row:
+        if _as_text(c_row['privacy']) != 'public' and not member_row:  # Beta 94: BLOB 'public' virava privado
             return jsonify({"error": "Este clube é privado. Entre nele para ver membros, mensagens e desafios."}), 403
 
-        m_rows = conn.execute("""
-            SELECT cm.username, cm.role, u.rating, u.avatar, u.active_frame
+        # Beta 142 (500#270/#469, parcial backend): paginacao opcional
+        # de membros/chat. Sem parametros, o payload e o de sempre
+        # (500 membros/40 mensagens) p/ a tela atual; com
+        # members_limit/members_offset e messages_limit/
+        # messages_before_id, a tela pode pedir paginas menores e
+        # navegar o historico do chat sem redesenhar tudo. Valores
+        # fora da faixa caem no padrao (nunca 500 nem pagina gigante).
+        members_limit = parse_bounded_integer(
+            request.args.get('members_limit'), 1, CLUB_DETAIL_MEMBERS_LIMIT) or CLUB_DETAIL_MEMBERS_LIMIT
+        members_offset = parse_bounded_integer(
+            request.args.get('members_offset'), 0, CLUB_DETAIL_MEMBERS_OFFSET_MAX) or 0
+        messages_limit = parse_bounded_integer(
+            request.args.get('messages_limit'), 1, CLUB_DETAIL_MESSAGES_MAX_LIMIT) or CLUB_DETAIL_MESSAGES_DEFAULT_LIMIT
+        messages_before_id = parse_bounded_integer(
+            request.args.get('messages_before_id'), 1, 2_147_483_647)
+        m_rows = conn.execute(f"""
+            SELECT cm.username, cm.role, cm.nickname, cm.title,
+                   COALESCE(u.rating, {CLUB_RATING_FALLBACK}) AS rating, u.avatar, u.active_frame
             FROM club_members cm
-            JOIN users u ON cm.username = u.username
+            JOIN users u ON CAST(cm.username AS TEXT) = CAST(u.username AS TEXT)
             WHERE cm.club_id = ?
-            ORDER BY CASE WHEN cm.role = 'leader' THEN 0 ELSE 1 END, u.rating DESC
-        """, (club_id,)).fetchall()
+            ORDER BY CASE cm.role WHEN 'leader' THEN 0 WHEN 'vice' THEN 1
+                     WHEN 'coleader' THEN 2 ELSE 3 END, COALESCE(CAST(u.rating AS INTEGER), {CLUB_RATING_FALLBACK}) DESC
+            LIMIT ?  -- Beta 124: gemea TEXT+BLOB deduplicada abaixo
+        """, (club_id, (members_offset + members_limit) * 2)).fetchall()
+        _seen_members = set()
+        m_rows = [r for r in m_rows if not (_as_text(r['username']) in _seen_members or _seen_members.add(_as_text(r['username'])))]
+        members_total = _safe_int(conn.execute(
+            "SELECT COUNT(DISTINCT CAST(username AS TEXT)) AS n "
+            "FROM club_members WHERE club_id = ?", (club_id,)).fetchone()['n'])
+        m_rows = m_rows[members_offset:members_offset + members_limit]
+        known_hashes = _known_avatar_hashes()  # Beta 157 (300#149)
         member_list = [{
-            "username": r['username'], "role": r['role'], "rating": r['rating'],
-            "avatar": r['avatar'] or '', "active_frame": r['active_frame'] or ''
+            "username": _as_text(r['username']), "role": _as_text(r['role']), "rating": _safe_int(r['rating'], CLUB_RATING_FALLBACK),  # Beta 86/94
+            "nickname": _as_text(r['nickname']), "title": _as_text(r['title']),  # Beta 94
+            **_avatar_fields(r['avatar'], known_hashes, _as_text(r['username'])),  # Beta 94/157 (300#149)
+            "active_frame": _as_text(r['active_frame'])  # Beta 94
         } for r in m_rows]
 
-        msg_rows = conn.execute("""
-            SELECT sender, content, sent_at FROM club_messages
-            WHERE club_id = ? ORDER BY id DESC LIMIT 40
-        """, (club_id,)).fetchall()
-        messages = [{"sender": r['sender'], "content": r['content'], "sent_at": r['sent_at']} for r in reversed(msg_rows)]
+        # Beta 79: o histórico do chat é conversa interna — clube público
+        # mostra preview (nome/descrição/membros/desafios), mas as
+        # mensagens só para membro, como o chat da guerra (Beta 72).
+        # Antes, não-membro e até anônimo liam as últimas 40 mensagens.
+        if member_row:
+            # Beta 142 (500#270): cursor messages_before_id navega o
+            # historico (pagina anterior = ids menores); +1 linha
+            # diz se ainda ha pagina mais antiga, sem COUNT total.
+            msg_rows = conn.execute("""
+                SELECT m.id, m.sender, m.content, m.sent_at,
+                       (SELECT COUNT(DISTINCT CAST(r.username AS TEXT)) FROM club_message_reactions r WHERE r.message_id = m.id) AS likes  -- Beta 124: gemea conta 1
+                FROM club_messages m
+                WHERE m.club_id = ? AND (CAST(? AS INTEGER) IS NULL OR m.id < ?)
+                ORDER BY m.id DESC LIMIT ?
+            """, (club_id, messages_before_id, messages_before_id,
+                  messages_limit + 1)).fetchall()
+            messages_has_more = len(msg_rows) > messages_limit
+            msg_rows = msg_rows[:messages_limit]
+            messages = [{"id": r['id'], "sender": _as_text(r['sender']), "content": _as_text(r['content']),  # Beta 94
+                         "sent_at": _as_text(r['sent_at']), "likes": _safe_int(r['likes'])} for r in reversed(msg_rows)]  # Beta 94: likes saneado
+        else:
+            messages = []
+            messages_has_more = False
 
-        ch_rows = conn.execute("""
+        # Beta 70: só desafios dentro da janela de 1 dia que o aceite usa —
+        # antes, um desafio vencido continuava aparecendo como aberto na
+        # lista (e o aceite respondia "já aceito ou cancelado").
+        # Beta 129 (500#271): desafios sao internos (nao-membro nao le).
+        ch_rows = conn.execute(f"""
             SELECT id, creator, time_control, mode, status, game_id, created_at
             FROM club_challenges
-            WHERE club_id = ? AND status = 'open'
-            ORDER BY id DESC LIMIT 10
+            WHERE club_id = ? AND CAST(status AS TEXT) = 'open'
+              AND CAST(created_at AS TEXT) BETWEEN datetime('now', '-1 day') AND datetime('now', '+1 day')  -- Beta 124: mesma janela do aceite
+            ORDER BY id DESC LIMIT {CLUB_DETAIL_CHALLENGES_LIMIT}
         """, (club_id,)).fetchall()
         challenges = [{
-            "id": r['id'], "creator": r['creator'], "time_control": r['time_control'],
-            "mode": r['mode'], "status": r['status'], "game_id": r['game_id'], "created_at": r['created_at']
+            "id": r['id'], "creator": _as_text(r['creator']), "time_control": _as_text(r['time_control']),  # Beta 94
+            "mode": _as_text(r['mode']), "status": _as_text(r['status']),  # Beta 94
+            # Beta 72: game_id do desafio só para quem criou (jogador dele).
+            "game_id": _as_text(r['game_id']) if _as_text(r['creator']) == username else None,  # Beta 94
+            "created_at": _as_text(r['created_at'])  # Beta 94
         } for r in ch_rows]
+        if not member_row:
+            challenges = []  # Beta 129 (500#271)
         join_requests = []
-        if c_row['leader'] == username:
+        # Beta 71: toda a liderança (líder/vice/colíder) vê e responde pedidos.
+        if member_row and _club_is_officer(_club_role(conn, club_id, username)):  # Beta 100: cargo BLOB saneado (líder via os pedidos)
             join_requests = [
-                {"username": r['username'], "created_at": r['created_at']}
+                {"username": _as_text(r['username']), "created_at": _as_text(r['created_at'])}  # Beta 94
                 for r in conn.execute(
-                    "SELECT username, created_at FROM club_join_requests WHERE club_id = ? AND status = 'pending' ORDER BY created_at ASC",
+                    # Beta 131 (500#269): mesma janela de 30 dias do
+                    # responder — pedido velho nao esconde o novo
+                    # atras do LIMIT 100 (fail-closed p/ futuro/lixo).
+                    "SELECT username, created_at FROM club_join_requests WHERE club_id = ? AND CAST(status AS TEXT) = 'pending' "
+                    f"AND CAST(created_at AS TEXT) BETWEEN datetime('now', '-{CLUB_JOIN_REQUEST_TTL_DAYS} days') AND datetime('now', '+{CLUB_JOIN_REQUEST_FUTURE_TOLERANCE_DAYS} day') "
+                    f"ORDER BY CAST(created_at AS TEXT) ASC LIMIT {CLUB_JOIN_REQUESTS_PAYLOAD_LIMIT}",
                     (club_id,)
                 ).fetchall()
             ]
 
-    is_member = any(m["username"] == username for m in member_list)
+        extra = _club_extra_payload(conn, c_row, username,
+                                    _club_role(conn, club_id, username) if member_row else None)  # Beta 100: cargo cru em BLOB ia ao payload (500)
+    # Beta 87 (B3): is_member pela linha do membro, não pela lista
+    # truncada em LIMIT 500 (membro além dos 500 aparecia como visitante).
+    is_member = member_row is not None
     return jsonify({
         "success": True,
         "club": {
-            "id": c_row['id'], "name": c_row['name'], "description": c_row['description'], "leader": c_row['leader'],
-            "badge_id": badge_id, "badge_name": badge_info["name"], "badge_icon": badge_info["icon"],
-            "privacy": c_row['privacy'], "min_rating": c_row['min_rating'], "member_count": c_row['member_count'],
-            "is_member": is_member, "is_leader": c_row['leader'] == username
+            "id": c_row['id'], "name": _as_text(c_row['name']), "description": _as_text(c_row['description']), "leader": _as_text(c_row['leader']),  # Beta 94
+            "badge_id": _safe_int(badge_id, CLUB_BADGE_ID_DEFAULT), "badge_name": badge_info["name"],  # Beta 111 (#178): badge_icon era sempre '' (campo morto)
+            "privacy": _as_text(c_row['privacy']), "min_rating": _safe_int(c_row['min_rating'], 0),  # Beta 88/94
+            "member_count": _safe_int(c_row['member_count'], 0),  # Beta 88: 'abc' virava string no payload
+            "is_member": is_member, "is_leader": _as_text(c_row['leader']) == username  # Beta 106 (300#87/#105): líder BLOB não se via líder
         },
         "members": member_list,
+        # Beta 142 (500#270/#469): metadados de paginacao p/ a tela.
+        "members_total": members_total,
+        "members_offset": members_offset,
+        "members_limit": members_limit,
         "messages": messages,
+        "messages_has_more": messages_has_more,
+        "messages_next_before_id": messages[0]["id"] if messages and messages_has_more else None,
         "challenges": challenges,
-        "join_requests": join_requests
+        "join_requests": join_requests,
+        "extra": extra
     })
 
 @social_bp.route('/clubs/<int:club_id>/join_requests/respond', methods=['POST'])
-@rate_limit(max_requests=20, window_seconds=60)
+@rate_limit(max_requests=CLUB_MANAGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def clubs_respond_join_request(club_id):
-    data = request.get_json(silent=True) or {}
+    """Aprova ou recusa pedido de entrada no clube. Acesso: lideranca do clube (lider, vice ou
+    colider).
+    """
+    if not _id_in_range(club_id):
+        return jsonify({"error": "Clube não encontrado."}), 404
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username') or ''
-    candidate = str(data.get('username', '')).strip()
-    accept = data.get('accept') is True
+    candidate = _text_field(data.get('username', '')).strip()
+    accept = data.get('accept')
+    if not isinstance(accept, bool):  # Beta 95: 'true'/1/ausente não vira recusa destrutiva
+        return jsonify({"error": "Resposta inválida."}), 400
     if not username or not candidate:
         return jsonify({"error": "Dados inválidos."}), 400
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
-        club = conn.execute("SELECT leader, min_rating FROM clubs WHERE id = ?", (club_id,)).fetchone()
+        club = conn.execute(f"SELECT {_CLUB_ROW_COLUMNS} FROM clubs WHERE id = ?", (club_id,)).fetchone()
         if not club:
             return jsonify({"error": "Clube não encontrado."}), 404
-        if club['leader'] != username:
-            return jsonify({"error": "Somente o líder pode aprovar pedidos de entrada."}), 403
+        # Beta 71: vice-líder e colíder também aprovam pedidos de entrada.
+        if not _club_is_officer(_club_role(conn, club_id, username)):
+            return jsonify({"error": "Somente a liderança pode aprovar pedidos de entrada."}), 403
+        # Beta 131: candidato com caixa/acento diferente resolve p/ a
+        # conta real; aprovar o proprio pedido segue recusado.
+        candidate = _canonical_username(conn, candidate)
+        if candidate == username:
+            return jsonify({"error": "Dados inválidos."}), 400
         pending = conn.execute(
-            "SELECT 1 FROM club_join_requests WHERE club_id = ? AND username = ? AND status = 'pending'",
+            "SELECT created_at FROM club_join_requests WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'",
             (club_id, candidate)
         ).fetchone()
         if not pending:
             return jsonify({"error": "Pedido não encontrado."}), 404
+        # Beta 131 (500#269): pedido com mais de 30 dias (ou data
+        # ilegivel/futura distante) expira fail-closed, como o
+        # convite — aceitar pedido esquecido nao e consentimento
+        # atual. Vira 'expired' (sem cooldown: pode pedir de novo).
+        if _timestamp_expired(pending['created_at'], days=CLUB_JOIN_REQUEST_TTL_DAYS):
+            conn.execute(
+                "UPDATE club_join_requests SET status = 'expired' "
+                "WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT) "
+                "AND CAST(status AS TEXT) = 'pending'",
+                (club_id, candidate))
+            return jsonify({"error": "Este pedido de entrada expirou."}), 410
         if accept:
-            user = conn.execute("SELECT rating FROM users WHERE username = ?", (candidate,)).fetchone()
+            user = conn.execute(f"SELECT COALESCE(rating, {CLUB_RATING_FALLBACK}) AS rating FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)", (candidate,)).fetchone()
             if not user:
                 return jsonify({"error": "Usuário não encontrado."}), 404
-            if user['rating'] < club['min_rating']:
+            if _safe_int(user['rating'], CLUB_RATING_FALLBACK) < _safe_int(club['min_rating'], 0):  # Beta 80
                 return jsonify({"error": "O jogador não atinge o rating mínimo do clube."}), 403
+            # Beta 133 (500#248): candidato ja membro consome o pedido
+            # como aceito (antes ficava pendente ate expirar, acionavel
+            # na caixa); outros erros seguem sem consumir.
+            if _club_role(conn, club_id, candidate) or conn.execute(
+                    "SELECT 1 FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+                    (club_id, candidate)).fetchone():
+                conn.execute(
+                    "UPDATE club_join_requests SET status = 'accepted' "
+                    "WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT) "
+                    "AND CAST(status AS TEXT) = 'pending'", (club_id, candidate))
+                return jsonify({"success": True, "accepted": True, "already_member": True})
+            join_error = _club_can_join(conn, club, candidate)
+            if join_error:
+                return join_error
             conn.execute("INSERT OR IGNORE INTO club_members (club_id, username, role) VALUES (?, ?, 'member')", (club_id, candidate))
-            conn.execute("UPDATE clubs SET member_count = (SELECT COUNT(*) FROM club_members WHERE club_id = ?) WHERE id = ?", (club_id, club_id))
-        conn.execute(
-            "UPDATE club_join_requests SET status = ? WHERE club_id = ? AND username = ?",
-            ('accepted' if accept else 'declined', club_id, candidate)
-        )
+            recalc_club_member_count(conn, club_id)  # Beta 137 (300#93)
+            _club_join_xp(conn, club_id, candidate)  # Beta 72: XP de entrada só 1x
+            _club_event(conn, club_id, candidate, 'join')
+        # Beta 121: recusa grava created_at = instante da recusa, que
+        # alimenta o cooldown de 24 h do novo pedido (a tabela não tem
+        # responded_at; mesmo truque do pedido de amizade). A guarda
+        # 'pending' + rowcount fecha a dupla resposta concorrente.
+        if accept:
+            claimed_request = conn.execute(
+                "UPDATE club_join_requests SET status = 'accepted' "
+                "WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT) "
+                "AND CAST(status AS TEXT) = 'pending'",
+                (club_id, candidate))
+        else:
+            claimed_request = conn.execute(
+                "UPDATE club_join_requests SET status = 'declined', "
+                "created_at = CURRENT_TIMESTAMP "
+                "WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT) "
+                "AND CAST(status AS TEXT) = 'pending'",
+                (club_id, candidate))
+        if claimed_request.rowcount != 1:
+            conn.rollback()
+            return jsonify({"error": "Pedido não encontrado."}), 404
     return jsonify({"success": True, "accepted": accept})
 
 
 @social_bp.route('/clubs/<int:club_id>/message', methods=['POST'])
-@rate_limit(max_requests=30, window_seconds=60)
+@rate_limit(max_requests=CLUB_CHAT_MESSAGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def clubs_message(club_id):
-    data = request.get_json(silent=True) or {}
+    """Envia mensagem ao chat do clube. Acesso: membro do clube nao silenciado."""
+    if not _id_in_range(club_id):
+        return jsonify({"error": "Clube não encontrado."}), 404
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username') or ''
-    content = str(data.get('content', '')).strip()[:400]
+    # Beta 98: conteúdo não-texto é recusado (antes gravava "['x']" no chat).
+    if 'content' in data and not isinstance(data.get('content'), str):
+        return jsonify({"error": "Mensagem inválida."}), 400
+    content = _text_field(data.get('content', '')).strip()
+    if len(content) > CLUB_MESSAGE_MAX_CHARS:  # Beta 129 (500#273)
+        return jsonify({"error": "Mensagem inválida."}), 400
+    if _message_has_unsafe_chars(content):  # Beta 131 (500#234)
+        return jsonify({"error": "Mensagem inválida."}), 400
     if not username or not content:
         return jsonify({"error": "Mensagem inválida."}), 400
 
     with get_db() as conn:
-        member = conn.execute("SELECT 1 FROM club_members WHERE club_id = ? AND username = ?", (club_id, username)).fetchone()
+        conn.execute("BEGIN IMMEDIATE")  # Beta 72: trava como os demais POSTs
+        member = conn.execute("SELECT muted_until FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)", (club_id, username)).fetchone()
         if not member:
             return jsonify({"error": "Você precisa ser membro do clube para enviar mensagens."}), 403
-        conn.execute("INSERT INTO club_messages (club_id, sender, content) VALUES (?, ?, ?)", (club_id, username, content))
+        # Beta 71: membro silenciado pela liderança não posta até vencer o prazo.
+        if _club_is_muted(member):  # Beta 92
+            return jsonify({"error": "Você está silenciado neste clube por enquanto."}), 403
+        cursor = conn.cursor()
+        cursor.execute("INSERT INTO club_messages (club_id, sender, content) VALUES (?, ?, ?)", (club_id, username, content))
+        message_id = cursor.lastrowid
 
-    return jsonify({"success": True})
+    return jsonify({"success": True, "message_id": message_id})
+
+def _club_challenge_mode_ok(time_control, mode):
+    """Beta 106 (300#85): o modo do desafio precisa casar com o ritmo —
+    bullet < 3 min, blitz < 10 min, rapid <= 30 min (a mesma conta do
+    categorize_time_control, com o acréscimo); 'classic' segue a regra
+    Bermuda (o aceite já recusava ritmo fora dos CLASSIC_MODES)."""
+    tc = parse_time_control(time_control)
+    if tc is None:
+        return False
+    category = categorize_time_control(tc[0], tc[1])
+    if mode == 'classic':
+        return category in CLASSIC_MODES
+    return category == mode
+
 
 @social_bp.route('/clubs/<int:club_id>/challenge', methods=['POST'])
-@rate_limit(max_requests=15, window_seconds=60)
+@rate_limit(max_requests=CLUB_CHALLENGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def clubs_challenge(club_id):
-    data = request.get_json(silent=True) or {}
+    """Cria desafio interno do clube aguardando oponente. Acesso: membro nao silenciado com Google
+    vinculado.
+    """
+    if not _id_in_range(club_id):
+        return jsonify({"error": "Clube não encontrado."}), 404
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username') or ''
-    time_control = str(data.get('time_control', DEFAULT_TIME_CONTROL))
-    mode = str(data.get('mode', 'blitz'))
+    time_control = _text_field(data.get('time_control', DEFAULT_TIME_CONTROL))
+    mode = _text_field(data.get('mode', 'blitz'))
 
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
-    if time_control not in TIME_CONTROLS:
+    if parse_time_control(time_control) is None:
         return jsonify({"error": "Controle de tempo inválido."}), 400
     if mode not in {'bullet', 'blitz', 'rapid', 'classic'}:
         return jsonify({"error": "Modo de desafio inválido."}), 400
+    if not _club_challenge_mode_ok(time_control, mode):
+        # Beta 106 (300#85): 'bullet 1800,0' ou 'rapid 60,0' criavam partida
+        # ranqueada com o ritmo de um modo e o rótulo de outro.
+        return jsonify({"error": "Modo incompatível com o ritmo do desafio."}), 400
 
     with get_db() as conn:
+        # Beta 70 (bug reproduzido): criar desafio de clube não tinha trava,
+        # dedup nem expiração — o mesmo membro criava quantos desafios
+        # abertos quisesse (dois POSTs = duas linhas 'open'), enchendo a
+        # lista do clube (LIMIT 10) e escondendo os desafios dos outros.
+        # Agora roda serializado: expira os velhos do clube (mesma regra de
+        # 1 dia do aceite) e recusa um segundo desafio aberto do mesmo
+        # criador, como o desafio direto já fazia com 409.
+        conn.execute("BEGIN IMMEDIATE")
         if not google_account_is_linked(conn, username):
             return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil."}), 403
-        member = conn.execute("SELECT 1 FROM club_members WHERE club_id = ? AND username = ?", (club_id, username)).fetchone()
+        member = conn.execute("SELECT muted_until FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)", (club_id, username)).fetchone()
         if not member:
             return jsonify({"error": "Você precisa ser membro do clube para criar desafios."}), 403
+        if _club_is_muted(member):  # Beta 129 (500#274)
+            return jsonify({"error": "Você está silenciado neste clube."}), 403
+
+        conn.execute(f"UPDATE club_challenges SET status = 'expired' WHERE club_id = ? AND CAST(status AS TEXT) = 'open' AND (created_at IS NULL OR CAST(created_at AS TEXT) NOT BETWEEN datetime('now', '-{CLUB_CHALLENGE_TTL_DAYS} day') AND datetime('now', '+{CLUB_CHALLENGE_FUTURE_TOLERANCE_DAYS} day'))", (club_id,))  # Beta 123: futuro/BLOB nao e desafio eterno
+        existing_open = conn.execute(
+            "SELECT id FROM club_challenges WHERE club_id = ? AND CAST(creator AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'open' ORDER BY id ASC LIMIT 1",
+            (club_id, username)).fetchone()
+        if existing_open:
+            return jsonify({"error": "Você já tem um desafio aberto neste clube. Aguarde alguém aceitar ou cancele o anterior.",
+                            "challenge_id": existing_open['id']}), 409
 
         cursor = conn.cursor()
         cursor.execute("""
@@ -1081,9 +3107,14 @@ def clubs_challenge(club_id):
     return jsonify({"success": True, "challenge_id": cid})
 
 @social_bp.route('/clubs/<int:club_id>/accept_challenge', methods=['POST'])
-@rate_limit(max_requests=15, window_seconds=60)
+@rate_limit(max_requests=CLUB_CHALLENGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def clubs_accept_challenge(club_id):
-    data = request.get_json(silent=True) or {}
+    """Aceita desafio interno e cria a partida. Acesso: membro nao silenciado com Google vinculado,
+    diferente do criador.
+    """
+    if not _id_in_range(club_id):
+        return jsonify({"error": "Clube não encontrado."}), 404
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username') or ''
     challenge_id = parse_bounded_integer(data.get('challenge_id'), 1, 2_147_483_647)
 
@@ -1094,69 +3125,106 @@ def clubs_accept_challenge(club_id):
         conn.execute("BEGIN IMMEDIATE")
         if not google_account_is_linked(conn, username):
             return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil."}), 403
-        member = conn.execute("SELECT 1 FROM club_members WHERE club_id = ? AND username = ?", (club_id, username)).fetchone()
+        member = conn.execute("SELECT muted_until FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)", (club_id, username)).fetchone()
         if not member:
             return jsonify({"error": "Você precisa ser membro do clube para aceitar desafios."}), 403
+        if _club_is_muted(member):  # Beta 129 (500#274)
+            return jsonify({"error": "Você está silenciado neste clube."}), 403
 
-        conn.execute("UPDATE club_challenges SET status = 'expired' WHERE club_id = ? AND status = 'open' AND created_at < datetime('now', '-1 day')", (club_id,))
+        conn.execute(f"UPDATE club_challenges SET status = 'expired' WHERE club_id = ? AND CAST(status AS TEXT) = 'open' AND (created_at IS NULL OR CAST(created_at AS TEXT) NOT BETWEEN datetime('now', '-{CLUB_CHALLENGE_TTL_DAYS} day') AND datetime('now', '+{CLUB_CHALLENGE_FUTURE_TOLERANCE_DAYS} day'))", (club_id,))  # Beta 123: futuro/BLOB nao e desafio eterno
         ch = conn.execute(
             "SELECT creator, time_control, mode, status, game_id FROM club_challenges WHERE id = ? AND club_id = ?",
             (challenge_id, club_id)
         ).fetchone()
         if not ch:
             return jsonify({"error": "Desafio não encontrado."}), 404
-        if not google_account_is_linked(conn, ch['creator']):
+        if not google_account_is_linked(conn, _as_text(ch['creator'])):  # Beta 129 (500#274) BLOB
             return jsonify({"error": "Para jogar online, os dois jogadores precisam vincular uma conta Google."}), 403
 
-        creator = ch['creator']
-        time_control = ch['time_control']
-        challenge_mode = ch['mode'] or 'blitz'
-        status = ch['status']
-        existing_gid = ch['game_id']
+        creator = _as_text(ch['creator'])  # Beta 129 (500#274)
+        time_control = _as_text(ch['time_control'])
+        challenge_mode = _as_text(ch['mode']) or 'blitz'  # Beta 106 (300#85): modo BLOB não casava 'classic' no ramo Bermuda
+        status = _as_text(ch['status'])  # Beta 129 (500#274)
+        existing_gid = _as_text(ch['game_id']) or None
 
         if status == 'accepted' and existing_gid:
+            # Beta 72: game_id só para os jogadores da partida do desafio.
+            game = conn.execute(
+                "SELECT white_user, black_user FROM games WHERE id = ?", (existing_gid,)).fetchone()
+            if not game or username not in (game['white_user'], game['black_user']):
+                return jsonify({"error": "Desafio já aceito ou cancelado."}), 403
             return jsonify({"success": True, "game_id": existing_gid})
         if status != 'open':
             return jsonify({"error": "Desafio já aceito ou cancelado."}), 400
         if creator == username:
             return jsonify({"error": "Você não pode aceitar seu próprio desafio."}), 400
-        calibrated = conn.execute(
-            "SELECT COUNT(*) AS n FROM users WHERE username IN (?, ?)  AND google_sub IS NOT NULL",
-            (creator, username)
-        ).fetchone()['n']
-        if calibrated != 2:
-            return jsonify({"error": "Desafios ranqueados de clube exigem os dois jogadores com Google vinculado."}), 403
+        # Beta 72: criador que saiu do clube não tem desafio aceitável.
+        if not conn.execute(
+                "SELECT 1 FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+                (club_id, creator)).fetchone():
+            conn.execute(
+                "UPDATE club_challenges SET status = 'cancelled' WHERE id = ? AND CAST(status AS TEXT) = 'open'",
+                (challenge_id,))
+            return jsonify({"error": "O criador do desafio saiu do clube."}), 409
+        # Beta 116 (#86/S13): a consulta 'calibrated' duplicava, mais
+        # fraca (google_sub vazio passava), as duas checagens de
+        # google_account_is_linked acima — removida. Desafio próprio
+        # agora cai no 400 logo abaixo, não num 403 de Google.
+        # Beta 68: trava comum do par antes da conferência de partida
+        # ativa — a mesma que fila/join/direto/revanche tomam.
+        lock_user_games_pair(conn, creator, username)
         active = conn.execute(
-            "SELECT 1 FROM games WHERE status = 'active' AND (white_user IN (?, ?) OR black_user IN (?, ?)) LIMIT 1",
+            "SELECT 1 FROM games WHERE CAST(status AS TEXT) = 'active' AND (CAST(white_user AS TEXT) IN (?, ?) OR CAST(black_user AS TEXT) IN (?, ?)) LIMIT 1",
             (creator, username, creator, username)
         ).fetchone()
         if active:
             return jsonify({"error": "Um dos jogadores já está em uma partida ativa."}), 409
-        if time_control not in TIME_CONTROLS:
+        if parse_time_control(time_control) is None:
             return jsonify({"error": "Controle de tempo do desafio é inválido."}), 400
+        if not _club_challenge_mode_ok(time_control, challenge_mode):
+            # Beta 106 (300#85): defesa para desafio legado com modo e
+            # ritmo divergentes (a criação já recusa desde esta beta).
+            return jsonify({"error": "Modo do desafio incompatível com o ritmo."}), 400
 
         t_parts = time_control.split(',')
         time_initial = int(t_parts[0])
         time_increment = int(t_parts[1]) if len(t_parts) > 1 else 0
-        game_id = secrets.token_urlsafe(8)
+        game_id = secrets.token_urlsafe(CLUB_CHALLENGE_GAME_ID_BYTES)
 
-        white_user = creator if random.random() < 0.5 else username
+        white_user = creator if random.random() < CLUB_CHALLENGE_WHITE_DRAW_THRESHOLD else username
         black_user = username if white_user == creator else creator
 
         is_bermuda = challenge_mode == 'classic'
         bermuda_mode = categorize_time_control(time_initial, time_increment) if is_bermuda else ''
         if is_bermuda and bermuda_mode not in CLASSIC_MODES:
             return jsonify({"error": "Este ritmo não vale para o rating Bermuda."}), 400
-        conn.execute('''
-            INSERT INTO games (id, white_user, black_user, creator_user, creator_color, game_type,
-                              time_initial, time_increment, white_time, black_time, last_move_time,
-                              fen, history, turn, status, rated, classic_mode)
-            VALUES (?, ?, ?, ?, 'random', 'pvp', ?, ?, ?, ?, ?, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', '[]', 'w', 'active', ?, ?)
-        ''', (game_id, white_user, black_user, creator, time_initial, time_increment,
-              float(time_initial), float(time_initial), time.time(), 0 if is_bermuda else 1, bermuda_mode))
+        # Beta 289 (500#275): ranqueado so em ritmo pronto e ate o teto
+        # diario do par (conta as partidas ranqueadas de desafio de
+        # clube criadas hoje entre os dois, qualquer cor/clube); acima
+        # disso a partida nasce amistosa, sem recusar o jogo.
+        _rated = 0
+        if not is_bermuda and canonical_time_control(time_control) in TIME_CONTROLS:
+            _pair_rated_today = _safe_int(conn.execute(
+                "SELECT COUNT(*) AS n FROM club_challenges cc "
+                "JOIN games g ON CAST(g.id AS TEXT) = CAST(cc.game_id AS TEXT) "
+                "WHERE COALESCE(CAST(g.rated AS INTEGER), 0) = 1 "
+                "AND CAST(g.created_at AS TEXT) >= date('now') "
+                "AND ((CAST(g.white_user AS TEXT) = ? AND CAST(g.black_user AS TEXT) = ?) "
+                "OR (CAST(g.white_user AS TEXT) = ? AND CAST(g.black_user AS TEXT) = ?))",
+                (creator, username, username, creator)).fetchone()['n'])
+            _rated = 1 if _pair_rated_today < CLUB_CHALLENGE_RATED_PAIR_DAILY_MAX else 0
+        # Beta 166 (300#41/#95): INSERT unico (core/db.insert_game).
+        insert_game(conn, game_id=game_id, white_user=white_user,
+                    black_user=black_user, creator_user=creator,
+                    creator_color='random', game_type='pvp',
+                    time_initial=time_initial, time_increment=time_increment,
+                    white_time=float(time_initial),
+                    black_time=float(time_initial),
+                    last_move_time=time.time(), status='active',
+                    rated=_rated, classic_mode=bermuda_mode)
 
         claimed = conn.execute(
-            "UPDATE club_challenges SET status = 'accepted', game_id = ? WHERE id = ? AND club_id = ? AND status = 'open'",
+            "UPDATE club_challenges SET status = 'accepted', game_id = ? WHERE id = ? AND club_id = ? AND CAST(status AS TEXT) = 'open'",
             (game_id, challenge_id, club_id)
         )
         if claimed.rowcount != 1:
@@ -1165,10 +3233,33 @@ def clubs_accept_challenge(club_id):
 
     return jsonify({"success": True, "game_id": game_id, "white_user": white_user, "black_user": black_user})
 
+def _club_cancel_member_open_items(conn, club_id, username):
+    """Beta 106 (300#84): sair/expulso cancela os itens abertos do membro —
+    desafios abertos, convites (enviados e recebidos) e pedidos de entrada
+    pendentes. Sem isso, o desafio do ex-membro seguia aceitável (só era
+    cancelado preguiçosamente no aceite, com 409) e o convite dele seguia
+    válido. Roda dentro da transação de leave/kick; os UPDATEs só tocam o
+    estado aberto/pendente (nada já respondido muda)."""
+    conn.execute(
+        "UPDATE club_challenges SET status = 'cancelled' WHERE club_id = ? AND CAST(creator AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'open'",
+        (club_id, username))
+    conn.execute(
+        "UPDATE club_invites SET status = 'cancelled' WHERE club_id = ? AND (CAST(inviter AS TEXT) = CAST(? AS TEXT) OR CAST(invitee AS TEXT) = CAST(? AS TEXT)) AND CAST(status AS TEXT) = 'pending'",
+        (club_id, username, username))
+    conn.execute(
+        "UPDATE club_join_requests SET status = 'cancelled' WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'",
+        (club_id, username))
+
+
 @social_bp.route('/clubs/<int:club_id>/leave', methods=['POST'])
-@rate_limit(max_requests=15, window_seconds=60)
+@rate_limit(max_requests=CLUB_LEAVE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def clubs_leave(club_id):
-    data = request.get_json(silent=True) or {}
+    """Sai do clube (lider passa a lideranca ou o clube fecha). Acesso: membro do clube, ou o lider
+    registrado.
+    """
+    if not _id_in_range(club_id):
+        return jsonify({"error": "Clube não encontrado."}), 404
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username') or ''
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
@@ -1178,25 +3269,62 @@ def clubs_leave(club_id):
         c_row = conn.execute("SELECT leader FROM clubs WHERE id = ?", (club_id,)).fetchone()
         if not c_row:
             return jsonify({"error": "Clube não encontrado."}), 404
-        leader = c_row['leader']
+        # Beta 106 (300#87): líder em BLOB não casava a comparação e caía
+        # no ramo comum (saía sem sucessão, sem transferir o cargo); e
+        # não-membro recebia "Você saiu do clube." sem estar no clube.
+        # O líder sem linha de membro (legado) ainda pode sair — sucessão
+        # ou exclusão valem pelo cargo gravado no clube.
+        leader = _as_text(c_row['leader'])
+        member_row = conn.execute(
+            "SELECT 1 FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (club_id, username)).fetchone()
+        if not member_row and leader != username:
+            return jsonify({"error": "Você não é membro deste clube."}), 404
+        # Beta 106 (300#84): sair cancela os itens abertos do membro.
+        _club_cancel_member_open_items(conn, club_id, username)
         if leader == username:
+            # Beta 71: sucessão pela hierarquia (vice, colíder, mais antigo).
+            # Beta 133 (500#276): sucessor precisa ter conta (JOIN users,
+            # como no reset); membro fantasma nao herda a lideranca —
+            # sem sucessor real o clube apaga, nao fica orfao. role e
+            # joined_at com CAST (BLOB nao ordenava pela hierarquia).
             next_leader = conn.execute(
-                "SELECT username FROM club_members WHERE club_id = ? AND username != ? LIMIT 1",
+                "SELECT cm.username AS username FROM club_members cm "
+                "JOIN users u ON CAST(u.username AS TEXT) = CAST(cm.username AS TEXT) "
+                "WHERE cm.club_id = ? AND CAST(cm.username AS TEXT) != CAST(? AS TEXT) "
+                "ORDER BY CASE CAST(cm.role AS TEXT) WHEN 'vice' THEN 0 WHEN 'coleader' THEN 1 ELSE 2 END, "
+                "CAST(cm.joined_at AS TEXT) ASC LIMIT 1",
                 (club_id, username)
             ).fetchone()
             if next_leader:
-                conn.execute("UPDATE clubs SET leader = ? WHERE id = ?", (next_leader['username'], club_id))
-                conn.execute("UPDATE club_members SET role = 'leader' WHERE club_id = ? AND username = ?", (club_id, next_leader['username']))
-                conn.execute("DELETE FROM club_members WHERE club_id = ? AND username = ?", (club_id, username))
-                conn.execute("UPDATE clubs SET member_count = (SELECT COUNT(*) FROM club_members WHERE club_id = ?) WHERE id = ?", (club_id, club_id))
+                conn.execute("UPDATE clubs SET leader = ? WHERE id = ?", (_as_text(next_leader['username']), club_id))
+                conn.execute("UPDATE club_members SET role = 'leader' WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)", (club_id, _as_text(next_leader['username'])))
+                conn.execute("DELETE FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)", (club_id, username))
+                conn.execute(
+                    "UPDATE clubs SET featured_member = '' WHERE id = ? AND CAST(featured_member AS TEXT) = CAST(? AS TEXT)",
+                    (club_id, username))
+                recalc_club_member_count(conn, club_id)  # Beta 137 (300#93)
+                # Beta 140 (500#286): auditoria da saida do lider —
+                # sucessao (transfer, detail = novo lider, como na
+                # transferencia manual) e a saida em si (leave).
+                _club_event(conn, club_id, username, 'transfer',
+                            _as_text(next_leader['username']))
+                _club_event(conn, club_id, username, 'leave')
             else:
-                conn.execute("DELETE FROM club_messages WHERE club_id = ?", (club_id,))
-                conn.execute("DELETE FROM club_challenges WHERE club_id = ?", (club_id,))
-                conn.execute("DELETE FROM club_members WHERE club_id = ?", (club_id,))
-                conn.execute("DELETE FROM clubs WHERE id = ?", (club_id,))
+                # Beta 72: apagar o clube apaga também guerras (e elenco/
+                # partidas/mensagens delas), votos, RSVPs e reações — nada
+                # órfão apontando para um clube que não existe mais.
+                delete_club_completely(conn, club_id)  # Beta 137 (300#88)
         else:
-            conn.execute("DELETE FROM club_members WHERE club_id = ? AND username = ?", (club_id, username))
-            conn.execute("UPDATE clubs SET member_count = (SELECT COUNT(*) FROM club_members WHERE club_id = ?) WHERE id = ?", (club_id, club_id))
+            conn.execute("DELETE FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)", (club_id, username))
+            # Beta 72: destaque que saiu não trava as próximas settings.
+            conn.execute(
+                "UPDATE clubs SET featured_member = '' WHERE id = ? AND CAST(featured_member AS TEXT) = CAST(? AS TEXT)",
+                (club_id, username))
+            recalc_club_member_count(conn, club_id)  # Beta 137 (300#93)
+            # Beta 140 (500#286): saida auditada (antes so join tinha
+            # evento; sair era invisivel no historico do clube).
+            _club_event(conn, club_id, username, 'leave')
 
     return jsonify({"success": True, "message": "Você saiu do clube."})
 
@@ -1204,48 +3332,3564 @@ def clubs_leave(club_id):
 @social_bp.route('/challenges/direct/cancel', methods=['POST'])
 @rate_limit(max_requests=15, window_seconds=60)
 def cancel_direct_challenge():
+    """Cancela desafio direto pendente enviado. Acesso: logado remetente do desafio."""
     sender = session.get('username')
-    data = request.get_json(silent=True) or {}
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     challenge_id = parse_bounded_integer(data.get('challenge_id'), 1, 2_147_483_647)
     if not sender or challenge_id is None:
         return jsonify({"error": "Convite inválido."}), 400
     with get_db() as conn:
         updated = conn.execute(
             "UPDATE direct_challenges SET status = 'cancelled', responded_at = CURRENT_TIMESTAMP "
-            "WHERE id = ? AND sender = ? AND status = 'pending'", (challenge_id, sender))
+            "WHERE id = ? AND CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'", (challenge_id, sender))
         if updated.rowcount != 1:
             return jsonify({"error": "Convite não encontrado ou já respondido."}), 404
     return jsonify({"success": True})
 
 
 @social_bp.route('/friends/remove', methods=['POST'])
-@rate_limit(max_requests=15, window_seconds=60)
+@rate_limit(max_requests=FRIEND_ACTION_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def remove_friend():
+    """Remove amizade e cancela pedido pendente entre os dois. Acesso: logado parte da
+    amizade/pedido.
+    """
     username = session.get('username')
-    data = request.get_json(silent=True) or {}
-    friend = str(data.get('friend', '')).strip()
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    friend = _text_field(data.get('friend', '')).strip()
     if not username or not friend:
         return jsonify({"error": "Amigo inválido."}), 400
     with get_db() as conn:
-        conn.execute(
-            "DELETE FROM friend_requests WHERE status = 'accepted' AND "
-            "((sender = ? AND recipient = ?) OR (sender = ? AND recipient = ?))",
+        # Beta 128 (500#259): caixa trocada remove a amizade real;
+        # sem linha apagada, 404 em vez de sucesso falso.
+        friend = _canonical_username(conn, friend)
+        removed = conn.execute(
+            # Beta 117 (500#254): remover tambem cancela pedido pendente.
+            "DELETE FROM friend_requests WHERE CAST(status AS TEXT) IN ('accepted', 'pending') AND "
+            "((CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)) OR (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)))",
             (username, friend, friend, username))
+        if removed.rowcount < 1:
+            return jsonify({"error": "Amizade não encontrada."}), 404
     return jsonify({"success": True})
 
 
+# Beta 147 (500#265): bloqueio social no backend. Bloquear desfaz a
+# amizade e cancela pedidos/desafios pendentes do par na mesma
+# transacao; DM, pedido de amizade e desafio direto conferem o
+# bloqueio (block_between) e o chat da partida esconde o bloqueado.
+# Respostas reusam erros genericos existentes: quem foi bloqueado nao
+# descobre o bloqueio pela resposta, e nenhum texto novo entra sem os
+# 7 idiomas. Botao na tela e outra frente.
+
+
+@social_bp.route('/users/block', methods=['POST'])
+@rate_limit(max_requests=USER_BLOCK_ACTION_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def block_user():
+    """Bloqueia um jogador e desfaz amizade/pedidos entre os dois. Acesso: logado (so o proprio
+    bloqueio).
+    """
+    username = session.get('username')
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    target = _text_field(data.get('username', '')).strip()
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    if not target:
+        return jsonify({"error": "Dados inválidos."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        target = _canonical_username(conn, target)  # Beta 128 (500#259)
+        if target == username:
+            return jsonify({"error": "Dados inválidos."}), 400
+        if not conn.execute(
+                "SELECT 1 FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+                (target,)).fetchone():
+            return jsonify({"error": "Usuário não encontrado."}), 404
+        if block_between(conn, username, target) != 'out':
+            total = conn.execute(
+                "SELECT COUNT(*) AS n FROM user_blocks "
+                "WHERE CAST(blocker AS TEXT) = CAST(? AS TEXT)",
+                (username,)).fetchone()['n']
+            if _safe_int(total, 0) >= USER_BLOCKS_MAX:
+                return jsonify({"error": "Muitas requisições em curto intervalo. Aguarde alguns instantes."}), 429
+            conn.execute(
+                "INSERT OR IGNORE INTO user_blocks (blocker, blocked) VALUES (?, ?)",
+                (username, target))
+        # Amizade/pedidos e desafios pendentes do par morrem junto:
+        # bloquear nao deixa canal aberto esperando aceite.
+        conn.execute(
+            "DELETE FROM friend_requests WHERE "
+            "((CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)) "
+            "OR (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)))",
+            (username, target, target, username))
+        conn.execute(
+            "UPDATE direct_challenges SET status = 'declined', "
+            "responded_at = CURRENT_TIMESTAMP "
+            "WHERE CAST(status AS TEXT) = 'pending' AND "
+            "((CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)) "
+            "OR (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)))",
+            (username, target, target, username))
+    return jsonify({"success": True, "blocked": True})
+
+
+@social_bp.route('/users/unblock', methods=['POST'])
+@rate_limit(max_requests=USER_BLOCK_ACTION_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def unblock_user():
+    """Desbloqueia um jogador. Acesso: logado (so o proprio bloqueio; idempotente)."""
+    username = session.get('username')
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    target = _text_field(data.get('username', '')).strip()
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    if not target:
+        return jsonify({"error": "Dados inválidos."}), 400
+    with get_db() as conn:
+        target = _canonical_username(conn, target)  # Beta 128 (500#259)
+        # So o proprio bloqueio sai; desbloquear quem nao estava
+        # bloqueado e sucesso idempotente, sem revelar nada.
+        conn.execute(
+            "DELETE FROM user_blocks WHERE CAST(blocker AS TEXT) = CAST(? AS TEXT) "
+            "AND CAST(blocked AS TEXT) = CAST(? AS TEXT)",
+            (username, target))
+    return jsonify({"success": True, "blocked": False})
+
+
+@social_bp.route('/users/blocked', methods=['GET'])
+@rate_limit(max_requests=PRIVACY_LIST_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def list_blocked_users():
+    """Lista quem a conta bloqueou. Acesso: logado (so a propria lista)."""
+    username = session.get('username')
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT blocked FROM user_blocks "
+            "WHERE CAST(blocker AS TEXT) = CAST(? AS TEXT) "
+            "ORDER BY CAST(created_at AS TEXT) ASC, CAST(blocked AS TEXT) ASC "
+            "LIMIT ?", (username, USER_BLOCKS_MAX)).fetchall()
+    return jsonify({"blocked": [_as_text(r['blocked']) for r in rows]})
+
+
+# Beta 148 (500#244): opt-out de desafio direto. Preferencia
+# persistida na conta (users.direct_challenges_opt_out); o envio
+# confere no servidor e responde o 404 generico de offline, sem
+# revelar a escolha. Ligar o opt-out expira os convites pendentes
+# recebidos na mesma transacao (nada esperando aceite furando a
+# preferencia nova). Erros novos levam error_code estavel p/ o
+# cliente traduzir (mesmo padrao do analysis_busy da Beta 147).
+@social_bp.route('/challenges/direct/opt-out', methods=['GET'])
+@rate_limit(max_requests=PRIVACY_PREFERENCE_READ_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def get_direct_challenge_opt_out():
+    """Le a preferencia de nao receber desafios diretos. Acesso: logado (so a propria conta)."""
+    username = session.get('username')
+    if not username:
+        return jsonify({"error": "Não autenticado.",
+                        "error_code": "not_authenticated"}), 401
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT direct_challenges_opt_out FROM users "
+            "WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (username,)).fetchone()
+    if not row:
+        return jsonify({"error": "Conta não encontrada.",
+                        "error_code": "account_not_found"}), 404
+    return jsonify({"opt_out": direct_challenges_opted_out_value(
+        row['direct_challenges_opt_out'])})
+
+
+@social_bp.route('/challenges/direct/opt-out', methods=['POST'])
+@rate_limit(max_requests=PRIVACY_PREFERENCE_WRITE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def set_direct_challenge_opt_out():
+    """Grava a preferencia de desafios diretos; ligar expira convites pendentes. Acesso: logado (so
+    a propria conta).
+    """
+    username = session.get('username')
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    if not username:
+        return jsonify({"error": "Não autenticado.",
+                        "error_code": "not_authenticated"}), 401
+    # So bool de verdade e so o campo conhecido: 'true'/1/typo nao
+    # vira preferencia gravada (mesma regra do /respond e settings).
+    if set(data) != {'opt_out'} or not isinstance(data.get('opt_out'), bool):
+        return jsonify({"error": "Dados inválidos.",
+                        "error_code": "invalid_data"}), 400
+    opt_out = data['opt_out']
+    with get_db() as conn:
+        # BEGIN IMMEDIATE: ligar o opt-out e recusar os pendentes e
+        # atomico com o envio de desafio novo (que tambem toma a
+        # trava), sem janela p/ convite nascer depois da recusa.
+        conn.execute("BEGIN IMMEDIATE")
+        updated = conn.execute(
+            "UPDATE users SET direct_challenges_opt_out = ? "
+            "WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (1 if opt_out else 0, username))
+        if updated.rowcount != 1:
+            return jsonify({"error": "Conta não encontrada.",
+                            "error_code": "account_not_found"}), 404
+        if opt_out:
+            # 'expired', nao 'declined': recusa pessoal dispara o
+            # cooldown de 10 min do remetente (Beta 121); opt-out nao
+            # e recusa da pessoa, e desligar a preferencia nao pode
+            # deixar o remetente travado no cooldown.
+            conn.execute(
+                "UPDATE direct_challenges SET status = 'expired', "
+                "responded_at = CURRENT_TIMESTAMP "
+                "WHERE CAST(status AS TEXT) = 'pending' "
+                "AND CAST(recipient AS TEXT) = CAST(? AS TEXT)",
+                (username,))
+    return jsonify({"success": True, "opt_out": opt_out})
+
+
+# Beta 149 (500#263): presenca invisivel. Preferencia persistida na
+# conta (users.presence_invisible); com ela ligada, ranking, busca,
+# amigos, clube e perfil mostram offline e o desafio direto responde
+# o 404 de offline, sem revelar a escolha. A presenca interna segue
+# viva (fila/partida nao quebram). Ligar expira os convites diretos
+# pendentes recebidos, como o opt-out: nada esperando aceite furando
+# a aparencia nova. Botao na tela e outra frente.
+@social_bp.route('/presence/invisible', methods=['GET'])
+@rate_limit(max_requests=PRIVACY_PREFERENCE_READ_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def get_presence_invisible():
+    """Le a preferencia de presenca invisivel. Acesso: logado (so a propria conta)."""
+    username = session.get('username')
+    if not username:
+        return jsonify({"error": "Não autenticado.",
+                        "error_code": "not_authenticated"}), 401
+    with get_db() as conn:
+        row = conn.execute(
+            "SELECT presence_invisible FROM users "
+            "WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (username,)).fetchone()
+    if not row:
+        return jsonify({"error": "Conta não encontrada.",
+                        "error_code": "account_not_found"}), 404
+    return jsonify({"invisible": presence_invisible_value(
+        row['presence_invisible'])})
+
+
+@social_bp.route('/presence/invisible', methods=['POST'])
+@rate_limit(max_requests=PRIVACY_PREFERENCE_WRITE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def set_presence_invisible():
+    """Grava a presenca invisivel; ligar expira convites diretos pendentes. Acesso: logado (so a
+    propria conta).
+    """
+    username = session.get('username')
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    if not username:
+        return jsonify({"error": "Não autenticado.",
+                        "error_code": "not_authenticated"}), 401
+    # So bool de verdade e so o campo conhecido, como o opt-out.
+    if set(data) != {'invisible'} or not isinstance(
+            data.get('invisible'), bool):
+        return jsonify({"error": "Dados inválidos.",
+                        "error_code": "invalid_data"}), 400
+    invisible = data['invisible']
+    with get_db() as conn:
+        # BEGIN IMMEDIATE: ligar e expirar pendentes e atomico com o
+        # envio de desafio novo (que tambem toma a trava).
+        conn.execute("BEGIN IMMEDIATE")
+        updated = conn.execute(
+            "UPDATE users SET presence_invisible = ? "
+            "WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (1 if invisible else 0, username))
+        if updated.rowcount != 1:
+            return jsonify({"error": "Conta não encontrada.",
+                            "error_code": "account_not_found"}), 404
+        if invisible:
+            conn.execute(
+                "UPDATE direct_challenges SET status = 'expired', "
+                "responded_at = CURRENT_TIMESTAMP "
+                "WHERE CAST(status AS TEXT) = 'pending' "
+                "AND CAST(recipient AS TEXT) = CAST(? AS TEXT)",
+                (username,))
+    return jsonify({"success": True, "invisible": invisible})
+
+
+# Beta 148 (500#147): mute do chat da partida no backend. Silenciar
+# e so leitura: as mensagens do silenciado somem do chat da partida
+# p/ quem silenciou (filtro no GET em blueprints/game.py); amizade,
+# DM e desafio nao mudam (isso e o bloqueio, Beta 147) e quem foi
+# silenciado nao recebe sinal nenhum. Teto e idempotencia espelham
+# o bloqueio; botao na tela e outra frente.
+
+
+@social_bp.route('/users/mute', methods=['POST'])
+@rate_limit(max_requests=USER_MUTE_ACTION_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def mute_user():
+    """Silencia um jogador para a propria conta (chat e mensagens). Acesso: logado (so o proprio
+    mute).
+    """
+    username = session.get('username')
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    target = _text_field(data.get('username', '')).strip()
+    if not username:
+        return jsonify({"error": "Não autenticado.",
+                        "error_code": "not_authenticated"}), 401
+    if not target:
+        return jsonify({"error": "Dados inválidos.",
+                        "error_code": "invalid_data"}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        target = _canonical_username(conn, target)  # Beta 128 (500#259)
+        if target == username:
+            return jsonify({"error": "Dados inválidos.",
+                            "error_code": "invalid_data"}), 400
+        if not conn.execute(
+                "SELECT 1 FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+                (target,)).fetchone():
+            return jsonify({"error": "Usuário não encontrado.",
+                            "error_code": "user_not_found"}), 404
+        already = conn.execute(
+            "SELECT 1 FROM user_mutes "
+            "WHERE CAST(muter AS TEXT) = CAST(? AS TEXT) "
+            "AND CAST(muted AS TEXT) = CAST(? AS TEXT)",
+            (username, target)).fetchone()
+        if not already:
+            total = conn.execute(
+                "SELECT COUNT(*) AS n FROM user_mutes "
+                "WHERE CAST(muter AS TEXT) = CAST(? AS TEXT)",
+                (username,)).fetchone()['n']
+            if _safe_int(total, 0) >= USER_MUTES_MAX:
+                return jsonify({"error": "Muitas requisições em curto intervalo. Aguarde alguns instantes.",
+                                "error_code": "rate_limited"}), 429
+            conn.execute(
+                "INSERT OR IGNORE INTO user_mutes (muter, muted) VALUES (?, ?)",
+                (username, target))
+    return jsonify({"success": True, "muted": True})
+
+
+@social_bp.route('/users/unmute', methods=['POST'])
+@rate_limit(max_requests=USER_MUTE_ACTION_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def unmute_user():
+    """Remove o silencio de um jogador. Acesso: logado (so o proprio mute; idempotente)."""
+    username = session.get('username')
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    target = _text_field(data.get('username', '')).strip()
+    if not username:
+        return jsonify({"error": "Não autenticado.",
+                        "error_code": "not_authenticated"}), 401
+    if not target:
+        return jsonify({"error": "Dados inválidos.",
+                        "error_code": "invalid_data"}), 400
+    with get_db() as conn:
+        target = _canonical_username(conn, target)  # Beta 128 (500#259)
+        # So o proprio mute sai; dessilenciar quem nao estava
+        # silenciado e sucesso idempotente, sem revelar nada.
+        conn.execute(
+            "DELETE FROM user_mutes WHERE CAST(muter AS TEXT) = CAST(? AS TEXT) "
+            "AND CAST(muted AS TEXT) = CAST(? AS TEXT)",
+            (username, target))
+    return jsonify({"success": True, "muted": False})
+
+
+@social_bp.route('/users/muted', methods=['GET'])
+@rate_limit(max_requests=PRIVACY_LIST_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def list_muted_users():
+    """Lista quem a conta silenciou. Acesso: logado (so a propria lista)."""
+    username = session.get('username')
+    if not username:
+        return jsonify({"error": "Não autenticado.",
+                        "error_code": "not_authenticated"}), 401
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT muted FROM user_mutes "
+            "WHERE CAST(muter AS TEXT) = CAST(? AS TEXT) "
+            "ORDER BY CAST(created_at AS TEXT) ASC, CAST(muted AS TEXT) ASC "
+            "LIMIT ?", (username, USER_MUTES_MAX)).fetchall()
+    return jsonify({"muted": [_as_text(r['muted']) for r in rows]})
+
+
 @social_bp.route('/clubs/<int:club_id>/cancel_challenge', methods=['POST'])
-@rate_limit(max_requests=15, window_seconds=60)
+@rate_limit(max_requests=CLUB_CHALLENGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def clubs_cancel_challenge(club_id):
+    """Cancela desafio interno ainda aberto. Acesso: logado criador do desafio."""
+    if not _id_in_range(club_id):
+        return jsonify({"error": "Clube não encontrado."}), 404
     username = session.get('username') or ''
-    data = request.get_json(silent=True) or {}
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     challenge_id = parse_bounded_integer(data.get('challenge_id'), 1, 2_147_483_647)
     if not username or challenge_id is None:
         return jsonify({"error": "Dados inválidos."}), 400
     with get_db() as conn:
         updated = conn.execute(
             "UPDATE club_challenges SET status = 'cancelled' WHERE id = ? AND club_id = ? "
-            "AND creator = ? AND status = 'open'", (challenge_id, club_id, username))
+            "AND CAST(creator AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'open'", (challenge_id, club_id, username))
         if updated.rowcount != 1:
             return jsonify({"error": "Desafio não encontrado ou já aceito."}), 404
+    return jsonify({"success": True})
+
+
+# --- Beta 71: upgrade de clubes (cargos, guerras e utilidades) ---
+# Cargos em ordem de poder. Toda ação de gestão confere o cargo no servidor;
+# o cliente só mostra/esconde botões, nunca decide permissão.
+CLUB_ROLE_RANK = {'member': 0, 'coleader': 1, 'vice': 2, 'leader': 3}
+
+# Beta 107 (300#81): teto do payload extra do clube — a lista de membros
+# do detalhe já é LIMIT 500, mas o extra devolvia TODOS os membros (até
+# 5.000 com upgrade pago). Os agregados (totais, recordes, rankings)
+# continuam calculados sobre todos; só a lista devolvida é cortada, com
+# o total e o aviso para o cliente.
+CLUB_MEMBERS_PAYLOAD_LIMIT = 500
+CLUB_OFFICER_ROLES = ('leader', 'vice', 'coleader')
+# Beta 161 (500#277): colíder é moderação do dia a dia (textos
+# públicos, sigla, brasão, cor, destaque, meta semanal). O que é
+# interno ou estrutural — notas da liderança, lista de observação,
+# rating mínimo, teto de membros e abrir/fechar recrutamento —
+# só líder/vice muda (privacidade/senha já eram assim desde a
+# Beta 72). Reenviar o valor atual, como o cliente faz ao salvar
+# o formulário inteiro, não conta como mudança e não trava o
+# colíder ao editar o resto.
+CLUB_SENIOR_ONLY_TEXT_SETTINGS = ('officer_notes', 'watchlist')
+
+# Beta 108 (300#108/#110/#111/#112): tetos das utilidades do clube.
+# Antes não havia teto nenhum: convite pendente, enquete aberta, evento
+# futuro e torneio ativo acumulavam sem limite (spam da liderança e
+# payload/poll cada vez mais pesados), e a lista de convites do jogador
+# escondia os antigos atrás de um LIMIT 20. Os tetos abaixo são folgados
+# para o uso real e só barram o acúmulo abusivo/legado.
+CLUB_PENDING_INVITES_LIMIT = 50      # convites pendentes por clube
+CLUB_MY_INVITES_LIMIT = 50           # convites listados para o jogador
+CLUB_OPEN_POLLS_LIMIT = 5            # enquetes abertas por clube
+CLUB_POLL_MAX_AGE_DAYS = 30          # enquete aberta expira em 30 dias
+CLUB_FUTURE_EVENTS_LIMIT = 20        # eventos futuros por clube
+CLUB_EVENT_MAX_AHEAD_DAYS = 366      # evento no máximo ~1 ano à frente
+CLUB_EVENT_GOING_PAYLOAD_LIMIT = 100  # nomes de RSVP no payload (+ total)
+CLUB_ACTIVE_TOURNAMENTS_LIMIT = 3    # torneios ativos por clube
+
+
+def _club_role(conn, club_id, username):
+    """Cargo do usuário no clube (None se não for membro)."""
+    if not username:
+        return None
+    row = conn.execute(
+        "SELECT role FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+        (club_id, username)).fetchone()
+    if not row:
+        return None
+    # Beta 99: cargo corrompido (BLOB/texto estranho) vale 'member' —
+    # antes o líder com role BLOB tinha rank 0 e o vice o expulsava.
+    role = _as_text(row['role'])
+    return role if role in CLUB_ROLE_RANK else 'member'
+
+
+def _club_is_officer(role):
+    return role in CLUB_OFFICER_ROLES
+
+
+def _club_event(conn, club_id, actor, kind, detail=''):
+    """Feed/auditoria do clube: uma linha por acontecimento relevante."""
+    # Beta 108 (300#103): detail/actor vindos do banco podem ser BLOB
+    # (ex.: nome do clube adversário na declaração de guerra) e o
+    # str(bytes) gravava "b'Clube X'" no feed para sempre. Decodifica
+    # com _as_text como o resto do payload do clube.
+    inserted = conn.execute(
+        "INSERT INTO club_events (club_id, actor, kind, detail) VALUES (?, ?, ?, ?)",
+        (club_id, _as_text(actor), _as_text(kind), _as_text(detail)[:CLUB_EVENT_DETAIL_MAX_CHARS]))
+    # Beta 142 (500#306): retencao do feed — evento com mais de 180
+    # dias sai na proxima escrita do clube, EXCETO 'join', que e o
+    # livro-razao anti-farm do XP de entrada (apagar rearmaria o
+    # farm sair/voltar). Os demais usos (check-in/doacao/upgrade/
+    # XP diario) olham so hoje/semana. Data ilegivel nao e apagada
+    # aqui (fail-closed p/ auditoria), so a vencida de verdade.
+    conn.execute(
+        "DELETE FROM club_events WHERE club_id = ? "
+        "AND COALESCE(CAST(kind AS TEXT), '') != 'join' "
+        "AND datetime(CAST(created_at AS TEXT)) IS NOT NULL "
+        f"AND datetime(CAST(created_at AS TEXT)) < datetime('now', '-{CLUB_EVENT_RETENTION_DAYS} days')",
+        (club_id,))
+    # Beta 146 (500#328): devolve o id p/ a marca do livro-razao de
+    # doacao/upgrade ser a mesma do backfill ('donate-event:{id}').
+    return inserted.lastrowid
+
+
+def _club_xp(conn, club_id, amount):
+    """XP do clube sobe de forma atômica (sem leitura prévia)."""
+    if amount:
+        # Beta 72: COALESCE para xp NULL/corrompido não travar em NULL.
+        conn.execute("UPDATE clubs SET xp = COALESCE(CAST(xp AS INTEGER), 0) + ? WHERE id = ?",
+                     (int(amount), club_id))
+
+
+def _club_join_xp(conn, club_id, username):
+    """Beta 72: XP de entrada só uma vez por usuário/clube (sair e voltar
+    não farma); o histórico em club_events é o registro da primeira vez.
+
+    Beta 146 (500#328): a marca tambem vai p/ o livro-razao, que a
+    purga de reset/exclusao nao apaga — sem ele, reiniciar a conta,
+    voltar ao clube e ganhar os +5 de novo era farm infinito. A
+    conferencia olha os dois (evento antigo sem marca e marca sem
+    evento, pos-purga, barram igual)."""
+    key = club_xp_ledger_key('join', club_id, _as_text(username).casefold())
+    seen = club_xp_ledger_seen(conn, key) or conn.execute(
+        # Beta 116 (S5): CAST casa actor/kind em BLOB (XP repetível).
+        "SELECT 1 FROM club_events WHERE club_id = ? AND CAST(actor AS TEXT) = ? "
+        "AND CAST(kind AS TEXT) = 'join' LIMIT 1",
+        (club_id, username)).fetchone()
+    if not seen:
+        _club_xp(conn, club_id, CLUB_JOIN_XP)
+    club_xp_ledger_record(conn, key, club_id, 'join', '', CLUB_JOIN_XP)
+
+
+def _club_daily_xp(conn, club_id, kind):
+    """Beta 72: enquete/evento/torneio dão +5 XP só na 1ª criação do dia
+    por clube e por tipo (o evento em club_events marca a criação).
+
+    Beta 146 (500#328): idem livro-razao — apagar o evento do autor
+    no reset nao rearma o XP diario do clube."""
+    import datetime
+    today = _utcnow_naive().strftime('%Y-%m-%d')
+    key = club_xp_ledger_key('daily', club_id, kind, today)
+    seen = club_xp_ledger_seen(conn, key) or conn.execute(
+        # Beta 116 (S5): CAST casa kind/created_at em BLOB (XP repetível).
+        "SELECT 1 FROM club_events WHERE club_id = ? AND CAST(kind AS TEXT) = ? "
+        "AND substr(CAST(created_at AS TEXT), 1, 10) = ? LIMIT 1",
+        (club_id, kind, today)).fetchone()
+    if not seen:
+        _club_xp(conn, club_id, CLUB_DAILY_CREATION_XP)
+    club_xp_ledger_record(conn, key, club_id, kind, today,
+                          CLUB_DAILY_CREATION_XP)
+
+
+def _club_week_bounds(now=None):
+    """Beta 72: semana-calendário corrente (segunda a domingo, UTC)."""
+    import datetime
+    now = now or _utcnow_naive()
+    monday = (now - datetime.timedelta(days=now.weekday())).replace(
+        hour=0, minute=0, second=0, microsecond=0)
+    fmt = '%Y-%m-%d %H:%M:%S'
+    return monday.strftime(fmt), (monday + datetime.timedelta(days=7)).strftime(fmt)
+
+
+def _club_week_key(now):
+    """Beta 79: chave anti-duplo-claim da meta semanal pela data da
+    segunda-feira da semana-calendário. A chave antiga ('%Y-%W') trocava
+    no dia 1º de janeiro no meio da semana seg–dom (2026-W52 na
+    segunda 28/12/2026, 2027-W00 na sexta 01/01/2027) e a meta era
+    resgatável duas vezes na virada do ano."""
+    import datetime as _dt  # mesmo padrão local de _club_week_bounds
+    return (now - _dt.timedelta(days=now.weekday())).strftime('%Y-%m-%d')
+
+
+def _club_week_games(conn, club_id):
+    """Beta 72: partidas PvP (dois humanos) dos membros na semana corrente.
+
+    Conta participações (partida entre dois membros conta para os dois),
+    como o placar exibido já fazia — só que sem bot e sem janela móvel.
+    """
+    start, end = _club_week_bounds()
+    # Beta 125: partida/membro/usuario gemeo TEXT+BLOB contava a mesma
+    # participacao varias vezes e pagava a meta semanal sem jogar.
+    # Conta pares distintos (partida, membro) decodificados.
+    row = conn.execute("""
+        SELECT COUNT(*) AS n FROM (
+            SELECT DISTINCT CAST(g.id AS TEXT) AS gid,
+                   CAST(cm.username AS TEXT) AS member
+            FROM games g
+            JOIN club_members cm ON cm.club_id = ?
+                 AND (CAST(cm.username AS TEXT) = CAST(g.white_user AS TEXT)
+                      OR CAST(cm.username AS TEXT) = CAST(g.black_user AS TEXT))
+            WHERE CAST(g.game_type AS TEXT) = 'pvp'
+              AND CAST(g.winner AS TEXT) IN ('white', 'black', 'draw')
+              AND CAST(g.white_user AS TEXT) != CAST(g.black_user AS TEXT)
+              AND CAST(g.updated_at AS TEXT) >= ? AND CAST(g.updated_at AS TEXT) < ?
+              AND EXISTS (SELECT 1 FROM users w
+                          WHERE CAST(w.username AS TEXT) = CAST(g.white_user AS TEXT))
+              AND EXISTS (SELECT 1 FROM users b
+                          WHERE CAST(b.username AS TEXT) = CAST(g.black_user AS TEXT))
+        ) AS participations
+    """, (club_id, start, end)).fetchone()
+    return int(row['n'] or 0)
+
+
+def _club_sync_club_wars(conn, club_ids):
+    """Beta 72: expira pendentes >48h e sincroniza ativas dos clubes dados
+    (declarar/responder/cancelar não dependem mais de alguém abrir o clube)."""
+    # Beta 121: id vindo da linha da guerra pode ser BLOB/texto.
+    ids = [c for c in dict.fromkeys(_safe_int(c) for c in club_ids) if _id_in_range(c)]
+    if not ids:
+        return
+    marks = sql_placeholders(len(ids))
+    wars = conn.execute(
+        f"SELECT {_CLUB_WAR_ROW_COLUMNS} FROM club_wars WHERE CAST(status AS TEXT) IN ('pending', 'active') "
+        f"AND (CAST(club_a AS INTEGER) IN ({marks}) OR CAST(club_b AS INTEGER) IN ({marks})) ORDER BY id ASC",
+        (*ids, *ids)).fetchall()
+    for war in wars:
+        _club_sync_war(conn, war)
+
+
+def _club_level(xp):
+    return 1 + max(0, _safe_int(xp)) // CLUB_XP_PER_LEVEL  # Beta 72: xp corrompido não quebra
+
+
+def _club_division(trophies):
+    """Divisão do clube pelos troféus de guerra."""
+    t = _safe_int(trophies)  # Beta 72
+    for limit, name in CLUB_DIVISION_THRESHOLDS:
+        if t >= limit:
+            return name
+    return 'Sem divisão'
+
+
+def _club_new_invite_code(conn):
+    """Código de convite curto e único (confere colisão antes de gravar)."""
+    for _ in range(CLUB_INVITE_CODE_ATTEMPTS):
+        # Beta 72: 10 hex (antes 6, chutável); códigos antigos de 6 já
+        # gravados continuam aceitos na entrada (busca é pelo valor exato).
+        code = secrets.token_hex(CLUB_INVITE_CODE_BYTES).upper()
+        if not conn.execute("SELECT 1 FROM clubs WHERE invite_code = ?", (code,)).fetchone():
+            return code
+    return secrets.token_hex(CLUB_INVITE_CODE_FALLBACK_BYTES).upper()
+
+
+def _club_invite_code_state(club, now=None):
+    """Beta 160 (500#225): (valido, usos, criado_em) do codigo atual.
+
+    Legado sem carimbo (NULL/'') e valido: a migracao carimba no
+    boot e o primeiro uso carimba na rota — a carencia de 30 dias
+    comeca na atualizacao, nao quebra codigo ja compartilhado.
+    Carimbo podre (texto/BLOB ilegivel, futuro alem de 1 dia de
+    folga de relogio) ou contador podre/negativo = invalido
+    (fail-closed; a lideranca gira o codigo e resolve). Contador
+    NULL e legado zerado; texto numerico legado vale pelo numero.
+    """
+    import datetime as _dt
+    now = now or _utcnow_naive()
+    raw_uses = club['invite_code_uses']
+    uses = 0 if raw_uses is None else _safe_int(raw_uses, -1)
+    if uses < 0 or uses >= CLUB_INVITE_CODE_MAX_USES:
+        return False, uses, None
+    stamp = _as_text(club['invite_code_created_at']).strip()
+    if not stamp:
+        return True, uses, None
+    created = _club_parse_text(stamp)
+    if created is None or created > now + _dt.timedelta(days=1):
+        return False, uses, None
+    if now >= created + _dt.timedelta(days=CLUB_INVITE_CODE_TTL_DAYS):
+        return False, uses, created
+    return True, uses, created
+
+
+def _club_invite_code_uses_remaining(club):
+    """Beta 160 (500#225): usos restantes p/ oficial; podre = 0."""
+    raw = club['invite_code_uses']
+    uses = 0 if raw is None else _safe_int(raw, -1)
+    if uses < 0:
+        return 0
+    return max(0, CLUB_INVITE_CODE_MAX_USES - uses)
+
+
+def _club_invite_code_expires_text(created):
+    """Beta 160 (500#225): vencimento p/ a lideranca ver (ou None)."""
+    import datetime as _dt
+    if created is None:
+        return None
+    return (created + _dt.timedelta(
+        days=CLUB_INVITE_CODE_TTL_DAYS)).strftime('%Y-%m-%d %H:%M:%S')
+
+
+def _club_is_muted(member) -> bool:
+    # Beta 92: muted_until em BLOB estourava bytes>str (500) e texto inválido
+    # ('abc') vencia a comparação lexicográfica para sempre. Só timestamp
+    # plausível no formato ISO conta como silêncio ativo.
+    if not member:
+        return False
+    # Beta 116 (S6): muted_until em BLOB era ignorado (silenciado
+    # falava); decodifica antes de validar o formato.
+    value = _as_text(member['muted_until'])
+    if len(value) < 19 or value[4] != '-' or value[13] != ':':
+        return False
+    return value > _club_now_text()
+
+
+def _club_now_text():
+    import datetime
+    return _utcnow_naive().strftime('%Y-%m-%d %H:%M:%S')
+
+
+def _club_parse_text(value):
+    # Beta 123: data em BLOB virava "b'2026-...'" no str() e o parse
+    # falhava — guerra ativa com ends_at BLOB valido era cancelada ao
+    # abrir o clube. Decodifica como o resto do social (_as_text).
+    import datetime
+    try:
+        return datetime.datetime.strptime(_as_text(value), '%Y-%m-%d %H:%M:%S')
+    except ValueError:
+        return None
+
+
+def _club_war_min_plies(status) -> int:
+    """Meios-lances minimos p/ a partida pontuar, pelo desfecho."""
+    if _as_text(status) in ('resigned', 'aborted'):
+        return CLUB_WAR_RESIGN_MIN_PLIES
+    return CLUB_WAR_MIN_PLIES
+
+
+def _club_war_countable_points(white_user, black_user, white_club,
+                               black_club, winner_text, per_player):
+    """Pontos que a partida rende na guerra, respeitando o teto.
+
+    Beta 143 (500#315): o teto e por jogador, nao por partida. Antes,
+    se um lado ja tinha 10 pontuadas, a partida inteira era descartada
+    e o adversario (longe do teto) perdia a chance de pontuar contra
+    ele. Agora so o jogador no teto nao pontua: vitoria de quem esta
+    sob o teto vale 1 mesmo contra quem esta no teto; empate rende
+    0,5 so a quem esta sob o teto. Vitoria de quem ja esta no teto
+    nao registra nada (nem consome o teto do perdedor nem conta para
+    a recompensa da guerra). Devolve (pontos_por_clube, jogadores_que_
+    consomem_teto) ou None quando nada pontua.
+    """
+    # Defesa em profundidade: a consulta de candidatos ja filtra
+    # winner valido e clubes distintos, mas o helper nao pode virar
+    # vitoria das pretas com winner lixo nem somar empate no mesmo clube.
+    if winner_text not in ('white', 'black', 'draw') or white_club == black_club:
+        return None
+    white_capped = per_player.get(white_user, 0) >= CLUB_WAR_PLAYER_GAME_CAP
+    black_capped = per_player.get(black_user, 0) >= CLUB_WAR_PLAYER_GAME_CAP
+    if white_capped and black_capped:
+        return None
+    counted = [user for user, capped in
+               ((white_user, white_capped), (black_user, black_capped))
+               if not capped]
+    if winner_text == 'draw':
+        points = {}
+        if not white_capped:
+            points[white_club] = CLUB_WAR_DRAW_POINTS
+        if not black_capped:
+            points[black_club] = points.get(black_club, 0.0) + CLUB_WAR_DRAW_POINTS
+        return points, counted
+    winner_capped = white_capped if winner_text == 'white' else black_capped
+    if winner_capped:
+        return None
+    winner_club = white_club if winner_text == 'white' else black_club
+    return {winner_club: CLUB_WAR_WIN_POINTS}, counted
+
+
+def _club_war_scores(conn, war_id):
+    # Beta 124: gemea TEXT+BLOB do mesmo game_id pontuava 2x (PK nao
+    # casa os tipos); placar soma uma linha por partida decodificada.
+    row = conn.execute(
+        "SELECT COALESCE(SUM(a), 0) AS a, COALESCE(SUM(b), 0) AS b, COUNT(*) AS n FROM ("
+        "SELECT MAX(points_a) AS a, MAX(points_b) AS b FROM club_war_games "
+        "WHERE CAST(war_id AS INTEGER) = ? GROUP BY CAST(game_id AS TEXT)) AS dedup",
+        (_safe_int(war_id),)).fetchone()
+    return _finite_float(row['a']), _finite_float(row['b']), _safe_int(row['n'])  # Beta 85: placar finito
+
+
+def _club_finish_war(conn, war, winner_club_id):
+    """Encerra a guerra uma única vez e paga troféu/XP só nessa transição."""
+    # Beta 121: club_a/club_b/vencedor em BLOB normalizam p/ inteiro —
+    # evento/XP/troféu iam p/ o id cru e não casavam clube nenhum.
+    winner_club_id = _safe_int(winner_club_id) or None
+    war_clubs = (_safe_int(war['club_a']), _safe_int(war['club_b']))
+    score_a, score_b, scored = _club_war_scores(conn, war['id'])
+    # Beta 72: recompensa só com pelo menos 2 partidas pontuadas. Rendição
+    # instantânea (ou prazo vencido quase sem jogar) encerra como
+    # cancelamento: sem troféu, sem XP e sem vencedor registrado.
+    rewarded = scored >= CLUB_WAR_MIN_SCORED_GAMES
+    claimed = conn.execute(
+        "UPDATE club_wars SET status = ?, winner_club_id = ?, score_a = ?, score_b = ?, "
+        "finished_at = CURRENT_TIMESTAMP WHERE id = ? AND CAST(status AS TEXT) = 'active'",
+        ('finished' if rewarded else 'cancelled',
+         winner_club_id if rewarded else None,
+         score_a, score_b, war['id']))
+    if claimed.rowcount != 1:
+        return False
+    if not rewarded:
+        for club_id in war_clubs:  # Beta 121
+            _club_event(conn, club_id, '', 'war_cancelled',
+                        f"{score_a:g} x {score_b:g}")
+        return True
+    # Recompensa simples: troféu ao vencedor (amistoso não dá troféu) e XP
+    # para os dois clubes, maior para quem venceu; empate paga igual.
+    # Beta 289 (500#312): amistoso tambem nao paga XP. Antes so o trofeu
+    # era retido e a guerra amistosa pagava os mesmos 50/30/20 de XP da
+    # valendo -- rotacionar clubes proprios em amistosos combinados
+    # farmava XP sem risco nenhum. Decisao (delegada por Gabriel):
+    # amistoso e treino, sem recompensa; quem quer XP joga guerra
+    # valendo, que ja tem teto de 1 trofeu + 1 XP por clube/dia.
+    # Beta 115: teto diário por clube — rotacionar clubes adversários
+    # (alts) furava o cooldown de 1h do par e farmava troféu/XP a cada
+    # poucos minutos. Troféu: no máximo 1 por clube a cada 24h; XP de
+    # guerra: só na primeira guerra recompensada do clube em 24h.
+    def _wars_rewarded_last_day(club_id, only_wins=False):
+        # Beta 116 (S8): janela fechada — finished_at no futuro
+        # (corrompido) contava para sempre e bloqueava troféu/XP do
+        # clube; CAST casa a data gravada em BLOB.
+        # Beta 289 (500#312): amistoso encerrado nao consome a janela
+        # de recompensa da guerra valendo (ele nao paga nada).
+        sql = ("SELECT COUNT(*) AS n FROM club_wars WHERE id != ? "
+               "AND CAST(status AS TEXT) = 'finished' "
+               "AND COALESCE(CAST(friendly AS INTEGER), 0) = 0 "
+               f"AND CAST(finished_at AS TEXT) BETWEEN datetime('now', '-{CLUB_WAR_REWARD_WINDOW_DAYS} day') "
+               f"AND datetime('now', '+{CLUB_WAR_REWARD_FUTURE_TOLERANCE_MINUTES} minutes') ")
+        if only_wins:
+            sql += "AND CAST(winner_club_id AS INTEGER) = ?"  # Beta 121: BLOB
+            params = (war['id'], club_id)
+        else:
+            sql += "AND (CAST(club_a AS INTEGER) = ? OR CAST(club_b AS INTEGER) = ?)"
+            params = (war['id'], club_id, club_id)
+        return _safe_int(conn.execute(sql, params).fetchone()['n'])
+    if winner_club_id and not _safe_int(war['friendly'], 0) \
+            and _wars_rewarded_last_day(winner_club_id, only_wins=True) == 0:  # Beta 90: texto 'abc' truthy retinha o troféu
+        conn.execute(
+            "UPDATE clubs SET trophies = COALESCE(CAST(trophies AS INTEGER), 0) + 1 WHERE id = ?",
+            (winner_club_id,))
+    war_scores = {war_clubs[0]: score_a, war_clubs[1]: score_b}
+    _friendly = bool(_safe_int(war['friendly'], 0))
+    for club_id in war_clubs:  # Beta 121
+        if not _friendly and _wars_rewarded_last_day(club_id) == 0:
+            # Beta 143 (500#320): perdedor sem nenhum ponto nao ganha
+            # XP de participacao — guerra combinada 0x2 (render duas
+            # vezes) pagava 20 XP ao clube que so entregou. Vencedor
+            # 50, empate 30, perdedor que pontuou 20, zerado 0.
+            if club_id == winner_club_id:
+                xp = CLUB_WAR_WINNER_XP
+            elif not winner_club_id:
+                xp = CLUB_WAR_DRAW_XP
+            elif war_scores.get(club_id, 0.0) > 0:
+                xp = CLUB_WAR_LOSER_XP
+            else:
+                xp = 0
+            if xp:
+                _club_xp(conn, club_id, xp)
+        _club_event(conn, club_id, '', 'war_finished',
+                    f"{score_a:g} x {score_b:g}")
+    return True
+
+def _club_war_candidates(conn, war, window_end):
+    """Partidas encerradas entre os elencos dentro da janela da guerra.
+
+    Beta 72: ponto só de quem ainda é membro atual do clube do elenco e
+    não está banido dele (expulso/banido depois do aceite não pontua).
+    Beta 120: consulta única usada na pré-checagem de leitura e no
+    sync sob trava (as duas não podem divergir)."""
+    return conn.execute("""
+        SELECT g.id, g.white_user, g.black_user, g.winner, g.status, g.updated_at,
+               -- Beta 289 (500#321): meios-lances contados no SQL pela
+               -- chave "uci" de cada entrada, sem trazer nem parsear o
+               -- historico JSON inteiro de cada candidata (pre-checagem
+               -- e sync liam/parseavam tudo, 2x por abertura do clube).
+               -- Historico real tem exatamente um "uci" por meio-lance;
+               -- SAN nunca contem a sequencia com aspas. LENGTH/REPLACE
+               -- existem iguais no SQLite e no Postgres.
+               (CASE WHEN ((LENGTH(CAST(g.history AS TEXT)) - LENGTH(REPLACE(CAST(g.history AS TEXT), '"uci"', ''))) / 5) >= (CASE WHEN CAST(g.history AS TEXT) LIKE '["%' THEN ((LENGTH(CAST(g.history AS TEXT)) - LENGTH(REPLACE(CAST(g.history AS TEXT), '","', ''))) / 3) + ((LENGTH(CAST(g.history AS TEXT)) - LENGTH(REPLACE(CAST(g.history AS TEXT), '", "', ''))) / 4) + 1 ELSE 0 END) THEN ((LENGTH(CAST(g.history AS TEXT)) - LENGTH(REPLACE(CAST(g.history AS TEXT), '"uci"', ''))) / 5) ELSE (CASE WHEN CAST(g.history AS TEXT) LIKE '["%' THEN ((LENGTH(CAST(g.history AS TEXT)) - LENGTH(REPLACE(CAST(g.history AS TEXT), '","', ''))) / 3) + ((LENGTH(CAST(g.history AS TEXT)) - LENGTH(REPLACE(CAST(g.history AS TEXT), '", "', ''))) / 4) + 1 ELSE 0 END) END)
+               AS history_plies,
+               wa.club_id AS white_club, ba.club_id AS black_club
+        FROM games g
+        JOIN club_war_members wa ON CAST(wa.war_id AS INTEGER) = ? AND CAST(wa.username AS TEXT) = CAST(g.white_user AS TEXT)
+        JOIN club_war_members ba ON CAST(ba.war_id AS INTEGER) = ? AND CAST(ba.username AS TEXT) = CAST(g.black_user AS TEXT)
+        JOIN club_members cma ON CAST(cma.club_id AS INTEGER) = CAST(wa.club_id AS INTEGER) AND CAST(cma.username AS TEXT) = CAST(g.white_user AS TEXT)
+        JOIN club_members cmb ON CAST(cmb.club_id AS INTEGER) = CAST(ba.club_id AS INTEGER) AND CAST(cmb.username AS TEXT) = CAST(g.black_user AS TEXT)
+        WHERE CAST(g.game_type AS TEXT) = 'pvp' AND CAST(g.winner AS TEXT) IN ('white', 'black', 'draw')
+          -- Beta 139 (500#314): so partida ENCERRADA pontua; ativa com
+          -- winner gravado (corrompido/antecipado) entrava na guerra.
+          AND CAST(g.status AS TEXT) IN ('checkmate','stalemate','insufficient_material','dead_position','seventy_five_moves','fivefold_repetition','threefold_repetition','fifty_moves','draw_agreed','draw','resigned','timeout','aborted','finished')
+          AND CAST(wa.club_id AS INTEGER) != CAST(ba.club_id AS INTEGER)
+          AND NOT EXISTS (SELECT 1 FROM club_bans bn
+                          WHERE CAST(bn.club_id AS INTEGER) = CAST(wa.club_id AS INTEGER) AND CAST(bn.username AS TEXT) = CAST(g.white_user AS TEXT))
+          AND NOT EXISTS (SELECT 1 FROM club_bans bn
+                          WHERE CAST(bn.club_id AS INTEGER) = CAST(ba.club_id AS INTEGER) AND CAST(bn.username AS TEXT) = CAST(g.black_user AS TEXT))  -- Beta 101: CAST casa texto em BLOB (join/IN falhavam em silêncio)
+          AND CAST(g.updated_at AS TEXT) >= CAST(? AS TEXT) AND CAST(g.updated_at AS TEXT) <= ?
+          -- Beta 289 (500#321): ja pontuada nem volta como candidata
+          -- (antes vinha, parseava o JSON e era descartada em Python).
+          AND NOT EXISTS (SELECT 1 FROM club_war_games cwg
+                          WHERE CAST(cwg.war_id AS INTEGER) = ?
+                            AND CAST(cwg.game_id AS TEXT) = CAST(g.id AS TEXT))
+        ORDER BY CAST(g.updated_at AS TEXT) ASC, g.id ASC
+    """, (war['id'], war['id'], war['starts_at'],
+          window_end.strftime('%Y-%m-%d %H:%M:%S'), war['id'])).fetchall()
+
+
+def _club_war_has_unscored(conn, war, window_end) -> bool:
+    """Beta 120: há candidato que o sync realmente pontuaria?
+
+    Espelha as regras do sync (já contado, histórico >= 10, teto de
+    10 por jogador simulado na mesma ordem) só com SELECT — é a
+    pré-checagem que decide se o GET precisa da trava de escrita."""
+    candidates = _club_war_candidates(conn, war, window_end)
+    if not candidates:
+        return False
+    counted = {_as_text(r['game_id']) for r in conn.execute(
+        "SELECT game_id FROM club_war_games WHERE CAST(war_id AS INTEGER) = ?", (_safe_int(war['id']),)).fetchall()}  # Beta 124: gemea BLOB reconhecida
+    per_player = {}
+    for r in conn.execute(
+            "SELECT MAX(CAST(white_user AS TEXT)) AS white_user, MAX(CAST(black_user AS TEXT)) AS black_user "
+            "FROM club_war_games WHERE CAST(war_id AS INTEGER) = ? GROUP BY CAST(game_id AS TEXT)",
+            (_safe_int(war['id']),)).fetchall():  # Beta 124: teto por jogador sem gemea
+        per_player[_as_text(r['white_user'])] = per_player.get(_as_text(r['white_user']), 0) + 1
+        per_player[_as_text(r['black_user'])] = per_player.get(_as_text(r['black_user']), 0) + 1
+    for game in candidates:
+        if _as_text(game['id']) in counted:  # Beta 124
+            continue
+        # Beta 143 (500#315/#316): mesmo minimo por desfecho e mesmo
+        # teto por jogador do sync — a pre-checagem nao pode divergir.
+        if _safe_int(game['history_plies']) < _club_war_min_plies(game['status']):  # Beta 289 (500#321)
+            continue
+        if _club_war_countable_points(
+                _as_text(game['white_user']), _as_text(game['black_user']),
+                _safe_int(game['white_club']), _safe_int(game['black_club']),
+                _as_text(game['winner']), per_player) is None:
+            continue
+        return True
+    return False
+
+
+def _club_sync_war(conn, war):
+    """Conta partidas encerradas entre os elencos e encerra guerra vencida.
+
+    O placar é materializado em club_war_games com chave (war_id, game_id):
+    sincronizar duas vezes (dois membros abrindo o clube juntos) nunca conta
+    a mesma partida de novo. Teto de 10 partidas pontuadas por jogador evita
+    farmar a guerra sozinho contra um único adversário.
+
+    Beta 120 (#83): pré-checagem somente-leitura antes da trava. GET do
+    clube sincronizava as 12 guerras de qualquer status tomando BEGIN
+    IMMEDIATE sempre — sem nada vencido, sob trava externa o GET
+    esperava e virava 500. Agora: guerra encerrada nem olha; pendente
+    só toma trava se expirou; ativa só se venceu, tem candidato não
+    pontuado ou placar gravado divergente. Havendo transição, o sync
+    completo roda sob a trava como antes (pagamento/placar frescos).
+    Quem já está em transação de escrita (POSTs) segue direto.
+    """
+    import datetime
+    status = _as_text(war['status'])  # Beta 102
+    if status not in ('pending', 'active'):
+        return
+    if status == 'pending':
+        created = _club_parse_text(war['created_at'])
+        now_pending = _utcnow_naive()
+        # Beta 108 (300#114): created_at corrompido (texto/BLOB) fazia o
+        # parse voltar None e a pendente NUNCA expirava — os dois clubes
+        # ficavam bloqueados para sempre (toda declaração nova levava
+        # 409). Data ilegível ou no futuro além da tolerância de relógio
+        # também expira: pendente legítima tem data legível e passada.
+        if created is not None and \
+                now_pending - created <= datetime.timedelta(hours=CLUB_WAR_PENDING_TTL_HOURS) and \
+                created - now_pending <= datetime.timedelta(minutes=CLUB_WAR_PENDING_FUTURE_TOLERANCE_MINUTES):
+            return  # pendente dentro do prazo: GET não escreve nada
+        if not getattr(conn, 'in_transaction', False):
+            conn.execute("BEGIN IMMEDIATE")
+        # Beta 120: finished_at gravado na expiração (cooldown do par).
+        conn.execute(
+            "UPDATE club_wars SET status = 'expired', "
+            "finished_at = CURRENT_TIMESTAMP "
+            "WHERE id = ? AND CAST(status AS TEXT) = 'pending'",
+            (war['id'],))
+        return
+    now = _utcnow_naive()
+    ends = _club_parse_text(war['ends_at'])
+    window_end = min(now, ends) if ends else now
+    if not getattr(conn, 'in_transaction', False):
+        # Pré-checagem de leitura: sem transição, nenhuma trava.
+        score_a, score_b, _ = _club_war_scores(conn, war['id'])
+        needs_sync = ends is None or now >= ends or \
+            _finite_float(war['score_a']) != score_a or \
+            _finite_float(war['score_b']) != score_b or \
+            _club_war_has_unscored(conn, war, window_end)
+        if not needs_sync:
+            return
+        # Beta 72: sincronizar sob BEGIN IMMEDIATE — sem a trava, dois
+        # syncs simultâneos furavam o teto de 10 partidas por jogador.
+        conn.execute("BEGIN IMMEDIATE")
+        # Relê sob a trava: outro sync pode ter encerrado/pontuado no
+        # meio do caminho; o corpo abaixo usa a linha fresca.
+        fresh = conn.execute(
+            f"SELECT {_CLUB_WAR_ROW_COLUMNS} FROM club_wars WHERE id = ?", (war['id'],)).fetchone()
+        if not fresh or _as_text(fresh['status']) != 'active':
+            return
+        war = fresh
+        now = _utcnow_naive()
+        ends = _club_parse_text(war['ends_at'])
+        window_end = min(now, ends) if ends else now
+    candidates = _club_war_candidates(conn, war, window_end)
+    counted = {_as_text(r['game_id']) for r in conn.execute(
+        "SELECT game_id FROM club_war_games WHERE CAST(war_id AS INTEGER) = ?", (_safe_int(war['id']),)).fetchall()}  # Beta 124: gemea BLOB reconhecida
+    per_player = {}
+    for r in conn.execute(
+            "SELECT MAX(CAST(white_user AS TEXT)) AS white_user, MAX(CAST(black_user AS TEXT)) AS black_user "
+            "FROM club_war_games WHERE CAST(war_id AS INTEGER) = ? GROUP BY CAST(game_id AS TEXT)",
+            (_safe_int(war['id']),)).fetchall():  # Beta 124: teto por jogador sem gemea
+        per_player[_as_text(r['white_user'])] = per_player.get(_as_text(r['white_user']), 0) + 1  # Beta 101: chave decodificada
+        per_player[_as_text(r['black_user'])] = per_player.get(_as_text(r['black_user']), 0) + 1
+    for game in candidates:
+        if _as_text(game['id']) in counted:  # Beta 124
+            continue
+        # Beta 72: partida pontuada exige histórico mínimo (rendição/
+        # abandono instantâneo não conta). Beta 143 (500#316):
+        # rendição/abandono exige 20 meios-lances, o dobro do mate/
+        # empate — 10 meios-lances e render combinado era farm barato.
+        if _safe_int(game['history_plies']) < _club_war_min_plies(game['status']):  # Beta 289 (500#321)
+            continue
+        # Beta 101: winner/clubes decodificados — BLOB contava empate como vitória do lado errado
+        winner_text = _as_text(game['winner'])
+        white_club, black_club = _safe_int(game['white_club']), _safe_int(game['black_club'])
+        # Beta 143 (500#315): teto por jogador, nao por partida (ver
+        # _club_war_countable_points). Sem ponto p/ ninguem, nao grava.
+        countable = _club_war_countable_points(
+            _as_text(game['white_user']), _as_text(game['black_user']),
+            white_club, black_club, winner_text, per_player)
+        if countable is None:
+            continue
+        points, counted_users = countable
+        inserted = conn.execute(
+            # Beta 124: INSERT OR IGNORE nao colidia com gemea BLOB.
+            # Beta 139 (500#308): counted_at e quando a partida
+            # TERMINOU (updated_at), nao quando o sync rodou — sync
+            # tardio jogava os pontos p/ a temporada do mes errado.
+            "INSERT INTO club_war_games "
+            "(war_id, game_id, points_a, points_b, white_user, black_user, winner, counted_at) "
+            "SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM club_war_games "
+            "WHERE CAST(war_id AS INTEGER) = ? AND CAST(game_id AS TEXT) = ?)",
+            (war['id'], _as_text(game['id']), points.get(_safe_int(war['club_a']), 0.0),
+             points.get(_safe_int(war['club_b']), 0.0), _as_text(game['white_user']),
+             _as_text(game['black_user']), winner_text, _as_text(game['updated_at']),
+             _safe_int(war['id']), _as_text(game['id'])))
+        if inserted.rowcount == 1:
+            # Beta 143 (500#315): so consome teto quem estava sob ele;
+            # quem ja estava no teto nao acumula alem do limite.
+            for counted_user in counted_users:
+                per_player[counted_user] = per_player.get(counted_user, 0) + 1
+    score_a, score_b, _ = _club_war_scores(conn, war['id'])
+    conn.execute(
+        "UPDATE club_wars SET score_a = ?, score_b = ? WHERE id = ? AND CAST(status AS TEXT) = 'active'",
+        (score_a, score_b, war['id']))
+    # Beta 108 (300#114): ends_at corrompido (parse None) também nunca
+    # encerrava a guerra ativa e bloqueava os clubes para sempre.
+    # Encerra agora com o placar contado (a regra de recompensa do
+    # _club_finish_war continua valendo: sem 2 partidas, cancela).
+    if ends is None or now >= ends:
+        winner = war['club_a'] if score_a > score_b else war['club_b'] if score_b > score_a else None
+        _club_finish_war(conn, war, winner)
+
+
+def _club_finish_expired_tournaments(conn, club_id, now=None):
+    """Beta 108 (300#112): torneio interno nunca virava 'finished' — o
+    status ficava 'open' para sempre depois do ends_at (a tela mostrava
+    torneio encerrado como aberto e nada distinguia ativo de velho).
+    Encerra os vencidos (ends_at corrompido também encerra, como a
+    guerra pendente da Beta 108) com UPDATE guardado pelo status, para
+    dois detalhes simultâneos não disputarem a transição."""
+    import datetime
+    now = now or _utcnow_naive()
+    # Beta 120 (#83): pré-checagem somente-leitura — sem torneio aberto
+    # vencido, o GET não toma trava de escrita (antes o BEGIN IMMEDIATE
+    # era incondicional). Havendo vencido, relê sob a trava.
+    def _expired_open():
+        return [row for row in conn.execute(
+            "SELECT id, ends_at FROM club_tournaments WHERE club_id = ? "
+            "AND CAST(status AS TEXT) = 'open'", (club_id,)).fetchall()
+            if _club_parse_text(row['ends_at']) is None
+            or _club_parse_text(row['ends_at']) <= now]
+    expired = _expired_open()
+    if not expired:
+        return 0
+    if not getattr(conn, 'in_transaction', False):
+        conn.execute("BEGIN IMMEDIATE")  # mesmo padrão do _club_sync_war
+        expired = _expired_open()
+    finished = 0
+    for row in expired:
+        claimed = conn.execute(
+            "UPDATE club_tournaments SET status = 'finished' WHERE id = ? "
+            "AND CAST(status AS TEXT) = 'open'", (row['id'],))
+        finished += claimed.rowcount
+    return finished
+
+
+def _club_war_payload(conn, war, club_id, include_messages=True):
+    """Guerra do ponto de vista de um dos clubes (placar, MVP, elenco)."""
+    # Beta 121: comparação normalizada — club_a em BLOB (b'2') != 2
+    # invertia o ponto de vista (placar/adversário trocados).
+    mine_is_a = _safe_int(war['club_a']) == club_id
+    opponent_id = _safe_int(war['club_b']) if mine_is_a else _safe_int(war['club_a'])
+    opponent = conn.execute(
+        "SELECT id, name, badge_id, tag FROM clubs WHERE id = ?", (opponent_id,)).fetchone()
+    score_a, score_b, games = _club_war_scores(conn, war['id'])
+    # Pontos por jogador: vitória 1, empate 0,5 (MVP e tabela da guerra).
+    player_points = {}
+    for r in conn.execute(
+            # Beta 125: gemea TEXT+BLOB da mesma partida dobrava MVP/stats
+            # (o placar ja deduplicava desde a Beta 124).
+            "SELECT MAX(CAST(white_user AS TEXT)) AS white_user, "
+            "MAX(CAST(black_user AS TEXT)) AS black_user, "
+            "MAX(CAST(winner AS TEXT)) AS winner FROM club_war_games "
+            "WHERE CAST(war_id AS INTEGER) = ? GROUP BY CAST(game_id AS TEXT)",
+            (_safe_int(war['id']),)).fetchall():
+        # Beta 139 (500#317): winner fora do dominio nao vira vitoria
+        # das pretas nem MVP arbitrario; linha podre e ignorada.
+        if _as_text(r['winner']) not in ('white', 'black', 'draw'):
+            continue
+        # Beta 101: decodificado — empate em BLOB virava vitória das pretas no placar de pontos
+        if _as_text(r['winner']) == 'draw':
+            player_points[_as_text(r['white_user'])] = player_points.get(_as_text(r['white_user']), 0) + CLUB_WAR_DRAW_POINTS
+            player_points[_as_text(r['black_user'])] = player_points.get(_as_text(r['black_user']), 0) + CLUB_WAR_DRAW_POINTS
+        else:
+            winner_user = _as_text(r['white_user']) if _as_text(r['winner']) == 'white' else _as_text(r['black_user'])
+            player_points[winner_user] = player_points.get(winner_user, 0) + CLUB_WAR_WIN_POINTS
+    roster = {_as_text(r['username']): r['club_id'] for r in conn.execute(
+        "SELECT username, club_id FROM club_war_members WHERE war_id = ?", (war['id'],)).fetchall()}
+    member_stats = sorted(
+        ({'username': _as_text(u), 'club_id': roster.get(_as_text(u)), 'points': p}  # Beta 94: roster por nome decodificado
+         # Beta 139 (500#317): quem nao esta no elenco nao entra no
+         # MVP/stats (linha de guerra forjada/corrompida).
+         for u, p in player_points.items()
+         if not roster or _as_text(u) in roster),  # roster vazio = guerra legada
+        key=lambda item: (-item['points'], item['username']))[:CLUB_WAR_MEMBER_STATS_LIMIT]
+    mvp = member_stats[0]['username'] if member_stats else None
+    # Beta 72: chat da guerra não vaza para não-membro do clube público.
+    messages = ([{
+        'sender': _as_text(r['sender']), 'club_id': r['club_id'], 'content': _as_text(r['content']),  # Beta 94
+        'created_at': _as_text(r['created_at']),
+    } for r in conn.execute(
+        "SELECT sender, club_id, content, created_at FROM club_war_messages "
+        f"WHERE war_id = ? ORDER BY id DESC LIMIT {CLUB_WAR_MESSAGES_LIMIT}", (war['id'],)).fetchall()][::-1]
+        if include_messages else [])
+    head = conn.execute("""
+        SELECT winner_club_id, COUNT(*) AS n FROM club_wars
+        WHERE status = 'finished' AND ((CAST(club_a AS INTEGER) = ? AND CAST(club_b AS INTEGER) = ?) OR (CAST(club_a AS INTEGER) = ? AND CAST(club_b AS INTEGER) = ?))
+        GROUP BY winner_club_id
+    """, (club_id, opponent_id, opponent_id, club_id)).fetchall()
+    head_to_head = {'wins': 0, 'losses': 0, 'draws': 0}
+    for r in head:
+        if r['winner_club_id'] is None:
+            head_to_head['draws'] += r['n']
+        elif _safe_int(r['winner_club_id']) == club_id:  # Beta 121: BLOB
+            head_to_head['wins'] += r['n']
+        elif _safe_int(r['winner_club_id']) == opponent_id:
+            head_to_head['losses'] += r['n']
+        # Beta 139 (500#317): winner_club_id de terceiro (corrompido)
+        # nao conta como derrota de ninguem.
+    return {
+        'id': war['id'], 'status': _as_text(war['status']), 'friendly': bool(_safe_int(war['friendly'], 0)),  # Beta 90/94
+        'duration_hours': _safe_int(war['duration_hours'], CLUB_WAR_DURATION_DEFAULT_HOURS), 'starts_at': _as_text(war['starts_at']),  # Beta 89/94
+        'ends_at': _as_text(war['ends_at']), 'created_by': _as_text(war['created_by']),  # Beta 94
+        'opponent': {'id': opponent_id, 'name': _as_text(opponent['name']) if opponent else '?',  # Beta 94
+                     'badge_id': _safe_int(opponent['badge_id'], 1) if opponent else 1,  # Beta 91
+                     'tag': _as_text(opponent['tag']) if opponent else ''},  # Beta 94
+        'score': score_a if mine_is_a else score_b,
+        'opponent_score': score_b if mine_is_a else score_a,
+        'games': games, 'mvp': mvp, 'member_stats': member_stats,
+        # Beta 139 (500#317): vencedor so se for um dos dois clubes.
+        'winner_club_id': (_safe_int(war['winner_club_id'])
+                           if _safe_int(war['winner_club_id']) in
+                           (_safe_int(war['club_a']), _safe_int(war['club_b']))
+                           else None),
+        'is_challenger': mine_is_a, 'messages': messages,
+        'head_to_head': head_to_head,
+    }
+
+
+def _club_member_stats(conn, usernames):
+    """V/E/D, partidas da semana e Estudos de cada membro em poucas consultas."""
+    stats = {u: {'games': 0, 'wins': 0, 'draws': 0, 'losses': 0,
+                 'week_games': 0, 'studies': 0} for u in usernames}
+    if not usernames:
+        return stats
+    marks = sql_placeholders(len(usernames))
+    # Beta 72: agregação em SQL (GROUP BY) em vez de fetchall de todas as
+    # partidas dos membros; week_games conta só PvP da semana-calendário
+    # corrente, a mesma regra do resgate da meta.
+    # Beta 141 (500#304): games/wins/draws/losses do clube (hall e
+    # ranking internos) contam só PvP, nos dois lados — vitória contra
+    # bot não infla o hall. O perfil público tem contagem própria e
+    # fica fora do escopo deste item (não mexer aqui).
+    week_start, week_end = _club_week_bounds()
+    rows = conn.execute(f"""
+        SELECT username, COUNT(*) AS games,
+               SUM(CASE WHEN result = 'win' THEN 1 ELSE 0 END) AS wins,
+               SUM(CASE WHEN result = 'draw' THEN 1 ELSE 0 END) AS draws,
+               SUM(CASE WHEN result = 'loss' THEN 1 ELSE 0 END) AS losses,
+               SUM(CASE WHEN game_type = 'pvp' AND updated_at >= ?
+                         AND updated_at < ? THEN 1 ELSE 0 END) AS week_games
+        FROM (
+            -- Beta 125: DISTINCT por partida decodificada; gemea
+            -- TEXT+BLOB dobrava V/E/D e week_games do membro.
+            SELECT DISTINCT CAST(id AS TEXT) AS gid,
+                   CAST(white_user AS TEXT) AS username,
+                   CAST(game_type AS TEXT) AS game_type,
+                   CAST(updated_at AS TEXT) AS updated_at,
+                   CASE WHEN CAST(winner AS TEXT) = 'draw' THEN 'draw'
+                        WHEN CAST(winner AS TEXT) = 'white' THEN 'win' ELSE 'loss' END AS result
+            FROM games WHERE CAST(winner AS TEXT) IN ('white', 'black', 'draw')
+              AND CAST(game_type AS TEXT) = 'pvp'  -- Beta 141 (500#304)
+              AND CAST(white_user AS TEXT) IN ({marks})
+            UNION ALL
+            SELECT DISTINCT CAST(id AS TEXT) AS gid,
+                   CAST(black_user AS TEXT) AS username,
+                   CAST(game_type AS TEXT) AS game_type,
+                   CAST(updated_at AS TEXT) AS updated_at,
+                   CASE WHEN CAST(winner AS TEXT) = 'draw' THEN 'draw'
+                        WHEN CAST(winner AS TEXT) = 'black' THEN 'win' ELSE 'loss' END AS result
+            FROM games WHERE CAST(winner AS TEXT) IN ('white', 'black', 'draw')
+              AND CAST(game_type AS TEXT) = 'pvp'  -- Beta 141 (500#304)
+              AND CAST(black_user AS TEXT) IN ({marks})
+        ) AS sides
+        GROUP BY username
+    """, (week_start, week_end, *usernames, *usernames)).fetchall()
+    for r in rows:
+        if r['username'] in stats:
+            for key in ('games', 'wins', 'draws', 'losses', 'week_games'):
+                stats[r['username']][key] = int(r[key] or 0)
+    # Beta 141 (500#304): Estudos do clube só dos temas da whitelist
+    # (a mesma de user.py sync_study_progress) — study_fast e
+    # gambit_* são contadores próprios e não inflam o ranking de
+    # Estudos; tema corrompido/NULL também fica fora. CAST casa
+    # theme gravado em BLOB.
+    _study_themes = ('attack', 'defense', 'mate1', 'mate2', 'mate3',
+                     'pawn', 'knight', 'bishop', 'queen', 'king')
+    _theme_marks = sql_placeholders(len(_study_themes))
+    for r in conn.execute(
+            f"SELECT CAST(username AS TEXT) AS username, COUNT(DISTINCT CAST(puzzle_id AS TEXT)) AS n FROM study_solved WHERE CAST(username AS TEXT) IN ({marks}) AND CAST(theme AS TEXT) IN ({_theme_marks}) GROUP BY CAST(username AS TEXT)",  # Beta 125: gemea nao dobra estudos
+            (*usernames, *_study_themes)).fetchall():
+        if r['username'] in stats:
+            stats[r['username']]['studies'] = int(r['n'] or 0)
+    return stats
+
+def _club_extra_payload(conn, club, username, role):
+    """Utilidades do clube calculadas na leitura (sem tabelas de cache)."""
+    import datetime
+    club_id = club['id']
+    # Beta 116 (#83/S4): sincroniza as guerras ANTES de montar o
+    # payload e relê o clube. Antes o sync rodava no meio (depois das
+    # conquistas) e trophies/xp/divisão saíam da linha velha lida no
+    # detalhe — troféu pago na sincronização só aparecia na próxima
+    # abertura. A escrita continua no GET de propósito: é o gatilho
+    # que encerra guerra vencida e paga troféu/XP (os outros caminhos
+    # — declarar/responder/cancelar/render — só sincronizam quando
+    # alguém age sobre a guerra; tirar daqui atrasaria o pagamento
+    # por tempo indeterminado).
+    # Beta 120 (#83): sincroniza só pendente/ativa (encerrada não tem
+    # transição) e o _club_sync_war só toma trava se houver transição
+    # — GET sem nada vencido é somente-leitura.
+    # Beta 139 (500#307): sync de TODAS as pendentes/ativas (antes
+    # LIMIT 12 DESC: a 13a guerra vencida nunca expirava/encerrava
+    # pelo detalhe). O payload segue mostrando as 12 recentes.
+    for _war in conn.execute(
+            f"SELECT {_CLUB_WAR_ROW_COLUMNS} FROM club_wars WHERE (CAST(club_a AS INTEGER) = ? OR CAST(club_b AS INTEGER) = ?) "
+            "AND CAST(status AS TEXT) IN ('pending', 'active') "
+            "ORDER BY id ASC",
+            (club_id, club_id)).fetchall():
+        _club_sync_war(conn, _war)
+    _fresh_club = conn.execute(
+        f"SELECT {_CLUB_ROW_COLUMNS} FROM clubs WHERE id = ?", (club_id,)).fetchone()
+    if _fresh_club:
+        club = _fresh_club
+    # Beta 72: não-membro de clube público não vê interno (presença,
+    # doações, check-ins, cofre, feed, chat da guerra, ids de partidas).
+    is_member = role is not None
+    members = conn.execute(f"""
+        SELECT cm.username, cm.role, cm.nickname, cm.title,
+               COALESCE(cm.checkins, 0) AS checkins,
+               COALESCE(cm.donated, 0) AS donated,
+               cm.joined_at, COALESCE(u.rating, {CLUB_RATING_FALLBACK}) AS rating,
+               u.presence_invisible AS presence_invisible,
+               (SELECT p.last_seen_at FROM user_presence p
+                WHERE CAST(p.username AS TEXT) = CAST(cm.username AS TEXT)
+                ORDER BY CAST(p.last_seen_at AS TEXT) DESC LIMIT 1) AS last_seen_at  -- Beta 124: gemea nao duplica; tipo original (BLOB segue offline)
+        FROM club_members cm JOIN users u ON CAST(u.username AS TEXT) = CAST(cm.username AS TEXT)
+        WHERE cm.club_id = ?
+    """, (club_id,)).fetchall()
+    # Beta 124: gemea TEXT+BLOB em club_members duplicava o membro e
+    # dobrava checkins/doacoes; mescla por username decodificado
+    # (maior cargo, MAX de checkins/donated — nao soma a gemea).
+    _merged = {}
+    for r in members:
+        _name = _as_text(r['username'])
+        _row = dict(r)
+        if _name not in _merged:
+            _merged[_name] = _row
+        else:
+            _keep = _merged[_name]
+            if CLUB_ROLE_RANK.get(_as_text(_row['role']), 0) > CLUB_ROLE_RANK.get(_as_text(_keep['role']), 0):
+                _row['checkins'] = max(_safe_int(_row['checkins']), _safe_int(_keep['checkins']))
+                _row['donated'] = max(_safe_int(_row['donated']), _safe_int(_keep['donated']))
+                _merged[_name] = _row
+            else:
+                _keep['checkins'] = max(_safe_int(_keep['checkins']), _safe_int(_row['checkins']))
+                _keep['donated'] = max(_safe_int(_keep['donated']), _safe_int(_row['donated']))
+    members = list(_merged.values())
+    usernames = [_as_text(r['username']) for r in members]
+    stats = _club_member_stats(conn, usernames)
+    # Beta 72: pontos de guerra agregados em SQL, sem fetchall do histórico.
+    war_points = {}
+    for r in conn.execute(f"""
+            -- Beta 125: DISTINCT por (guerra, partida, jogador): gemea
+            -- TEXT+BLOB nao dobra a contribuicao do membro.
+            SELECT username, SUM(points) AS pts FROM (
+                SELECT DISTINCT CAST(wg.war_id AS INTEGER) AS wid,
+                       CAST(wg.game_id AS TEXT) AS gid,
+                       CAST(wg.white_user AS TEXT) AS username,
+                       CASE WHEN CAST(wg.winner AS TEXT) = 'draw' THEN {CLUB_WAR_DRAW_POINTS}
+                            WHEN CAST(wg.winner AS TEXT) = 'white' THEN {CLUB_WAR_WIN_POINTS} ELSE 0 END AS points
+                FROM club_war_games wg
+                JOIN club_war_members wm ON CAST(wm.war_id AS INTEGER) = CAST(wg.war_id AS INTEGER)
+                     AND CAST(wm.club_id AS INTEGER) = ?
+                     AND CAST(wm.username AS TEXT) = CAST(wg.white_user AS TEXT)
+                UNION ALL
+                SELECT DISTINCT CAST(wg.war_id AS INTEGER) AS wid,
+                       CAST(wg.game_id AS TEXT) AS gid,
+                       CAST(wg.black_user AS TEXT) AS username,
+                       CASE WHEN CAST(wg.winner AS TEXT) = 'draw' THEN {CLUB_WAR_DRAW_POINTS}
+                            WHEN CAST(wg.winner AS TEXT) = 'black' THEN {CLUB_WAR_WIN_POINTS} ELSE 0 END AS points
+                FROM club_war_games wg
+                JOIN club_war_members wm ON CAST(wm.war_id AS INTEGER) = CAST(wg.war_id AS INTEGER)
+                     AND CAST(wm.club_id AS INTEGER) = ?
+                     AND CAST(wm.username AS TEXT) = CAST(wg.black_user AS TEXT)
+            ) AS war_sides GROUP BY username
+            """, (club_id, club_id)).fetchall():
+        if _as_text(r['username']) in usernames:
+            war_points[_as_text(r['username'])] = _finite_float(r['pts'])  # Beta 86: pontos finitos
+    now = _utcnow_naive()
+    online_cutoff = (now - datetime.timedelta(seconds=PRESENCE_ONLINE_WINDOW_SECONDS)).strftime('%Y-%m-%d %H:%M:%S')
+    online_ceiling = (now + datetime.timedelta(seconds=PRESENCE_FUTURE_TOLERANCE_SECONDS)).strftime('%Y-%m-%d %H:%M:%S')  # Beta 99: futuro não é online
+    member_rows = []
+    # Beta 106 (300#82): o total de check-ins é do CLUBE, não do visitante —
+    # somar a partir das linhas zeradas de não-membro zerava o
+    # weekly_report e o progresso da missão de check-ins. Os valores por
+    # membro seguem zerados para visitante (Beta 72: interno); só o total
+    # acumula o valor real do banco.
+    checkins_total = 0
+    for r in members:
+        st = stats[_as_text(r['username'])]  # Beta 124
+        real_checkins = _safe_int(r['checkins'])
+        checkins_total += real_checkins
+        checkins = real_checkins if is_member else 0
+        donated = _safe_int(r['donated']) if is_member else 0
+        member_rows.append({
+            'username': _as_text(r['username']), 'role': _as_text(r['role']), 'rating': _safe_int(r['rating'], CLUB_RATING_FALLBACK),  # Beta 94
+            'nickname': _as_text(r['nickname']), 'title': _as_text(r['title']),  # Beta 94
+            'joined_at': _as_text(r['joined_at']), 'checkins': checkins, 'donated': donated,  # Beta 94
+            # Beta 141 (500#263, parcial): o payload do clube não manda
+            # mais o last_seen_at exato de ninguém (nem para membro) —
+            # presença é só o bool online; a tela já guarda a ausência
+            # da chave. O valor cru segue só nesta leitura interna.
+            # Beta 149 (500#263): invisivel aparece offline tambem no clube.
+            'online': bool(isinstance(r['last_seen_at'], str) and online_cutoff <= r['last_seen_at'] <= online_ceiling
+                           and not presence_invisible_value(r['presence_invisible'])),  # Beta 99: janela com teto; Beta 91: BLOB virava 500
+            # Beta 118 (500#305): visitante nao ve contribuicao — checkins/
+            # donated ja iam zerados, mas war_points vazava o interno.
+            'contribution': round((war_points.get(_as_text(r['username']), 0) if is_member else 0) + checkins + donated / CLUB_CONTRIBUTION_DONATED_COINS_PER_POINT, 1),
+            **st,
+        })
+    member_rows.sort(key=lambda m: (-CLUB_ROLE_RANK.get(m['role'], 0), -m['rating'], m['username']))
+    ratings = [m['rating'] for m in member_rows] or [0]
+    week_games = sum(m['week_games'] for m in member_rows)
+    messages_total = conn.execute(
+        "SELECT COUNT(*) AS n FROM club_messages WHERE club_id = ?", (club_id,)).fetchone()['n']
+    # Beta 139 (500#303): missao/relatorio SEMANAIS contam so a semana
+    # corrente (seg-dom UTC, mesma janela da meta). Antes checkins
+    # cumulativos e mensagens historicas fechavam a missao para sempre.
+    # Check-in da semana vem do feed de eventos (kind='checkin'), que
+    # tem timestamp; a coluna checkins do membro e cumulativa.
+    _wk_start, _wk_end = _club_week_bounds(now)
+    week_messages = _safe_int(conn.execute(
+        "SELECT COUNT(*) AS n FROM club_messages WHERE club_id = ? "
+        "AND CAST(sent_at AS TEXT) >= ? AND CAST(sent_at AS TEXT) < ?",
+        (club_id, _wk_start, _wk_end)).fetchone()['n'])
+    week_checkins = _safe_int(conn.execute(
+        "SELECT COUNT(*) AS n FROM club_events WHERE club_id = ? "
+        "AND CAST(kind AS TEXT) = 'checkin' "
+        "AND CAST(created_at AS TEXT) >= ? AND CAST(created_at AS TEXT) < ?",
+        (club_id, _wk_start, _wk_end)).fetchone()['n'])
+    # Beta 106 (300#82): checkins_total já vem real do loop acima.
+    # Atividade dos últimos 7 dias (partidas encerradas dos membros por dia).
+    # Beta 72: uma consulta agregada em vez de uma por dia.
+    activity_counts = {}
+    if usernames:
+        marks = sql_placeholders(len(usernames))
+        first_day = (now - datetime.timedelta(days=CLUB_ACTIVITY_LOOKBACK_DAYS)).strftime('%Y-%m-%d')
+        for r in conn.execute(f"""
+                SELECT substr(CAST(updated_at AS TEXT), 1, 10) AS day, COUNT(*) AS n FROM games
+                WHERE CAST(winner AS TEXT) IN ('white', 'black', 'draw')
+                  AND substr(CAST(updated_at AS TEXT), 1, 10) >= ?
+                  AND (CAST(white_user AS TEXT) IN ({marks}) OR CAST(black_user AS TEXT) IN ({marks}))
+                GROUP BY substr(CAST(updated_at AS TEXT), 1, 10)
+                """, (first_day, *usernames, *usernames)).fetchall():
+            activity_counts[r['day']] = int(r['n'] or 0)
+    activity = []
+    for offset in range(CLUB_ACTIVITY_LOOKBACK_DAYS, -1, -1):
+        day = (now - datetime.timedelta(days=offset)).strftime('%Y-%m-%d')
+        activity.append({'day': day, 'games': activity_counts.get(day, 0)})
+    streak = 0
+    for item in reversed(activity):
+        if item['games']:
+            streak += 1
+        elif item is not activity[-1]:
+            break
+    goal = max(CLUB_WEEKLY_GOAL_MIN,
+               _safe_int(club['weekly_goal'], CLUB_WEEKLY_GOAL_DEFAULT))  # Beta 72
+    week_key = _club_week_key(now)  # Beta 79: segunda-feira da semana (ver helper)
+    missions = [
+        {'key': 'week_games', 'progress': min(week_games, goal), 'goal': goal},
+        {'key': 'checkins', 'progress': min(week_checkins, CLUB_MISSION_CHECKINS_GOAL), 'goal': CLUB_MISSION_CHECKINS_GOAL},  # Beta 139 (500#303)
+        {'key': 'messages', 'progress': min(week_messages, CLUB_MISSION_MESSAGES_GOAL), 'goal': CLUB_MISSION_MESSAGES_GOAL},  # Beta 139 (500#303)
+    ]
+    achievements = [
+        {'key': 'members5', 'unlocked': len(member_rows) >= CLUB_ACHIEVEMENT_MEMBERS_5},
+        {'key': 'members10', 'unlocked': len(member_rows) >= CLUB_ACHIEVEMENT_MEMBERS_10},
+        {'key': 'members25', 'unlocked': len(member_rows) >= CLUB_ACHIEVEMENT_MEMBERS_25},
+        {'key': 'xp100', 'unlocked': _safe_int(club['xp'], 0) >= CLUB_ACHIEVEMENT_XP_100},  # Beta 80: texto não derruba o detalhe
+        {'key': 'xp500', 'unlocked': _safe_int(club['xp'], 0) >= CLUB_ACHIEVEMENT_XP_500},
+        {'key': 'trophy1', 'unlocked': _safe_int(club['trophies'], 0) >= CLUB_ACHIEVEMENT_TROPHY_1},
+        {'key': 'trophy5', 'unlocked': _safe_int(club['trophies'], 0) >= CLUB_ACHIEVEMENT_TROPHY_5},
+        {'key': 'chat50', 'unlocked': messages_total >= CLUB_ACHIEVEMENT_CHAT_50},
+        {'key': 'active10', 'unlocked': week_games >= CLUB_ACHIEVEMENT_ACTIVE_10},
+    ]
+    # Beta 116 (#83/S4): guerras já sincronizadas no início do payload.
+    wars = conn.execute(
+        f"SELECT {_CLUB_WAR_ROW_COLUMNS} FROM club_wars WHERE CAST(club_a AS INTEGER) = ? OR CAST(club_b AS INTEGER) = ? ORDER BY id DESC LIMIT {CLUB_WAR_HISTORY_LIMIT}",
+        (club_id, club_id)).fetchall()
+    war_payloads = [_club_war_payload(conn, war, club_id, include_messages=is_member) for war in wars]
+    current_war = next((w for w in war_payloads if w['status'] in ('pending', 'active')), None)
+    season = conn.execute("""
+        -- Beta 125: gemea TEXT+BLOB nao dobra os pontos da temporada.
+        SELECT COALESCE(SUM(pts), 0) AS pts FROM (
+            SELECT MAX(CASE WHEN CAST(w.club_a AS INTEGER) = ? THEN wg.points_a ELSE wg.points_b END) AS pts
+            FROM club_war_games wg JOIN club_wars w ON CAST(w.id AS INTEGER) = CAST(wg.war_id AS INTEGER)
+            WHERE (CAST(w.club_a AS INTEGER) = ? OR CAST(w.club_b AS INTEGER) = ?)
+              AND substr(CAST(wg.counted_at AS TEXT), 1, 7) = ?
+            GROUP BY CAST(wg.war_id AS INTEGER), CAST(wg.game_id AS TEXT)
+        ) AS season_games
+    """, (club_id, club_id, club_id, now.strftime('%Y-%m'))).fetchone()['pts']
+    # Beta 129 (500#271): enquetes/eventos/torneios sao internos.
+    polls = []
+    # Beta 131 (500#299): TODAS as abertas entram (o teto de criacao
+    # ja e CLUB_OPEN_POLLS_LIMIT=5) — com LIMIT 3 a 4a/5a aberta
+    # ficava invisivel e sem voto. Encerradas: so as 3 recentes,
+    # como historico, sem esconder aberta nenhuma.
+    _poll_rows = []
+    if is_member:
+        _poll_rows = conn.execute(
+            f"SELECT {_CLUB_POLL_ROW_COLUMNS} FROM club_polls WHERE club_id = ? "
+            "AND CAST(status AS TEXT) = 'open' ORDER BY id DESC",
+            (club_id,)).fetchall()
+        _poll_rows += conn.execute(
+            f"SELECT {_CLUB_POLL_ROW_COLUMNS} FROM club_polls WHERE club_id = ? "
+            "AND COALESCE(CAST(status AS TEXT), '') != 'open' "
+            f"ORDER BY id DESC LIMIT {CLUB_CLOSED_POLLS_PAYLOAD_LIMIT}",
+            (club_id,)).fetchall()
+        _poll_rows.sort(key=lambda r: _safe_int(r['id']), reverse=True)
+    for poll in _poll_rows:
+        # Beta 72: options corrompidas viram lista vazia; votos agregados.
+        options = [o for o in _safe_json_list(poll['options']) if isinstance(o, str)]
+        votes = [0] * len(options)
+        for vote in conn.execute(
+                "SELECT option_index, COUNT(DISTINCT CAST(username AS TEXT)) AS n FROM club_poll_votes "  # Beta 119: duplicata BLOB nao conta 2x
+                "WHERE poll_id = ? GROUP BY option_index",
+                (poll['id'],)).fetchall():
+            option_index = _safe_int(vote['option_index'], -1)  # Beta 80: usar o saneado (texto passava na checagem e quebrava no índice)
+            if 0 <= option_index < len(votes):
+                votes[option_index] += _safe_int(vote['n'], 0)
+        my_vote_row = conn.execute(
+            "SELECT option_index FROM club_poll_votes WHERE poll_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (poll['id'], username)).fetchone() if username else None
+        # Beta 89: voto cru vazava texto; saneado, inválido volta a None.
+        _my_vote = _safe_int(my_vote_row['option_index'], -1) if my_vote_row else -1
+        my_vote = _my_vote if 0 <= _my_vote < len(options) else None  # Beta 117
+        # Beta 108 (300#110): enquete aberta há mais de 30 dias (ou com
+        # data corrompida) aparece encerrada — o voto já recusa nessas
+        # condições; sem isto a tela mostrava enquete "aberta" eterna.
+        poll_status = _as_text(poll['status'])
+        # Beta 116 (S7): _timestamp_expired é fail-closed também para
+        # created_at no futuro (enquete nunca expirava) e decodifica BLOB.
+        if poll_status == 'open' and _timestamp_expired(
+                poll['created_at'], days=CLUB_POLL_MAX_AGE_DAYS):
+            poll_status = 'closed'
+        polls.append({'id': poll['id'], 'question': _as_text(poll['question']), 'options': options,  # Beta 94
+                      'votes': votes, 'my_vote': my_vote, 'status': poll_status,  # Beta 94/108
+                      'created_by': _as_text(poll['created_by'])})  # Beta 94
+    events = []
+    # Beta 129 (500#300): busca com folga e filtra data valida em Python
+    # — starts_at corrompido ('zzz') ocupava o LIMIT e escondia o real.
+    _event_rows = []
+    if is_member:
+        # Beta 131: janela bilateral ANTES do LIMIT — evento passado
+        # (ou futuro absurdo alem do teto de criacao) ocupava as 50
+        # linhas e escondia o proximo evento real. A validacao em
+        # Python abaixo continua (starts_at corrompido nao passa).
+        _event_horizon = now + datetime.timedelta(
+            days=CLUB_EVENT_MAX_AHEAD_DAYS)
+        for _ev in conn.execute(
+                f"SELECT {_CLUB_EVENT_ROW_COLUMNS} FROM club_calendar_events WHERE club_id = ? "
+                "AND CAST(starts_at AS TEXT) >= ? "
+                "AND CAST(starts_at AS TEXT) <= ? "
+                f"ORDER BY CAST(starts_at AS TEXT) ASC LIMIT {CLUB_EVENTS_PAYLOAD_FETCH_LIMIT}",
+                (club_id, now.strftime('%Y-%m-%d %H:%M:%S'),
+                 _event_horizon.strftime('%Y-%m-%d %H:%M:%S'))).fetchall():
+            _when = _club_parse_text(_as_text(_ev['starts_at']))
+            if _when is not None and now <= _when <= _event_horizon:
+                _event_rows.append((_when, _ev))
+        _event_rows.sort(key=lambda pair: pair[0])
+    for _when, event in _event_rows[:CLUB_EVENTS_PAYLOAD_LIMIT]:
+        # Beta 108 (300#111): a lista de confirmados ia inteira no
+        # payload (sem teto). Corta nos primeiros 100 nomes e manda o
+        # total; i_am_going é conferido direto no banco, não na lista
+        # cortada (quem confirmou além dos 100 continua "indo").
+        rsvps = conn.execute(
+            # Beta 125: gemea TEXT+BLOB listava/contava a pessoa 2x e
+            # status em BLOB sumia da lista de confirmados.
+            "SELECT DISTINCT CAST(username AS TEXT) AS username FROM club_event_rsvps "
+            "WHERE event_id = ? AND CAST(status AS TEXT) = 'going' "
+            "ORDER BY username LIMIT ?",
+            (event['id'], CLUB_EVENT_GOING_PAYLOAD_LIMIT)).fetchall()
+        going_total = conn.execute(
+            "SELECT COUNT(DISTINCT CAST(username AS TEXT)) AS n FROM club_event_rsvps "
+            "WHERE event_id = ? AND CAST(status AS TEXT) = 'going'",
+            (event['id'],)).fetchone()['n']
+        events.append({'id': event['id'], 'title': _as_text(event['title']),  # Beta 94
+                       'starts_at': _as_text(event['starts_at']), 'created_by': _as_text(event['created_by']),  # Beta 94
+                       'going': [_as_text(r['username']) for r in rsvps],  # Beta 94
+                       'going_count': _safe_int(going_total),  # Beta 108 (300#111)
+                       'i_am_going': bool(username and conn.execute(
+                           "SELECT 1 FROM club_event_rsvps WHERE event_id = ? "
+                           "AND CAST(username AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'going'",
+                           (event['id'], username)).fetchone())})
+    # Beta 108 (300#112): encerra torneios vencidos antes de montar a
+    # lista (status 'finished' de verdade, não só na exibição).
+    _club_finish_expired_tournaments(conn, club_id, now)
+    tournaments = []
+    for tourney in (conn.execute(
+            f"SELECT {_CLUB_TOURNAMENT_ROW_COLUMNS} FROM club_tournaments WHERE club_id = ? ORDER BY id DESC LIMIT {CLUB_TOURNAMENTS_PAYLOAD_LIMIT}",
+            (club_id,)).fetchall() if is_member else []):  # Beta 129 (500#271)
+        points = {}
+        if usernames:
+            marks = sql_placeholders(len(usernames))
+            _seen_tourney_games = set()  # Beta 125: gemea nao pontua 2x
+            # Beta 146 (500#301): a tabela contava qualquer partida
+            # com winner na janela — rendicao de 1 lance farmava
+            # ponto, partida comecada antes do torneio entrava
+            # retroativa, a mesma partida pontuava em todos os
+            # torneios sobrepostos do clube e ate jogo contra si
+            # mesmo/ativo com winner gravado contava. Agora espelha
+            # a guerra (500#314/#316): so PvP encerrada, comecada e
+            # terminada dentro da janela, minimo de meios-lances
+            # por desfecho (rendicao exige o dobro) e cada partida
+            # pontua so no PRIMEIRO torneio do clube que a cobre.
+            for r in conn.execute(f"""
+                    SELECT CAST(id AS TEXT) AS gid, white_user, black_user, winner,
+                           status,
+                           -- Beta 289 (500#321): meios-lances no SQL,
+                           -- sem parsear o historico JSON (idem guerra).
+                           (CASE WHEN ((LENGTH(CAST(history AS TEXT)) - LENGTH(REPLACE(CAST(history AS TEXT), '"uci"', ''))) / 5) >= (CASE WHEN CAST(history AS TEXT) LIKE '["%' THEN ((LENGTH(CAST(history AS TEXT)) - LENGTH(REPLACE(CAST(history AS TEXT), '","', ''))) / 3) + ((LENGTH(CAST(history AS TEXT)) - LENGTH(REPLACE(CAST(history AS TEXT), '", "', ''))) / 4) + 1 ELSE 0 END) THEN ((LENGTH(CAST(history AS TEXT)) - LENGTH(REPLACE(CAST(history AS TEXT), '"uci"', ''))) / 5) ELSE (CASE WHEN CAST(history AS TEXT) LIKE '["%' THEN ((LENGTH(CAST(history AS TEXT)) - LENGTH(REPLACE(CAST(history AS TEXT), '","', ''))) / 3) + ((LENGTH(CAST(history AS TEXT)) - LENGTH(REPLACE(CAST(history AS TEXT), '", "', ''))) / 4) + 1 ELSE 0 END) END)
+                           AS history_plies
+                    FROM games
+                    WHERE CAST(game_type AS TEXT) = 'pvp'
+                      AND CAST(winner AS TEXT) IN ('white', 'black', 'draw')
+                      AND CAST(status AS TEXT) IN ('checkmate','stalemate','insufficient_material','dead_position','seventy_five_moves','fivefold_repetition','threefold_repetition','fifty_moves','draw_agreed','draw','resigned','timeout','finished')
+                      AND CAST(white_user AS TEXT) IN ({marks}) AND CAST(black_user AS TEXT) IN ({marks})
+                      AND CAST(white_user AS TEXT) != CAST(black_user AS TEXT)
+                      AND CAST(created_at AS TEXT) >= CAST(? AS TEXT)
+                      AND CAST(updated_at AS TEXT) <= CAST(? AS TEXT)
+                      AND NOT EXISTS (
+                          SELECT 1 FROM club_tournaments earlier
+                          WHERE CAST(earlier.club_id AS INTEGER) = CAST(? AS INTEGER)
+                            AND CAST(earlier.id AS INTEGER) < CAST(? AS INTEGER)
+                            AND CAST(games.created_at AS TEXT) >= CAST(earlier.starts_at AS TEXT)
+                            AND CAST(games.updated_at AS TEXT) <= CAST(earlier.ends_at AS TEXT))
+                    """, (*usernames, *usernames, tourney['starts_at'],
+                          tourney['ends_at'], club_id, tourney['id'])).fetchall():
+                if r['gid'] in _seen_tourney_games:
+                    continue
+                _seen_tourney_games.add(r['gid'])
+                if _safe_int(r['history_plies']) < _club_war_min_plies(r['status']):  # Beta 289 (500#321)
+                    continue  # Beta 146 (500#301): resign de 1 lance nao pontua
+                _wu, _bu = _as_text(r['white_user']), _as_text(r['black_user'])  # Beta 100: BLOB derrubava o detalhe do clube com 500
+                _winner = _as_text(r['winner'])  # Beta 102: empate em BLOB virava vitória das pretas
+                if _winner == 'draw':
+                    points[_wu] = points.get(_wu, 0) + CLUB_TOURNAMENT_DRAW_POINTS
+                    points[_bu] = points.get(_bu, 0) + CLUB_TOURNAMENT_DRAW_POINTS
+                else:
+                    winner_user = _wu if _winner == 'white' else _bu
+                    points[winner_user] = points.get(winner_user, 0) + CLUB_TOURNAMENT_WIN_POINTS
+        standings = sorted(
+            ({'username': u, 'points': p} for u, p in points.items()),
+            key=lambda item: (-item['points'], item['username']))[:CLUB_TOURNAMENT_STANDINGS_LIMIT]
+        tournaments.append({'id': tourney['id'], 'name': _as_text(tourney['name']),  # Beta 94
+                            'starts_at': _as_text(tourney['starts_at']), 'ends_at': _as_text(tourney['ends_at']),  # Beta 94
+                            'status': _as_text(tourney['status']), 'standings': standings})  # Beta 100
+    # Beta 72: feed de auditoria é interno; não-membro recebe vazio.
+    # Beta 142 (500#306): detail fora do payload — a tela so mostra
+    # kind/actor e o detail carrega snapshot interno (alvo do kick,
+    # campos de settings, valor doado) que membro comum nao precisa
+    # receber. O detail segue no banco p/ os tetos anti-farm.
+    feed = ([{'actor': _as_text(r['actor']), 'kind': _as_text(r['kind']),
+             'created_at': _as_text(r['created_at'])} for r in conn.execute(
+        "SELECT actor, kind, created_at FROM club_events WHERE club_id = ? "
+        f"ORDER BY id DESC LIMIT {CLUB_FEED_PAYLOAD_LIMIT}", (club_id,)).fetchall()] if is_member else [])
+    live_games, recent_games = [], []
+    if usernames and is_member:  # Beta 72: ids de partidas são internos
+        marks = sql_placeholders(len(usernames))
+        _seen_live = set()  # Beta 125: gemea nao lista a partida 2x
+        for r in conn.execute(f"""
+                SELECT id, white_user, black_user, status, winner, updated_at FROM games
+                WHERE (CAST(white_user AS TEXT) IN ({marks}) OR CAST(black_user AS TEXT) IN ({marks}))
+                  AND CAST(status AS TEXT) = 'active' AND CAST(updated_at AS TEXT) <= datetime('now', '+{CLUB_PAYLOAD_GAMES_FUTURE_TOLERANCE_DAYS} day') ORDER BY CAST(updated_at AS TEXT) DESC LIMIT {CLUB_LIVE_GAMES_PAYLOAD_LIMIT}  -- Beta 124 idem
+                """, (*usernames, *usernames)).fetchall():
+            if _as_text(r['id']) in _seen_live:
+                continue
+            _seen_live.add(_as_text(r['id']))
+            live_games.append({'id': _as_text(r['id']),  # Beta 125: id BLOB derrubava o detalhe (500) 'white_user': _as_text(r['white_user']),  # Beta 94: dict(r) cru derrubava com BLOB
+                               'black_user': _as_text(r['black_user']), 'status': _as_text(r['status']),
+                               'winner': _as_text(r['winner']), 'updated_at': _as_text(r['updated_at'])})
+        _seen_recent = set()  # Beta 125 idem
+        for r in conn.execute(f"""
+                SELECT id, white_user, black_user, status, winner, updated_at FROM games
+                WHERE (CAST(white_user AS TEXT) IN ({marks}) OR CAST(black_user AS TEXT) IN ({marks}))
+                  AND CAST(winner AS TEXT) IN ('white', 'black', 'draw') AND CAST(updated_at AS TEXT) <= datetime('now', '+{CLUB_PAYLOAD_GAMES_FUTURE_TOLERANCE_DAYS} day')
+                ORDER BY CAST(updated_at AS TEXT) DESC LIMIT {CLUB_RECENT_GAMES_PAYLOAD_LIMIT}  -- Beta 124 idem
+                """, (*usernames, *usernames)).fetchall():
+            if _as_text(r['id']) in _seen_recent:
+                continue
+            _seen_recent.add(_as_text(r['id']))
+            recent_games.append({'id': _as_text(r['id']),  # Beta 125 idem 'white_user': _as_text(r['white_user']),  # Beta 94
+                                 'black_user': _as_text(r['black_user']), 'status': _as_text(r['status']),
+                                 'winner': _as_text(r['winner']), 'updated_at': _as_text(r['updated_at'])})
+    pinned = None
+    # Beta 80: a fixada é conteúdo interno do clube — não-membro de clube
+    # público lia a mensagem sem entrar (a Beta 79 fechou o histórico, não ela).
+    if is_member and club['pinned_message_id']:
+        row = conn.execute(
+            "SELECT id, sender, content, sent_at FROM club_messages WHERE id = ? AND club_id = ?",
+            (club['pinned_message_id'], club_id)).fetchone()
+        pinned = ({'id': row['id'], 'sender': _as_text(row['sender']), 'content': _as_text(row['content']),  # Beta 94: dict(row) cru derrubava com BLOB
+                   'sent_at': _as_text(row['sent_at'])} if row else None)
+    created = _club_parse_text(club['created_at'])
+    # Beta 138 (500#229): nao-membro de clube publico recebe so o
+    # cartao de visita. Antes o extra vazava ranking interno,
+    # contribuicoes, estudos, hall, presenca online, atividade,
+    # missoes, guerras e relatorio semanal. Membro: payload igual.
+    # Campos seguem presentes (zerados/vazios) p/ a tela nao quebrar.
+    # Chaves internas seguem presentes zeradas (contrato da tela e
+    # dos testes antigos), sem os valores reais.
+    _public_member_rows = member_rows[:CLUB_MEMBERS_PAYLOAD_LIMIT] if is_member else [  # Beta 138 conf.5x: corte vale p/ membro tambem
+        {'username': m['username'], 'role': m['role'],
+         'rating': m['rating'], 'nickname': m['nickname'],
+         'title': m['title'], 'joined_at': '', 'checkins': 0,
+         'donated': 0, 'online': False,  # Beta 141 (500#263): sem last_seen_at
+         'contribution': 0, 'games': 0, 'wins': 0, 'draws': 0,
+         'losses': 0, 'week_games': 0, 'studies': 0}
+        for m in member_rows[:CLUB_MEMBERS_PAYLOAD_LIMIT]]
+    return {
+        'my_role': _as_text(role) if role else None,  # Beta 100: defesa em profundidade
+        # Beta 118 (500#309): valores fora do dominio nao vao ao payload
+        # (xp/trofeus/temporada negativos, max_members absurdo).
+        'level': _club_level(club['xp']), 'xp': max(0, _safe_int(club['xp'], 0)),
+        'xp_next_level': (_club_level(club['xp'])) * CLUB_XP_PER_LEVEL,
+        'trophies': max(0, _safe_int(club['trophies'], 0)), 'division': _club_division(club['trophies']),
+        'season_points': max(0.0, _finite_float(season)) if is_member else 0.0,  # Beta 85/138
+        'announcement': _as_text(club['announcement']) if is_member else '', 'pinned_message': pinned,  # Beta 94/138
+        'welcome_message': _as_text(club['welcome_message']), 'rules': _as_text(club['rules']),  # Beta 94
+        'slogan': _as_text(club['slogan']), 'tag': _as_text(club['tag']),  # Beta 94
+        'accent': _as_text(club['accent']) or 'amber',  # Beta 94
+        'treasury': max(0, _safe_int(club['treasury'])) if is_member else 0,  # Beta 72/118
+        'max_members': max(CLUB_MIN_MAX_MEMBERS,
+                           min(CLUB_MAX_MEMBERS_SANE_CAP,
+                               _safe_int(club['max_members'],
+                                         CLUB_DEFAULT_MAX_MEMBERS)
+                               or CLUB_DEFAULT_MAX_MEMBERS)),  # Beta 118 (500#309)
+        'recruiting_open': bool(_safe_int(club['recruiting_open'], 0)),  # Beta 90
+        # Beta 116 (S5): goal_claimed_week em BLOB não casava a semana.
+        'weekly_goal': goal if is_member else 0, 'goal_claimed': is_member and _as_text(club['goal_claimed_week']) == week_key,  # Beta 138
+        'founder': _as_text(club['founder']) or _as_text(club['leader']),  # Beta 94
+        'featured_member': _as_text(club['featured_member']) if is_member else '',  # Beta 94/138
+        'age_days': max(0, (now - created).days) if created else 0,
+        'invite_code': _as_text(club['invite_code']) if _club_is_officer(role) else None,  # Beta 94
+        # Beta 160 (500#225): so oficial ve vencimento/usos restantes
+        # (sabe quando girar); nao-oficial recebe None, sem oraculo.
+        'invite_code_expires_at': (_club_invite_code_expires_text(
+            _club_parse_text(_as_text(club['invite_code_created_at']).strip()))
+            if _club_is_officer(role) else None),
+        'invite_code_uses_remaining': (
+            _club_invite_code_uses_remaining(club)
+            if _club_is_officer(role) else None),
+        'officer_notes': _as_text(club['officer_notes']) if _club_is_officer(role) else None,  # Beta 94
+        'watchlist': _as_text(club['watchlist']) if _club_is_officer(role) else None,  # Beta 94
+        'members_stats': _public_member_rows,  # Beta 107 (300#81); Beta 138 (500#229): nao-membro so o basico
+        'members_total': len(member_rows),  # Beta 107 (300#81): total real, mesmo com a lista cortada
+        'members_truncated': len(member_rows) > CLUB_MEMBERS_PAYLOAD_LIMIT,  # Beta 107 (300#81)
+        'internal_ranking': sorted(member_rows, key=lambda m: (-m['rating'], m['username']))[:CLUB_INTERNAL_RANKING_LIMIT] if is_member else [],  # Beta 138
+        'top_contributors': sorted(member_rows, key=lambda m: (-m['contribution'], m['username']))[:CLUB_TOP_CONTRIBUTORS_LIMIT] if is_member else [],  # Beta 138
+        'study_ranking': sorted(member_rows, key=lambda m: (-m['studies'], m['username']))[:CLUB_STUDY_RANKING_LIMIT] if is_member else [],  # Beta 138
+        'hall_of_fame': sorted(member_rows, key=lambda m: (-m['wins'], m['username']))[:CLUB_HALL_OF_FAME_LIMIT] if is_member else [],  # Beta 138
+        'records': {
+            'best_rating': max(ratings), 'average_rating': round(sum(ratings) / len(ratings)),
+            'most_games': max(member_rows, key=lambda m: m['games'])['username'] if member_rows and is_member else None,  # Beta 138
+            'most_checkins': (max(member_rows, key=lambda m: m['checkins'])['username']
+                              if member_rows and is_member else None),
+            'top_donor': (max(member_rows, key=lambda m: m['donated'])['username']
+                          if member_rows and is_member else None),
+        },
+        'online_count': sum(1 for m in member_rows if m['online']) if is_member else 0,  # Beta 138
+        'week_games': week_games if is_member else 0, 'activity': activity if is_member else [{'day': a['day'], 'games': 0} for a in activity], 'streak_days': streak if is_member else 0,  # Beta 138
+        'missions': missions if is_member else [{'key': m['key'], 'progress': 0, 'goal': m['goal']} for m in missions], 'achievements': achievements if is_member else [{'key': a['key'], 'unlocked': False} for a in achievements],  # Beta 138
+        'current_war': current_war if is_member else None,  # Beta 138
+        'war_history': [w for w in war_payloads if w['status'] not in ('pending', 'active')][:CLUB_WAR_HISTORY_PAYLOAD_LIMIT] if is_member else [],  # Beta 138
+        'polls': polls, 'events': events, 'tournaments': tournaments,
+        'feed': feed, 'live_games': live_games, 'recent_games': recent_games,
+        'followers': conn.execute(
+            "SELECT COUNT(*) AS n FROM club_follows WHERE club_id = ?", (club_id,)).fetchone()['n'],
+        'is_following': bool(username and conn.execute(
+            "SELECT 1 FROM club_follows WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (club_id, username)).fetchone()),
+        'bans': ([{'username': _as_text(r['username']), 'banned_by': _as_text(r['banned_by'])}  # Beta 94
+                  for r in conn.execute(
+                      f"SELECT username, banned_by FROM club_bans WHERE club_id = ? ORDER BY username LIMIT {CLUB_BANS_PAYLOAD_LIMIT}",
+                      (club_id,)).fetchall()] if _club_is_officer(role) else []),
+        'weekly_report': ({'week_games': week_games, 'messages': week_messages,  # Beta 139 (500#303)
+                          'checkins': week_checkins,
+                          'online_now': sum(1 for m in member_rows if m['online']),
+                          'goal_progress': min(week_games, goal), 'goal': goal}
+                          if is_member else
+                          {'week_games': 0, 'messages': 0, 'checkins': 0,
+                           'online_now': 0, 'goal_progress': 0, 'goal': 0}),  # Beta 138
+    }
+
+
+def _club_require(conn, club_id, username, officer=False):
+    """(clube, cargo, erro) — guarda comum dos endpoints novos."""
+    # Beta 72: id gigante de rota não chega ao bind do banco.
+    if not _id_in_range(club_id):
+        return None, None, (jsonify({"error": "Clube não encontrado."}), 404)
+    club = conn.execute(f"SELECT {_CLUB_ROW_COLUMNS} FROM clubs WHERE id = ?", (club_id,)).fetchone()
+    if not club:
+        return None, None, (jsonify({"error": "Clube não encontrado."}), 404)
+    role = _club_role(conn, club_id, username)
+    if not role:
+        return club, None, (jsonify({"error": "Você precisa ser membro do clube."}), 403)
+    if officer and not _club_is_officer(role):
+        return club, role, (jsonify({"error": "Somente líder, vice-líder ou colíder pode fazer isso."}), 403)
+    return club, role, None
+
+
+@social_bp.route('/clubs/ranking', methods=['GET'])
+@rate_limit(max_requests=CLUB_RANKING_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_ranking():
+    """Ranking de clubes por troféus, XP e tamanho. Acesso: logado (guarda global)."""
+    with get_db() as conn:
+        rows = conn.execute(f"""
+            SELECT id, name, badge_id, tag, COALESCE(CAST(member_count AS INTEGER), 0) AS member_count,
+                   COALESCE(xp, 0) AS xp, COALESCE(trophies, 0) AS trophies, leader
+            FROM clubs ORDER BY COALESCE(CAST(trophies AS INTEGER), 0) DESC, COALESCE(CAST(xp AS INTEGER), 0) DESC,  -- Beta 87 (B5)
+                   COALESCE(CAST(member_count AS INTEGER), 0) DESC, id ASC LIMIT {CLUB_RANKING_LIMIT}
+        """).fetchall()  # Beta 88: member_count com CAST (comentário fora do SQL)
+    return jsonify({"success": True, "clubs": [{
+        'id': r['id'], 'name': _as_text(r['name']), 'badge_id': _safe_int(r['badge_id'], CLUB_BADGE_ID_DEFAULT), 'tag': _as_text(r['tag']),  # Beta 91/94
+        'member_count': _safe_int(r['member_count'], 0), 'xp': _safe_int(r['xp'], 0), 'level': _club_level(r['xp']),  # Beta 80/88
+        'trophies': _safe_int(r['trophies'], 0), 'division': _club_division(r['trophies']),  # Beta 80
+        'leader': _as_text(r['leader']),  # Beta 94
+        'points': _safe_int(r['trophies'], 0) * CLUB_RANKING_POINTS_PER_TROPHY + _safe_int(r['xp'], 0) // CLUB_RANKING_XP_PER_POINT + _safe_int(r['member_count'], 0),  # Beta 80
+    } for r in rows]})
+
+
+@social_bp.route('/clubs/<int:club_id>/settings', methods=['POST'])
+@rate_limit(max_requests=CLUB_MANAGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_settings(club_id):
+    """Editar o clube (liderança): textos, brasão, privacidade e limites. Acesso: lideranca do clube; notas internas e regras de entrada so lider ou vice."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        # Beta 131 (500#279): campo desconhecido (typo) junto de
+        # valido era ignorado com sucesso falso — rejeita antes de
+        # gravar qualquer coisa, espelhando /profile/settings
+        # (Beta 128). Whitelist = tudo que o cliente atual manda
+        # (saveClubSettings) + 'password'.
+        if set(data) - {'description', 'announcement',
+                        'welcome_message', 'rules', 'slogan', 'tag',
+                        'officer_notes', 'watchlist', 'badge_id',
+                        'privacy', 'password', 'min_rating',
+                        'max_members', 'weekly_goal', 'recruiting_open',
+                        'accent', 'featured_member'}:
+            return jsonify({"error": "Configuração inválida."}), 400
+        updates, params = [], []
+        text_fields = {
+            'description': CLUB_DESCRIPTION_MAX_CHARS,
+            'announcement': CLUB_ANNOUNCEMENT_MAX_CHARS,
+            'welcome_message': CLUB_WELCOME_MESSAGE_MAX_CHARS,
+            'rules': CLUB_RULES_MAX_CHARS, 'slogan': CLUB_SLOGAN_MAX_CHARS,
+            'tag': CLUB_TAG_MAX_CHARS,
+            'officer_notes': CLUB_OFFICER_NOTES_MAX_CHARS,
+            'watchlist': CLUB_WATCHLIST_MAX_CHARS,
+        }
+        for field, limit in text_fields.items():
+            if field in data:
+                # Beta 98: texto não-texto é recusado antes de qualquer escrita.
+                if not isinstance(data.get(field), str):
+                    return jsonify({"error": "Texto inválido."}), 400
+                value = unicodedata.normalize(
+                    'NFC', _text_field(data.get(field)).strip())
+                # Beta 131 (500#279): texto acima do limite e 400 sem
+                # gravar nada (antes truncava em silencio e o resto
+                # salvava). Reenviar o valor ja gravado (legado acima
+                # do limite, como o cliente faz) nao quebra o salvar.
+                if len(value) > limit and value != unicodedata.normalize(
+                        'NFC', _as_text(club[field]).strip()):
+                    return jsonify({"error": "Texto inválido."}), 400
+                # Beta 161 (500#277): notas/lista de observação são
+                # internas da liderança — colíder lê (oficial), mas
+                # apagar/reescrever é só líder/vice. Comparação
+                # normalizada: reenviar o texto atual passa.
+                if field in CLUB_SENIOR_ONLY_TEXT_SETTINGS and \
+                        role not in ('leader', 'vice') and \
+                        value != unicodedata.normalize(
+                            'NFC', _as_text(club[field]).strip()):
+                    return jsonify({"error": "Somente líder ou vice-líder muda as notas internas e as regras de entrada do clube."}), 403
+                if field == 'tag' and value and \
+                        value != unicodedata.normalize('NFC', _as_text(club['tag'])):
+                    # Beta 120: tag é identidade curta do clube — sem
+                    # invisível/zalgo, sem homóglifo de reservado e sem
+                    # colidir (esqueleto) com a tag de outro clube.
+                    # Reenviar a tag atual (cliente faz isso) não é
+                    # mudança e não cai na regra nova.
+                    if name_has_unsafe_chars(value) or \
+                            confusable_skeleton(value) in RESERVED_NAME_SKELETONS:
+                        return jsonify({"error": "Tag inválida."}), 400
+                    if any(confusable_skeleton(_as_text(r['tag'])) ==
+                           confusable_skeleton(value)
+                           for r in conn.execute(
+                               "SELECT tag FROM clubs WHERE id != ? "
+                               "AND COALESCE(CAST(tag AS TEXT), '') != ''",
+                               (club_id,))):
+                        return jsonify({"error": "Já existe um clube com essa tag."}), 409
+                updates.append(f"{field} = ?")
+                params.append(value)
+        if 'badge_id' in data:
+            badge_id = parse_bounded_integer(data.get('badge_id'), CLUB_BADGE_ID_MIN, CLUB_BADGE_ID_MAX)
+            if badge_id is None:
+                return jsonify({"error": "Brasão inválido."}), 400
+            updates.append("badge_id = ?"); params.append(badge_id)
+        # Beta 72: mudar privacidade/senha é só líder/vice (colíder mantém o
+        # resto das settings; reenviar a privacidade atual, como o cliente
+        # faz, não conta como mudança). private_password sem hash exige
+        # senha nova (8+ desde a Beta 289, 500#224) — sem isso o clube travava sem ninguém entrar.
+        password_value = data.get('password')
+        if 'password' in data and password_value is not None and not isinstance(password_value, str):
+            return jsonify({"error": "Senha do clube inválida."}), 400  # Beta 117: [] era ignorado
+        if isinstance(password_value, str):
+            password_value = password_value.strip()  # Beta 95: create/join fazem strip; settings não fazia e a senha nunca casava
+        if 'privacy' in data or password_value:
+            if 'privacy' in data and data.get('privacy') not in (
+                    'public', 'private_password', 'private_approval'):
+                return jsonify({"error": "Privacidade inválida."}), 400
+            # Beta 108 (300#106): privacidade gravada em BLOB comparava
+            # crua — colíder reenviando a privacidade ATUAL (como o
+            # cliente faz) levava 403 de "só líder/vice muda", porque
+            # 'public' != b'public'. Compara sempre decodificado.
+            current_privacy = _as_text(club['privacy'])
+            new_privacy = data.get('privacy', current_privacy)
+            if (new_privacy != current_privacy or password_value) and \
+                    role not in ('leader', 'vice'):
+                return jsonify({"error": "Somente líder ou vice-líder muda a privacidade ou a senha."}), 403
+            if password_value:
+                if not isinstance(password_value, str) or not (CLUB_PASSWORD_NEW_MIN_CHARS <= len(password_value) <= CLUB_PASSWORD_MAX_CHARS):
+                    # Beta 289 (500#224): idem criar (8+ so p/ senha nova).
+                    return jsonify({"error": "Dados inválidos.",
+                                    "error_code": "club_password_length",
+                                    "min_length": CLUB_PASSWORD_NEW_MIN_CHARS,
+                                    "max_length": CLUB_PASSWORD_MAX_CHARS}), 400
+                updates.append("password_hash = ?")
+                params.append(generate_password_hash(password_value, method=PASSWORD_HASH_METHOD))
+            elif new_privacy == 'private_password' and not club['password_hash']:
+                # Beta 289 (500#224): sem hash, a senha que vier e nova
+                # (8+); mensagem traduzida + limites estruturados.
+                return jsonify({"error": "Dados inválidos.",
+                                "error_code": "club_password_length",
+                                "min_length": CLUB_PASSWORD_NEW_MIN_CHARS,
+                                "max_length": CLUB_PASSWORD_MAX_CHARS}), 400
+            elif ('privacy' in data and data.get('privacy') == 'private_password'
+                    and _as_text(club['privacy']) != 'private_password'):
+                # Beta 106 (300#80): voltar a private_password sem senha nova
+                # reativava o hash antigo em silêncio — quem achava que a
+                # senha anterior tinha morrido ao virar público se enganava
+                # (e quem a conhecia voltava a entrar). Troca de privacidade
+                # PARA senha exige senha nova; reenviar a privacidade atual,
+                # como o cliente faz, segue sem senha (nada muda).
+                return jsonify({"error": "Dados inválidos.",
+                                "error_code": "club_password_length",
+                                "min_length": CLUB_PASSWORD_NEW_MIN_CHARS,
+                                "max_length": CLUB_PASSWORD_MAX_CHARS}), 400
+            if 'privacy' in data:
+                updates.append("privacy = ?"); params.append(data['privacy'])
+        if 'min_rating' in data:
+            value = parse_bounded_integer(data.get('min_rating'), 0, CLUB_ENTRY_MIN_RATING_MAX)
+            if value is None:
+                return jsonify({"error": "Rating mínimo inválido."}), 400
+            # Beta 161 (500#277): rating mínimo é regra de entrada
+            # (estrutural) — colíder só reenvia o atual.
+            if role not in ('leader', 'vice') and \
+                    value != _safe_int(club['min_rating'], 0):
+                return jsonify({"error": "Somente líder ou vice-líder muda as notas internas e as regras de entrada do clube."}), 403
+            updates.append("min_rating = ?"); params.append(value)
+        if 'max_members' in data:
+            # Beta 97: settings só mantém/reduz o teto já comprado; aumentar
+            # vagas é pelo upgrade do cofre (+10 por 500). Antes dava para
+            # gravar 5000 vagas grátis e anular o upgrade pago.
+            value = parse_bounded_integer(data.get('max_members'),
+                                          CLUB_MIN_MAX_MEMBERS,
+                                          CLUB_MAX_MEMBERS_SANE_CAP)
+            real_count = conn.execute(
+                "SELECT COUNT(*) AS n FROM club_members WHERE club_id = ?",
+                (club_id,)).fetchone()['n']
+            current_cap = _safe_int(club['max_members'], CLUB_DEFAULT_MAX_MEMBERS); current_cap = current_cap if current_cap >= CLUB_MIN_MAX_MEMBERS else CLUB_DEFAULT_MAX_MEMBERS  # Beta 129 (500#291)
+            if value is None or value < real_count or value > current_cap:
+                return jsonify({"error": "Limite de membros inválido. Aumente vagas pelo cofre do clube."}), 400
+            # Beta 161 (500#277): reduzir o teto de membros é
+            # estrutural (pode travar entradas) — só líder/vice;
+            # colíder reenviando o teto atual passa.
+            if role not in ('leader', 'vice') and value != current_cap:
+                return jsonify({"error": "Somente líder ou vice-líder muda as notas internas e as regras de entrada do clube."}), 403
+            updates.append("max_members = ?"); params.append(value)
+        if 'weekly_goal' in data:
+            value = parse_bounded_integer(data.get('weekly_goal'),
+                                          CLUB_WEEKLY_GOAL_MIN,
+                                          CLUB_WEEKLY_GOAL_MAX)
+            if value is None:
+                return jsonify({"error": "Meta semanal inválida."}), 400
+            # Beta 140 (500#298): rebaixar a meta para valor JA
+            # alcancado pelos jogos desta semana, com resgate ainda
+            # disponivel, fabricava o premio retroativo — 400.
+            # Rebaixar para valor ainda nao atingido segue livre;
+            # meta ja resgatada nesta semana tambem (nada a fabricar);
+            # reenviar/manter/aumentar nao e rebaixamento.
+            _current_goal = max(CLUB_WEEKLY_GOAL_MIN,
+                                _safe_int(club['weekly_goal'],
+                                          CLUB_WEEKLY_GOAL_DEFAULT))
+            if value < _current_goal and \
+                    _as_text(club['goal_claimed_week']) != \
+                    _club_week_key(_utcnow_naive()) and \
+                    value <= _club_week_games(conn, club_id):
+                return jsonify({"error": "A meta semanal não pode ser reduzida para um valor já alcançado nesta semana."}), 400
+            updates.append("weekly_goal = ?"); params.append(value)
+        if 'recruiting_open' in data:
+            # Beta 72: só bool de verdade (1/"false" não viram verdade).
+            if not isinstance(data.get('recruiting_open'), bool):
+                return jsonify({"error": "Recrutamento inválido."}), 400
+            # Beta 161 (500#277): abrir/fechar o recrutamento é
+            # regra de entrada — só líder/vice; reenviar o estado
+            # atual (saneado como no payload) passa.
+            if role not in ('leader', 'vice') and \
+                    data['recruiting_open'] != bool(
+                        _safe_int(club['recruiting_open'], 0)):
+                return jsonify({"error": "Somente líder ou vice-líder muda as notas internas e as regras de entrada do clube."}), 403
+            updates.append("recruiting_open = ?")
+            params.append(1 if data['recruiting_open'] else 0)
+        if 'accent' in data:
+            if data.get('accent') not in ('amber', 'emerald', 'blue', 'rose', 'violet'):
+                return jsonify({"error": "Cor inválida."}), 400
+            updates.append("accent = ?"); params.append(data['accent'])
+        if 'featured_member' in data:
+            # Tipo errado é 400 como nos demais campos — antes dict/lista
+            # viravam '' e limpavam o destaque em silêncio.
+            if not isinstance(data.get('featured_member'), str):
+                return jsonify({"error": "Texto inválido."}), 400
+            featured = _text_field(data.get('featured_member') or '').strip()
+            # Beta 72: destaque obsoleto reenviado pelo cliente (igual ao
+            # gravado, mas já saiu) não quebra salvar o resto.
+            # Beta 108 (300#106): destaque gravado em BLOB nunca casava
+            # com o reenviado e o salvar inteiro levava 400.
+            featured = _canonical_username(conn, featured) if featured else featured  # Beta 133: caixa diferente resolve
+            if featured and featured != _as_text(club['featured_member']):
+                if not _club_role(conn, club_id, featured):
+                    return jsonify({"error": "Membro destaque precisa ser do clube."}), 400
+                updates.append("featured_member = ?"); params.append(featured)
+            elif not featured:
+                updates.append("featured_member = ?"); params.append('')
+        if not updates:
+            return jsonify({"error": "Nada para atualizar."}), 400
+        # Beta 140 (500#286): detail do evento settings = NOMES dos
+        # campos que mudaram de verdade (o cliente reenvia tudo;
+        # reenvio igual nao entra), nunca valores - senha/segredo
+        # jamais vai ao historico, so o nome 'password'.
+        _changed_fields = []
+        for _assignment, _new_value in zip(updates, params):
+            _column = _assignment.split(' =')[0]
+            if _column == 'password_hash':
+                _changed_fields.append('password')
+                continue
+            _old_value = club[_column]
+            if isinstance(_new_value, int):
+                _same = _safe_int(_old_value, -1) == _new_value
+            else:
+                _same = unicodedata.normalize(
+                    'NFC', _as_text(_old_value).strip()) == \
+                    unicodedata.normalize('NFC', _as_text(_new_value).strip())
+            if not _same:
+                _changed_fields.append(_column)
+        conn.execute(f"UPDATE clubs SET {', '.join(updates)} WHERE id = ?", (*params, club_id))
+        _club_event(conn, club_id, username, 'settings',
+                    ','.join(_changed_fields))
+    return jsonify({"success": True})
+
+
+@social_bp.route('/clubs/<int:club_id>/members/role', methods=['POST'])
+@rate_limit(max_requests=CLUB_MANAGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_member_role(club_id):
+    """Promover/rebaixar: ninguém mexe em cargo igual ou maior que o seu. Acesso: lideranca do clube, mexendo so em cargo menor que o proprio."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    target = _text_field(data.get('username') or '').strip()
+    new_role = _text_field(data.get('role') or '')
+    if not username or not target or new_role not in ('vice', 'coleader', 'member'):
+        return jsonify({"error": "Dados inválidos."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        target = _canonical_username(conn, target)  # Beta 133: alvo com caixa diferente
+        target_role = _club_role(conn, club_id, target)
+        if not target_role:
+            return jsonify({"error": "Membro não encontrado."}), 404
+        if new_role == target_role:
+            # Beta 129 (500#281): promocao no-op nao gera evento/spam.
+            return jsonify({"success": True, "role": new_role})
+        # Beta 87 (B2): .get(...,0) — cargo corrompido do alvo não vira KeyError/500.
+        if CLUB_ROLE_RANK[role] <= CLUB_ROLE_RANK.get(target_role, 0) or \
+                CLUB_ROLE_RANK[role] <= CLUB_ROLE_RANK[new_role]:
+            return jsonify({"error": "Você não pode alterar esse cargo."}), 403
+        conn.execute(
+            "UPDATE club_members SET role = ? WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (new_role, club_id, target))
+        _club_event(conn, club_id, username, 'role', f"{target}:{new_role}")
+    return jsonify({"success": True, "role": new_role})
+
+
+@social_bp.route('/clubs/<int:club_id>/members/transfer', methods=['POST'])
+@rate_limit(max_requests=CLUB_TRANSFER_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_transfer_leadership(club_id):
+    """Transferir liderança (só o líder; ele vira vice-líder). Acesso: somente o lider, com autenticacao fresca, para um membro do clube."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    target = _text_field(data.get('username') or '').strip()
+    if not username or not target or target == username:
+        return jsonify({"error": "Dados inválidos."}), 400
+    # Beta 140 (500#282, parcial): transferir a lideranca exige
+    # autenticacao fresca (<= 600 s), mesmo padrao do reset/delete
+    # em blueprints/user.py — sessao restaurada pelo remember-token
+    # (sem auth_time), auth_time bool/futuro/ausente nao transfere
+    # o clube com cookie vazado. Confirmacao extra segue aberta.
+    auth_time = session.get('auth_time')
+    if isinstance(auth_time, bool) or not isinstance(auth_time, (int, float)) or not (0 <= time.time() - auth_time <= CLUB_TRANSFER_FRESH_AUTH_SECONDS):
+        return jsonify({"error": "Entre de novo com sua conta para transferir a liderança."}), 403
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username)
+        if error:
+            return error
+        if role != 'leader':
+            return jsonify({"error": "Somente o líder pode transferir a liderança."}), 403
+        target = _canonical_username(conn, target)  # Beta 133
+        if target == username:
+            return jsonify({"error": "Dados inválidos."}), 400
+        # Beta 133 (500#276): transferir p/ membro sem conta deixava o
+        # clube com lider fantasma; exige conta real do alvo.
+        if not conn.execute(
+                "SELECT 1 FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+                (target,)).fetchone():
+            return jsonify({"error": "Membro não encontrado."}), 404
+        if not _club_role(conn, club_id, target):
+            return jsonify({"error": "Membro não encontrado."}), 404
+        conn.execute("UPDATE clubs SET leader = ? WHERE id = ?", (target, club_id))
+        conn.execute("UPDATE club_members SET role = 'vice' WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+                     (club_id, username))
+        conn.execute("UPDATE club_members SET role = 'leader' WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+                     (club_id, target))
+        _club_event(conn, club_id, username, 'transfer', target)
+    return jsonify({"success": True, "leader": target})
+
+
+@social_bp.route('/clubs/<int:club_id>/members/kick', methods=['POST'])
+@rate_limit(max_requests=CLUB_MANAGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_kick(club_id):
+    """Expulsar membro de cargo menor (ban=True também impede voltar). Acesso: lideranca do clube, expulsando so cargo menor que o proprio."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    target = _text_field(data.get('username') or '').strip()
+    # Beta 135 (500#283): ban presente e nao-booleano ('true', 1) e
+    # pedido ambiguo — 400 em vez de expulsar sem banir em silencio.
+    if 'ban' in data and not isinstance(data.get('ban'), bool):
+        return jsonify({"error": "Dados inválidos."}), 400
+    ban = data.get('ban') is True
+    if not username or not target or target == username:
+        return jsonify({"error": "Dados inválidos."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        target = _canonical_username(conn, target)  # Beta 133
+        if target == username:
+            return jsonify({"error": "Dados inválidos."}), 400
+        target_role = _club_role(conn, club_id, target)
+        if not target_role:
+            return jsonify({"error": "Membro não encontrado."}), 404
+        if CLUB_ROLE_RANK[role] <= CLUB_ROLE_RANK.get(target_role, 0):
+            return jsonify({"error": "Você não pode expulsar esse membro."}), 403
+        # Beta 135 (500#283): snapshot do expulso no detail do evento
+        # (apelido/checkins/doacoes somem com a linha do membro; a
+        # auditoria guarda o que ele tinha ao sair).
+        _snapshot = conn.execute(
+            "SELECT nickname, checkins, donated FROM club_members "
+            "WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (club_id, target)).fetchone()
+        _kick_detail = target
+        if _snapshot:
+            _nickname = _as_text(_snapshot['nickname']).replace('|', '/')[:CLUB_KICK_SNAPSHOT_NICKNAME_MAX_CHARS]
+            _kick_detail = (f"{target}|nickname={_nickname}"
+                            f"|checkins={max(0, _safe_int(_snapshot['checkins']))}"
+                            f"|donated={max(0, _safe_int(_snapshot['donated']))}")
+        conn.execute("DELETE FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+                     (club_id, target))
+        # Beta 106 (300#84): expulso também perde os itens abertos.
+        _club_cancel_member_open_items(conn, club_id, target)
+        # Beta 72: expulso não continua como destaque do clube.
+        conn.execute(
+            "UPDATE clubs SET featured_member = '' WHERE id = ? AND CAST(featured_member AS TEXT) = CAST(? AS TEXT)",
+            (club_id, target))
+        if ban:
+            conn.execute(
+                "INSERT OR IGNORE INTO club_bans (club_id, username, banned_by) VALUES (?, ?, ?)",
+                (club_id, target, username))
+        recalc_club_member_count(conn, club_id)  # Beta 137 (300#93)
+        _club_event(conn, club_id, username, 'ban' if ban else 'kick', _kick_detail)  # Beta 135 (500#283)
+    return jsonify({"success": True, "banned": ban})
+
+
+@social_bp.route('/clubs/<int:club_id>/members/unban', methods=['POST'])
+@rate_limit(max_requests=CLUB_MANAGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_unban(club_id):
+    """Remove o ban de um jogador do clube. Acesso: lider ou vice-lider do clube."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    target = _text_field(data.get('username') or '').strip()
+    if not username or not target:
+        return jsonify({"error": "Dados inválidos."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        # Beta 72: desbanir é poder de líder/vice, não de colíder.
+        if role not in ('leader', 'vice'):
+            return jsonify({"error": "Somente líder ou vice-líder desbane."}), 403
+        target = _canonical_username(conn, target)  # Beta 133
+        removed = conn.execute(
+            "DELETE FROM club_bans WHERE club_id = ? AND CAST(username AS TEXT) = ?", (club_id, target))
+        if removed.rowcount == 0:  # Beta 99 (500#284): duplicado removido é sucesso
+            return jsonify({"error": "Jogador não está banido."}), 404
+        _club_event(conn, club_id, username, 'unban', target)
+    return jsonify({"success": True})
+
+
+@social_bp.route('/clubs/<int:club_id>/members/mute', methods=['POST'])
+@rate_limit(max_requests=CLUB_MANAGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_mute(club_id):
+    """Silenciar no chat do clube por algumas horas (0 remove o silêncio). Acesso: lideranca do clube, silenciando so cargo menor que o proprio."""
+    import datetime
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    target = _text_field(data.get('username') or '').strip()
+    hours = parse_bounded_integer(data.get('hours', CLUB_MUTE_DEFAULT_HOURS), 0, CLUB_MUTE_MAX_HOURS)
+    if not username or not target or hours is None:
+        return jsonify({"error": "Dados inválidos."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        target = _canonical_username(conn, target)  # Beta 133
+        target_role = _club_role(conn, club_id, target)
+        if not target_role:
+            return jsonify({"error": "Membro não encontrado."}), 404  # Beta 129 (500#285)
+        if CLUB_ROLE_RANK[role] <= CLUB_ROLE_RANK.get(target_role, 0):
+            return jsonify({"error": "Você não pode silenciar esse membro."}), 403
+        until = (_utcnow_naive() + datetime.timedelta(hours=hours)).strftime(
+            '%Y-%m-%d %H:%M:%S') if hours else None
+        conn.execute(
+            "UPDATE club_members SET muted_until = ? WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (until, club_id, target))
+        _club_event(conn, club_id, username, 'mute', target)
+    return jsonify({"success": True, "muted_until": until})
+
+
+@social_bp.route('/clubs/<int:club_id>/members/profile', methods=['POST'])
+@rate_limit(max_requests=CLUB_MANAGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_member_profile(club_id):
+    """Apelido no clube (o próprio ou liderança) e título (liderança). Acesso: membro do clube; editar outro membro ou titulo so a lideranca."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    target = _text_field(data.get('username') or username).strip()
+    if not username or not target:
+        return jsonify({"error": "Dados inválidos."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username)
+        if error:
+            return error
+        target = _canonical_username(conn, target)  # Beta 133
+        if target != username and not _club_is_officer(role):
+            return jsonify({"error": "Somente a liderança edita outro membro."}), 403
+        target_role = _club_role(conn, club_id, target)
+        if not target_role:
+            return jsonify({"error": "Membro não encontrado."}), 404
+        # Beta 120: apelido/título sem invisível/zalgo e sem homóglifo
+        # de reservado nem de outro membro do clube (username, display
+        # name ou apelido alheio) — validado ANTES de qualquer escrita.
+        # Apelido também não imita cargo ('líder', 'admin'...); título
+        # é concedido pela liderança, então cargo nele é legítimo.
+        _other_skeletons = set()
+        for _r in conn.execute(
+                "SELECT cm.username, cm.nickname, u.display_name "
+                "FROM club_members cm JOIN users u "
+                "ON CAST(u.username AS TEXT) = CAST(cm.username AS TEXT) "
+                "WHERE cm.club_id = ? AND CAST(cm.username AS TEXT) != CAST(? AS TEXT)",
+                (club_id, target)):
+            for _field in ('username', 'nickname', 'display_name'):
+                if _as_text(_r[_field]):
+                    _other_skeletons.add(confusable_skeleton(_as_text(_r[_field])))
+        _current_member = conn.execute(
+            "SELECT nickname, title FROM club_members WHERE club_id = ? "
+            "AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (club_id, target)).fetchone()
+        for _field, _label, _authority in (
+                ('nickname', 'Apelido', True), ('title', 'Título', False)):
+            if _field in data and isinstance(data.get(_field), str):
+                _value = unicodedata.normalize(
+                    'NFC', _text_field(data.get(_field)).strip()[:CLUB_MEMBER_PROFILE_TEXT_MAX_CHARS])
+                # Reenviar o valor atual não é mudança (legado não trava).
+                if _current_member and _value == unicodedata.normalize(
+                        'NFC', _as_text(_current_member[_field])):
+                    continue
+                if _value and (name_has_unsafe_chars(_value)
+                               or confusable_skeleton(_value) in RESERVED_NAME_SKELETONS
+                               or confusable_skeleton(_value) in _other_skeletons
+                               or (_authority and confusable_skeleton(_value) in {
+                                   'lider', 'líder', 'leader', 'vice',
+                                   'coleader', 'colíder', 'moderador', 'mod',
+                                   'dono', 'owner', 'oficial', 'officer'})):
+                    return jsonify({"error": f"{_label} inválido."}), 400
+        # Beta 72: validar o título ANTES de gravar o apelido (sem escrita
+        # parcial em erro) e respeitar a hierarquia do alvo — oficial não
+        # altera título de cargo maior/igual, exceto o próprio.
+        if 'title' in data:
+            # Beta 98 (conf. 3): o tipo do título é conferido AQUI, antes de
+            # gravar o apelido — recusar depois gravava o apelido e devolvia
+            # erro (escrita parcial commitada pelo fim normal do `with`).
+            if not isinstance(data.get('title'), str):
+                return jsonify({"error": "Título inválido."}), 400
+            if not _club_is_officer(role):
+                return jsonify({"error": "Somente a liderança define títulos."}), 403
+            if target != username and \
+                    CLUB_ROLE_RANK.get(role, 0) <= CLUB_ROLE_RANK.get(target_role, 0):
+                return jsonify({"error": "Você não pode alterar o título desse membro."}), 403
+        if 'nickname' in data:
+            # Beta 79: mesma hierarquia do título — oficial não edita o
+            # apelido de membro de cargo maior/igual (exceto o próprio).
+            if target != username and \
+                    CLUB_ROLE_RANK.get(role, 0) <= CLUB_ROLE_RANK.get(target_role, 0):
+                return jsonify({"error": "Você não pode alterar o apelido desse membro."}), 403
+            # Beta 98: apelido não-texto é recusado (não apaga nem grava repr).
+            if not isinstance(data.get('nickname'), str):
+                return jsonify({"error": "Apelido inválido."}), 400
+            _new_nickname = unicodedata.normalize(
+                'NFC', _text_field(data.get('nickname')).strip()[:CLUB_MEMBER_PROFILE_TEXT_MAX_CHARS])
+            conn.execute(
+                "UPDATE club_members SET nickname = ? WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+                (_new_nickname, club_id, target))
+            # Beta 140 (500#286): auditoria anti-impersonacao — evento
+            # member_profile com detail alvo:campo=valor, so se mudar
+            # de verdade (reenvio igual nao gera evento).
+            if _new_nickname != unicodedata.normalize(
+                    'NFC', _as_text(_current_member['nickname'])
+                    if _current_member else ''):
+                _club_event(conn, club_id, username, 'member_profile',
+                            f"{target}:nickname={_new_nickname}")
+        if 'title' in data:
+            # Beta 98: título não-texto é recusado (mesma regra do apelido).
+            if not isinstance(data.get('title'), str):
+                return jsonify({"error": "Título inválido."}), 400
+            _new_title = unicodedata.normalize(
+                'NFC', _text_field(data.get('title')).strip()[:CLUB_MEMBER_PROFILE_TEXT_MAX_CHARS])
+            conn.execute(
+                "UPDATE club_members SET title = ? WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+                (_new_title, club_id, target))
+            # Beta 140 (500#286): idem apelido, para o titulo.
+            if _new_title != unicodedata.normalize(
+                    'NFC', _as_text(_current_member['title'])
+                    if _current_member else ''):
+                _club_event(conn, club_id, username, 'member_profile',
+                            f"{target}:title={_new_title}")
+    return jsonify({"success": True})
+
+
+@social_bp.route('/clubs/<int:club_id>/pin', methods=['POST'])
+@rate_limit(max_requests=CLUB_CHAT_PIN_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_pin_message(club_id):
+    """Fixa ou desfixa a mensagem destacada do clube. Acesso: lideranca do clube (lider, vice ou
+    colider).
+    """
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    # Beta 72: message_id inválido retorna 400 em vez de desfixar em
+    # silêncio; desfixar de propósito é message_id explicitamente nulo.
+    if data.get('message_id') is None and 'message_id' in data:
+        message_id = None
+    else:
+        message_id = parse_bounded_integer(data.get('message_id'), 1, 2_147_483_647)
+        if message_id is None:
+            return jsonify({"error": "Mensagem inválida."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        if message_id is not None and not conn.execute(
+                "SELECT 1 FROM club_messages WHERE id = ? AND club_id = ?",
+                (message_id, club_id)).fetchone():
+            return jsonify({"error": "Mensagem não encontrada."}), 404
+        conn.execute("UPDATE clubs SET pinned_message_id = ? WHERE id = ?",
+                     (message_id, club_id))
+        _club_event(conn, club_id, username, 'pin')
+    return jsonify({"success": True, "pinned_message_id": message_id})
+
+
+@social_bp.route('/clubs/<int:club_id>/messages/<int:message_id>/like', methods=['POST'])
+@rate_limit(max_requests=CLUB_CHAT_LIKE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_like_message(club_id, message_id):
+    """Curte ou descurte mensagem do chat do clube. Acesso: membro nao silenciado, nunca na propria
+    mensagem.
+    """
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    if not _id_in_range(message_id):
+        return jsonify({"error": "Mensagem não encontrada."}), 404
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")  # Beta 72: trava como os demais POSTs
+        club, role, error = _club_require(conn, club_id, username)
+        if error:
+            return error
+        _msg = conn.execute(
+                "SELECT sender FROM club_messages WHERE id = ? AND club_id = ?",
+                (message_id, club_id)).fetchone()
+        if not _msg:
+            return jsonify({"error": "Mensagem não encontrada."}), 404
+        # Beta 117: membro silenciado nao interage (nem curtindo).
+        _member = conn.execute(
+            "SELECT muted_until FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (club_id, username)).fetchone()
+        if _member and _club_is_muted(_member):
+            return jsonify({"error": "Você está silenciado neste clube."}), 403
+        # Beta 124: reacao previa em BLOB nao colidia com a PK e o
+        # primeiro clique contava 2 em vez de descurtir.
+        already = conn.execute(
+            "SELECT 1 FROM club_message_reactions WHERE message_id = ? "
+            "AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (message_id, username)).fetchone()
+        if already:
+            conn.execute(
+                "DELETE FROM club_message_reactions WHERE message_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+                (message_id, username))
+            liked = False
+        elif _as_text(_msg['sender']) == username:
+            # Beta 129 (500#288): nao curte a propria (descurtir legado ok).
+            return jsonify({"error": "Você não pode curtir a própria mensagem."}), 403
+        else:
+            conn.execute(
+                "INSERT INTO club_message_reactions (message_id, username) VALUES (?, ?)",
+                (message_id, username))
+            liked = True
+        likes = conn.execute(
+            "SELECT COUNT(DISTINCT CAST(username AS TEXT)) AS n FROM club_message_reactions WHERE message_id = ?",
+            (message_id,)).fetchone()['n']
+    return jsonify({"success": True, "likes": likes, "liked": liked})
+
+
+@social_bp.route('/clubs/<int:club_id>/messages/<int:message_id>/delete', methods=['POST'])
+@rate_limit(max_requests=CLUB_CHAT_DELETE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_delete_message(club_id, message_id):
+    """Apaga mensagem do chat do clube. Acesso: autor da mensagem, ou lideranca de cargo maior que
+    o do autor.
+    """
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    if not _id_in_range(message_id):
+        return jsonify({"error": "Mensagem não encontrada."}), 404
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username)
+        if error:
+            return error
+        message = conn.execute(
+            "SELECT sender, content FROM club_messages WHERE id = ? AND club_id = ?",
+            (message_id, club_id)).fetchone()
+        if not message:
+            return jsonify({"error": "Mensagem não encontrada."}), 404
+        # Beta 108 (300#107): sender em BLOB nunca casava com o autor —
+        # ele levava 403 ao apagar a PRÓPRIA mensagem (e oficial de
+        # cargo menor passava pelo ramo da hierarquia). Decodifica.
+        if _as_text(message['sender']) != username:
+            # Beta 100: hierarquia como mute/kick — oficial só apaga de cargo
+            # menor (colíder não apaga mensagem do líder/vice).
+            if not _club_is_officer(role):
+                return jsonify({"error": "Somente o autor ou a liderança apaga a mensagem."}), 403
+            _author_role = _club_role(conn, club_id, _as_text(message['sender']))
+            if CLUB_ROLE_RANK.get(role, 0) <= CLUB_ROLE_RANK.get(_author_role or 'member', 0):
+                return jsonify({"error": "Você só pode apagar mensagens de membros de cargo menor."}), 403
+        conn.execute("DELETE FROM club_messages WHERE id = ?", (message_id,))
+        conn.execute("DELETE FROM club_message_reactions WHERE message_id = ?", (message_id,))
+        conn.execute(
+            "UPDATE clubs SET pinned_message_id = NULL WHERE id = ? AND pinned_message_id = ?",
+            (club_id, message_id))
+        # Beta 135 (500#287): auditoria com autor + hash/tamanho do
+        # conteudo apagado — prova o que saiu sem guardar o texto.
+        _deleted_content = _as_text(message['content'])
+        _club_event(conn, club_id, username, 'delete_message',
+                    f"{_as_text(message['sender'])}|sha256="
+                    f"{hashlib.sha256(_deleted_content.encode('utf-8', 'replace')).hexdigest()[:CLUB_MESSAGE_DELETE_AUDIT_HASH_CHARS]}"
+                    f"|len={len(_deleted_content)}")
+    return jsonify({"success": True})
+
+
+@social_bp.route('/clubs/<int:club_id>/invite-code/rotate', methods=['POST'])
+@rate_limit(max_requests=CLUB_INVITE_CODE_ROTATE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_rotate_invite_code(club_id):
+    """Gera novo codigo de convite do clube e reinicia validade e usos. Acesso: lider ou vice-lider
+    do clube.
+    """
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        # Beta 72: girar o código de convite é só líder/vice.
+        if role not in ('leader', 'vice'):
+            return jsonify({"error": "Somente líder ou vice-líder troca o código de convite."}), 403
+        code = _club_new_invite_code(conn)
+        # Beta 160 (500#225): girar recomeca validade e contador.
+        _now = _utcnow_naive()
+        conn.execute(
+            "UPDATE clubs SET invite_code = ?, invite_code_created_at = ?, "
+            "invite_code_uses = 0 WHERE id = ?",
+            (code, _now.strftime('%Y-%m-%d %H:%M:%S'), club_id))
+        # Beta 117: girar o codigo cancela convites pendentes antigos.
+        conn.execute(
+            "UPDATE club_invites SET status = 'cancelled' WHERE club_id = ? "
+            "AND CAST(status AS TEXT) = 'pending'", (club_id,))
+        _club_event(conn, club_id, username, 'invite_code')
+    return jsonify({"success": True, "invite_code": code,
+                    # Beta 160 (500#225): lideranca ve o novo ciclo.
+                    "invite_code_expires_at":
+                        _club_invite_code_expires_text(_now),
+                    "invite_code_max_uses": CLUB_INVITE_CODE_MAX_USES})
+
+
+@social_bp.route('/clubs/join-by-code', methods=['POST'])
+# Beta 134 (500#224): by_ip, idem /clubs/join.
+@rate_limit(max_requests=CLUB_JOIN_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS, by_ip=True)
+def clubs_join_by_code():
+    """Entrar pelo código de convite (respeita ban, limite e rating mínimo). Acesso: logado com codigo de convite valido do clube."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    code = _text_field(data.get('code') or '').strip().upper()
+    if not username or not code:
+        return jsonify({"error": "Código inválido."}), 400
+    # Beta 134 (500#224): lockout por IP+hash do codigo tentado —
+    # o codigo cru nunca vira chave nem vai a log. Repetir o mesmo
+    # codigo errado trava; codigo valido zera o contador dele.
+    _code_key = _club_join_failure_key(
+        "code:" + hashlib.sha256(code.encode('utf-8')).hexdigest())
+    # Beta 140 (500#225, parcial): balde IP-wide — enumerar codigos
+    # diferentes fugia do lockout por codigo; 20 falhas de codigo
+    # do mesmo IP em 15 min travam, espiado ANTES da busca no banco.
+    _code_ip_key = f"code-ip:{request.remote_addr or 'unknown'}"
+    _locked = _club_join_lockout_response(
+        _code_ip_key, _CLUB_CODE_IP_MAX_FAILURES)
+    if _locked:
+        return _locked
+    _locked = _club_join_lockout_response(_code_key)
+    if _locked:
+        return _locked
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        # Beta 87 (B1): UPPER() dos dois lados — código legado do backfill
+        # é minúsculo e o novo é maiúsculo; antes o código exibido não entrava.
+        club = conn.execute(f"SELECT {_CLUB_ROW_COLUMNS} FROM clubs WHERE UPPER(invite_code) = ?", (code,)).fetchone()
+        # Beta 160 (500#225): expirado/esgotado/corrompido responde
+        # EXATAMENTE como codigo inexistente (mesmo 404, mesma
+        # mensagem ja traduzida, conta falha nos dois baldes) — sem
+        # oraculo p/ sondar se um codigo vazado ainda existe.
+        _code_ok, _code_uses, _code_created = (
+            _club_invite_code_state(club) if club else (False, 0, None))
+        if not club or not _code_ok:
+            club_join_failures.record(_code_key)  # Beta 134 (500#224)
+            club_join_failures.record(_code_ip_key)  # Beta 140 (500#225)
+            return jsonify({"error": "Código de convite inválido."}), 404
+        # Beta 140: acerto zera so o balde do codigo; o IP-wide
+        # segue contando (enumeracao com um acerto no meio nao
+        # rearma o teto).
+        club_join_failures.clear(_code_key)  # Beta 134: acerto zera as falhas
+        error = _club_can_join(conn, club, username, allow_closed=True)  # Beta 129 (500#290)
+        if error:
+            return error
+        conn.execute(
+            "INSERT INTO club_members (club_id, username, role) VALUES (?, ?, 'member')",
+            (club['id'], username))
+        # Beta 160 (500#225): uso so e consumido na entrada que
+        # deu certo (ban/cheio/ja-membro nao queimam uso), na mesma
+        # transacao BEGIN IMMEDIATE da insercao — sem corrida p/
+        # dois entrarem no ultimo uso. Legado sem carimbo ganha o
+        # carimbo agora (carencia comeca no 1o uso pos-atualizacao
+        # se a migracao nao alcancou a linha).
+        conn.execute(
+            "UPDATE clubs SET invite_code_uses = ?, "
+            "invite_code_created_at = ? WHERE id = ?",
+            (_code_uses + 1,
+             _code_created.strftime('%Y-%m-%d %H:%M:%S')
+             if _code_created else _club_now_text(), club['id']))
+        recalc_club_member_count(conn, club['id'])  # Beta 137 (300#93)
+        _club_join_xp(conn, club['id'], username)  # Beta 72: XP de entrada só 1x
+        _club_event(conn, club['id'], username, 'join')
+    return jsonify({"success": True, "club_id": club['id']})
+
+
+def _club_can_join(conn, club, username, allow_closed=False):  # Beta 129 (500#290)
+    """Regras comuns de entrada: ban, recrutamento, limite e rating."""
+    user = conn.execute(
+        f"SELECT COALESCE(rating, {CLUB_RATING_FALLBACK}) AS rating FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+        (username,)).fetchone()
+    if not user:
+        return jsonify({"error": "Usuário não encontrado."}), 404
+    if conn.execute("SELECT 1 FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+                    (club['id'], username)).fetchone():  # Beta 99: linha existe = membro, mesmo com cargo corrompido
+        return jsonify({"error": "Você já é membro deste clube."}), 400
+    if conn.execute("SELECT 1 FROM club_bans WHERE club_id = ? AND CAST(username AS TEXT) = ?",
+                    (club['id'], username)).fetchone():
+        return jsonify({"error": "Você foi banido deste clube."}), 403
+    if not allow_closed and not _safe_int(club['recruiting_open'], 0):  # Beta 90/129: convite da lideranca entra mesmo fechado
+        return jsonify({"error": "Este clube fechou as entradas por enquanto."}), 403
+    # Beta 72: clube cheio é decidido pelo COUNT real, não pelo
+    # member_count gravado (que pode estar NULL/desatualizado).
+    real_count = conn.execute(
+        "SELECT COUNT(*) AS n FROM club_members WHERE club_id = ?",
+        (club['id'],)).fetchone()['n']
+    _cap = _safe_int(club['max_members'], CLUB_DEFAULT_MAX_MEMBERS)
+    if real_count >= (_cap if _cap >= CLUB_MIN_MAX_MEMBERS else CLUB_DEFAULT_MAX_MEMBERS):  # Beta 129 (500#291)
+        return jsonify({"error": "Este clube está cheio."}), 409
+    min_rating = _safe_int(club['min_rating'], 0)  # Beta 80
+    if _safe_int(user['rating'], CLUB_RATING_FALLBACK) < min_rating:
+        return jsonify({"error": f"Rating mínimo de {min_rating} necessário."}), 403
+    # Beta 140 (500#266): teto de participacoes neste gargalo cobre
+    # join direto, codigo, convite aceito e pedido aprovado. Conta
+    # clubes DISTINTOS (linha gemea TEXT/BLOB do mesmo clube nao
+    # conta duas vezes); quem ja passa do teto mantem os clubes e
+    # so nao entra em outro (grandfather, ja-membro saiu acima).
+    _participations = conn.execute(
+        "SELECT COUNT(DISTINCT CAST(club_id AS TEXT)) AS n "
+        "FROM club_members WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+        (username,)).fetchone()['n']
+    if _safe_int(_participations) >= CLUB_MAX_PARTICIPATIONS:
+        return jsonify({"error": "Você já participa do limite de 20 clubes. Saia de um clube para entrar em outro."}), 409
+    return None
+
+@social_bp.route('/clubs/<int:club_id>/follow', methods=['POST'])
+@rate_limit(max_requests=CLUB_FOLLOW_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_follow(club_id):
+    """Segue ou deixa de seguir um clube. Acesso: logado; seguir clube privado so sendo membro,
+    deixar de seguir sempre pode.
+    """
+    if not _id_in_range(club_id):
+        return jsonify({"error": "Clube não encontrado."}), 404
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")  # Beta 72: trava como os demais POSTs
+        club = conn.execute("SELECT privacy FROM clubs WHERE id = ?", (club_id,)).fetchone()
+        if not club:
+            return jsonify({"error": "Clube não encontrado."}), 404
+        # Beta 72: seguir clube privado é recusado para não-membro
+        # (deixar de seguir continua sempre permitido).
+        # Beta 94: privacy em BLOB decodifica antes de comparar (fail-open no seguir).
+        if data.get('follow') is True and \
+                _as_text(club['privacy']) != 'public' and \
+                not _club_role(conn, club_id, username):
+            return jsonify({"error": "Este clube é privado."}), 403
+        if not (type(data.get('follow')) is bool or data.get('follow') == 'false'):  # Beta 117: 1 nao e True
+            return jsonify({"error": "Dados inválidos."}), 400  # Beta 96: ausencia nao desfaz follow
+        if data.get('follow') is not True:
+            conn.execute("DELETE FROM club_follows WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+                         (club_id, username))
+            following = False
+        else:
+            conn.execute("INSERT INTO club_follows (club_id, username) SELECT ?, ? WHERE NOT EXISTS "
+                         "(SELECT 1 FROM club_follows WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT))",  # Beta 124: gemea BLOB nao duplica
+                         (club_id, username, club_id, username))
+            following = True
+    return jsonify({"success": True, "following": following})
+
+
+@social_bp.route('/clubs/<int:club_id>/invite', methods=['POST'])
+@rate_limit(max_requests=CLUB_MANAGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_invite_user(club_id):
+    """Convidar um jogador (liderança); ele aceita/recusa na lista de clubes. Acesso: lideranca do clube (lider, vice ou colider)."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    invitee = _text_field(data.get('username') or '').strip()
+    if not username or not invitee:
+        return jsonify({"error": "Dados inválidos."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        invitee = _canonical_username(conn, invitee)  # Beta 129: caixa trocada resolve
+        if not conn.execute("SELECT 1 FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)", (invitee,)).fetchone():
+            return jsonify({"error": "Jogador não encontrado."}), 404
+        if _club_role(conn, club_id, invitee):
+            return jsonify({"error": "Esse jogador já é membro."}), 400
+        if conn.execute("SELECT 1 FROM club_bans WHERE club_id = ? AND CAST(username AS TEXT) = ?",
+                        (club_id, invitee)).fetchone():  # Beta 99 (300#108)
+            return jsonify({"error": "Esse jogador está banido do clube."}), 403
+        # Beta 72: convite pendente com mais de 30 dias expira e não
+        # bloqueia um convite novo.
+        # Beta 108 (300#108): a expiração agora vale para o clube todo
+        # (antes só para o convidado da vez) e há teto de pendentes —
+        # sem ele, a liderança acumulava convites sem limite e a lista
+        # do jogador escondia os antigos.
+        conn.execute(
+            "UPDATE club_invites SET status = 'expired' WHERE club_id = ? "
+            "AND CAST(status AS TEXT) = 'pending' "
+            f"AND (created_at < datetime('now', '-{CLUB_INVITE_TTL_DAYS} days') OR CAST(created_at AS TEXT) > datetime('now', '+{CLUB_INVITE_FUTURE_TOLERANCE_DAYS} day') OR datetime(CAST(created_at AS TEXT)) IS NULL)", (club_id,))  # Beta 115 fail-closed
+        if conn.execute(
+                "SELECT 1 FROM club_invites WHERE club_id = ? AND CAST(invitee AS TEXT) = ? AND CAST(status AS TEXT) = 'pending'",
+                (club_id, invitee)).fetchone():
+            return jsonify({"error": "Já existe um convite pendente para esse jogador."}), 409
+        pending_invites = conn.execute(
+            "SELECT COUNT(*) AS n FROM club_invites WHERE club_id = ? AND CAST(status AS TEXT) = 'pending'",
+            (club_id,)).fetchone()['n']
+        if _safe_int(pending_invites) >= CLUB_PENDING_INVITES_LIMIT:
+            return jsonify({"error": "Este clube já tem muitos convites pendentes. Aguarde respostas ou a expiração deles."}), 409
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO club_invites (club_id, inviter, invitee) VALUES (?, ?, ?)",
+            (club_id, username, invitee))
+        invite_id = cursor.lastrowid
+        _club_event(conn, club_id, username, 'invite', invitee)
+    return jsonify({"success": True, "invite_id": invite_id})
+
+
+@social_bp.route('/clubs/invites/me', methods=['GET'])
+@rate_limit(max_requests=CLUB_MY_INVITES_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_my_invites():
+    """Convites de clube pendentes recebidos. Acesso: logado destinatario dos convites."""
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        rows = conn.execute(f"""
+            SELECT i.id, i.club_id, i.inviter, c.name AS club_name, c.badge_id
+            FROM club_invites i JOIN clubs c ON c.id = i.club_id
+            WHERE CAST(i.invitee AS TEXT) = ? AND CAST(i.status AS TEXT) = 'pending'
+              AND i.created_at >= datetime('now', '-{CLUB_INVITE_TTL_DAYS} days') AND CAST(i.created_at AS TEXT) <= datetime('now', '+{CLUB_INVITE_FUTURE_TOLERANCE_DAYS} day')
+            ORDER BY i.id DESC LIMIT ?
+        """, (username, CLUB_MY_INVITES_LIMIT)).fetchall()  # Beta 108 (300#108): era LIMIT 20 e escondia convites antigos ainda válidos
+    return jsonify({"success": True, "invites": [{'id': r['id'], 'club_id': r['club_id'],  # Beta 94: dict(r) cru derrubava com BLOB
+                                                  'inviter': _as_text(r['inviter']), 'club_name': _as_text(r['club_name']),
+                                                  'badge_id': _safe_int(r['badge_id'], CLUB_BADGE_ID_DEFAULT)} for r in rows]})
+
+
+@social_bp.route('/clubs/invites/<int:invite_id>/respond', methods=['POST'])
+@rate_limit(max_requests=CLUB_MANAGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_respond_invite(invite_id):
+    """Aceita ou recusa convite de clube pendente. Acesso: logado destinatario; quem convidou
+    precisa seguir na lideranca.
+    """
+    if not _id_in_range(invite_id):
+        return jsonify({"error": "Convite não encontrado."}), 404
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    accept = data.get('accept')
+    if not isinstance(accept, bool):  # Beta 95: 'true'/1/ausente não vira recusa destrutiva
+        return jsonify({"error": "Resposta inválida."}), 400
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        invite = conn.execute(
+            f"SELECT {_CLUB_INVITE_ROW_COLUMNS} FROM club_invites WHERE id = ? AND CAST(invitee AS TEXT) = ? AND CAST(status AS TEXT) = 'pending'",
+            (invite_id, username)).fetchone()
+        if not invite:
+            return jsonify({"error": "Convite não encontrado."}), 404
+        # Beta 72: convite com mais de 30 dias expira e não é aceitável.
+        if _timestamp_expired(invite['created_at'], days=CLUB_INVITE_TTL_DAYS):  # Beta 115 fail-closed
+            conn.execute(
+                "UPDATE club_invites SET status = 'expired' WHERE id = ? AND CAST(status AS TEXT) = 'pending'",
+                (invite_id,))
+            return jsonify({"error": "Este convite expirou."}), 410
+        club = conn.execute(f"SELECT {_CLUB_ROW_COLUMNS} FROM clubs WHERE id = ?", (invite['club_id'],)).fetchone()
+        if not club:
+            return jsonify({"error": "Clube não encontrado."}), 404
+        if accept:
+            # Beta 131 (500#293): quem convidou precisa AINDA ser
+            # lideranca (quem pode convidar) e membro com conta —
+            # convite de oficial rebaixado/expulso nao abre a porta
+            # (inclusive de clube fechado). Recusar segue livre e o
+            # convite nao e consumido aqui (expira em 30 dias).
+            _inviter = _as_text(invite['inviter'])
+            if not conn.execute(
+                    "SELECT 1 FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+                    (_inviter,)).fetchone():
+                return jsonify({"error": "Quem convidou não foi encontrado."}), 404
+            if not _club_is_officer(_club_role(conn, club['id'], _inviter)):
+                return jsonify({"error": "Quem convidou não faz mais parte da liderança do clube."}), 403
+            # Beta 133 (500#248): ja membro consome o convite como
+            # aceito em vez de deixa-lo pendente/acionavel por 30 dias.
+            if conn.execute(
+                    "SELECT 1 FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+                    (club['id'], username)).fetchone():
+                claimed_member = conn.execute(
+                    "UPDATE club_invites SET status = 'accepted' WHERE id = ? AND CAST(status AS TEXT) = 'pending'",
+                    (invite_id,))
+                if claimed_member.rowcount != 1:
+                    return jsonify({"error": "Convite já respondido."}), 409
+                return jsonify({"success": True, "accepted": True,
+                                "already_member": True, "club_id": invite['club_id']})
+            error = _club_can_join(conn, club, username, allow_closed=True)  # Beta 129 (500#290)
+            if error:
+                return error
+        claimed = conn.execute(
+            "UPDATE club_invites SET status = ? WHERE id = ? AND CAST(status AS TEXT) = 'pending'",
+            ('accepted' if accept else 'declined', invite_id))
+        if claimed.rowcount != 1:
+            return jsonify({"error": "Convite já respondido."}), 409
+        if accept:
+            conn.execute(
+                "INSERT INTO club_members (club_id, username, role) VALUES (?, ?, 'member')",
+                (club['id'], username))
+            recalc_club_member_count(conn, club['id'])  # Beta 137 (300#93)
+            _club_join_xp(conn, club['id'], username)  # Beta 72: XP de entrada só 1x
+            _club_event(conn, club['id'], username, 'join')
+    return jsonify({"success": True, "accepted": accept,
+                    "club_id": invite['club_id'] if accept else None})
+
+
+@social_bp.route('/clubs/<int:club_id>/donate', methods=['POST'])
+@rate_limit(max_requests=CLUB_DONATE_RATE_LIMIT,
+            window_seconds=CLUB_ECONOMY_RATE_WINDOW_SECONDS)
+def clubs_donate(club_id):
+    """Doar Camacoins ao cofre do clube (débito guardado por saldo). Acesso: membro do clube, doando do proprio saldo."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    amount = parse_bounded_integer(data.get('amount'),
+                                   CLUB_DONATE_MIN_AMOUNT,
+                                   CLUB_DONATE_MAX_AMOUNT)
+    if not username or amount is None:
+        return jsonify({"error": "Valor inválido."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username)
+        if error:
+            return error
+        # Beta 93: sem CAST, coins em texto 'abc' passava na guarda (TEXT >
+        # INTEGER no SQLite) e o débito cunhava moedas do nada (saldo -100).
+        # Beta 121: idem presente — moeda inicial não doa nas primeiras
+        # 24 h da conta (a guarda exige valor + travado).
+        locked = _welcome_coins_locked(conn, username)
+        debit = conn.execute(
+            "UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) - ? WHERE CAST(username AS TEXT) = CAST(? AS TEXT) AND COALESCE(CAST(coins AS INTEGER), 0) >= ?",
+            (amount, username, amount + locked))
+        if debit.rowcount != 1:
+            return jsonify({"error": "Saldo insuficiente."}), 400
+        conn.execute("UPDATE clubs SET treasury = COALESCE(CAST(treasury AS INTEGER), 0) + ? WHERE id = ?", (amount, club_id))  # Beta 93
+        conn.execute(
+            "UPDATE club_members SET donated = COALESCE(CAST(donated AS INTEGER), 0) + ? WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (amount, club_id, username))
+        # Beta 140 (500#295): teto de XP de doacao por clube/dia.
+        # O cofre recebe o valor inteiro sempre; so o XP e limitado
+        # ao restante do dia. Ja creditado hoje = soma, evento a
+        # evento, de detail saneado // 10 (detail e o valor doado;
+        # corrompido/negativo/gigante e clampado p/ [0, 100000]).
+        _today = _utcnow_naive().strftime('%Y-%m-%d')
+        _xp_used_today = sum(
+            min(max(_safe_int(_row['detail']), 0),
+                CLUB_DONATE_MAX_AMOUNT) // CLUB_DONATE_COINS_PER_XP
+            for _row in conn.execute(
+                "SELECT detail FROM club_events WHERE club_id = ? "
+                "AND CAST(kind AS TEXT) = 'donate' "
+                "AND substr(CAST(created_at AS TEXT), 1, 10) = ?",
+                (club_id, _today)))
+        # Beta 146 (500#328): o livro-razao guarda o XP creditado
+        # mesmo se a purga apagar o evento; vale o MAIOR dos dois
+        # totais (evento e livro contam a mesma doacao, somar os
+        # dois cobraria em dobro).
+        _xp_used_today = max(
+            _xp_used_today,
+            club_xp_ledger_day_totals(conn, club_id, 'donate', _today)[1])
+        _xp_awarded = min(amount // CLUB_DONATE_COINS_PER_XP,
+                          max(0, CLUB_DONATE_XP_DAILY_CAP - _xp_used_today))
+        _club_xp(conn, club_id, _xp_awarded)
+        _event_id = _club_event(conn, club_id, username, 'donate', str(amount))
+        club_xp_ledger_record(
+            conn, club_xp_ledger_key('donate-event', _event_id),
+            club_id, 'donate', _today, _xp_awarded)
+        treasury = conn.execute(
+            "SELECT COALESCE(CAST(treasury AS INTEGER), 0) AS treasury FROM clubs WHERE id = ?", (club_id,)).fetchone()['treasury']  # Beta 93
+    return jsonify({"success": True, "treasury": treasury, "xp_awarded": _xp_awarded})  # Beta 140
+
+
+@social_bp.route('/clubs/<int:club_id>/treasury/upgrade', methods=['POST'])
+@rate_limit(max_requests=CLUB_ECONOMY_WRITE_RATE_LIMIT,
+            window_seconds=CLUB_ECONOMY_RATE_WINDOW_SECONDS)
+def clubs_treasury_upgrade(club_id):
+    """Gastar o cofre: +10 vagas (500) ou +100 XP (300). Acesso: lider ou vice-lider do clube."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    kind = _text_field(data.get('kind') or '')
+    costs = {'slots': CLUB_TREASURY_SLOTS_COST,
+             'xp': CLUB_TREASURY_XP_COST}
+    if not username or kind not in costs:
+        return jsonify({"error": "Upgrade inválido."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        # Beta 72: gastar o cofre é só líder/vice, não colíder.
+        if role not in ('leader', 'vice'):
+            return jsonify({"error": "Somente líder ou vice-líder gasta o cofre."}), 403
+        # Beta 140 (500#296): no maximo 3 upgrades de XP por clube/
+        # dia (eventos upgrade com detail 'xp' de hoje); o 4o e 409
+        # ANTES de qualquer debito do cofre. Upgrade de vagas livre.
+        if kind == 'xp':
+            _today = _utcnow_naive().strftime('%Y-%m-%d')
+            _xp_upgrades_today = conn.execute(
+                "SELECT COUNT(*) AS n FROM club_events WHERE club_id = ? "
+                "AND CAST(kind AS TEXT) = 'upgrade' "
+                "AND CAST(detail AS TEXT) = 'xp' "
+                "AND substr(CAST(created_at AS TEXT), 1, 10) = ?",
+                (club_id, _today)).fetchone()['n']
+            # Beta 146 (500#328): livro-razao sobrevive a purga do
+            # autor; maior dos dois (mesmo upgrade nos dois).
+            _xp_upgrades_today = max(
+                _safe_int(_xp_upgrades_today),
+                club_xp_ledger_day_totals(conn, club_id, 'upgrade', _today)[0])
+            if _xp_upgrades_today >= CLUB_XP_UPGRADES_PER_DAY:
+                return jsonify({"error": "O clube já fez 3 upgrades de XP hoje. Tente de novo amanhã."}), 409
+        # Beta 86: stored_int é o valor como o CAST do banco enxerga a linha
+        # (texto podre vira 0 nos dois lados) — a guarda casa até a linha
+        # corrompida, que o upgrade cura para current_max + 10.
+        stored_int = _safe_int(club['max_members'], 0)
+        current_max = stored_int or CLUB_DEFAULT_MAX_MEMBERS
+        if kind == 'slots' and current_max >= CLUB_MAX_MEMBERS_UPGRADE_CAP:
+            return jsonify({"error": "O clube já está no limite de 5000 vagas."}), 400
+        # Beta 86: o teto de vagas é gravado guardado pelo valor lido
+        # (CAST casa também linha com texto podre) — no PostgreSQL a trava
+        # global não serializa contra todo caminho, e dois upgrades
+        # simultâneos gravando o teto absoluto perdiam um deles. A guarda
+        # vem antes do débito; se não casa, rollback desfaz tudo.
+        if kind == 'slots':
+            upgraded = conn.execute(
+                "UPDATE clubs SET max_members = ? WHERE id = ? AND CAST(max_members AS INTEGER) = ?",
+                (min(CLUB_MAX_MEMBERS_UPGRADE_CAP,
+                     current_max + CLUB_TREASURY_SLOTS_PER_UPGRADE),
+                 club_id, stored_int))
+            if upgraded.rowcount != 1:
+                conn.rollback()
+                return jsonify({"error": "O clube mudou; tente de novo."}), 409
+        # Beta 93: sem CAST, treasury em texto 'abc' passava na guarda e o
+        # upgrade saía de graça deixando o cofre negativo.
+        paid = conn.execute(
+            "UPDATE clubs SET treasury = COALESCE(CAST(treasury AS INTEGER), 0) - ? "
+            "WHERE id = ? AND COALESCE(CAST(treasury AS INTEGER), 0) >= ?",
+            (costs[kind], club_id, costs[kind]))
+        if paid.rowcount != 1:
+            conn.rollback()  # Beta 86: desfaz o teto já gravado acima
+            return jsonify({"error": "Cofre insuficiente."}), 400
+        if kind == 'xp':
+            _club_xp(conn, club_id, CLUB_TREASURY_XP_PER_UPGRADE)
+        _event_id = _club_event(conn, club_id, username, 'upgrade', kind)
+        if kind == 'xp':
+            # Beta 146 (500#328): marca no livro-razao (ver teto acima).
+            club_xp_ledger_record(
+                conn, club_xp_ledger_key('upgrade-event', _event_id),
+                club_id, 'upgrade', _utcnow_naive().strftime('%Y-%m-%d'),
+                CLUB_TREASURY_XP_PER_UPGRADE)
+    return jsonify({"success": True, "kind": kind})
+
+
+@social_bp.route('/clubs/<int:club_id>/checkin', methods=['POST'])
+@rate_limit(max_requests=CLUB_ECONOMY_WRITE_RATE_LIMIT,
+            window_seconds=CLUB_ECONOMY_RATE_WINDOW_SECONDS)
+def clubs_checkin(club_id):
+    """Check-in diário do membro: +2 XP ao clube, uma vez por dia. Acesso: membro do clube (so o proprio check-in)."""
+    import datetime
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    today = _utcnow_naive().strftime('%Y-%m-%d')
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username)
+        if error:
+            return error
+        # Beta 97: sair e voltar apaga last_checkin; o histórico em
+        # club_events (que sobrevive à saída) é quem barra o 2º XP do dia.
+        # Beta 146 (500#328): o livro-razao barra tambem pos-reset/
+        # exclusao, quando a purga apagou o evento do autor.
+        _ledger_key = club_xp_ledger_key(
+            'checkin', club_id, _as_text(username).casefold(), today)
+        already = club_xp_ledger_seen(conn, _ledger_key) or conn.execute(
+            # Beta 116 (S5): CAST casa actor/kind/created_at em BLOB
+            # (check-in repetia o XP no mesmo dia).
+            "SELECT 1 FROM club_events WHERE club_id = ? AND CAST(actor AS TEXT) = ? "
+            "AND CAST(kind AS TEXT) = 'checkin' "
+            "AND substr(CAST(created_at AS TEXT), 1, 10) = ? LIMIT 1",
+            (club_id, username, today)).fetchone()
+        if already:
+            return jsonify({"error": "Check-in de hoje já feito."}), 409
+        # Beta 72: last_checkin NULL não trava o check-in para sempre.
+        claimed = conn.execute(
+            "UPDATE club_members SET last_checkin = ?, "
+            "checkins = COALESCE(CAST(checkins AS INTEGER), 0) + 1 "
+            "WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT) "
+            "AND (last_checkin IS NULL OR CAST(last_checkin AS TEXT) != ?)",
+            (today, club_id, username, today))
+        # Beta 125: membro gemeo TEXT+BLOB atualiza 2 linhas; exigir
+        # rowcount == 1 consumia o dia (UPDATE gravado) sem pagar XP.
+        if claimed.rowcount < 1:
+            return jsonify({"error": "Check-in de hoje já feito."}), 409
+        _club_xp(conn, club_id, CLUB_CHECKIN_XP)
+        club_xp_ledger_record(conn, _ledger_key, club_id, 'checkin', today,
+                              CLUB_CHECKIN_XP)
+        _club_event(conn, club_id, username, 'checkin')
+    return jsonify({"success": True})
+
+
+@social_bp.route('/clubs/<int:club_id>/goal/claim', methods=['POST'])
+@rate_limit(max_requests=CLUB_ECONOMY_WRITE_RATE_LIMIT,
+            window_seconds=CLUB_ECONOMY_RATE_WINDOW_SECONDS)
+def clubs_claim_goal(club_id):
+    """Resgatar a meta semanal uma vez por semana (+30 XP ao clube). Acesso: membro do clube."""
+    import datetime
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username)
+        if error:
+            return error
+        # Beta 72: calcular só o necessário (sem montar o payload inteiro
+        # sob BEGIN IMMEDIATE) e contar só PvP da semana-calendário.
+        goal = max(CLUB_WEEKLY_GOAL_MIN,
+                   _safe_int(club['weekly_goal'], CLUB_WEEKLY_GOAL_DEFAULT))
+        if _club_week_games(conn, club_id) < goal:
+            return jsonify({"error": "Meta semanal ainda não atingida."}), 400
+        week_key = _club_week_key(_utcnow_naive())  # Beta 79
+        # Beta 72: goal_claimed_week NULL não trava o resgate para sempre.
+        claimed = conn.execute(
+            # Beta 116 (S5): CAST casa goal_claimed_week em BLOB (a meta
+            # semanal era resgatável de novo na mesma semana).
+            "UPDATE clubs SET goal_claimed_week = ? WHERE id = ? "
+            "AND (goal_claimed_week IS NULL OR CAST(goal_claimed_week AS TEXT) != ?)",
+            (week_key, club_id, week_key))
+        if claimed.rowcount != 1:
+            return jsonify({"error": "Meta desta semana já resgatada."}), 409
+        _club_xp(conn, club_id, CLUB_WEEKLY_GOAL_XP)
+        _club_event(conn, club_id, username, 'goal_claimed')
+    return jsonify({"success": True, "xp_awarded": CLUB_WEEKLY_GOAL_XP})
+
+
+@social_bp.route('/clubs/<int:club_id>/polls', methods=['POST'])
+@rate_limit(max_requests=CLUB_POLL_MANAGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_create_poll(club_id):
+    """Cria enquete do clube com 2 a 10 opcoes. Acesso: lideranca do clube (lider, vice ou
+    colider).
+    """
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    question = data.get('question')
+    question = _text_field(question).strip()[:CLUB_POLL_QUESTION_MAX_CHARS]  # Beta 99: surrogate não vira 500
+    # Beta 72: options precisa ser lista de strings (2 a 10, não vazias);
+    # antes uma string virava opções letra a letra e dict quebrava.
+    raw_options = data.get('options')
+    if not isinstance(raw_options, list) or not CLUB_POLL_OPTIONS_MIN <= len(raw_options) <= CLUB_POLL_OPTIONS_MAX or \
+            any(not isinstance(o, str) or not o.strip() for o in raw_options):
+        return jsonify({"error": "Enquete precisa de 2 a 10 opções de texto."}), 400
+    options = [_text_field(o).strip()[:CLUB_POLL_OPTION_MAX_CHARS] for o in raw_options]  # Beta 99: idem nas opções
+    # Beta 108 (300#110): opções repetidas (mesmo texto com caixa/espaço
+    # diferente) eram aceitas e o resultado ficava ilegível.
+    if len({o.casefold() for o in options}) != len(options):
+        return jsonify({"error": "Enquete não pode ter opções repetidas."}), 400
+    if not username or not question:
+        return jsonify({"error": "Enquete precisa de pergunta e 2 opções."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        # Beta 108 (300#110): enquete aberta expira em 30 dias e há teto
+        # de abertas por clube (antes acumulava sem limite nem prazo).
+        # A varredura é em Python porque created_at corrompido ('lixo')
+        # vence a comparação de texto no SQL e nunca expiraria.
+        open_polls = 0
+        for poll_row in conn.execute(
+                "SELECT id, created_at FROM club_polls WHERE club_id = ? "
+                "AND CAST(status AS TEXT) = 'open'", (club_id,)).fetchall():
+            # Beta 116 (S7): fail-closed p/ futuro/ilegível/BLOB.
+            if _timestamp_expired(poll_row['created_at'],
+                                  days=CLUB_POLL_MAX_AGE_DAYS):
+                conn.execute(
+                    "UPDATE club_polls SET status = 'closed' WHERE id = ? "
+                    "AND CAST(status AS TEXT) = 'open'", (poll_row['id'],))
+            else:
+                open_polls += 1
+        if open_polls >= CLUB_OPEN_POLLS_LIMIT:
+            return jsonify({"error": "Este clube já tem muitas enquetes abertas. Encerre uma antes de criar outra."}), 409
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO club_polls (club_id, question, options, created_by) VALUES (?, ?, ?, ?)",
+            (club_id, question, json.dumps(options), username))
+        poll_id = cursor.lastrowid
+        _club_daily_xp(conn, club_id, 'poll')  # Beta 72: +5 XP só 1x/dia
+        _club_event(conn, club_id, username, 'poll', question)
+    return jsonify({"success": True, "poll_id": poll_id})
+
+
+@social_bp.route('/clubs/<int:club_id>/polls/<int:poll_id>/vote', methods=['POST'])
+@rate_limit(max_requests=CLUB_POLL_VOTE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_vote_poll(club_id, poll_id):
+    """Vota (ou troca o voto) numa enquete aberta do clube. Acesso: membro nao silenciado."""
+    if not _id_in_range(poll_id):
+        return jsonify({"error": "Enquete não encontrada."}), 404
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    option = parse_bounded_integer(data.get('option_index'), 0, CLUB_POLL_OPTION_INDEX_MAX)  # Beta 72: até 10 opções
+    if not username or option is None:
+        return jsonify({"error": "Voto inválido."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username)
+        if error:
+            return error
+        # Beta 131: silenciado nao vota — mesma checagem de mute
+        # das mensagens do clube/guerra.
+        _voter = conn.execute(
+            "SELECT muted_until FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (club_id, username)).fetchone()
+        if _club_is_muted(_voter):
+            return jsonify({"error": "Você está silenciado neste clube por enquanto."}), 403
+        poll = conn.execute(
+            "SELECT options, status, created_at FROM club_polls WHERE id = ? AND club_id = ?",
+            (poll_id, club_id)).fetchone()
+        # Beta 108 (300#110): status em BLOB recusava voto em enquete
+        # aberta; enquete com mais de 30 dias (ou data corrompida)
+        # encerra aqui e não aceita voto novo.
+        if not poll or _as_text(poll['status']) != 'open':
+            return jsonify({"error": "Enquete encerrada."}), 400
+        # Beta 116 (S7): idem — created_at futuro não vota para sempre.
+        if _timestamp_expired(poll['created_at'], days=CLUB_POLL_MAX_AGE_DAYS):
+            conn.execute(
+                "UPDATE club_polls SET status = 'closed' WHERE id = ? "
+                "AND CAST(status AS TEXT) = 'open'", (poll_id,))
+            return jsonify({"error": "Enquete encerrada."}), 400
+        # Beta 117: valida contra as opcoes exibidas (so strings).
+        if option >= len([o for o in _safe_json_list(poll['options']) if isinstance(o, str)]):
+            return jsonify({"error": "Opção inválida."}), 400
+        # Beta 119: voto em BLOB nao casa a PK do INSERT OR IGNORE e o
+        # voto contava duas vezes. Insere so se nao ha voto (via CAST);
+        # o UPDATE abaixo move todas as linhas da conta para a opcao.
+        conn.execute(
+            "INSERT INTO club_poll_votes (poll_id, username, option_index) SELECT ?, ?, ? "
+            "WHERE NOT EXISTS (SELECT 1 FROM club_poll_votes WHERE poll_id = ? "
+            "AND CAST(username AS TEXT) = CAST(? AS TEXT))",
+            (poll_id, username, option, poll_id, username))
+        conn.execute(
+            "UPDATE club_poll_votes SET option_index = ? WHERE poll_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (option, poll_id, username))
+    return jsonify({"success": True})
+
+
+@social_bp.route('/clubs/<int:club_id>/polls/<int:poll_id>/close', methods=['POST'])
+@rate_limit(max_requests=CLUB_POLL_MANAGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_close_poll(club_id, poll_id):
+    """Encerra uma enquete aberta do clube. Acesso: lideranca do clube (lider, vice ou colider)."""
+    if not _id_in_range(poll_id):
+        return jsonify({"error": "Enquete não encontrada."}), 404
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        closed = conn.execute(
+            # Beta 108: CAST casa status gravado em BLOB (família 300#110).
+            "UPDATE club_polls SET status = 'closed' WHERE id = ? AND club_id = ? AND CAST(status AS TEXT) = 'open'",
+            (poll_id, club_id))
+        if closed.rowcount != 1:
+            return jsonify({"error": "Enquete não encontrada ou já encerrada."}), 404
+    return jsonify({"success": True})
+
+
+@social_bp.route('/clubs/<int:club_id>/events', methods=['POST'])
+@rate_limit(max_requests=CLUB_EVENT_CREATE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_create_event(club_id):
+    """Evento agendado do clube (data/hora em texto ISO simples). Acesso: lideranca do clube (lider, vice ou colider)."""
+    import datetime
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    title = data.get('title')
+    title = _text_field(title).strip()[:CLUB_CALENDAR_EVENT_TITLE_MAX_CHARS]  # Beta 99: surrogate não vira 500
+    # Beta 72: data validada e normalizada (ISO com T/Z/offset aceito);
+    # evento no passado é recusado.
+    starts_dt = None
+    raw_start = data.get('starts_at')
+    if isinstance(raw_start, str) and raw_start.strip():
+        text = raw_start.strip()
+        try:
+            starts_dt = datetime.datetime.fromisoformat(text.replace('Z', '+00:00'))
+        except ValueError:
+            starts_dt = None
+        if starts_dt is not None and starts_dt.tzinfo is not None:
+            starts_dt = starts_dt.astimezone(
+                datetime.timezone.utc).replace(tzinfo=None)
+    if not username or not title or starts_dt is None:
+        return jsonify({"error": "Evento inválido."}), 400
+    if starts_dt < _utcnow_naive():
+        return jsonify({"error": "Evento no passado não pode ser criado."}), 400
+    # Beta 108 (300#111): data absurda (ano 9999) era aceita e o evento
+    # ficava "futuro" para sempre no payload. Teto de ~1 ano.
+    if starts_dt > _utcnow_naive() + datetime.timedelta(days=CLUB_EVENT_MAX_AHEAD_DAYS):
+        return jsonify({"error": "Evento muito distante. Agende no máximo 1 ano à frente."}), 400
+    starts_at = starts_dt.strftime('%Y-%m-%d %H:%M:%S')
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        # Beta 108 (300#111): teto de eventos futuros por clube (antes
+        # acumulava sem limite; o payload só mostra os próximos 5).
+        # Conta em Python: starts_at corrompido ('lixo') vence a
+        # comparação de texto e contaria como futuro para sempre.
+        now_text = _club_now_text()
+        future_events = sum(
+            1 for row in conn.execute(
+                "SELECT starts_at FROM club_calendar_events WHERE club_id = ? "
+                "AND starts_at >= ?", (club_id, now_text)).fetchall()
+            if _club_parse_text(row['starts_at']) is not None)
+        if future_events >= CLUB_FUTURE_EVENTS_LIMIT:
+            return jsonify({"error": "Este clube já tem muitos eventos futuros agendados."}), 409
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO club_calendar_events (club_id, title, starts_at, created_by) VALUES (?, ?, ?, ?)",
+            (club_id, title, starts_at, username))
+        event_id = cursor.lastrowid
+        _club_daily_xp(conn, club_id, 'event')  # Beta 72: +5 XP só 1x/dia
+        _club_event(conn, club_id, username, 'event', title)
+    return jsonify({"success": True, "event_id": event_id})
+
+@social_bp.route('/clubs/<int:club_id>/events/<int:event_id>/rsvp', methods=['POST'])
+@rate_limit(max_requests=CLUB_EVENT_RSVP_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_event_rsvp(club_id, event_id):
+    """Confirma ou cancela presenca num evento do clube. Acesso: membro do clube."""
+    if not _id_in_range(event_id):
+        return jsonify({"error": "Evento não encontrado."}), 404
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")  # Beta 72: trava como os demais POSTs
+        club, role, error = _club_require(conn, club_id, username)
+        if error:
+            return error
+        event = conn.execute(
+                "SELECT starts_at FROM club_calendar_events WHERE id = ? AND club_id = ?",
+                (event_id, club_id)).fetchone()
+        if not event:
+            return jsonify({"error": "Evento não encontrado."}), 404
+        # Tipo errado é 400 antes de qualquer escrita — antes "true"/1/
+        # null caíam no ramo de cancelar e apagavam o RSVP existente.
+        if not isinstance(data.get('going'), bool):
+            return jsonify({"error": "Dados inválidos."}), 400
+        # Beta 116 (S7): starts_at é parseado (decodificando BLOB) e
+        # precisa ser futuro — texto lixo ('zzz') vencia a comparação
+        # SQL e aceitava RSVP em evento que nunca acontece.
+        if data.get('going') is True:
+            starts = _club_parse_text(_as_text(event['starts_at']))
+            if starts is None or starts < _utcnow_naive():
+                return jsonify({"error": "Este evento já passou."}), 400  # Beta 99 (300#111)
+        if data.get('going') is not True:  # Beta 95: só True confirma presença
+            conn.execute(
+                "DELETE FROM club_event_rsvps WHERE event_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+                (event_id, username))
+            going = False
+        else:
+            # Beta 125: linha existente com status BLOB/outro valor era
+            # mantida e o POST respondia sucesso sem confirmar presenca.
+            _rsvp_updated = conn.execute(
+                "UPDATE club_event_rsvps SET status = 'going' "
+                "WHERE event_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+                (event_id, username))
+            if _rsvp_updated.rowcount < 1:
+                conn.execute(
+                    "INSERT INTO club_event_rsvps (event_id, username, status) VALUES (?, ?, 'going')",
+                    (event_id, username))
+            going = True
+    return jsonify({"success": True, "going": going})
+
+
+@social_bp.route('/clubs/<int:club_id>/tournaments', methods=['POST'])
+@rate_limit(max_requests=CLUB_TOURNAMENT_CREATE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_create_tournament(club_id):
+    """Torneio interno: partidas entre membros no período viram tabela. Acesso: lideranca do clube (lider, vice ou colider)."""
+    import datetime
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    name = _text_field(data.get('name') or '').strip()[:CLUB_TOURNAMENT_NAME_MAX_CHARS]  # Beta 98: não-texto vira '' e cai no 400 abaixo
+    days = parse_bounded_integer(data.get('days', CLUB_TOURNAMENT_DAYS_DEFAULT), CLUB_TOURNAMENT_DAYS_MIN, CLUB_TOURNAMENT_DAYS_MAX)
+    if not username or not name or days is None:
+        return jsonify({"error": "Torneio inválido."}), 400
+    now = _utcnow_naive()
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        # Beta 108 (300#112): encerra os vencidos e limita os ativos —
+        # antes dava para empilhar torneios abertos sem teto e nenhum
+        # virava 'finished'.
+        _club_finish_expired_tournaments(conn, club_id, now)
+        active_tournaments = conn.execute(
+            "SELECT COUNT(*) AS n FROM club_tournaments WHERE club_id = ? "
+            "AND CAST(status AS TEXT) = 'open'", (club_id,)).fetchone()['n']
+        if _safe_int(active_tournaments) >= CLUB_ACTIVE_TOURNAMENTS_LIMIT:
+            return jsonify({"error": "Este clube já tem torneios ativos demais. Aguarde um encerrar."}), 409
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO club_tournaments (club_id, name, starts_at, ends_at, created_by) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (club_id, name, now.strftime('%Y-%m-%d %H:%M:%S'),
+             (now + datetime.timedelta(days=days)).strftime('%Y-%m-%d %H:%M:%S'), username))
+        tournament_id = cursor.lastrowid
+        _club_daily_xp(conn, club_id, 'tournament')  # Beta 72: +5 XP só 1x/dia
+        _club_event(conn, club_id, username, 'tournament', name)
+    return jsonify({"success": True, "tournament_id": tournament_id})
+
+
+@social_bp.route('/clubs/<int:club_id>/export.csv', methods=['GET'])
+@rate_limit(max_requests=CLUB_EXPORT_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_export_members(club_id):
+    """Exportar membros em CSV (só membros do clube). Acesso: membro do clube."""
+    from flask import Response
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        club, role, error = _club_require(conn, club_id, username)
+        if error:
+            return error
+        rows = conn.execute(f"""
+            SELECT cm.username, cm.role, cm.nickname, cm.title,
+                   COALESCE(u.rating, {CLUB_RATING_FALLBACK}) AS rating, cm.joined_at
+            FROM club_members cm JOIN users u ON CAST(u.username AS TEXT) = CAST(cm.username AS TEXT)
+            WHERE cm.club_id = ? ORDER BY COALESCE(CAST(u.rating AS INTEGER), {CLUB_RATING_FALLBACK}) DESC
+            LIMIT {CLUB_EXPORT_ROWS_SQL_LIMIT}
+        """, (club_id,)).fetchall()  # Beta 88/118; Beta 124: gemea deduplicada abaixo, teto final 5000
+    # Beta 72: CSV com quoting do módulo csv e prefixo ' em célula que
+    # começa com = + - @ tab/CR (injeção de fórmula em planilha).
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(['username', 'role', 'nickname', 'title', 'rating', 'joined_at'])
+    _seen_csv = set()
+    rows = [r for r in rows if not (_as_text(r['username']) in _seen_csv or _seen_csv.add(_as_text(r['username'])))][:CLUB_EXPORT_ROWS_MAX]
+    for r in rows:
+        cells = []
+        for key in ('username', 'role', 'nickname', 'title', 'rating', 'joined_at'):
+            # Beta 88: rating em texto podre sai como o padrão 400, como nos payloads
+            value = str(_safe_int(r[key], CLUB_RATING_FALLBACK)) if key == 'rating' else _as_text(r[key])  # Beta 94: BLOB saía como "b'...'" na célula
+            if value.lstrip()[:1] in ('=', '+', '-', '@', '\t', '\r'):  # Beta 96: espaco antes da formula
+                value = "'" + value
+            cells.append(value)
+        writer.writerow(cells)
+    return Response(buffer.getvalue(), mimetype='text/csv', headers={'Content-Disposition': 'attachment; filename=club-members.csv'})  # Beta 96
+
+
+# --- Guerras de clubes ---
+@social_bp.route('/clubs/<int:club_id>/wars', methods=['POST'])
+@rate_limit(max_requests=CLUB_WAR_DECLARE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_declare_war(club_id):
+    """Declarar guerra/amistoso: liderança desafia, liderança rival responde. Acesso: lideranca do clube que declara (lider, vice ou colider)."""
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    opponent_id = parse_bounded_integer(data.get('opponent_club_id'), 1, 2_147_483_647)
+    duration = parse_bounded_integer(data.get('duration_hours', CLUB_WAR_DURATION_DEFAULT_HOURS), 1, CLUB_WAR_DURATION_MAX_HOURS)
+    # Beta 131 (500#310): friendly nao-bool ('true'/1) era lido como
+    # guerra de verdade em silencio — tipo errado e 400. Ausente
+    # segue valendo guerra (padrao do cliente antigo).
+    if 'friendly' in data and not isinstance(data.get('friendly'), bool):
+        return jsonify({"error": "Guerra inválida."}), 400
+    friendly = 1 if data.get('friendly') is True else 0
+    if not username or opponent_id is None or duration is None or opponent_id == club_id:
+        return jsonify({"error": "Guerra inválida."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        opponent = conn.execute("SELECT id, name FROM clubs WHERE id = ?", (opponent_id,)).fetchone()
+        if not opponent:
+            return jsonify({"error": "Clube adversário não encontrado."}), 404
+        # Beta 72: sincronizar/expirar antes de decidir (pendente vencida
+        # não bloqueia, ativa vencida encerra e libera os clubes).
+        _club_sync_club_wars(conn, (club_id, opponent_id))
+        # Beta 72/78: guerra pendente OU ativa ocupa os dois clubes. Antes a
+        # pendente só ocupava quem declarou — a vítima aceitava duas guerras
+        # ao mesmo tempo (reproduzido: B em 2 guerras ativas). Agora vale o
+        # invariante um clube = uma guerra pendente/ativa.
+        busy = conn.execute("""
+            SELECT id FROM club_wars WHERE
+              CAST(status AS TEXT) IN ('pending', 'active')
+              AND (CAST(club_a AS INTEGER) IN (?, ?) OR CAST(club_b AS INTEGER) IN (?, ?))
+            LIMIT 1
+        """, (club_id, opponent_id, club_id, opponent_id)).fetchone()
+        if busy:
+            return jsonify({"error": "Um dos clubes já tem guerra pendente ou ativa."}), 409
+        # Beta 72: cooldown de 1h entre o mesmo par de clubes (farm de
+        # troféu/XP declarando de novo logo após encerrar).
+        # Beta 120: recusada/expirada também entram (com finished_at
+        # gravado na transição) — antes redeclarar logo após a recusa
+        # era spam infinito contra o clube que recusou. Mesmo 1h das
+        # encerradas, sem mudar a regra além de fechar o furo.
+        recent = conn.execute(f"""
+            SELECT id FROM club_wars
+            WHERE CAST(status AS TEXT) IN ('finished', 'cancelled', 'declined', 'expired') AND finished_at IS NOT NULL
+              AND CAST(finished_at AS TEXT) BETWEEN datetime('now', '-{CLUB_WAR_PAIR_COOLDOWN_HOURS} hour')
+                  AND datetime('now', '+{CLUB_WAR_COOLDOWN_FUTURE_TOLERANCE_MINUTES} minutes')  -- Beta 116 (S8): futuro não bloqueia para sempre
+              AND ((CAST(club_a AS INTEGER) = ? AND CAST(club_b AS INTEGER) = ?) OR (CAST(club_a AS INTEGER) = ? AND CAST(club_b AS INTEGER) = ?))
+            LIMIT 1
+        """, (club_id, opponent_id, opponent_id, club_id)).fetchone()
+        if recent:
+            return jsonify({"error": "Aguarde 1 hora para declarar outra guerra contra este clube."}), 409
+        cursor = conn.cursor()
+        cursor.execute(
+            "INSERT INTO club_wars (club_a, club_b, friendly, duration_hours, created_by) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (club_id, opponent_id, friendly, duration, username))
+        war_id = cursor.lastrowid
+        _club_event(conn, club_id, username, 'war_declared', opponent['name'])
+        _club_event(conn, opponent_id, username, 'war_received', club['name'])
+    return jsonify({"success": True, "war_id": war_id})
+
+
+@social_bp.route('/clubs/<int:club_id>/wars/<int:war_id>/respond', methods=['POST'])
+@rate_limit(max_requests=CLUB_WAR_RESPOND_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_respond_war(club_id, war_id):
+    """Aceitar/recusar guerra: só a liderança do clube desafiado. Acesso: lideranca do clube desafiado (lider, vice ou colider)."""
+    if not _id_in_range(war_id):
+        return jsonify({"error": "Guerra não encontrada ou já respondida."}), 404
+    import datetime
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    accept = data.get('accept')
+    if not isinstance(accept, bool):  # Beta 95: 'true'/1/ausente não vira recusa destrutiva
+        return jsonify({"error": "Resposta inválida."}), 400
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        # Beta 72: pendente com mais de 48h expira aqui e não é aceitável.
+        _club_sync_club_wars(conn, (club_id,))
+        war = conn.execute(
+            f"SELECT {_CLUB_WAR_ROW_COLUMNS} FROM club_wars WHERE id = ? AND CAST(club_b AS INTEGER) = ? AND CAST(status AS TEXT) = 'pending'",
+            (war_id, club_id)).fetchone()
+        if not war:
+            return jsonify({"error": "Guerra não encontrada ou já respondida."}), 404
+        if not accept:
+            # Beta 120: finished_at na recusa alimenta o cooldown do par.
+            claimed = conn.execute(
+                "UPDATE club_wars SET status = 'declined', "
+                "finished_at = CURRENT_TIMESTAMP "
+                "WHERE id = ? AND CAST(status AS TEXT) = 'pending'",
+                (war_id,))
+            if claimed.rowcount != 1:
+                return jsonify({"error": "Guerra já respondida."}), 409
+            _club_event(conn, _safe_int(war['club_a']), username, 'war_declined', club['name'])  # Beta 121
+            return jsonify({"success": True, "accepted": False})
+        # Beta 78: reconfere a ocupação dos dois clubes antes de ativar —
+        # com o declare corrigido isto é defesa em profundidade, mas cobre
+        # pendentes antigas criadas antes da correção (duas pendentes para o
+        # mesmo clube: aceitar a segunda é recusado).
+        _club_sync_club_wars(conn, (_safe_int(war['club_a']), _safe_int(war['club_b'])))  # Beta 121
+        busy = conn.execute("""
+            SELECT id FROM club_wars WHERE id != ? AND CAST(status AS TEXT) IN ('pending', 'active')
+              AND (CAST(club_a AS INTEGER) IN (?, ?) OR CAST(club_b AS INTEGER) IN (?, ?))
+            LIMIT 1
+        """, (war_id, _safe_int(war['club_a']), _safe_int(war['club_b']), _safe_int(war['club_a']), _safe_int(war['club_b']))).fetchone()  # Beta 121
+        if busy:
+            return jsonify({"error": "Um dos clubes já tem guerra pendente ou ativa."}), 409
+        now = _utcnow_naive()
+        # Beta 89: duration_hours corrompida (texto/infinito) derrubava o
+        # aceite com 500 e a guerra nunca começava. Saneia com a mesma
+        # faixa do declare (1–168h, padrão 24h).
+        war_hours = min(CLUB_WAR_DURATION_MAX_HOURS, max(1, _safe_int(war['duration_hours'], CLUB_WAR_DURATION_DEFAULT_HOURS)))
+        claimed = conn.execute(
+            "UPDATE club_wars SET status = 'active', starts_at = ?, ends_at = ? "
+            "WHERE id = ? AND CAST(status AS TEXT) = 'pending'",
+            (now.strftime('%Y-%m-%d %H:%M:%S'),
+             (now + datetime.timedelta(hours=war_hours)).strftime('%Y-%m-%d %H:%M:%S'),
+             war_id))
+        if claimed.rowcount != 1:
+            return jsonify({"error": "Guerra já respondida."}), 409
+        # Elenco congelado no aceite: quem entra depois não pontua nesta guerra.
+        # Beta 72: membro dos dois clubes sai dos dois elencos (não joga
+        # contra si mesmo) e banido do clube não entra no elenco.
+        # Beta 131 (500#313): elenco so com conta existente (JOIN
+        # users com CAST — membro fantasma/sem conta nao entra) e
+        # username normalizado (gemea TEXT+BLOB nao duplica).
+        conn.execute("""
+            INSERT OR IGNORE INTO club_war_members (war_id, club_id, username)
+            SELECT DISTINCT ?, cm.club_id, CAST(cm.username AS TEXT)
+            FROM club_members cm
+            JOIN users u ON CAST(u.username AS TEXT) = CAST(cm.username AS TEXT)
+            WHERE cm.club_id IN (?, ?)
+              AND NOT EXISTS (SELECT 1 FROM club_members other
+                              WHERE CAST(other.username AS TEXT) = CAST(cm.username AS TEXT)
+                                AND other.club_id IN (?, ?)
+                                AND other.club_id != cm.club_id)
+              AND NOT EXISTS (SELECT 1 FROM club_bans bn
+                              WHERE bn.club_id = cm.club_id
+                                AND CAST(bn.username AS TEXT) = CAST(cm.username AS TEXT))
+        """, (war_id, _safe_int(war['club_a']), _safe_int(war['club_b']), _safe_int(war['club_a']), _safe_int(war['club_b'])))  # Beta 121
+        for roster_club in (_safe_int(war['club_a']), _safe_int(war['club_b'])):
+            _club_event(conn, roster_club, username, 'war_started')
+    return jsonify({"success": True, "accepted": True, "war_id": war_id})
+
+
+@social_bp.route('/clubs/<int:club_id>/wars/<int:war_id>/cancel', methods=['POST'])
+@rate_limit(max_requests=CLUB_WAR_CANCEL_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_cancel_war(club_id, war_id):
+    """Cancela guerra pendente ainda nao aceita. Acesso: lideranca do clube (lider, vice ou
+    colider).
+    """
+    if not _id_in_range(war_id):
+        return jsonify({"error": "Guerra pendente não encontrada."}), 404
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        _club_sync_club_wars(conn, (club_id,))  # Beta 72: expirar antes
+        # Beta 120: finished_at também no cancelamento da pendente —
+        # 'cancelled' já estava no cooldown, mas sem a data ele nunca
+        # valia para este caminho (declarar/cancelar/redeclarar).
+        claimed = conn.execute(
+            "UPDATE club_wars SET status = 'cancelled', "
+            "finished_at = CURRENT_TIMESTAMP "
+            "WHERE id = ? AND CAST(club_a AS INTEGER) = ? AND CAST(status AS TEXT) = 'pending'",
+            (war_id, club_id))
+        if claimed.rowcount != 1:
+            return jsonify({"error": "Guerra pendente não encontrada."}), 404
+    return jsonify({"success": True})
+
+
+@social_bp.route('/clubs/<int:club_id>/wars/<int:war_id>/surrender', methods=['POST'])
+@rate_limit(max_requests=CLUB_WAR_SURRENDER_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_surrender_war(club_id, war_id):
+    """Render-se: encerra a guerra com vitória do outro clube. Acesso: lider ou vice-lider do clube que se rende."""
+    if not _id_in_range(war_id):
+        return jsonify({"error": "Guerra ativa não encontrada."}), 404
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club, role, error = _club_require(conn, club_id, username, officer=True)
+        if error:
+            return error
+        # Beta 72: render a guerra é só líder/vice, não colíder.
+        if role not in ('leader', 'vice'):
+            return jsonify({"error": "Somente líder ou vice-líder rende o clube."}), 403
+        war = conn.execute(
+            f"SELECT {_CLUB_WAR_ROW_COLUMNS} FROM club_wars WHERE id = ? AND CAST(status AS TEXT) = 'active' AND (CAST(club_a AS INTEGER) = ? OR CAST(club_b AS INTEGER) = ?)",
+            (war_id, club_id, club_id)).fetchone()
+        if not war:
+            return jsonify({"error": "Guerra ativa não encontrada."}), 404
+        _club_sync_war(conn, war)
+        war = conn.execute(f"SELECT {_CLUB_WAR_ROW_COLUMNS} FROM club_wars WHERE id = ?", (war_id,)).fetchone()
+        if _as_text(war['status']) != 'active':  # Beta 102
+            return jsonify({"error": "Guerra já encerrada."}), 409
+        winner = _safe_int(war['club_b']) if _safe_int(war['club_a']) == club_id else _safe_int(war['club_a'])  # Beta 121: BLOB invertia o vencedor
+        if not _club_finish_war(conn, war, winner):
+            return jsonify({"error": "Guerra já encerrada."}), 409
+        _club_event(conn, club_id, username, 'war_surrender')
+        # Beta 87 (B4): guerra rendida sem partidas pontuadas vira
+        # 'cancelled' com winner NULL no banco — a resposta devolvia o
+        # rival como vencedor mesmo assim. Relê e responde o real.
+        finished_war = conn.execute("SELECT status, winner_club_id FROM club_wars WHERE id = ?", (war_id,)).fetchone()
+    return jsonify({"success": True,
+                    "winner_club_id": finished_war['winner_club_id'] if finished_war and _as_text(finished_war['status']) == 'finished' else None,  # Beta 102
+                    "war_status": _as_text(finished_war['status']) if finished_war else None})  # Beta 102
+
+
+@social_bp.route('/clubs/<int:club_id>/wars/<int:war_id>/message', methods=['POST'])
+@rate_limit(max_requests=CLUB_WAR_MESSAGE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_war_message(club_id, war_id):
+    """Chat entre os dois clubes durante a guerra. Acesso: membro nao silenciado de um dos dois clubes da guerra."""
+    if not _id_in_range(war_id):
+        return jsonify({"error": "Guerra não encontrada."}), 404
+    data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    username = session.get('username') or ''
+    # Beta 98: conteúdo não-texto é recusado (antes gravava a repr no chat da guerra).
+    if 'content' in data and not isinstance(data.get('content'), str):
+        return jsonify({"error": "Mensagem inválida."}), 400
+    content = _text_field(data.get('content') or '').strip()
+    if len(content) > CLUB_WAR_MESSAGE_MAX_CHARS:  # Beta 129 (500#273)
+        return jsonify({"error": "Mensagem inválida."}), 400
+    if _message_has_unsafe_chars(content):  # Beta 131 (500#234)
+        return jsonify({"error": "Mensagem inválida."}), 400
+    if not username or not content:
+        return jsonify({"error": "Mensagem inválida."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")  # Beta 72: trava como os demais POSTs
+        club, role, error = _club_require(conn, club_id, username)
+        if error:
+            return error
+        # Beta 72: silenciado no clube também não fala no chat da guerra.
+        member = conn.execute(
+            "SELECT muted_until FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (club_id, username)).fetchone()
+        if _club_is_muted(member):  # Beta 92
+            return jsonify({"error": "Você está silenciado neste clube por enquanto."}), 403
+        # Beta 133 (500#319): chat da guerra e dos elencos durante a
+        # guerra ativa — membro fora do elenco e guerra ainda pendente
+        # nao postam (antes qualquer membro postava ate no pending).
+        war = conn.execute(
+            "SELECT id FROM club_wars WHERE id = ? AND CAST(status AS TEXT) = 'active' "
+            "AND (CAST(club_a AS INTEGER) = ? OR CAST(club_b AS INTEGER) = ?) "
+            "AND EXISTS (SELECT 1 FROM club_war_members wm "
+            "WHERE CAST(wm.war_id AS INTEGER) = ? AND CAST(wm.club_id AS INTEGER) = ? "
+            "AND CAST(wm.username AS TEXT) = CAST(? AS TEXT))",
+            (war_id, club_id, club_id, war_id, club_id, username)).fetchone()
+        if not war:
+            return jsonify({"error": "Guerra não encontrada."}), 404
+        conn.execute(
+            "INSERT INTO club_war_messages (war_id, club_id, sender, content) VALUES (?, ?, ?, ?)",
+            (war_id, club_id, username, content))
     return jsonify({"success": True})

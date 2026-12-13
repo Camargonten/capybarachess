@@ -5,9 +5,22 @@ on:
     branches: [main]
   pull_request:
 
+# Beta 134 (500#95): token do CI so le o repositorio.
+permissions:
+  contents: read
+
+# Beta 134 (500#92): push novo cancela o CI velho da mesma ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Beta 282 (500#420): 60 min por causa do overhead do coverage
+    # sobre as suites completas (gate de cobertura nesta corrida;
+    # passada local completa medida na Beta 282).
+    timeout-minutes: 60
     services:
       postgres:
         image: postgres:16
@@ -23,8 +36,25 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # Beta 140 (500#92, parcial): segredo commitado falha antes de
+      # qualquer teste (scanner stdlib, sem rede).
+      - name: Segredos no repositorio
+        run: python3 scripts/check_secrets.py
+      # Beta 227 (500#92 fechado): gitleaks fecha a quarta perna
+      # do item (Dependabot Beta 134, pip-audit Beta 138, CodeQL
+      # Betas 139/146). A action oficial exige licenca para
+      # organizacoes; o binario e MIT — pinado por versao e pelo
+      # sha256 conferido no release v8.30.1, com allowlist
+      # estreita em .gitleaks.toml (so fixtures sinteticas).
+      - name: Gitleaks (varredura de segredos)
+        run: |
+          curl -fsSL -o /tmp/gitleaks.tar.gz \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  /tmp/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+          /tmp/gitleaks detect --source . --redact --verbose
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.14'
           cache: pip
@@ -38,14 +68,52 @@ jobs:
           printf 'uci\nquit\n' | "$stockfish_path" | grep -q '^uciok$'
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
+          # Beta 139: sem upgrade solto do pip (setup-python ja traz um)
+          # Beta 289 final (500#91/#411): instala pelo lock com hashes
+          # (sha256 de todos os arquivos de cada versao no PyPI).
+          python -m pip install --require-hashes -r requirements.lock.txt
           python -m pip check
+          # Beta 282 (500#420): ferramentas do gate de teste, pinadas.
+          python -m pip install coverage==7.18.0 pytest==9.2.0
+      # Beta 138 (500#92/#414, parcial): auditoria de vulnerabilidades
+      # das dependencias pinadas + SBOM CycloneDX como artefato.
+      # CodeQL/gitleaks e pin de actions por SHA seguem abertos.
+      - name: pip-audit + SBOM
+        run: |
+          python -m pip install pip-audit
+          pip-audit -r requirements.txt \
+            --format cyclonedx-json --output sbom.cdx.json
+      - name: Upload SBOM
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sbom
+          path: sbom.cdx.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Syntax checks
         run: |
-          python -m compileall -q app.py xadrez.py core blueprints tests tools
-          node --check static/capybara-beta.js
-          node --check static/sw.js
+          python -m compileall -q app.py xadrez.py core blueprints tests tools scripts deployment
+          python scripts/check_dead_imports.py
+          # Beta 224 (500#91/#411, parcial): lock pinado confere com as diretas.
+          python scripts/check_lockfile.py
+          # Beta 285 (500#416): assets SVG originais com assinatura embutida.
+          python scripts/check_asset_signatures.py
+          for f in static/*.js; do node --check "$f"; done
+          node tests/sw_test.js
+          node tests/promotion_premove_test.js
+          node tests/frontend_dom_test.js
+          node tests/gambit_judge_test.js
+          node tests/gambit_data_test.js
+          node tests/daily_puzzle_test.js
+          node tests/i18n_coverage_test.js
+      # Beta 282 (500#420): cada suite roda sob coverage em modo
+      # paralelo (um processo isolado por suite, DATABASE_PATH
+      # descartavel como antes); o gate combina tudo no passo seguinte.
+      # Excecao medida: as suites de avaliacao (test_*_eval.py) rodam
+      # plain — a bateria da heuristica leva 3,8s plain mas >120s sob
+      # o tracer nesta VM (loop da heuristica); as demais suites sobem
+      # so ~1,6x sob coverage (medido na Beta 282).
       - name: SQLite test suites
         env:
           APP_ENV: development
@@ -54,13 +122,79 @@ jobs:
           for suite in tests/test_*.py tests/smoke_api.py; do
             name="$(basename "$suite" .py)"
             echo "== $name (SQLite) =="
-            DATABASE_PATH="/tmp/${name}.db" python "$suite"
+            case "$suite" in
+              *_eval.py) DATABASE_PATH="/tmp/${name}.db" python "$suite" ;;
+              *) DATABASE_PATH="/tmp/${name}.db" coverage run --parallel-mode "$suite" ;;
+            esac
           done
-      - name: PostgreSQL persistence suite
+      # Beta 283 (500#421 fechado): bateria PostgreSQL ampliada.
+      # Antes so test_persistence rodava contra o PostgreSQL real;
+      # tradutor (beta54/beta58) e smoke_api so rodavam no SQLite,
+      # onde SQL quebrado pelo tradutor nao aparece. Cada suite da
+      # bateria comeca do schema vazio (DROP/CREATE via psycopg2,
+      # ja dependencia do projeto) porque as suites historicas
+      # assumem banco novo por processo isolado. As suites foram
+      # conferidas: o SQL dos testes beta54/beta58 e so entrada de
+      # translate_sql (puro); a execucao real contra o PG exercita
+      # o tradutor e o pool de conexoes.
+      - name: PostgreSQL test battery (500#421)
         env:
           APP_ENV: development
           SECRET_KEY: ci-only-secret
-          DATABASE_URL: postgresql://capybara:capybara@127.0.0.1:5432/capybara_test
-        run: python tests/test_persistence.py
+          DATABASE_URL: postgresql://capybara:capybara-ci-only@localhost:5432/capybara_test
+        run: |
+          for suite in tests/test_persistence.py tests/test_beta54_audit.py tests/test_beta58_audit.py tests/smoke_api.py; do
+            name="$(basename "$suite" .py)"
+            echo "== $name (PostgreSQL) =="
+            python3 - <<'PYEOF'
+          import os, psycopg2
+          conn = psycopg2.connect(os.environ["DATABASE_URL"])
+          conn.autocommit = True
+          cur = conn.cursor()
+          cur.execute("DROP SCHEMA public CASCADE")
+          cur.execute("CREATE SCHEMA public")
+          cur.execute("GRANT ALL ON SCHEMA public TO capybara")
+          conn.close()
+          PYEOF
+            coverage run --parallel-mode "$suite"
+          done
+      # Beta 282 (500#420 fechado): gate de cobertura — o limiar
+      # fail_under mora no pyproject.toml e o report falha o job se a
+      # cobertura combinada das suites cair abaixo dele.
+      - name: Coverage gate (500#420)
+        run: |
+          coverage combine
+          coverage report
+      # Beta 282 (500#420): testes novos em funcao rodam pelo pytest
+      # configurado no pyproject (as suites historicas seguem como
+      # processos isolados, desenho da Beta 138).
+      - name: Pytest (testes em funcao)
+        env:
+          APP_ENV: development
+          SECRET_KEY: ci-only-secret
+          DATABASE_PATH: /tmp/pytest-beta282.db
+        run: python -m pytest tests/test_beta282_coverage_gate.py -q
       - name: Docker build
         run: docker build -t capybara-chess-beta .
+      # Beta 134 (500#422): imagem que builda mas nao sobe nao passa —
+      # sobe o container e exige /health com a versao do codigo.
+      - name: Docker smoke test (/health)
+        run: |
+          docker run -d --name capybara-ci -p 10000:10000 \
+            -e APP_ENV=development -e SECRET_KEY=ci-only-secret \
+            capybara-chess-beta
+          ok=""
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:10000/health -o /tmp/health.json; then ok=1; break; fi
+            sleep 1
+          done
+          if [ -z "$ok" ]; then echo "/health nao respondeu em ~30s"; exit 1; fi
+          cat /tmp/health.json; echo
+          expected="$(sed -n "s/^APP_VERSION = '\(.*\)'/\1/p" core/config.py)"
+          EXPECTED_VERSION="$expected" python3 -c \
+            "import json,os; v=json.load(open('/tmp/health.json'))['version']; assert v==os.environ['EXPECTED_VERSION'], (v, os.environ['EXPECTED_VERSION'])"
+      - name: Docker logs e limpeza
+        if: always()
+        run: |
+          docker logs capybara-ci || true
+          docker rm -f capybara-ci || true

@@ -1,13 +1,28 @@
-const CACHE_NAME = 'capybara-beta-shell-v39';
-const APP_SHELL = [
+/* Service worker: shell offline versionado por beta.
+   HTML guardado vai sem token CSRF; API nunca entra no cache.
+   Subiu a beta? CACHE_NAME e ?v= dos assets sobem juntos. */
+const CACHE_NAME = 'capybara-beta-shell-v289';
+/* Beta 140 (500#500): install exige manifest + os 3 assets
+   versionados; o resto (icones, pecas, skins) e opcional e nao
+   derruba a instalacao se um arquivo faltar. */
+const REQUIRED_SHELL = [
   '/static/manifest.webmanifest',
+  '/static/capybara-custom.css?v=beta289',
+  '/static/capybara-beta.css?v=beta289',
+  '/static/capybara-beta.js?v=beta289'
+];
+const APP_SHELL = [
+  ...REQUIRED_SHELL,
   '/static/capybara-icon.svg',
-  '/static/capybara-custom.css?v=beta39',
-  '/static/capybara-beta.css?v=beta39',
-  '/static/capybara-beta.js?v=beta39',
-  '/static/capybara-puzzles.js?v=beta39',
-  '/static/capybara-gambits.js?v=beta39',
-  '/static/capybara-studies.js?v=beta39',
+  // Beta 289 (fila Kids/ABC + 500#500): assets de ensino no precache
+  // opcional -- Kids/ABC abrem offline na primeira visita, sem pesar
+  // no install obrigatorio (falha de um nao derruba o shell).
+  '/static/capybara-learning.css?v=beta289',
+  '/static/capybara-kids.js?v=beta289',
+  '/static/capybara-abc.js?v=beta289',
+  // Beta 134 (500#472): puzzles/gambitos/estudos fora do shell — o
+  // login nao baixa ~805 KB; entram no cache de runtime (/static/)
+  // na primeira abertura de Estudos.
   '/static/icons/icon-192.png',
   '/static/icons/icon-512.png',
   ...['wK','wQ','wR','wB','wN','wP','bK','bQ','bR','bB','bN','bP']
@@ -15,21 +30,55 @@ const APP_SHELL = [
   ...['emerald','ice','sunset','wood','candy','neon','pixel','gold','capy','meme','galaxy','magma','prism']
     .flatMap(skin => [`/static/skins/${skin}/wN.svg`, `/static/skins/${skin}/bQ.svg`])
 ];
+/* Beta 140 (500#500): teto do cache de runtime. Sem teto, cada
+   skin/peca/avatar baixado ficava para sempre no aparelho. A poda
+   apaga os mais antigos preservando a raiz e o shell. */
+const RUNTIME_CACHE_LIMIT = 220;
+const PRESERVED_PATHS = new Set(['/', ...APP_SHELL]);
+
+async function pruneRuntimeCache(cache) {
+  const keys = await cache.keys();
+  let excess = keys.length - RUNTIME_CACHE_LIMIT;
+  if (excess <= 0) return;
+  for (const request of keys) {
+    if (excess <= 0) break;
+    const url = new URL(request.url);
+    if (PRESERVED_PATHS.has(url.pathname + url.search)) continue;
+    if (await cache.delete(request)) excess -= 1;
+  }
+}
+
+/* Beta 127 (500#59): zera o token CSRF do shell guardado sem depender
+   da ordem nem das aspas dos atributos da meta (content antes de name,
+   aspas simples etc. tambem sao limpos). */
+function stripCsrfToken(html) {
+  return html.replace(/<meta\b[^>]*\bname\s*=\s*(["'])csrf-token\1[^>]*>/gi, tag =>
+    tag.replace(/\bcontent\s*=\s*(["'])[^"']*\1/i, 'content=""'));
+}
 
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => Promise.allSettled(APP_SHELL.map(u => cache.add(u))))
+    caches.open(CACHE_NAME).then(async cache => {
+      // Obrigatorios primeiro: se um falhar, a instalacao falha e o
+      // SW antigo continua valendo, em vez de shell quebrado offline.
+      await Promise.all(REQUIRED_SHELL.map(u => cache.add(u)));
+      const optional = APP_SHELL.filter(u => !REQUIRED_SHELL.includes(u));
+      await Promise.allSettled(optional.map(u => cache.add(u)));
+    })
   );
 });
 
 self.addEventListener('activate', event => {
+  // Beta 141 (500#500): claim dentro do waitUntil — fora, o navegador
+  // podia encerrar o SW antes de assumir as abas abertas.
   event.waitUntil(
-    caches.keys().then(keys => Promise.all(
-      keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
-    ))
+    caches.keys()
+      .then(keys => Promise.all(
+        keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
+      ))
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', event => {
@@ -39,38 +88,78 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    const fetched = fetch(request);
+    // Beta 146 (500#500): a gravacao do shell vai no waitUntil — solta,
+    // o navegador podia encerrar o SW logo apos responder e o shell
+    // offline ficava velho/ausente. O clone acontece de forma sincrona
+    // neste callback (registrado antes do respondWith), antes de a
+    // pagina consumir o corpo da resposta original.
+    const caching = fetched.then(async response => {
+      // Beta 95: só a raiz vira shell offline — link de desafio não sobrescreve a home.
+      if (!response.ok || url.pathname !== '/') return;
+      // O HTML traz o token CSRF da sessão: a cópia guardada no aparelho recebe o token vazio.
+      const html = await response.clone().text();
+      const safe = stripCsrfToken(html);
+      const headers = new Headers(response.headers);
+      headers.delete('content-length');
+      headers.delete('content-encoding');
+      const copy = new Response(safe, { status: response.status, statusText: response.statusText, headers });
+      const cache = await caches.open(CACHE_NAME);
+      await cache.put('/', copy);
+    }).catch(() => {});
+    event.waitUntil(caching);
     event.respondWith(
-      fetch(request)
-        .then(response => {
-          if (response.ok) {
-            // O HTML traz o token CSRF da sessão: a cópia guardada no aparelho recebe o token vazio.
-            response.clone().text().then(html => {
-              const safe = html.replace(/(<meta name="csrf-token" content=")[^"]*(")/, '$1$2');
-              const headers = new Headers(response.headers);
-              headers.delete('content-length');
-              headers.delete('content-encoding');
-              const copy = new Response(safe, { status: response.status, statusText: response.statusText, headers });
-              return caches.open(CACHE_NAME).then(cache => cache.put('/', copy));
-            }).catch(() => {});
-          }
-          return response;
-        })
-        .catch(async () => (await caches.match('/')) || Response.error())
+      fetched
+        // Beta 140 (500#500): fallback offline so na raiz. Link de
+        // desafio/area logada offline nao vira a home disfarcada.
+        .catch(async () => url.pathname === '/'
+          ? ((await caches.match('/')) || Response.error())
+          : Response.error())
     );
     return;
   }
 
   if (url.pathname.startsWith('/static/')) {
+    // Beta 146 (500#500): a revalidacao em segundo plano (rede +
+    // put + poda) vai no waitUntil, sem atrasar a resposta do cache;
+    // solta, o SW podia ser encerrado no meio e a atualizacao se
+    // perdia. finishBackground resolve em todos os caminhos.
+    let finishBackground;
+    const background = new Promise(resolve => { finishBackground = resolve; });
+    event.waitUntil(background);
     event.respondWith(
       caches.match(request, { ignoreSearch: false }).then(cached => {
+        // Beta 141 (500#500): asset versionado da versao atual e
+        // imutavel — hit no cache responde sem tocar a rede (antes
+        // baixava de novo em segundo plano a cada abertura). Versao
+        // velha/sem versao segue stale-while-revalidate abaixo.
+        const currentBeta = (CACHE_NAME.match(/-v(\d+)$/) || [])[1];
+        if (cached && currentBeta && url.searchParams.get('v') === `beta${currentBeta}`) {
+          finishBackground();
+          return cached;
+        }
         const network = fetch(request).then(response => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
+            caches.open(CACHE_NAME)
+              .then(async cache => { await cache.put(request, copy); await pruneRuntimeCache(cache); })
+              .catch(() => {})
+              .then(finishBackground, finishBackground);
+          } else {
+            finishBackground();
           }
           return response;
-        }).catch(() => cached);
+        }).catch(() => {
+          finishBackground();
+          // Sem cache e sem rede: erro de rede explicito, nunca
+          // undefined (respondWith rejeitaria com TypeError).
+          return cached || Response.error();
+        });
         return cached || network;
+      }).catch(() => {
+        // Cache indisponivel nao derruba o asset: vai direto a rede.
+        finishBackground();
+        return fetch(request);
       })
     );
   }

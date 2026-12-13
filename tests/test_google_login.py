@@ -7,6 +7,7 @@ Não prova que as credenciais do Google Cloud estão corretas (isso só se testa
 """
 import os
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -30,6 +31,25 @@ def fake_token(profile):
     google.authorize_access_token = lambda: {"userinfo": profile}
 
 
+def callback(client, **kwargs):
+    # Beta 137 (500#66/#71): o callback exige a intencao gravada no
+    # inicio do fluxo (/auth/google) e, p/ vincular Google novo,
+    # sessao com auth_method password/google recente. A fixture
+    # semeia os dois como o fluxo real faria (login por senha +
+    # clique em "Continuar com Google"), mantendo as assercoes.
+    with client.session_transaction() as sess:
+        current = sess.get('username')
+        if current:
+            sess['auth_method'] = 'password'
+            sess['auth_time'] = time.time()
+        sess['google_intent'] = {
+            'intent': 'link' if current else 'login',
+            'username': current or None,
+            'issued_at': time.time(),
+        }
+    return client.get('/auth/google/callback', **kwargs)
+
+
 def row(sql, params=()):
     with get_db() as conn:
         return conn.execute(sql, params).fetchone()
@@ -38,7 +58,7 @@ def row(sql, params=()):
 # 1) primeiro login Google cria conta nova, com bandeira vinda do idioma da conta Google
 fake_token({"sub": "g-111", "email": "ana@example.com", "email_verified": True, "name": "Ana Souza", "locale": "pt-BR"})
 client = app.test_client()
-response = client.get('/auth/google/callback')
+response = callback(client)
 check(response.status_code == 302 and response.headers['Location'].endswith('/'), 'callback redireciona para o jogo')
 user = row("SELECT username, country_code, country_locked, google_email FROM users WHERE google_sub = ?", ('g-111',))
 check(user is not None and user['google_email'] == 'ana@example.com', 'conta criada com o e-mail do Google')
@@ -48,33 +68,33 @@ check(me.get('username') == (user['username'] if user else None), 'sessão abert
 
 # 2) mesmo Google de novo não duplica a conta
 other = app.test_client()
-other.get('/auth/google/callback')
+callback(other)
 check(row("SELECT COUNT(*) AS n FROM users WHERE google_sub = ?", ('g-111',))['n'] == 1, 'segundo login Google reaproveita a conta')
 
 # 3) e-mail não verificado é recusado
 fake_token({"sub": "g-222", "email": "x@example.com", "email_verified": False})
-r = app.test_client().get('/auth/google/callback')
+r = callback(app.test_client())
 check(r.status_code == 302 and 'google_error=email_not_verified' in r.headers.get('Location', ''), 'e-mail não verificado é recusado')
 
 # 4) conta de senha vincula o Google (mantém nick) e a bandeira fica fixa
 legacy = app.test_client()
 legacy.post('/register', json={'username': 'conta senha', 'password': 'Teste#1234'})
 fake_token({"sub": "g-333", "email": "senha@example.com", "email_verified": True, "name": "Senha", "locale": "en-US"})
-legacy.get('/auth/google/callback')
+callback(legacy)
 linked = row("SELECT google_sub, country_code, country_locked FROM users WHERE username = ?", ('conta senha',))
 check(linked['google_sub'] == 'g-333' and linked['country_code'] == 'US' and linked['country_locked'] == 1, 'conta com senha vinculou o Google e fixou a bandeira')
 
 # 5) o mesmo Google não pode ser vinculado a outra conta
 second = app.test_client()
 second.post('/register', json={'username': 'outra conta', 'password': 'Teste#1234'})
-response = second.get('/auth/google/callback')
+response = callback(second)
 check('google_already_linked' in response.headers.get('Location', ''), 'Google já vinculado não é reutilizado em outra conta')
 
 # 6) falha do OAuth devolve erro e não abre sessão
 def broken():
     raise RuntimeError('token inválido')
 google.authorize_access_token = broken
-r = app.test_client().get('/auth/google/callback')
+r = callback(app.test_client())
 check(r.status_code == 302 and 'google_error=validation_failed' in r.headers.get('Location', ''), 'falha na validação do Google volta para a tela inicial')
 
 # 7) Google sem região: a bandeira vem do idioma do aparelho (uma única vez); sem região em nenhum lugar, fica sem bandeira
@@ -85,11 +105,11 @@ check(country_from_accept_language('pt,en;q=0.5') == '' and country_from_accept_
 check(country_from_accept_language('es-419,es;q=0.9') == '', 'região numérica (América Latina) não vira bandeira')
 fake_token({"sub": "g-444", "email": "sem-regiao@example.com", "email_verified": True, "name": "Sem Regiao", "locale": "pt"})
 no_region = app.test_client()
-no_region.get('/auth/google/callback', headers={'Accept-Language': 'pt-BR,pt;q=0.9'})
+callback(no_region, headers={'Accept-Language': 'pt-BR,pt;q=0.9'})
 check(row("SELECT country_code FROM users WHERE google_sub = ?", ('g-444',))['country_code'] == 'BR', 'callback sem região do Google usa a região do idioma do aparelho')
 fake_token({"sub": "g-555", "email": "vazio@example.com", "email_verified": True, "name": "Vazio"})
 empty = app.test_client()
-empty.get('/auth/google/callback', headers={'Accept-Language': 'en'})
+callback(empty, headers={'Accept-Language': 'en'})
 check(row("SELECT country_code FROM users WHERE google_sub = ?", ('g-555',))['country_code'] == '', 'sem região em lugar nenhum a conta fica sem bandeira')
 data = empty.post('/auth/country/detect', headers={'Accept-Language': 'pt-BR'}).get_json()
 check(data.get('country_code') == 'BR' and data.get('detected') is True, 'botão "Detectar bandeira" define o país quando está vazio')

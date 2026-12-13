@@ -15,7 +15,7 @@ from core.security import limiter  # noqa: E402
 
 app = _install_csrf_client(xadrez.app)
 errors = []
-PASSWORD = 'Senha123!'
+PASSWORD = 'Capy!9876'
 
 
 def check(condition, label):

@@ -1,3 +1,9 @@
+"""Configuração por variáveis de ambiente (única fonte).
+
+Produção falha fechada: SECRET_KEY fraca/ausente, debug ligado ou
+APP_ENV desconhecido não sobem em silêncio. Sem DATABASE_URL usa
+SQLite local; com ela, PostgreSQL (core/db_postgres.py).
+"""
 import os
 import secrets
 import shutil
@@ -5,13 +11,49 @@ import warnings
 from dotenv import load_dotenv
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-load_dotenv(os.path.join(BASE_DIR, '.env'))
+# Beta 129 (500#87): em producao declarada no ambiente, .env local nao
+# sobrescreve/completa segredo do host em silencio.
+if os.environ.get('APP_ENV', '').strip().lower() not in ('production', 'prod'):
+    load_dotenv(os.path.join(BASE_DIR, '.env'))
 
-APP_ENV = os.environ.get('APP_ENV', 'development').lower()
-APP_DEBUG = os.environ.get('APP_DEBUG', 'false').lower() == 'true'
-PORT = int(os.environ.get('PORT', 5000))
+# Beta 72: 'prod' é apelido de produção — um typo comum não pode desligar
+# as guardas de SECRET_KEY/debug/banco persistente.
+APP_ENV = os.environ.get('APP_ENV', 'development').strip().lower()
+if APP_ENV == 'prod':
+    APP_ENV = 'production'
+elif APP_ENV not in ('development', 'production', 'test', 'testing'):
+    # Beta 95: APP_ENV desconhecido (typo) desligava as guardas de
+    # produção em silêncio — avisa e trata como produção (fail-closed).
+    warnings.warn(f'APP_ENV desconhecido ({APP_ENV!r}); tratando como production.', RuntimeWarning)
+    APP_ENV = 'production'
+def _env_bool(name, default=False):
+    # Beta 95: '1'/'yes'/'on' também são verdade — só aceitar 'true'
+    # desligava COOKIE_SECURE em produção sem aviso.
+    raw = os.environ.get(name)
+    if raw is None:
+        return default
+    value = raw.strip().lower()
+    if value in ('true', '1', 'yes', 'on'):
+        return True
+    if value in ('false', '0', 'no', 'off', ''):
+        return False
+    # Beta 96: typo ('banana') virava False em silencio e desligava guarda.
+    warnings.warn(f'{name} invalido ({raw!r}); usando o padrao.', RuntimeWarning)
+    return default
+
+
+APP_DEBUG = _env_bool('APP_DEBUG')
+# Beta 72: PORT inválido (texto ou fora do intervalo) cai no padrão com
+# aviso, em vez de derrubar o boot com traceback.
+try:
+    PORT = int(os.environ.get('PORT', 5000))
+    if not 1 <= PORT <= 65535:
+        raise ValueError(PORT)
+except (TypeError, ValueError):
+    warnings.warn('PORT inválido; usando a porta padrão 5000.', RuntimeWarning)
+    PORT = 5000
 APP_NAME = 'Capybara Chess Beta'
-APP_VERSION = '0.9.0-beta.39'
+APP_VERSION = '0.9.0-beta.289'
 
 def _bounded_env_int(name, default, minimum, maximum):
     try:
@@ -20,11 +62,29 @@ def _bounded_env_int(name, default, minimum, maximum):
         value = default
     return max(minimum, min(maximum, value))
 
-# Sessão longa por padrão: fechar o navegador/PWA ou reiniciar o servidor não
-# deve obrigar o jogador a entrar de novo. O token revogável fica no banco.
-SESSION_LIFETIME_DAYS = _bounded_env_int('SESSION_LIFETIME_DAYS', 180, 1, 365)
-REMEMBER_COOKIE_NAME = 'capybara_remember'
-REQUIRE_PERSISTENT_DB = os.environ.get('REQUIRE_PERSISTENT_DB', 'false').lower() == 'true'
+# Beta 144 (500#34): sessao e remember com vidas SEPARADAS. O cookie
+# de sessao Flask (assinado, sem revogacao propria) vale no maximo
+# SESSION_LIFETIME_DAYS (padrao 30); quem mantem o login por meses e
+# o remember revogavel/rotativo (padrao 180), que restaura a sessao
+# vencida em silencio. Antes um unico valor (180, ate 365) valia
+# para os dois: cookie de sessao roubado valia o mesmo que o
+# remember. Deploy que definiu SESSION_LIFETIME_DAYS pensando no
+# login longo deve definir tambem REMEMBER_LIFETIME_DAYS.
+SESSION_LIFETIME_DAYS = _bounded_env_int('SESSION_LIFETIME_DAYS', 30, 1, 365)
+REMEMBER_LIFETIME_DAYS = _bounded_env_int('REMEMBER_LIFETIME_DAYS', 180, 1, 365)
+REQUIRE_PERSISTENT_DB = _env_bool('REQUIRE_PERSISTENT_DB')
+# Beta 136 (500#39/#41): ProxyFix so atras de proxy confiavel. Antes
+# era incondicional: deploy direto permitia forjar X-Forwarded-For
+# (furava rate-limit/throttle por IP) e X-Forwarded-Proto (HSTS).
+# Render sempre define RENDER=true e poe o proxy na frente; outro
+# host atras de proxy declara TRUST_PROXY=true explicitamente.
+TRUST_PROXY = _env_bool('TRUST_PROXY') or os.environ.get('RENDER', '').strip().lower() == 'true'
+# Beta 136 (500#40, parcial): allowlist opcional de Host. Definida
+# (ALLOWED_HOSTS=a.com,b.com), Host fora da lista e recusado antes
+# de qualquer rota (callback OAuth/same-origin nao confiam em Host
+# forjado). Sem definir, comportamento atual (o dono configura).
+ALLOWED_HOSTS = frozenset(
+    h.strip().lower() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip())
 
 SECRET_KEY = os.environ.get('SECRET_KEY')
 if APP_ENV == 'production' and not SECRET_KEY:
@@ -33,9 +93,25 @@ if APP_ENV == 'production' and APP_DEBUG:
     raise RuntimeError('FATAL: APP_DEBUG não pode estar ligado em produção.')
 if APP_ENV == 'production' and SECRET_KEY and len(SECRET_KEY) < 32:
     raise RuntimeError('FATAL: SECRET_KEY de produção precisa ter pelo menos 32 caracteres.')
-if not 1 <= PORT <= 65535:
-    raise RuntimeError('FATAL: PORT fora do intervalo válido.')
+# Beta 129 (500#85): comprimento so nao basta — 'a'*32 ou frase obvia
+# assinava sessao previsivel. Chave gerada (Render/token_hex) passa.
+if APP_ENV == 'production' and SECRET_KEY and (
+        len(set(SECRET_KEY)) < 12
+        or any(word in SECRET_KEY.lower() for word in
+               ('secret', 'changeme', 'password', 'capybara', 'capivara', '123456'))):
+    raise RuntimeError('FATAL: SECRET_KEY de produção fraca/previsível; gere uma aleatória (openssl rand -hex 32).')
 SECRET_KEY = SECRET_KEY or secrets.token_hex(32)
+# Beta 136 (500#86): rotacao sem deslogar todo mundo. Runbook: a
+# chave nova vira SECRET_KEY e a antiga entra em
+# SECRET_KEY_FALLBACKS (separadas por virgula, max. 3) por um ciclo;
+# depois a antiga sai. Cookie assinado com a antiga continua
+# legivel (Flask SECRET_KEY_FALLBACKS); sessao nova assina com a
+# principal. Mesma forca minima da principal em producao.
+SECRET_KEY_FALLBACKS = [
+    k.strip() for k in os.environ.get('SECRET_KEY_FALLBACKS', '').split(',')
+    if k.strip()][:3]
+if APP_ENV == 'production' and any(len(k) < 32 for k in SECRET_KEY_FALLBACKS):
+    raise RuntimeError('FATAL: SECRET_KEY_FALLBACKS de producao precisa ter pelo menos 32 caracteres cada.')
 
 # Banco persistente (PostgreSQL: Neon, Supabase, Render Postgres...). Sem DATABASE_URL o app usa SQLite local.
 DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()
@@ -76,7 +152,25 @@ if APP_ENV == 'production' and not USING_POSTGRES:
 
 DATABASE_PERSISTENCE = 'postgres' if USING_POSTGRES else 'sqlite'
 DATABASE_PERSISTENT_EXPECTED = USING_POSTGRES or APP_ENV != 'production'
-COOKIE_SECURE = os.environ.get('COOKIE_SECURE', str(APP_ENV == 'production')).lower() == 'true'
+COOKIE_SECURE = _env_bool('COOKIE_SECURE', APP_ENV == 'production')
+if APP_ENV == 'production' and not COOKIE_SECURE:
+    # Beta 96: cookie de sessao sem Secure em producao e fail-open.
+    raise RuntimeError('FATAL: COOKIE_SECURE nao pode ser falso em producao.')
+
+# Beta 143 (500#25): com cookie Secure (producao), sessao e remember
+# usam o prefixo __Host- (exige Secure + Path=/ + sem Domain, tudo ja
+# verdade aqui): subdominio comprometido nao planta/sobrescreve o
+# cookie da conta. Em dev http o prefixo seria recusado pelo
+# navegador, entao o nome classico segue. O nome antigo do remember
+# continua sendo LIDO (migracao sem deslogar) e apagado na rotacao.
+LEGACY_REMEMBER_COOKIE_NAME = 'capybara_remember'
+REMEMBER_COOKIE_NAME = ('__Host-capybara_remember' if COOKIE_SECURE
+                        else LEGACY_REMEMBER_COOKIE_NAME)
+SESSION_COOKIE_NAME = '__Host-session' if COOKIE_SECURE else 'session'
+# Beta 143 (500#67): versao vigente dos termos aceitos no cadastro;
+# o aceite (versao + instante) fica registrado no servidor. Mudou o
+# texto dos termos, sobe esta data junto.
+TERMS_VERSION = '2026-12-11'
 
 def resolve_stockfish_candidates(configured_path: str | None = None) -> tuple[str, ...]:
     candidates = [
@@ -102,11 +196,20 @@ def resolve_stockfish_candidates(configured_path: str | None = None) -> tuple[st
 
 STOCKFISH_CANDIDATES = resolve_stockfish_candidates(os.environ.get('STOCKFISH_PATH'))
 STOCKFISH_PATH = STOCKFISH_CANDIDATES[0] if STOCKFISH_CANDIDATES else None
+# Beta 141 (500#355): aquecer 1 motor no boot so em producao (primeiro
+# lance do bot sem pagar a abertura do Stockfish). Teste/dev nunca
+# aquecem; producao pode desligar com ENGINE_WARMUP=false.
+ENGINE_WARMUP = APP_ENV == 'production' and _env_bool('ENGINE_WARMUP', True)
 if APP_ENV == 'production' and not STOCKFISH_PATH:
     raise RuntimeError('Stockfish não foi encontrado como arquivo executável; configure STOCKFISH_PATH no ambiente de produção.')
 
 GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '').strip()
 GOOGLE_CLIENT_SECRET = os.environ.get('GOOGLE_CLIENT_SECRET', '').strip()
+
+# Beta 129 (500#89): so um dos GOOGLE_CLIENT_* desliga o Google em
+# silencio (typo no painel) — avisa no boot sem derrubar o jogo.
+if bool(GOOGLE_CLIENT_ID) != bool(GOOGLE_CLIENT_SECRET):
+    warnings.warn('GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET incompletos: login Google desligado.', RuntimeWarning)
 
 ADMIN_USERS = [u.strip().lower() for u in os.environ.get('ADMIN_USERS', '').split(',') if u.strip()]
 

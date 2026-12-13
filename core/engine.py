@@ -1,5 +1,13 @@
+"""Stockfish: pool de motores, força dos bots e regras FIDE de fim de
+partida (mate/afogamento/material/repetição/50 lances/timeout).
+
+Motor ocupado responde EngineBusyError (503 tratável) em vez de lance
+aleatório; quem chama decide esperar/resgatar depois.
+"""
 import asyncio
+import hashlib
 import logging
+import math
 import os
 import random
 import time
@@ -9,28 +17,155 @@ from queue import Empty, Queue
 from threading import BoundedSemaphore, Lock
 import chess
 import chess.engine
-from core.config import STOCKFISH_CANDIDATES
+from core.config import ENGINE_WARMUP, STOCKFISH_CANDIDATES  # Beta 141 (500#355)
+from core.metrics import record_counter  # Beta 226 (500#220): contadores por área
 
 logger = logging.getLogger("capybara_engine")
 
 # Cada Stockfish aberto ocupa dezenas de MB (rede neural + tabela hash). No Render grátis (512 MB) quatro ao mesmo
 # tempo estouram a memória, então o padrão são 2 em paralelo; as demais requisições esperam a vez.
 # Em servidor maior, aumente com a variável de ambiente ENGINE_SLOTS (1 a 4).
-ENGINE_SLOTS = max(1, min(4, int(os.environ.get('ENGINE_SLOTS', '2') or 2)))
+def _engine_slots_from_env():
+    # Beta 77: ENGINE_SLOTS inválido no ambiente não derruba o boot.
+    try:
+        return max(1, min(4, int(os.environ.get('ENGINE_SLOTS', '2') or 2)))
+    except (TypeError, ValueError):
+        return 2
+
+
+ENGINE_SLOTS = _engine_slots_from_env()
+
+# Beta 219 (300#100, parcial): timeout padrão de 10 s do motor — o
+# mesmo literal repetido no aquecimento do pool e na criação avulsa
+# (padrão das funções e saneamento dos dois caminhos). A fórmula de
+# Elo (10.0 ** diff) é outra coisa e segue literal de propósito.
+ENGINE_DEFAULT_TIMEOUT_SECONDS = 10.0
+# Beta 220 (300#100 parcial): espera padrao de 2 s por vaga no
+# pool do motor nomeada, mesmo valor; o ramo rapido de 0,25 s
+# do lance do bot segue literal de proposito.
+ENGINE_WAIT_TIMEOUT_DEFAULT_SECONDS = 2.0
+# Beta 221 (300#100 parcial): espera rapida de 0,25 s por vaga
+# no pool do motor quando o relogio do bot esta baixo (ramo
+# rapido do lance do bot) nomeada, mesmo valor.
+ENGINE_WAIT_TIMEOUT_FAST_SECONDS = 0.25
+# Beta 222 (300#100 parcial): timeouts da busca do lance do bot
+# nomeados — 0,5 s com o relógio baixo (ramo rápido) e 4,5 s no
+# ramo normal — mesmos valores de antes.
+ENGINE_BOT_TIMEOUT_FAST_SECONDS = 0.5
+ENGINE_BOT_TIMEOUT_SLOW_SECONDS = 4.5
+
+
+def engine_version_fingerprint() -> str:
+    """Beta 137 (500#364): identidade do Stockfish configurado.
+
+    O cache de análise grava esta impressão e só reaproveita se ela
+    continuar igual: trocar o binário (outra versão do Stockfish)
+    muda caminho/tamanho/mtime e invalida o cache, em vez de servir
+    avaliação de motor antigo como se fosse do atual. Não abre o
+    motor (stat é barato e a conferência roda a cada leitura de
+    cache); sem binário, devolve marcador estável próprio, que
+    também diverge de qualquer cache gravado com motor presente.
+    """
+    parts = []
+    for candidate in STOCKFISH_CANDIDATES:
+        try:
+            stat = os.stat(candidate)
+            parts.append(f"{candidate}:{stat.st_size}:{stat.st_mtime_ns}")
+        except OSError:
+            parts.append(f"{candidate}:ausente")
+    if not parts:
+        return "sem-stockfish"
+    digest = hashlib.sha256("\n".join(parts).encode("utf-8")).hexdigest()
+    return f"stockfish-{digest[:16]}"
+
+
 _engine_slots = BoundedSemaphore(value=ENGINE_SLOTS)
 _engine_pool = Queue(maxsize=ENGINE_SLOTS)
 _engine_pool_lock = Lock()
 _engine_pool_created = 0
 
+# Beta 224 (500#354): metricas do pool em memoria do processo —
+# espera (slots adquiridos), busy (EngineBusyError), motores
+# criados/descartados/devolvidos e falhas de encerramento. Servem
+# ao log do servidor e aos testes; o /health publico segue minimo
+# de proposito (Beta 138), sem expor estado interno. Contadores
+# simples: o incremento e atomico o bastante sob o GIL para
+# metrica operacional (nunca decide fluxo).
+_engine_metrics = {
+    'slots_acquired': 0,
+    'busy_timeouts': 0,
+    'engines_created': 0,
+    'engines_discarded': 0,
+    'engines_returned': 0,
+    'shutdown_failures': 0,
+}
+
+
+def engine_pool_metrics() -> dict:
+    """Beta 224 (500#354): copia das metricas do pool do motor.
+
+    Devolve dict novo a cada chamada: quem le nao pode alterar os
+    contadores internos nem ver uma leitura pela metade.
+    """
+    return dict(_engine_metrics)
+
+
+class EngineBusyError(RuntimeError):
+    """Beta 72: nenhum slot do motor ficou livre a tempo.
+
+    Subclasse de RuntimeError para os chamadores antigos que já tratam
+    RuntimeError como "motor indisponível" (ex.: /game/restore) seguirem
+    funcionando. É diferente de falha real do Stockfish: quem chama pode
+    responder 503 e tentar de novo, em vez de aceitar um lance aleatório
+    como se fosse o lance pensado do bot.
+    """
+
+
+def reset_engine_options(engine, threads=1, hash_mb=8) -> None:
+    """Beta 136 (500#356/#361): devolve o motor reusado ao estado
+    neutro — UCI_LimitStrength desligado E UCI_Elo de volta ao
+    padrao (persistia do bot anterior) + Clear Hash (posicao da
+    partida anterior nao contamina a busca seguinte). Opcao que o
+    motor nao expoe e pulada (guardado por engine.options)."""
+    options = {'Threads': threads, 'Hash': hash_mb, 'UCI_LimitStrength': False}
+    supported = getattr(engine, 'options', None) or {}
+    if 'UCI_Elo' in supported:
+        try:
+            options['UCI_Elo'] = int(supported['UCI_Elo'].default)
+        except Exception:
+            pass
+    engine.configure(options)
+    if 'Clear Hash' in supported:
+        try:
+            engine.configure({'Clear Hash': None})
+        except Exception:
+            pass  # limpar hash e otimizacao, nao pode derrubar o pool
+
 
 def _limit_engine_memory(engine) -> None:
-    """Uma thread e 8 MB de hash por motor: força de sobra para os bots e bem menos memória."""
-    try:
-        engine.configure({'Threads': 1, 'Hash': 8})
-    except Exception:
-        logger.warning("Não foi possível limitar a memória do Stockfish.", exc_info=True)
+    """Uma thread e 8 MB de hash por motor: força de sobra para os bots e bem menos memória.
+
+    Beta 111 (#183): falha aqui NÃO é engolida — motor que não aceita
+    configure está morto ou travado; entregar assim mesmo mantinha um
+    motor doente como "healthy" no pool (e sem limite de memória).
+    Quem chama trata como falha de criação e tenta o próximo binário.
+    """
+    engine.configure({'Threads': 1, 'Hash': 8})
 
 def _open_simple_engine(command: str, timeout: float) -> chess.engine.SimpleEngine:
+    """Abre o motor UCI com timeout e limpeza forcada do processo.
+
+    Beta 289 (300#182): o porque da copia dos internos do python-chess
+    -- SimpleEngine.popen nao aceita timeout de inicializacao nem
+    garante matar o subprocesso quando o handshake UCI trava/falha;
+    num servidor com pool de motores, cada abertura travada vazaria um
+    Stockfish zumbi segurando memoria. Esta versao espelha o
+    popen/run_in_background da biblioteca (mesma ordem de criacao) e
+    acrescenta so duas coisas: wait_for no initialize e a escada
+    terminate -> kill no caminho de erro. Se o python-chess ganhar
+    timeout/limpeza no popen, esta funcao deve sumir e voltar ao
+    caminho da biblioteca.
+    """
     async def initialize(future):
         transport = None
         protocol = None
@@ -70,37 +205,56 @@ def _open_simple_engine(command: str, timeout: float) -> chess.engine.SimpleEngi
     )
 
 BOT_STRENGTH_TIERS = (
-    (500, 0, 100, 0.35),
-    (650, 0, 150, 0.28),
-    (800, 1, 250, 0.22),
-    (950, 2, 400, 0.17),
-    (1100, 4, 550, 0.12),
-    (1250, 5, 750, 0.07),
-    (1400, 6, 1100, 0.0),
-    (1550, 7, 1300, 0.0),
-    (1700, 8, 1500, 0.0),
-    (1850, 9, 1700, 0.0),
-    (2000, 10, 1900, 0.0),
-    (2150, 12, 2100, 0.0),
-    (2300, 14, 2300, 0.0),
-    (2500, 16, 2500, 0.0),
-    (2750, 18, 2800, 0.0),
-    (3000, 20, 3000, 0.0),
+    (500, 100),
+    (650, 150),
+    (800, 250),
+    (950, 400),
+    (1100, 550),
+    (1250, 750),
+    (1400, 1100),
+    (1550, 1300),
+    (1700, 1500),
+    (1850, 1700),
+    (2000, 1900),
+    (2150, 2100),
+    (2300, 2300),
+    (2500, 2500),
+    (2750, 2800),
+    (3000, 3000),
 )
 
 def get_bot_strength_profile(bot_rating: int) -> dict[str, int | float]:
-    rating = max(500, min(3000, int(bot_rating)))
+    # Beta 72: bot_rating NULL/corrompido no banco não pode derrubar a
+    # consulta com TypeError; cai para o piso do perfil.
+    try:
+        rating = max(500, min(3000, int(bot_rating)))
+    except (TypeError, ValueError, OverflowError):  # Beta 84: inf também cai no piso
+        rating = 500
     tier_index = min(
         range(len(BOT_STRENGTH_TIERS)),
         key=lambda index: abs(BOT_STRENGTH_TIERS[index][0] - rating)
     )
-    tier_rating, skill_level, think_time_ms, random_move_chance = BOT_STRENGTH_TIERS[tier_index]
+    # Beta 111 (#185): skill_level/random_move_chance eram modelo de
+    # força morto (ninguém lia; a força real é UCI_Elo/blunder_chance).
+    tier_rating, think_time_ms = BOT_STRENGTH_TIERS[tier_index]
+    # Beta 138 (500#358): think_time interpolado entre tiers — rating
+    # 575 e 724 pensavam o mesmo tempo do tier 650 (degrau seco).
+    # Nivel/rating exibidos seguem o tier mais proximo.
+    if rating <= BOT_STRENGTH_TIERS[0][0]:
+        think_time_ms = BOT_STRENGTH_TIERS[0][1]
+    elif rating >= BOT_STRENGTH_TIERS[-1][0]:
+        think_time_ms = BOT_STRENGTH_TIERS[-1][1]
+    else:
+        for (r1, t1), (r2, t2) in zip(BOT_STRENGTH_TIERS,
+                                      BOT_STRENGTH_TIERS[1:]):
+            if r1 <= rating <= r2:
+                think_time_ms = int(round(
+                    t1 + (t2 - t1) * (rating - r1) / (r2 - r1)))
+                break
     return {
         "level": tier_index + 1,
         "rating": tier_rating,
-        "skill_level": skill_level,
         "think_time_ms": think_time_ms,
-        "random_move_chance": random_move_chance,
     }
 
 def _shutdown_simple_engine(engine: chess.engine.SimpleEngine) -> None:
@@ -129,7 +283,17 @@ def _create_pooled_engine(timeout: float):
     for candidate in STOCKFISH_CANDIDATES:
         try:
             engine = _open_simple_engine(candidate, timeout)
-            _limit_engine_memory(engine)
+            try:
+                _limit_engine_memory(engine)
+            except Exception:
+                # Beta 111 (#183): não vaza o processo do motor doente.
+                try:
+                    _shutdown_simple_engine(engine)
+                except Exception:
+                    pass
+                raise
+            # Beta 224 (500#354): motor novo criado com sucesso.
+            _engine_metrics['engines_created'] += 1
             return engine
         except Exception as error:
             startup_errors.append((candidate, error))
@@ -138,12 +302,76 @@ def _create_pooled_engine(timeout: float):
     raise RuntimeError(f"Não foi possível iniciar Stockfish: {details}") from (startup_errors[-1][1] if startup_errors else None)
 
 
+def warm_engine_pool(timeout: float = ENGINE_DEFAULT_TIMEOUT_SECONDS) -> bool:
+    """Beta 141 (500#355): aquece 1 motor de forma sincrona no boot.
+
+    So producao (flag ENGINE_WARMUP; teste/dev nao aquecem). A reserva
+    do slot e sob o mesmo lock do caminho preguicoso, entao warmup e
+    primeiro uso concorrente nao criam motor alem do teto. Falha so
+    loga e devolve False: boot nunca cai por causa do aquecimento e o
+    primeiro lance tenta abrir de novo pelo caminho normal.
+    """
+    global _engine_pool_created
+    if not ENGINE_WARMUP:
+        return False
+    with _engine_pool_lock:
+        if _engine_pool_created >= 1:
+            return False  # ja ha motor (aquecido ou em uso)
+        _engine_pool_created += 1
+    engine = None
+    try:
+        engine = _create_pooled_engine(_sane_seconds(timeout, ENGINE_DEFAULT_TIMEOUT_SECONDS) or ENGINE_DEFAULT_TIMEOUT_SECONDS)
+        engine.timeout = _sane_seconds(timeout, ENGINE_DEFAULT_TIMEOUT_SECONDS) or ENGINE_DEFAULT_TIMEOUT_SECONDS
+        reset_engine_options(engine)
+        _engine_pool.put_nowait(engine)
+    except Exception:
+        logger.warning("Aquecimento do Stockfish falhou; primeiro uso tenta de novo.", exc_info=True)
+        if engine is not None:
+            try:
+                _shutdown_simple_engine(engine)
+            except Exception:
+                logger.warning("Falha ao encerrar motor do aquecimento.", exc_info=True)
+        with _engine_pool_lock:
+            _engine_pool_created -= 1
+        return False
+    return True
+
+
+def _sane_seconds(value, fallback: float) -> float:
+    # Beta 128 (500#353): wait_timeout/timeout texto/None/NaN/infinito
+    # levantava TypeError/ValueError cru (500) ou esperava sem teto.
+    if isinstance(value, bool):
+        return fallback
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return fallback
+    if not math.isfinite(number):
+        return fallback
+    return max(0.0, min(120.0, number))
+
+
 @contextmanager
-def stockfish_engine(timeout: float = 10.0):
+def stockfish_engine(timeout: float = ENGINE_DEFAULT_TIMEOUT_SECONDS, wait_timeout: float = ENGINE_WAIT_TIMEOUT_DEFAULT_SECONDS):
     """Pool reutilizável: não abre/fecha Stockfish a cada lance."""
     global _engine_pool_created
-    if not _engine_slots.acquire(timeout=2):
-        raise RuntimeError("Motor ocupado; tente novamente em instantes.")
+    timeout = _sane_seconds(timeout, ENGINE_DEFAULT_TIMEOUT_SECONDS) or ENGINE_DEFAULT_TIMEOUT_SECONDS
+    wait_timeout = _sane_seconds(wait_timeout, ENGINE_WAIT_TIMEOUT_DEFAULT_SECONDS)
+    if not _engine_slots.acquire(timeout=wait_timeout):
+        # Beta 72: slot ocupado é indisponibilidade temporária, não falha
+        # do motor — sinaliza com exceção própria (ver EngineBusyError).
+        # Beta 224 (500#354): busy conta e loga com o retrato do pool.
+        _engine_metrics['busy_timeouts'] += 1
+        record_counter('engine_busy')  # Beta 226 (500#220)
+        logger.warning(
+            "Motor ocupado (busy=%s adquiridos=%s criados=%s).",
+            _engine_metrics['busy_timeouts'],
+            _engine_metrics['slots_acquired'],
+            _engine_metrics['engines_created'],
+        )
+        raise EngineBusyError("Motor ocupado; tente novamente em instantes.")
+    # Beta 224 (500#354): cada checkout e uma sessao de busca no pool.
+    _engine_metrics['slots_acquired'] += 1
     engine = None
     healthy = False
     try:
@@ -162,70 +390,96 @@ def stockfish_engine(timeout: float = 10.0):
                         _engine_pool_created -= 1
                     raise
             else:
-                engine = _engine_pool.get(timeout=2)
+                try:
+                    engine = _engine_pool.get(timeout=wait_timeout)
+                except Empty:
+                    # Beta 72: pool sem motor livre no prazo = ocupado.
+                    # Beta 224 (500#354): conta busy tambem neste ramo.
+                    _engine_metrics['busy_timeouts'] += 1
+                    record_counter('engine_busy')  # Beta 226 (500#220)
+                    raise EngineBusyError("Motor ocupado; tente novamente em instantes.")
+        # Beta 111 (#184/#186): o timeout pedido vale também no motor
+        # reutilizado (antes só o da criação contava) e motor que falha
+        # ao reconfigurar NÃO é entregue — podia estar morto ou com
+        # UCI_LimitStrength preso do uso anterior. Descarta, cria um
+        # novo uma vez; se o novo também falhar, a exceção sobe.
         try:
-            engine.configure({'Threads': 1, 'Hash': 8, 'UCI_LimitStrength': False})
+            engine.timeout = timeout
+            reset_engine_options(engine)  # Beta 136 (500#356/#361)
         except Exception:
-            logger.warning("Não foi possível reconfigurar o Stockfish reutilizado.", exc_info=True)
+            logger.warning("Stockfish reutilizado não reconfigurou; descartando e criando novo.", exc_info=True)
+            # Beta 224 (500#354): motor descartado por nao reconfigurar.
+            _engine_metrics['engines_discarded'] += 1
+            try:
+                _shutdown_simple_engine(engine)
+            except Exception:
+                _engine_metrics['shutdown_failures'] += 1
+                logger.warning("Falha ao encerrar motor descartado do pool.", exc_info=True)
+            with _engine_pool_lock:
+                _engine_pool_created -= 1
+            engine = None
+            with _engine_pool_lock:
+                _engine_pool_created += 1
+            try:
+                engine = _create_pooled_engine(timeout)
+                engine.timeout = timeout
+                reset_engine_options(engine)  # Beta 136 (500#356/#361)
+            except Exception:
+                with _engine_pool_lock:
+                    _engine_pool_created -= 1
+                if engine is not None:
+                    try:
+                        _shutdown_simple_engine(engine)
+                    except Exception:
+                        pass
+                    engine = None
+                raise
         yield engine
         healthy = True
     finally:
+        # Beta 87 (D1): shutdown com exceção NUNCA escapa daqui — antes,
+        # a exceção do encerramento saía antes do decremento/release e
+        # vazava 1 slot por falha (2 falhas = pool morto até reiniciar).
         if engine is not None:
+            pooled = False
             if healthy:
                 try:
                     _engine_pool.put_nowait(engine)
+                    pooled = True
+                    # Beta 224 (500#354): motor devolvido ao pool.
+                    _engine_metrics['engines_returned'] += 1
                 except Exception:
+                    pooled = False
+            if not pooled:
+                # Beta 224 (500#354): motor nao devolvido = descartado.
+                _engine_metrics['engines_discarded'] += 1
+                try:
                     _shutdown_simple_engine(engine)
-                    with _engine_pool_lock:
-                        _engine_pool_created -= 1
-            else:
-                _shutdown_simple_engine(engine)
+                except Exception:
+                    _engine_metrics['shutdown_failures'] += 1
+                    logger.warning("Falha ao encerrar motor do pool; slot liberado mesmo assim.", exc_info=True)
                 with _engine_pool_lock:
                     _engine_pool_created -= 1
         _engine_slots.release()
 
 
 def elo_expected(rating_a: float, rating_b: float) -> float:
-    diff = max(-400.0, min(400.0, float(rating_b - rating_a)))
+    # Beta 85: defesa em profundidade — texto/inteiro gigante cru (chamador
+    # que não saneou, ex.: simulação de bots) não derruba com TypeError/
+    # OverflowError; sem leitura confiável, os dois lados são iguais.
+    try:
+        if isinstance(rating_a, bool) or isinstance(rating_b, bool):
+            raise TypeError('bool nao e rating')  # Beta 96
+        # Beta 111 (#189): clamp ±400 — além disso a expectativa já
+        # satura (>91%) e rating corrompido gigante não vira 0/1 exato
+        # nem estoura o expoente; a fórmula clássica segue dentro.
+        diff = max(-400.0, min(400.0, float(rating_b) - float(rating_a)))
+    except (TypeError, ValueError, OverflowError):
+        diff = 0.0
     return 1.0 / (1.0 + 10.0 ** (diff / 400.0))
 
-def apply_fide_rating_update(cursor, username: str, opponent_rating: int, score: float):
-    """
-    Atualiza rating segundo as regras oficiais da FIDE (Handbook B.02).
-    Calibração estritamente nas primeiras 2 partidas (K=40).
-    Após 2 partidas: K=20 (ou K=10 se >= 2400).
-    """
-    cursor.execute("SELECT rating, calibrated, calibration_games FROM users WHERE username = ?", (username,))
-    row = cursor.fetchone()
-    if not row:
-        return 0, 1200
-    current_rating = row['rating']
-    calibrated = row['calibrated']
-    cal_games = row['calibration_games'] or 0
-
-    diff = max(-400.0, min(400.0, float(opponent_rating - current_rating)))
-    expected = 1.0 / (1.0 + 10.0 ** (diff / 400.0))
-
-    if cal_games < 2:
-        k = 40
-        new_cal_games = cal_games + 1
-        new_calibrated = 1 if new_cal_games >= 2 else 0
-    elif current_rating >= 2400:
-        k = 10
-        new_cal_games = cal_games
-        new_calibrated = 1
-    else:
-        k = 20
-        new_cal_games = cal_games
-        new_calibrated = 1
-
-    delta = round(k * (score - expected))
-    new_rating = max(100, current_rating + delta)
-    cursor.execute(
-        "UPDATE users SET rating = ?, calibrated = ?, calibration_games = ? WHERE username = ?",
-        (new_rating, new_calibrated, new_cal_games, username)
-    )
-    return delta, new_rating
+# Beta 86: apply_fide_rating_update removido — código morto sem
+# chamadores (a liquidação real vive em core/rating.py desde a Beta 52).
 
 def check_fide_end_conditions(board: chess.Board):
     """
@@ -276,6 +530,11 @@ def claimable_draw_reason(board: chess.Board):
     verdadeiro quando um lance futuro poderia produzir a condição, o que
     encerrava a partida um meio-lance antes da hora.
     """
+    # Beta 127 (500#346): posicao terminal nao e reivindicavel — mate ou
+    # afogamento com halfmove >= 100 (linha legada/corrompida ainda
+    # 'active') virava empate liquidado em vez de vitoria/empate real.
+    if board.is_game_over():
+        return None
     if board.is_repetition(3):
         return 'threefold_repetition', 'Empate reivindicado por tripla repetição de posição.'
     if board.halfmove_clock >= 100:
@@ -297,7 +556,14 @@ def mate_possible(board: chess.Board, winner_color) -> bool:
         return True
     minors = [piece for piece in winner_pieces if piece.piece_type in (chess.BISHOP, chess.KNIGHT)]
     if len(minors) >= 2:
-        return True
+        # Beta 95: K+BB da mesma cor contra rei pelado nunca dá mate
+        # (timeout é empate FIDE); com peça adversária bloqueando, dá.
+        bishops = [sq for sq, piece in board.piece_map().items()
+                   if piece.color == winner_color and piece.piece_type == chess.BISHOP]
+        only_same_color_bishops = len(bishops) == len(minors) and len({(chess.square_file(sq) + chess.square_rank(sq)) % 2 for sq in bishops}) == 1
+        opponent_bare = not any(piece.color != winner_color and piece.piece_type != chess.KING
+                                for piece in board.piece_map().values())
+        return not (only_same_color_bishops and opponent_bare)
     opponent_has_piece = any(piece.color != winner_color and piece.piece_type != chess.KING
                              for piece in board.piece_map().values())
     return bool(minors) and opponent_has_piece
@@ -309,6 +575,10 @@ def check_timeout_fide(board: chess.Board, side_flagged: str):
     tiver material insuficiente para aplicar xeque-mate legal.
     Nesse caso, o resultado é EMPATE.
     """
+    # Beta 128 (500#345): lado inválido/corrompido não inventa vencedor
+    # (antes qualquer lixo virava "pretas caíram, brancas vencem").
+    if side_flagged not in ('white', 'black') or not isinstance(board, chess.Board):
+        return 'draw', 'Tempo esgotado! Empate automático (registro do relógio inconsistente).'
     opponent_color = chess.BLACK if side_flagged == 'white' else chess.WHITE
     if not mate_possible(board, opponent_color):
         return 'draw', 'Tempo esgotado! Empate FIDE automático (adversário sem material para dar mate).'
@@ -317,7 +587,16 @@ def check_timeout_fide(board: chess.Board, side_flagged: str):
         return winner, f'Tempo esgotado! Derrota por tempo das {"Brancas" if side_flagged == "white" else "Pretas"}.'
 
 def categorize_time_control(time_initial: int, time_increment: int = 0) -> str:
-    total = time_initial + 40 * time_increment
+    # Beta 87 (D2): texto/NULL/gigante (dado legado no SQLite) vira 0 em
+    # vez de TypeError derrubar a liquidação inteira com 500 em loop.
+    def _num(value) -> int:
+        if isinstance(value, bool):
+            return 0  # Beta 96: True nao e ritmo de 1s
+        try:
+            return max(0, int(float(value)))
+        except (TypeError, ValueError, OverflowError):
+            return 0
+    total = _num(time_initial) + 40 * _num(time_increment)
     if total < 180:
         return 'bullet'
     elif total < 600:
@@ -331,29 +610,97 @@ UCI_ELO_FLOOR = 1320
 def blunder_chance(rating: int) -> float:
     """Chance of a random legal move below the UCI_Elo floor (300 -> 65%, 1320 -> 5%)."""
     points = ((300, 0.65), (500, 0.50), (700, 0.38), (900, 0.27), (1100, 0.16), (1320, 0.05))
+    # Beta 96: rating texto/None/NaN nao derruba o bot.
+    try:
+        rating = float(rating)
+    except (TypeError, ValueError, OverflowError):
+        rating = 300.0
+    if rating != rating:
+        rating = 300.0
     rating = max(points[0][0], min(points[-1][0], rating))
     for (r1, p1), (r2, p2) in zip(points, points[1:]):
         if rating <= r2:
             return p1 + (p2 - p1) * (rating - r1) / (r2 - r1)
     return points[-1][1]
 
+_BLUNDER_PIECE_CP = {chess.PAWN: 100, chess.KNIGHT: 320,
+                     chess.BISHOP: 330, chess.ROOK: 500,
+                     chess.QUEEN: 900, chess.KING: 0}
+
+
+def _weighted_blunder_move(board: chess.Board, legal_moves) -> str:
+    """Beta 138 (500#349): blunder ponderado pela perda imediata.
+
+    O sorteio uniforme entregava mate em 1 e dama pendurada com a
+    mesma chance de um lance so ruim — bot fraco parecia quebrado,
+    nao humano. Peso cai com a perda material de 1 lance (melhor
+    captura do adversario, desconto da captura propria e da defesa
+    da casa) e desaba se o lance permite mate em 1 ou entrega mate
+    (blunder nao e lance vencedor). Piso pequeno mantem o erro
+    possivel: e ponderacao, nao proibicao.
+    """
+    mover = board.turn
+    weights = []
+    for move in legal_moves:
+        captured = board.piece_at(move.to_square)
+        gain = _BLUNDER_PIECE_CP[captured.piece_type] if captured else 0
+        if move.promotion:
+            gain += _BLUNDER_PIECE_CP[move.promotion] - 100
+        board.push(move)
+        try:
+            if board.is_checkmate():
+                loss = 10000  # blunder nao entrega mate a favor
+            else:
+                loss = 0
+                # list(): push/pop durante a iteracao do gerador
+                # de legais pularia lances (conferencia 5x).
+                for reply in list(board.legal_moves):
+                    board.push(reply)
+                    mate = board.is_checkmate()
+                    board.pop()
+                    if mate:
+                        loss = 5000
+                        break
+                    victim = board.piece_at(reply.to_square)
+                    if victim is None or victim.color != mover:
+                        continue
+                    value = _BLUNDER_PIECE_CP[victim.piece_type]
+                    # Casa defendida: captura custa a peca atacante.
+                    if board.attackers(mover, reply.to_square):
+                        attacker = board.piece_at(reply.from_square)
+                        value -= _BLUNDER_PIECE_CP[attacker.piece_type] \
+                            if attacker else 0
+                    loss = max(loss, value)
+        finally:
+            board.pop()
+        net_loss = max(0, loss - gain)
+        weights.append(max(0.01, math.exp(-net_loss / 250.0)))
+    return random.choices(legal_moves, weights=weights)[0].uci()
+
+
 def _pick_bot_move(engine, board: chess.Board, bot_rating: int, profile: dict, think_time_ms: int) -> str:
-    rating = max(100, int(bot_rating))
+    try:
+        rating = max(100, min(3000, int(float(bot_rating))))
+    except (TypeError, ValueError, OverflowError):
+        rating = 500
     legal_moves = list(board.legal_moves)
     if rating >= UCI_ELO_FLOOR:
         engine.configure({'UCI_LimitStrength': True, 'UCI_Elo': min(3190, rating)})
         result = engine.play(board, chess.engine.Limit(time=think_time_ms / 1000), info=chess.engine.INFO_NONE)
-        if result.move and result.move in board.legal_moves:
+        if result.move and board.is_legal(result.move):  # Beta 136 (500#193)
             return result.move.uci()
         raise RuntimeError("Stockfish não retornou um lance legal para a posição.")
 
     if len(legal_moves) == 1:
         return legal_moves[0].uci()
     if random.random() < blunder_chance(rating):
-        return random.choice(legal_moves).uci()
+        return _weighted_blunder_move(board, legal_moves)  # Beta 138 (500#349)
     # Shallow search, then often pick a lower-ranked candidate, like a weak human would.
     infos = engine.analyse(board, chess.engine.Limit(depth=2), multipv=min(4, len(legal_moves)))
-    candidates = [info['pv'][0] for info in infos if info.get('pv')]
+    # Beta 87 (D3): o ramo raso devolvia lance ilegal do motor sem
+    # conferir (o >=1320 já filtrava) — filtra contra os legais.
+    legal_set = set(legal_moves)
+    candidates = [info['pv'][0] for info in infos if info.get('pv') and info['pv'][0] in legal_set]
     if not candidates:
         return random.choice(legal_moves).uci()
     best_weight = 0.30 + 0.55 * (rating - 300) / (UCI_ELO_FLOOR - 300)
@@ -361,33 +708,84 @@ def _pick_bot_move(engine, board: chess.Board, bot_rating: int, profile: dict, t
     return random.choices(candidates, weights=weights[:len(candidates)])[0].uci()
 
 # O bot "pensa" pelo menos isso antes de jogar, exceto com o relógio quase no fim.
+# Beta 130 (500#348/#359): relacao com ritmos curtos — com 20 s ou menos
+# o bot joga ao toque; entre 20 s e 24 s o pensamento e limitado ao que
+# sobra acima dos 20 s (com 21 s pensa 1 s, nao 4 s), para um bullet
+# 15+0/30+0 nao perder o relogio so no sono artificial do bot. Sem
+# relogio (remaining None) valem os 4 s cheios, como sempre.
 BOT_MIN_THINK_SECONDS = 4.0
 BOT_INSTANT_BELOW_SECONDS = 20.0
 
 
-def get_bot_move_fide(board: chess.Board, bot_rating: int, remaining_time: float | None = None):
+def get_bot_move_fide(board: chess.Board, bot_rating: int, remaining_time: float | None = None,
+                      raise_on_busy: bool = False, min_think_seconds: float | None = None):
     """
     Calcula lances em processos UCI limitados por timeout e slots concorrentes.
+
+    Beta 72: com ``raise_on_busy=True``, motor ocupado (sem slot) levanta
+    EngineBusyError em vez de devolver um lance aleatório disfarçado de
+    lance do bot — o chamador responde 503 e o lance é recalculado depois
+    (resgate do /state). O padrão False preserva o comportamento antigo
+    para chamadores fora de blueprints/game.py. Falha real do Stockfish
+    (binário ausente/quebrado) continua caindo para um lance legal.
     """
     if board.is_game_over():
         return None, 0
 
     profile = get_bot_strength_profile(bot_rating)
+    # Beta 77: relógio/rating corrompidos não mudam a regra do bot.
+    try:
+        remaining = float(remaining_time) if remaining_time is not None else None
+    except (TypeError, ValueError, OverflowError):
+        remaining = None
+    if remaining is not None and not math.isfinite(remaining):
+        remaining = None
     # Regra do jogo: bot pensa 4 segundos; só joga ao toque com 20s ou menos no relógio.
-    fast = remaining_time is not None and remaining_time <= BOT_INSTANT_BELOW_SECONDS
+    # Beta 130 (500#348): o teto efetivo nasce aqui para o think_time_ms
+    # devolvido (que sai do relogio do bot) bater com o sono real.
+    try:
+        _min_think = BOT_MIN_THINK_SECONDS if min_think_seconds is None else float(min_think_seconds)
+    except (TypeError, ValueError, OverflowError):
+        _min_think = BOT_MIN_THINK_SECONDS
+    if not math.isfinite(_min_think):
+        _min_think = BOT_MIN_THINK_SECONDS
+    _min_think = max(0.0, min(_min_think, BOT_MIN_THINK_SECONDS))
+    if remaining is not None and remaining > BOT_INSTANT_BELOW_SECONDS:
+        _min_think = min(_min_think, remaining - BOT_INSTANT_BELOW_SECONDS)
+    fast = remaining is not None and remaining <= BOT_INSTANT_BELOW_SECONDS
     started_at = time.monotonic()
-    think_time_ms = 1 if fast else 4000
+    think_time_ms = 1 if fast else max(1, int(round(_min_think * 1000)))
     engine_think_ms = 1 if fast else profile['think_time_ms']
     try:
         if not STOCKFISH_CANDIDATES:
+            record_counter('engine_fallback')  # Beta 226 (500#220)
             logger.error("Nenhum binário Stockfish executável encontrado; bot joga lance legal.")
             move = random.choice(list(board.legal_moves)).uci()
         else:
-            timeout_seconds = 0.5 if fast else 4.5
-            with stockfish_engine(timeout=timeout_seconds) as engine:
+            timeout_seconds = ENGINE_BOT_TIMEOUT_FAST_SECONDS if fast else ENGINE_BOT_TIMEOUT_SLOW_SECONDS
+            # Beta 77: com relógio baixo, esperar 2 s por slot pode custar
+            # a bandeira; a fila do motor também fica curta no modo rápido.
+            wait_timeout = ENGINE_WAIT_TIMEOUT_FAST_SECONDS if fast else ENGINE_WAIT_TIMEOUT_DEFAULT_SECONDS
+            with stockfish_engine(timeout=timeout_seconds, wait_timeout=wait_timeout) as engine:
                 move = _pick_bot_move(engine, board, bot_rating, profile, engine_think_ms)
-    except Exception:
+    except EngineBusyError:
+        if raise_on_busy:
+            # Beta 72: sem dormir os 4 s de "pensamento": a resposta 503
+            # deve ser rápida e nenhum lance aleatório é inventado.
+            raise
+        # Beta 111 (#187): lance aleatório de emergência sempre com
+        # rastro no log — antes era indistinguível de lance pensado.
+        record_counter('engine_fallback')  # Beta 226 (500#220)
+        logger.warning("Motor ocupado sem raise_on_busy; bot joga lance legal aleatório.")
         move = random.choice(list(board.legal_moves)).uci()
-    if not fast:
-        time.sleep(max(0.0, BOT_MIN_THINK_SECONDS - (time.monotonic() - started_at)))
+    except Exception:
+        record_counter('engine_fallback')  # Beta 226 (500#220)
+        logger.exception("Falha do Stockfish ao calcular lance do bot; jogando lance legal aleatório.")
+        move = random.choice(list(board.legal_moves)).uci()
+    # Beta 77: a dica de treino pede min_think_seconds=0 e não dorme os
+    # 4 s artificiais do lance do bot (a força de busca não muda).
+    # Beta 130: usa o teto ja limitado pelo relogio (_min_think acima).
+    min_think = _min_think
+    if not fast and min_think > 0:
+        time.sleep(max(0.0, min_think - (time.monotonic() - started_at)))
     return move, think_time_ms

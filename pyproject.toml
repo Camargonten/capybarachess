@@ -1,0 +1,26 @@
+# Beta 138 (500#420, parcial): configuracao das ferramentas de teste.
+# Beta 282 (500#420 fechado): pytest configurado + coverage gate com
+# fail_under medido, imposto no CI (deploy.yml) sobre a corrida das
+# suites (as de avaliacao rodam plain pelo custo do tracer, medido).
+# As suites historicas em tests/ sao scripts executaveis
+# (check + sys.exit) rodados como processos isolados com DATABASE_PATH
+# descartavel por suite — desenho mantido de proposito (importar o app
+# no pytest tocaria o banco padrao); testes novos em funcao entram pelo
+# pytest (comeca pelo test_beta282_coverage_gate.py, provado no CI).
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+pythonpath = ["."]
+
+[tool.coverage.run]
+source = ["xadrez", "blueprints", "core"]
+omit = ["core/analysis.py", "core/engine.py", "core/opening_book.py"]
+branch = false
+
+[tool.coverage.report]
+show_missing = false
+skip_covered = true
+# Beta 282 (500#420): limiar medido — passada local completa das
+# suites sob coverage deu 87% (11209 statements); 85 deixa margem
+# para diferencas de ambiente (Python 3.14 do CI, suite PostgreSQL).
+fail_under = 85

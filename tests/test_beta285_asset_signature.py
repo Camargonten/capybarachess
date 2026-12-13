@@ -1,0 +1,105 @@
+"""Beta 285 (500#416 fechado): assinatura dos assets SVG originais.
+
+Os assets criados pelo projeto (avatares, banners, icone do app) passam
+a carregar assinatura discreta em <metadata> + comentario no topo —
+nada visivel muda na tela. Pecas/skins derivam do conjunto cburnett
+(licenca original deles) e ficam SEM assinatura de autoria do Capybara;
+o gate scripts/check_asset_signatures.py reprova os dois desvios e
+roda no CI a cada push.
+
+Rode contra um banco VAZIO/descartavel:
+    DATABASE_PATH=/tmp/beta289.db python3 tests/test_beta289_asset_signature.py
+"""
+import glob
+import importlib.util
+import os
+import sys
+import xml.etree.ElementTree as ET
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+errors = []
+
+
+def read(*parts):
+    return open(os.path.join(BASE_DIR, *parts), encoding='utf-8').read()
+
+
+def check(condition, label):
+    print(('ok   ' if condition else 'FALHA'), label)
+    if not condition:
+        errors.append(label)
+
+
+# Carrega o script de manutencao como modulo para testar a funcao assinar.
+_spec = importlib.util.spec_from_file_location(
+    'check_asset_signatures',
+    os.path.join(BASE_DIR, 'scripts', 'check_asset_signatures.py'))
+mod = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(mod)
+
+originais = mod.assets_originais()
+terceiros = mod.assets_terceiros()
+
+# 1) Inventario: 25 avatars + 15 banners + 1 icone = 41 originais;
+#    12 pecas + 13 skins x 12 = 168 de terceiros (cburnett).
+check(len(originais) == 41, f'41 assets originais ({len(originais)})')
+check(len(terceiros) == 168, f'168 assets de terceiros ({len(terceiros)})')
+
+# 2) Todo original assinado, XML valido e comentario no topo.
+for caminho in originais:
+    rel = os.path.relpath(caminho, BASE_DIR)
+    texto = open(caminho, encoding='utf-8').read()
+    check(mod.MARCADOR in texto, f'{rel} assinado')
+    check(texto.startswith('<!-- Capybara Chess: asset original'),
+          f'{rel} com comentario de origem')
+    try:
+        ET.parse(caminho)
+        xml_ok = True
+    except ET.ParseError:
+        xml_ok = False
+    check(xml_ok, f'{rel} continua XML valido')
+
+# 3) Nenhum asset de terceiro carrega a assinatura.
+sujos = [os.path.relpath(c, BASE_DIR) for c in terceiros
+         if mod.MARCADOR in open(c, encoding='utf-8').read()]
+check(not sujos, f'pecas/skins sem assinatura ({len(sujos)} sujos)')
+
+# 4) O gate do script passa limpo.
+check(mod.conferir() == [], 'conferir() sem problemas')
+
+# 5) assinar() e idempotente e nao quebra SVG sem assinatura.
+amostra = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">'
+           '<rect width="10" height="10"/></svg>')
+assinado, mudou = mod.assinar(amostra)
+check(mudou and mod.MARCADOR in assinado, 'assinar aplica em SVG cru')
+ET.fromstring(assinado)
+de_novo, mudou2 = mod.assinar(assinado)
+check(not mudou2 and de_novo == assinado, 'assinar e idempotente')
+try:
+    mod.assinar('<rect/>')
+    sem_svg_falhou = False
+except ValueError:
+    sem_svg_falhou = True
+check(sem_svg_falhou, 'assinar recusa arquivo sem <svg>')
+
+# 6) CI roda o gate no passo de sintaxe.
+check('check_asset_signatures.py' in read('.github', 'workflows', 'deploy.yml'),
+      'deploy.yml roda check_asset_signatures')
+
+# 7) NOTICE documenta a assinatura e a origem cburnett das pecas/skins.
+notice = read('NOTICE.md')
+check('check_asset_signatures.py' in notice and 'cburnett' in notice,
+      'NOTICE.md documenta assinatura + cburnett')
+
+# 8) Pinos de versao beta289.
+check("'0.9.0-beta.289'" in read('core', 'config.py'), 'APP_VERSION beta.289')
+check('capybara-beta-shell-v289' in read('static', 'sw.js'), 'SW shell-v289')
+check('?v=beta289' in read('templates', 'index.html', 'index.html'),
+      'template ?v=beta289')
+check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.289'),
+      'changelog no topo beta.289')
+
+print(f'\n{len(errors)} falha(s)')
+sys.exit(1 if errors else 0)

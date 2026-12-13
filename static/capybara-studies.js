@@ -4,57 +4,184 @@
   'use strict';
 
   var THEMES = ['attack', 'defense', 'mate1', 'mate2', 'mate3', 'pawn', 'knight', 'bishop', 'queen', 'king'];
-  var ICONS = { attack: '♞', defense: '♜', mate1: '♔', mate2: '♚', mate3: '♚', pawn: '♟', knight: '♞', bishop: '♝', queen: '♛', king: '♔' };
+  // Beta 141 (500#374/300#192): icones de tema em SVG (pecas de
+  // static/pieces; ataque/defesa com path proprio; mate = rei +
+  // numeral), nunca glifo de fonte. Decorativo: alt vazio/aria-hidden.
+  function pieceIcon(piece) {
+    return '<img src="/static/pieces/' + piece + '.svg" alt="" aria-hidden="true">';
+  }
+  function themeIcon(theme) {
+    if (theme === 'attack') {
+      return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20 16.5 7.5M14 4l6 6-3 1-4-4zM4 14l6 6"/></svg>';
+    }
+    if (theme === 'defense') {
+      return '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>';
+    }
+    if (theme === 'mate1' || theme === 'mate2' || theme === 'mate3') {
+      return '<span class="study-mate-icon">' + pieceIcon(theme === 'mate1' ? 'wK' : 'bK') +
+        '<small aria-hidden="true">' + theme.slice(-1) + '</small></span>';
+    }
+    return pieceIcon({ pawn: 'bP', knight: 'bN', bishop: 'bB', queen: 'bQ', king: 'wK' }[theme] || 'wP');
+  }
   var TEXT = {
-    pt: { title: 'Estudos', menu: '☰ Menu', next: 'Próximo problema ▶', solution: 'Mostrar solução', solved: 'Resolvido!', wrong: 'Não é esse. Tenta de novo.', yourTurn: 'Sua vez', white: 'brancas', black: 'pretas', time: 'Tempo', of: 'de', continueAt: 'continuar no', themes: { attack: 'Ataque', defense: 'Defesa', mate1: 'Mate em 1', mate2: 'Mate em 2', mate3: 'Mate em 3', pawn: 'Avanços de peão', knight: 'Cavalos', bishop: 'Bispos', queen: 'Dama', king: 'Rei' }, prompts: { attack: 'Ataque e ganhe a peça.', defense: 'Defenda sua peça.', mate1: 'Dê mate em 1.', mate2: 'Dê mate em 2.', mate3: 'Dê mate em 3.', pawn: 'Avance o peão certo.', knight: 'Use o cavalo.', bishop: 'Use o bispo.', queen: 'Use a dama.', king: 'Use o rei.' } },
-    en: { title: 'Studies', menu: '☰ Menu', next: 'Next puzzle ▶', solution: 'Show solution', solved: 'Solved!', wrong: 'Not that one. Try again.', yourTurn: 'Your move', white: 'white', black: 'black', time: 'Time', of: 'of', continueAt: 'continue at', themes: { attack: 'Attack', defense: 'Defense', mate1: 'Mate in 1', mate2: 'Mate in 2', mate3: 'Mate in 3', pawn: 'Pawn advances', knight: 'Knights', bishop: 'Bishops', queen: 'Queen', king: 'King' }, prompts: { attack: 'Attack and win the piece.', defense: 'Defend your piece.', mate1: 'Mate in 1.', mate2: 'Mate in 2.', mate3: 'Mate in 3.', pawn: 'Advance the right pawn.', knight: 'Use the knight.', bishop: 'Use the bishop.', queen: 'Use the queen.', king: 'Use the king.' } },
-    es: { title: 'Estudios', menu: '☰ Menú', next: 'Siguiente problema ▶', solution: 'Mostrar solución', solved: '¡Resuelto!', wrong: 'No es esa. Inténtalo otra vez.', yourTurn: 'Tu turno', white: 'blancas', black: 'negras', time: 'Tiempo', of: 'de', continueAt: 'continuar en el', themes: { attack: 'Ataque', defense: 'Defensa', mate1: 'Mate en 1', mate2: 'Mate en 2', mate3: 'Mate en 3', pawn: 'Avances de peón', knight: 'Caballos', bishop: 'Alfiles', queen: 'Dama', king: 'Rey' }, prompts: { attack: 'Ataca y gana la pieza.', defense: 'Defiende tu pieza.', mate1: 'Mate en 1.', mate2: 'Mate en 2.', mate3: 'Mate en 3.', pawn: 'Avanza el peón correcto.', knight: 'Usa el caballo.', bishop: 'Usa el alfil.', queen: 'Usa la dama.', king: 'Usa el rey.' } },
-    fr: { title: 'Études', menu: '☰ Menu', next: 'Problème suivant ▶', solution: 'Montrer la solution', solved: 'Résolu !', wrong: 'Pas celui-là. Réessaie.', yourTurn: 'À toi', white: 'blancs', black: 'noirs', time: 'Temps', of: 'sur', continueAt: 'continuer au', themes: { attack: 'Attaque', defense: 'Défense', mate1: 'Mat en 1', mate2: 'Mat en 2', mate3: 'Mat en 3', pawn: 'Avancées de pion', knight: 'Cavaliers', bishop: 'Fous', queen: 'Dame', king: 'Roi' }, prompts: { attack: 'Attaque et gagne la pièce.', defense: 'Défends ta pièce.', mate1: 'Mat en 1.', mate2: 'Mat en 2.', mate3: 'Mat en 3.', pawn: 'Avance le bon pion.', knight: 'Utilise le cavalier.', bishop: 'Utilise le fou.', queen: 'Utilise la dame.', king: 'Utilise le roi.' } },
-    ru: { title: 'Задачи', menu: '☰ Меню', next: 'Следующая задача ▶', solution: 'Показать решение', solved: 'Решено!', wrong: 'Не этот ход. Попробуй ещё.', yourTurn: 'Ваш ход', white: 'белые', black: 'чёрные', time: 'Время', of: 'из', continueAt: 'продолжить с', themes: { attack: 'Атака', defense: 'Защита', mate1: 'Мат в 1', mate2: 'Мат в 2', mate3: 'Мат в 3', pawn: 'Ходы пешкой', knight: 'Кони', bishop: 'Слоны', queen: 'Ферзь', king: 'Король' }, prompts: { attack: 'Атакуйте и выиграйте фигуру.', defense: 'Защитите фигуру.', mate1: 'Мат в 1 ход.', mate2: 'Мат в 2 хода.', mate3: 'Мат в 3 хода.', pawn: 'Продвиньте нужную пешку.', knight: 'Используйте коня.', bishop: 'Используйте слона.', queen: 'Используйте ферзя.', king: 'Используйте короля.' } },
-    de: { title: 'Studien', menu: '☰ Menü', next: 'Nächste Aufgabe ▶', solution: 'Lösung zeigen', solved: 'Gelöst!', wrong: 'Nicht dieser. Versuch es noch einmal.', yourTurn: 'Du bist dran', white: 'Weiß', black: 'Schwarz', time: 'Zeit', of: 'von', continueAt: 'weiter bei', themes: { attack: 'Angriff', defense: 'Verteidigung', mate1: 'Matt in 1', mate2: 'Matt in 2', mate3: 'Matt in 3', pawn: 'Bauernzüge', knight: 'Springer', bishop: 'Läufer', queen: 'Dame', king: 'König' }, prompts: { attack: 'Greife an und gewinne die Figur.', defense: 'Verteidige deine Figur.', mate1: 'Matt in 1.', mate2: 'Matt in 2.', mate3: 'Matt in 3.', pawn: 'Ziehe den richtigen Bauern.', knight: 'Nutze den Springer.', bishop: 'Nutze den Läufer.', queen: 'Nutze die Dame.', king: 'Nutze den König.' } },
-    hi: { title: 'अध्ययन', menu: '☰ मेनू', next: 'अगली समस्या ▶', solution: 'समाधान दिखाएँ', solved: 'हल हो गया!', wrong: 'यह नहीं। फिर कोशिश करो।', yourTurn: 'तुम्हारी चाल', white: 'सफ़ेद', black: 'काला', time: 'समय', of: 'में से', continueAt: 'जारी रखें', themes: { attack: 'आक्रमण', defense: 'रक्षा', mate1: '1 में मात', mate2: '2 में मात', mate3: '3 में मात', pawn: 'प्यादा आगे', knight: 'घोड़े', bishop: 'ऊँट', queen: 'वज़ीर', king: 'राजा' }, prompts: { attack: 'आक्रमण करके मोहरा जीतो।', defense: 'अपने मोहरे की रक्षा करो।', mate1: '1 चाल में मात।', mate2: '2 चालों में मात।', mate3: '3 चालों में मात।', pawn: 'सही प्यादा आगे बढ़ाओ।', knight: 'घोड़े का उपयोग करो।', bishop: 'ऊँट का उपयोग करो।', queen: 'वज़ीर का उपयोग करो।', king: 'राजा का उपयोग करो।' } }
+    pt: { title: 'Estudos', menu: 'Menu', next: 'Próximo problema', solution: 'Mostrar solução', solved: 'Resolvido!', wrong: 'Não é esse. Tenta de novo.', yourTurn: 'Sua vez', white: 'brancas', black: 'pretas', time: 'Tempo', of: 'de', continueAt: 'continuar no', boardLabel: 'Tabuleiro de Estudos. Use as setas para mover o cursor, Enter ou Espaço para selecionar a casa e Esc para limpar a seleção.', gambitBoardLabel: 'Tabuleiro de gambitos. Use as setas para mover o cursor, Enter ou Espaço para selecionar a casa e Esc para limpar a seleção.', selected: 'Selecionado', selectionCleared: 'Seleção limpa', emptySquare: 'casa vazia', pieces: { p: 'peão', n: 'cavalo', b: 'bispo', r: 'torre', q: 'dama', k: 'rei' }, themes: { attack: 'Ataque', defense: 'Defesa', mate1: 'Mate em 1', mate2: 'Mate em 2', mate3: 'Mate em 3', pawn: 'Avanços de peão', knight: 'Cavalos', bishop: 'Bispos', queen: 'Dama', king: 'Rei' }, prompts: { attack: 'Ataque e ganhe a peça.', defense: 'Defenda sua peça.', mate1: 'Dê mate em 1.', mate2: 'Dê mate em 2.', mate3: 'Dê mate em 3.', pawn: 'Avance o peão certo.', knight: 'Use o cavalo.', bishop: 'Use o bispo.', queen: 'Use a dama.', king: 'Use o rei.' } },
+    en: { title: 'Studies', menu: 'Menu', next: 'Next puzzle', solution: 'Show solution', solved: 'Solved!', wrong: 'Not that one. Try again.', yourTurn: 'Your move', white: 'white', black: 'black', time: 'Time', of: 'of', continueAt: 'continue at', boardLabel: 'Studies board. Use the arrow keys to move the cursor, Enter or Space to select a square, and Esc to clear the selection.', gambitBoardLabel: 'Gambit board. Use the arrow keys to move the cursor, Enter or Space to select a square, and Esc to clear the selection.', selected: 'Selected', selectionCleared: 'Selection cleared', emptySquare: 'empty square', pieces: { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }, themes: { attack: 'Attack', defense: 'Defense', mate1: 'Mate in 1', mate2: 'Mate in 2', mate3: 'Mate in 3', pawn: 'Pawn advances', knight: 'Knights', bishop: 'Bishops', queen: 'Queen', king: 'King' }, prompts: { attack: 'Attack and win the piece.', defense: 'Defend your piece.', mate1: 'Mate in 1.', mate2: 'Mate in 2.', mate3: 'Mate in 3.', pawn: 'Advance the right pawn.', knight: 'Use the knight.', bishop: 'Use the bishop.', queen: 'Use the queen.', king: 'Use the king.' } },
+    es: { title: 'Estudios', menu: 'Menú', next: 'Siguiente problema', solution: 'Mostrar solución', solved: '¡Resuelto!', wrong: 'No es esa. Inténtalo otra vez.', yourTurn: 'Tu turno', white: 'blancas', black: 'negras', time: 'Tiempo', of: 'de', continueAt: 'continuar en el', boardLabel: 'Tablero de Estudios. Usa las flechas para mover el cursor, Intro o Espacio para seleccionar una casilla y Esc para limpiar la selección.', gambitBoardLabel: 'Tablero de gambitos. Usa las flechas para mover el cursor, Intro o Espacio para seleccionar una casilla y Esc para limpiar la selección.', selected: 'Seleccionado', selectionCleared: 'Selección limpiada', emptySquare: 'casilla vacía', pieces: { p: 'peón', n: 'caballo', b: 'alfil', r: 'torre', q: 'dama', k: 'rey' }, themes: { attack: 'Ataque', defense: 'Defensa', mate1: 'Mate en 1', mate2: 'Mate en 2', mate3: 'Mate en 3', pawn: 'Avances de peón', knight: 'Caballos', bishop: 'Alfiles', queen: 'Dama', king: 'Rey' }, prompts: { attack: 'Ataca y gana la pieza.', defense: 'Defiende tu pieza.', mate1: 'Mate en 1.', mate2: 'Mate en 2.', mate3: 'Mate en 3.', pawn: 'Avanza el peón correcto.', knight: 'Usa el caballo.', bishop: 'Usa el alfil.', queen: 'Usa la dama.', king: 'Usa el rey.' } },
+    fr: { title: 'Études', menu: 'Menu', next: 'Problème suivant', solution: 'Montrer la solution', solved: 'Résolu !', wrong: 'Pas celui-là. Réessaie.', yourTurn: 'À toi', white: 'blancs', black: 'noirs', time: 'Temps', of: 'sur', continueAt: 'continuer au', boardLabel: 'Échiquier des Études. Utilise les flèches pour déplacer le curseur, Entrée ou Espace pour sélectionner une case et Échap pour effacer la sélection.', gambitBoardLabel: 'Échiquier des gambits. Utilise les flèches pour déplacer le curseur, Entrée ou Espace pour sélectionner une case et Échap pour effacer la sélection.', selected: 'Sélectionné', selectionCleared: 'Sélection effacée', emptySquare: 'case vide', pieces: { p: 'pion', n: 'cavalier', b: 'fou', r: 'tour', q: 'dame', k: 'roi' }, themes: { attack: 'Attaque', defense: 'Défense', mate1: 'Mat en 1', mate2: 'Mat en 2', mate3: 'Mat en 3', pawn: 'Avancées de pion', knight: 'Cavaliers', bishop: 'Fous', queen: 'Dame', king: 'Roi' }, prompts: { attack: 'Attaque et gagne la pièce.', defense: 'Défends ta pièce.', mate1: 'Mat en 1.', mate2: 'Mat en 2.', mate3: 'Mat en 3.', pawn: 'Avance le bon pion.', knight: 'Utilise le cavalier.', bishop: 'Utilise le fou.', queen: 'Utilise la dame.', king: 'Utilise le roi.' } },
+    ru: { title: 'Задачи', menu: 'Меню', next: 'Следующая задача', solution: 'Показать решение', solved: 'Решено!', wrong: 'Не этот ход. Попробуй ещё.', yourTurn: 'Ваш ход', white: 'белые', black: 'чёрные', time: 'Время', of: 'из', continueAt: 'продолжить с', boardLabel: 'Доска задач. Стрелками двигайте курсор, Enter или пробел выбирает клетку, Esc сбрасывает выбор.', gambitBoardLabel: 'Доска гамбитов. Стрелками двигайте курсор, Enter или пробел выбирает клетку, Esc сбрасывает выбор.', selected: 'Выбрано', selectionCleared: 'Выбор сброшен', emptySquare: 'пустая клетка', pieces: { p: 'пешка', n: 'конь', b: 'слон', r: 'ладья', q: 'ферзь', k: 'король' }, themes: { attack: 'Атака', defense: 'Защита', mate1: 'Мат в 1', mate2: 'Мат в 2', mate3: 'Мат в 3', pawn: 'Ходы пешкой', knight: 'Кони', bishop: 'Слоны', queen: 'Ферзь', king: 'Король' }, prompts: { attack: 'Атакуйте и выиграйте фигуру.', defense: 'Защитите фигуру.', mate1: 'Мат в 1 ход.', mate2: 'Мат в 2 хода.', mate3: 'Мат в 3 хода.', pawn: 'Продвиньте нужную пешку.', knight: 'Используйте коня.', bishop: 'Используйте слона.', queen: 'Используйте ферзя.', king: 'Используйте короля.' } },
+    de: { title: 'Studien', menu: 'Menü', next: 'Nächste Aufgabe', solution: 'Lösung zeigen', solved: 'Gelöst!', wrong: 'Nicht dieser. Versuch es noch einmal.', yourTurn: 'Du bist dran', white: 'Weiß', black: 'Schwarz', time: 'Zeit', of: 'von', continueAt: 'weiter bei', boardLabel: 'Studienbrett. Mit den Pfeiltasten bewegst du den Cursor, mit Eingabe oder Leertaste wählst du ein Feld, mit Esc löschst du die Auswahl.', gambitBoardLabel: 'Gambitbrett. Mit den Pfeiltasten bewegst du den Cursor, mit Eingabe oder Leertaste wählst du ein Feld, mit Esc löschst du die Auswahl.', selected: 'Ausgewählt', selectionCleared: 'Auswahl gelöscht', emptySquare: 'leeres Feld', pieces: { p: 'Bauer', n: 'Springer', b: 'Läufer', r: 'Turm', q: 'Dame', k: 'König' }, themes: { attack: 'Angriff', defense: 'Verteidigung', mate1: 'Matt in 1', mate2: 'Matt in 2', mate3: 'Matt in 3', pawn: 'Bauernzüge', knight: 'Springer', bishop: 'Läufer', queen: 'Dame', king: 'König' }, prompts: { attack: 'Greife an und gewinne die Figur.', defense: 'Verteidige deine Figur.', mate1: 'Matt in 1.', mate2: 'Matt in 2.', mate3: 'Matt in 3.', pawn: 'Ziehe den richtigen Bauern.', knight: 'Nutze den Springer.', bishop: 'Nutze den Läufer.', queen: 'Nutze die Dame.', king: 'Nutze den König.' } },
+    hi: { title: 'अध्ययन', menu: 'मेनू', next: 'अगली समस्या', solution: 'समाधान दिखाएँ', solved: 'हल हो गया!', wrong: 'यह नहीं। फिर कोशिश करो।', yourTurn: 'तुम्हारी चाल', white: 'सफ़ेद', black: 'काला', time: 'समय', of: 'में से', continueAt: 'जारी रखें', boardLabel: 'अध्ययन बोर्ड। तीर कुंजियों से कर्सर चलाओ, Enter या Space से घर चुनो और Esc से चयन साफ़ करो।', gambitBoardLabel: 'गैम्बिट बोर्ड। तीर कुंजियों से कर्सर चलाओ, Enter या Space से घर चुनो और Esc से चयन साफ़ करो।', selected: 'चयनित', selectionCleared: 'चयन साफ़ किया गया', emptySquare: 'खाली घर', pieces: { p: 'प्यादा', n: 'घोड़ा', b: 'ऊँट', r: 'हाथी', q: 'वज़ीर', k: 'राजा' }, themes: { attack: 'आक्रमण', defense: 'रक्षा', mate1: '1 में मात', mate2: '2 में मात', mate3: '3 में मात', pawn: 'प्यादा आगे', knight: 'घोड़े', bishop: 'ऊँट', queen: 'वज़ीर', king: 'राजा' }, prompts: { attack: 'आक्रमण करके मोहरा जीतो।', defense: 'अपने मोहरे की रक्षा करो।', mate1: '1 चाल में मात।', mate2: '2 चालों में मात।', mate3: '3 चालों में मात।', pawn: 'सही प्यादा आगे बढ़ाओ।', knight: 'घोड़े का उपयोग करो।', bishop: 'ऊँट का उपयोग करो।', queen: 'वज़ीर का उपयोग करो।', king: 'राजा का उपयोग करो।' } },
+    zh: { title: '学习', menu: '菜单', next: '下一题', solution: '显示答案', solved: '解对了！', wrong: '不对，再试一次。', yourTurn: '轮到你了', white: '白方', black: '黑方', time: '时间', of: '共', continueAt: '继续第', boardLabel: '学习棋盘。用方向键移动光标，按 Enter 或空格选格，按 Esc 清除选择。', gambitBoardLabel: '弃兵棋盘。用方向键移动光标，按 Enter 或空格选格，按 Esc 清除选择。', selected: '已选中', selectionCleared: '已清除选择', emptySquare: '空格', pieces: { p: '兵', n: '马', b: '象', r: '车', q: '后', k: '王' }, themes: { attack: '进攻', defense: '防守', mate1: '一步杀', mate2: '两步杀', mate3: '三步杀', pawn: '兵的进击', knight: '马', bishop: '象', queen: '后', king: '王' }, prompts: { attack: '进攻并赢得棋子。', defense: '保住你的棋子。', mate1: '一步杀棋。', mate2: '两步杀棋。', mate3: '三步杀棋。', pawn: '推进正确的兵。', knight: '使用马。', bishop: '使用象。', queen: '使用后。', king: '使用王。' } },
+    uk: { title: 'Задачі', menu: 'Меню', next: 'Наступна задача', solution: 'Показати рішення', solved: 'Розв’язано!', wrong: 'Не той хід. Спробуй ще.', yourTurn: 'Ваш хід', white: 'білі', black: 'чорні', time: 'Час', of: 'з', continueAt: 'продовжити з', boardLabel: 'Дошка задач. Стрілками рухайте курсор, Enter або пробіл вибирає клітинку, Esc скидає вибір.', gambitBoardLabel: 'Дошка гамбітів. Стрілками рухайте курсор, Enter або пробіл вибирає клітинку, Esc скидає вибір.', selected: 'Вибрано', selectionCleared: 'Вибір скинуто', emptySquare: 'порожня клітинка', pieces: { p: 'пішак', n: 'кінь', b: 'слон', r: 'тура', q: 'ферзь', k: 'король' }, themes: { attack: 'Атака', defense: 'Захист', mate1: 'Мат в 1', mate2: 'Мат в 2', mate3: 'Мат в 3', pawn: 'Ходи пішаком', knight: 'Коні', bishop: 'Слони', queen: 'Ферзь', king: 'Король' }, prompts: { attack: 'Атакуйте і виграйте фігуру.', defense: 'Захистіть свою фігуру.', mate1: 'Мат в 1 хід.', mate2: 'Мат в 2 ходи.', mate3: 'Мат в 3 ходи.', pawn: 'Просуньте потрібний пішак.', knight: 'Використовуйте коня.', bishop: 'Використовуйте слона.', queen: 'Використовуйте ферзя.', king: 'Використовуйте короля.' } },
+    tr: { title: 'Çalışmalar', menu: 'Menü', next: 'Sonraki soru', solution: 'Çözümü göster', solved: 'Çözüldü!', wrong: 'Bu değil. Tekrar dene.', yourTurn: 'Sıra sende', white: 'beyaz', black: 'siyah', time: 'Süre', of: 'içinden', continueAt: 'şuradan devam et', boardLabel: 'Çalışma tahtası. İmleci ok tuşlarıyla hareket ettir, Enter veya Boşluk kareyi seçer, Esc seçimi temizler.', gambitBoardLabel: 'Gambit tahtası. İmleci ok tuşlarıyla hareket ettir, Enter veya Boşluk kareyi seçer, Esc seçimi temizler.', selected: 'Seçildi', selectionCleared: 'Seçim temizlendi', emptySquare: 'boş kare', pieces: { p: 'piyon', n: 'at', b: 'fil', r: 'kale', q: 'vezir', k: 'şah' }, themes: { attack: 'Atak', defense: 'Savunma', mate1: '1 hamlede mat', mate2: '2 hamlede mat', mate3: '3 hamlede mat', pawn: 'Piyon ilerleyişi', knight: 'Atlar', bishop: 'Filler', queen: 'Vezir', king: 'Şah' }, prompts: { attack: 'Saldır ve taşı kazan.', defense: 'Taşını koru.', mate1: '1 hamlede mat et.', mate2: '2 hamlede mat et.', mate3: '3 hamlede mat et.', pawn: 'Doğru piyonu ilerlet.', knight: 'Atı kullan.', bishop: 'Fili kullan.', queen: 'Veziri kullan.', king: 'Şahı kullan.' } },
+    ar: { title: 'دراسات', menu: 'القائمة', next: 'المشكلة التالية', solution: 'إظهار الحل', solved: 'تم الحل!', wrong: 'ليست هذه. حاول مرة أخرى.', yourTurn: 'دورك', white: 'الأبيض', black: 'الأسود', time: 'الوقت', of: 'من', continueAt: 'المتابعة من', boardLabel: 'لوحة الدراسات. استخدم الأسهم لتحريك المؤشر، وEnter أو المسافة لاختيار مربع، وEsc لمسح الاختيار.', gambitBoardLabel: 'لوحة الغامبت. استخدم الأسهم لتحريك المؤشر، وEnter أو المسافة لاختيار مربع، وEsc لمسح الاختيار.', selected: 'تم الاختيار', selectionCleared: 'تم مسح الاختيار', emptySquare: 'مربع فارغ', pieces: { p: 'بيدق', n: 'حصان', b: 'فيل', r: 'قلعة', q: 'وزير', k: 'ملك' }, themes: { attack: 'هجوم', defense: 'دفاع', mate1: 'مات في 1', mate2: 'مات في 2', mate3: 'مات في 3', pawn: 'تقدم البيدق', knight: 'الأحصنة', bishop: 'الفيلة', queen: 'الوزير', king: 'الملك' }, prompts: { attack: 'اهجم واكسب القطعة.', defense: 'دافع عن قطعتك.', mate1: 'مات في حركة واحدة.', mate2: 'مات في حركتين.', mate3: 'مات في 3 حركات.', pawn: 'قدّم البيدق الصحيح.', knight: 'استخدم الحصان.', bishop: 'استخدم الفيل.', queen: 'استخدم الوزير.', king: 'استخدم الملك.' } },
   };
 
   var GAMBIT_TEXT = {
-    pt: { title: 'Estudos de gambitos', subtitle: '10 gambitos · lição com a capivara guia · 50 exercícios de cada', back: '← Gambitos', previous: 'Anterior', next: 'Próximo ▶', repeat: 'Repetir agora', exercises: 'Exercícios ▶', lesson: 'Ver lição', variants: 'Variantes e subvariantes', findMove: 'Encontre o lance', repeatPrompt: 'Sua vez: repita a ordem ensinada', watch: 'Olha só como se joga. Toque em Próximo.', lessonDone: 'Você repetiu certinho! Agora os exercícios.', exerciseDone: 'Exercício resolvido!', of: 'de', exercise: 'Exercício', withWhite: 'com as brancas', withBlack: 'com as pretas', move: 'Lance' },
-    en: { title: 'Gambit studies', subtitle: '10 gambits · lesson with the guide capybara · 50 exercises each', back: '← Gambits', previous: 'Previous', next: 'Next ▶', repeat: 'Repeat now', exercises: 'Exercises ▶', lesson: 'View lesson', variants: 'Variants and sub-variants', findMove: 'Find the move', repeatPrompt: 'Your turn: repeat the order you learned', watch: 'Watch how it is played. Tap Next.', lessonDone: 'You repeated it perfectly! Now the exercises.', exerciseDone: 'Exercise solved!', of: 'of', exercise: 'Exercise', withWhite: 'with White', withBlack: 'with Black', move: 'Move' },
-    es: { title: 'Estudios de gambitos', subtitle: '10 gambitos · lección con la capibara guía · 50 ejercicios de cada uno', back: '← Gambitos', previous: 'Anterior', next: 'Siguiente ▶', repeat: 'Repetir ahora', exercises: 'Ejercicios ▶', lesson: 'Ver lección', variants: 'Variantes y subvariantes', findMove: 'Encuentra la jugada', repeatPrompt: 'Tu turno: repite el orden enseñado', watch: 'Mira cómo se juega. Toca Siguiente.', lessonDone: '¡Lo repetiste perfecto! Ahora los ejercicios.', exerciseDone: '¡Ejercicio resuelto!', of: 'de', exercise: 'Ejercicio', withWhite: 'con blancas', withBlack: 'con negras', move: 'Jugada' },
-    fr: { title: 'Études de gambits', subtitle: '10 gambits · leçon avec le capybara guide · 50 exercices chacun', back: '← Gambits', previous: 'Précédent', next: 'Suivant ▶', repeat: 'Répéter', exercises: 'Exercices ▶', lesson: 'Voir la leçon', variants: 'Variantes et sous-variantes', findMove: 'Trouve le coup', repeatPrompt: 'À toi : répète l’ordre appris', watch: 'Regarde comment ça se joue. Touche Suivant.', lessonDone: 'Parfaitement répété ! Place aux exercices.', exerciseDone: 'Exercice résolu !', of: 'sur', exercise: 'Exercice', withWhite: 'avec les blancs', withBlack: 'avec les noirs', move: 'Coup' },
-    ru: { title: 'Изучение гамбитов', subtitle: '10 гамбитов · урок с капибарой-гидом · по 50 упражнений', back: '← Гамбиты', previous: 'Назад', next: 'Далее ▶', repeat: 'Повторить', exercises: 'Упражнения ▶', lesson: 'Урок', variants: 'Варианты и подварианты', findMove: 'Найдите ход', repeatPrompt: 'Ваш ход: повторите изученный порядок', watch: 'Смотрите, как это играется. Нажмите Далее.', lessonDone: 'Отлично повторили! Теперь упражнения.', exerciseDone: 'Упражнение решено!', of: 'из', exercise: 'Упражнение', withWhite: 'белыми', withBlack: 'чёрными', move: 'Ход' },
-    de: { title: 'Gambit-Studien', subtitle: '10 Gambits · Lektion mit dem Capybara-Guide · je 50 Übungen', back: '← Gambits', previous: 'Zurück', next: 'Weiter ▶', repeat: 'Jetzt wiederholen', exercises: 'Übungen ▶', lesson: 'Lektion ansehen', variants: 'Varianten und Untervarianten', findMove: 'Finde den Zug', repeatPrompt: 'Du bist dran: wiederhole die gelernte Reihenfolge', watch: 'Schau zu, wie es gespielt wird. Tippe auf Weiter.', lessonDone: 'Perfekt wiederholt! Jetzt die Übungen.', exerciseDone: 'Übung gelöst!', of: 'von', exercise: 'Übung', withWhite: 'mit Weiß', withBlack: 'mit Schwarz', move: 'Zug' },
-    hi: { title: 'गैम्बिट अध्ययन', subtitle: '10 गैम्बिट · गाइड कैपिबारा के साथ पाठ · हर एक के 50 अभ्यास', back: '← गैम्बिट', previous: 'पिछला', next: 'अगला ▶', repeat: 'अभी दोहराओ', exercises: 'अभ्यास ▶', lesson: 'पाठ देखें', variants: 'वेरिएंट और उप-वेरिएंट', findMove: 'चाल खोजो', repeatPrompt: 'तुम्हारी बारी: सीखा क्रम दोहराओ', watch: 'देखो कैसे खेला जाता है। अगला दबाओ।', lessonDone: 'बिल्कुल सही दोहराया! अब अभ्यास।', exerciseDone: 'अभ्यास हल हो गया!', of: 'में से', exercise: 'अभ्यास', withWhite: 'सफ़ेद से', withBlack: 'काले से', move: 'चाल' }
+    pt: { daily: 'Puzzle do dia', dailySub: 'Um desafio novo todo dia', reviewed: 'Exercício revisado: não conta no progresso.', alternative: 'Outro lance forte! O motor confirma que ele também é bom.', checking: 'Verificando com o motor...', title: 'Estudos de gambitos', subtitle: '10 gambitos · lição com a capivara guia · 50 exercícios de cada', back: 'Gambitos', previous: 'Anterior', next: 'Próximo', repeat: 'Repetir agora', exercises: 'Exercícios', lesson: 'Ver lição', variants: 'Variantes e subvariantes', findMove: 'Encontre o lance', repeatPrompt: 'Sua vez: repita a ordem ensinada', watch: 'Olha só como se joga. Toque em Próximo.', lessonDone: 'Você repetiu certinho! Agora os exercícios.', exerciseDone: 'Exercício resolvido!', of: 'de', exercise: 'Exercício', withWhite: 'com as brancas', withBlack: 'com as pretas', move: 'Lance' },
+    en: { daily: 'Puzzle of the day', dailySub: 'A new challenge every day', reviewed: 'Reviewed exercise: it does not count toward progress.', alternative: 'Another strong move! The engine confirms it is also good.', checking: 'Checking with the engine...', title: 'Gambit studies', subtitle: '10 gambits · lesson with the guide capybara · 50 exercises each', back: 'Gambits', previous: 'Previous', next: 'Next', repeat: 'Repeat now', exercises: 'Exercises', lesson: 'View lesson', variants: 'Variants and sub-variants', findMove: 'Find the move', repeatPrompt: 'Your turn: repeat the order you learned', watch: 'Watch how it is played. Tap Next.', lessonDone: 'You repeated it perfectly! Now the exercises.', exerciseDone: 'Exercise solved!', of: 'of', exercise: 'Exercise', withWhite: 'with White', withBlack: 'with Black', move: 'Move' },
+    es: { daily: 'Puzzle del día', dailySub: 'Un desafío nuevo cada día', reviewed: 'Ejercicio repasado: no cuenta para el progreso.', alternative: '¡Otra jugada fuerte! El motor confirma que también es buena.', checking: 'Verificando con el motor...', title: 'Estudios de gambitos', subtitle: '10 gambitos · lección con la capibara guía · 50 ejercicios de cada uno', back: 'Gambitos', previous: 'Anterior', next: 'Siguiente', repeat: 'Repetir ahora', exercises: 'Ejercicios', lesson: 'Ver lección', variants: 'Variantes y subvariantes', findMove: 'Encuentra la jugada', repeatPrompt: 'Tu turno: repite el orden enseñado', watch: 'Mira cómo se juega. Toca Siguiente.', lessonDone: '¡Lo repetiste perfecto! Ahora los ejercicios.', exerciseDone: '¡Ejercicio resuelto!', of: 'de', exercise: 'Ejercicio', withWhite: 'con blancas', withBlack: 'con negras', move: 'Jugada' },
+    fr: { daily: 'Puzzle du jour', dailySub: 'Un nouveau défi chaque jour', reviewed: 'Exercice revu : ne compte pas dans la progression.', alternative: 'Un autre bon coup ! Le moteur confirme qu’il est fort aussi.', checking: 'Vérification avec le moteur...', title: 'Études de gambits', subtitle: '10 gambits · leçon avec le capybara guide · 50 exercices chacun', back: 'Gambits', previous: 'Précédent', next: 'Suivant', repeat: 'Répéter', exercises: 'Exercices', lesson: 'Voir la leçon', variants: 'Variantes et sous-variantes', findMove: 'Trouve le coup', repeatPrompt: 'À toi : répète l’ordre appris', watch: 'Regarde comment ça se joue. Touche Suivant.', lessonDone: 'Parfaitement répété ! Place aux exercices.', exerciseDone: 'Exercice résolu !', of: 'sur', exercise: 'Exercice', withWhite: 'avec les blancs', withBlack: 'avec les noirs', move: 'Coup' },
+    ru: { daily: 'Задача дня', dailySub: 'Новый вызов каждый день', reviewed: 'Упражнение повторено: в прогресс не засчитывается.', alternative: 'Другой сильный ход! Движок подтверждает, что он тоже хорош.', checking: 'Проверяю движком...', title: 'Изучение гамбитов', subtitle: '10 гамбитов · урок с капибарой-гидом · по 50 упражнений', back: 'Гамбиты', previous: 'Назад', next: 'Далее', repeat: 'Повторить', exercises: 'Упражнения', lesson: 'Урок', variants: 'Варианты и подварианты', findMove: 'Найдите ход', repeatPrompt: 'Ваш ход: повторите изученный порядок', watch: 'Смотрите, как это играется. Нажмите Далее.', lessonDone: 'Отлично повторили! Теперь упражнения.', exerciseDone: 'Упражнение решено!', of: 'из', exercise: 'Упражнение', withWhite: 'белыми', withBlack: 'чёрными', move: 'Ход' },
+    de: { daily: 'Puzzle des Tages', dailySub: 'Jeden Tag eine neue Herausforderung', reviewed: 'Übung wiederholt: zählt nicht zum Fortschritt.', alternative: 'Ein anderer starker Zug! Die Engine bestätigt, dass er ebenfalls gut ist.', checking: 'Prüfe mit der Engine...', title: 'Gambit-Studien', subtitle: '10 Gambits · Lektion mit dem Capybara-Guide · je 50 Übungen', back: 'Gambits', previous: 'Zurück', next: 'Weiter', repeat: 'Jetzt wiederholen', exercises: 'Übungen', lesson: 'Lektion ansehen', variants: 'Varianten und Untervarianten', findMove: 'Finde den Zug', repeatPrompt: 'Du bist dran: wiederhole die gelernte Reihenfolge', watch: 'Schau zu, wie es gespielt wird. Tippe auf Weiter.', lessonDone: 'Perfekt wiederholt! Jetzt die Übungen.', exerciseDone: 'Übung gelöst!', of: 'von', exercise: 'Übung', withWhite: 'mit Weiß', withBlack: 'mit Schwarz', move: 'Zug' },
+    hi: { daily: 'आज का पज़ल', dailySub: 'हर दिन एक नई चुनौती', reviewed: 'अभ्यास दोहराया गया: प्रगति में नहीं गिना जाएगा।', alternative: 'एक और मज़बूत चाल! इंजन पुष्टि करता है कि यह भी अच्छी है।', checking: 'इंजन से जाँच हो रही है...', title: 'गैम्बिट अध्ययन', subtitle: '10 गैम्बिट · गाइड कैपिबारा के साथ पाठ · हर एक के 50 अभ्यास', back: 'गैम्बिट', previous: 'पिछला', next: 'अगला', repeat: 'अभी दोहराओ', exercises: 'अभ्यास', lesson: 'पाठ देखें', variants: 'वेरिएंट और उप-वेरिएंट', findMove: 'चाल खोजो', repeatPrompt: 'तुम्हारी बारी: सीखा क्रम दोहराओ', watch: 'देखो कैसे खेला जाता है। अगला दबाओ।', lessonDone: 'बिल्कुल सही दोहराया! अब अभ्यास।', exerciseDone: 'अभ्यास हल हो गया!', of: 'में से', exercise: 'अभ्यास', withWhite: 'सफ़ेद से', withBlack: 'काले से', move: 'चाल' },
+    zh: { daily: '每日一题', dailySub: '每天一个新挑战', reviewed: '复习练习：不计入进度。', alternative: '另一个强招！引擎确认它也不错。', checking: '正在用引擎检查...', title: '弃兵学习', subtitle: '10 个弃兵 · 向导卡皮巴拉的课程 · 每个 50 个练习', back: '弃兵', previous: '上一个', next: '下一个', repeat: '立即重复', exercises: '练习', lesson: '查看课程', variants: '变化与子变化', findMove: '找出这一步', repeatPrompt: '轮到你：重复学到的次序', watch: '看它怎么下。点下一个。', lessonDone: '重复得完全正确！现在做练习。', exerciseDone: '练习完成！', of: '共', exercise: '练习', withWhite: '执白', withBlack: '执黑', move: '着法' },
+    uk: { daily: 'Задача дня', dailySub: 'Щодня новий виклик', reviewed: 'Повторна вправа: у прогрес не зараховується.', alternative: 'Інший сильний хід! Движок підтверджує, що він теж добрий.', checking: 'Перевіряю движком...', title: 'Вивчення гамбітів', subtitle: '10 гамбітів · урок із капібарою-гідом · по 50 вправ', back: 'Гамбіти', previous: 'Назад', next: 'Далі', repeat: 'Повторити зараз', exercises: 'Вправи', lesson: 'Переглянути урок', variants: 'Варіанти та підваріанти', findMove: 'Знайдіть хід', repeatPrompt: 'Ваш хід: повторіть вивчений порядок', watch: 'Дивіться, як це грається. Натисніть «Далі».', lessonDone: 'Повторили ідеально! Тепер вправи.', exerciseDone: 'Вправу розв’язано!', of: 'з', exercise: 'Вправа', withWhite: 'білими', withBlack: 'чорними', move: 'Хід' },
+    tr: { daily: 'Günün sorusu', dailySub: 'Her gün yeni bir meydan okuma', reviewed: 'Gözden geçirme alıştırması: ilerlemeye sayılmaz.', alternative: 'Güçlü başka bir hamle! Motor da iyi olduğunu onaylıyor.', checking: 'Motorla kontrol ediliyor...', title: 'Gambit çalışmaları', subtitle: '10 gambit · rehber kapibara ile ders · her birinde 50 alıştırma', back: 'Gambitler', previous: 'Önceki', next: 'Sonraki', repeat: 'Şimdi tekrarla', exercises: 'Alıştırmalar', lesson: 'Dersi gör', variants: 'Varyantlar ve alt varyantlar', findMove: 'Hamleyi bul', repeatPrompt: 'Sıra sende: öğrendiğin sırayı tekrarla', watch: 'Nasıl oynandığına bak. Sonrakine dokun.', lessonDone: 'Tam doğru tekrarladın! Şimdi alıştırmalar.', exerciseDone: 'Alıştırma çözüldü!', of: 'içinden', exercise: 'Alıştırma', withWhite: 'beyazla', withBlack: 'siyahla', move: 'Hamle' },
+    ar: { daily: 'مشكلة اليوم', dailySub: 'تحدٍّ جديد كل يوم', reviewed: 'تمرين مراجعة: لا يُحسب في التقدم.', alternative: 'نقلة قوية أخرى! يؤكد المحرك أنها جيدة أيضًا.', checking: 'يتم التحقق بالمحرك...', title: 'دراسات الغامبت', subtitle: '10 غامبت · درس مع الكابيبارا المرشد · 50 تمرينًا لكلٍّ منها', back: 'الغامبت', previous: 'السابق', next: 'التالي', repeat: 'كرّر الآن', exercises: 'التمارين', lesson: 'عرض الدرس', variants: 'التفرعات والتفرعات الفرعية', findMove: 'ابحث عن النقلة', repeatPrompt: 'دورك: كرّر الترتيب الذي تعلمته', watch: 'شاهد كيف تُلعب. اضغط التالي.', lessonDone: 'كرّرتها بإتقان! الآن التمارين.', exerciseDone: 'تم حل التمرين!', of: 'من', exercise: 'التمرين', withWhite: 'بالأبيض', withBlack: 'بالأسود', move: 'نقلة' },
   };
+
+  // Beta 142 (300#290): seletor de promocao dos Estudos nos 7 idiomas.
+  var PROMOTION_TEXT = {
+    pt: { title: 'Promoção', choose: 'Escolha a peça', cancel: 'Cancelar' },
+    en: { title: 'Promotion', choose: 'Choose the piece', cancel: 'Cancel' },
+    es: { title: 'Promoción', choose: 'Elige la pieza', cancel: 'Cancelar' },
+    fr: { title: 'Promotion', choose: 'Choisis la pièce', cancel: 'Annuler' },
+    ru: { title: 'Превращение', choose: 'Выберите фигуру', cancel: 'Отмена' },
+    de: { title: 'Umwandlung', choose: 'Wähle die Figur', cancel: 'Abbrechen' },
+    hi: { title: 'प्रमोशन', choose: 'मोहरा चुनें', cancel: 'रद्द करें' },
+    zh: { title: '兵的升变', choose: '选择棋子', cancel: '取消' },
+    uk: { title: 'Перетворення', choose: 'Виберіть фігуру', cancel: 'Скасувати' },
+    tr: { title: 'Terfi', choose: 'Taşı seç', cancel: 'İptal' },
+    ar: { title: 'الترقية', choose: 'اختر القطعة', cancel: 'إلغاء' },
+  };
+  function promotionText() { var lg = appState().language; return PROMOTION_TEXT[lg] || PROMOTION_TEXT.pt; }  // Beta 243: fatia 4 dos +4 idiomas (Estudos completo nos +4, sem fallback en)
 
   var state = null;
   var stateKey = '';
   var currentTheme = 'attack';
   var currentPuzzle = null;
+  var dailyOverrideId = null;  // Beta 97: puzzle do dia sem apagar o 'continuar' do tema
   var studyGame = null;
   var studyBoard = null;
+  var studyBoardKey = '';  // Beta 142 (300#287): orientacao+skin do tabuleiro vivo
   var studyStep = 0;
   var selectedSquare = null;
   var timerStartedAt = null;
   var timerInterval = null;
+  var checkpointInterval = null; // Beta 132 (300#253)
   var puzzleActive = false;
-  var replyTimer = null;
+  var studyBusy = false;  // Beta 120: trava a janela de 450 ms da resposta do puzzle
+  var studyCursor = null;  // Beta 120: casa do cursor de teclado (puzzle)
+  var gambitCursor = null;  // Beta 120: casa do cursor de teclado (gambito)
   var currentGambit = null;
   var gambitMode = 'lesson';
   var gambitGame = null;
   var gambitBoard = null;
+  var gambitBoardKey = '';  // Beta 142 (300#287)
   var gambitSelected = null;
-  var gambitTimer = null;
   var lessonStep = 0;
   var repeatStep = 0;
   var exerciseStep = 0;
   var gambitBusy = false;
+  // Cada exercício novo ganha um número; respostas do motor de um exercício antigo são ignoradas.
+  var exerciseToken = 0;
+
+  // Beta 126 (300#289): timers da resposta do puzzle e da licao de
+  // gambito sao pausaveis. Antes pause() so parava o relogio do
+  // puzzle: sair de Estudos no meio da licao deixava o setTimeout
+  // avancar os lances sem ninguem ver (e a resposta do puzzle idem).
+  // Cada timer guarda funcao + tempo restante; pausar congela e
+  // voltar retoma de onde parou, sem perder nem repetir lance.
+  var studyTimers = { reply: null, gambit: null };
+  function scheduleStudyTimer(kind, fn, ms) {
+    cancelStudyTimer(kind);
+    var entry = { fn: fn, remaining: ms, startedAt: Date.now(), id: null };
+    entry.id = setTimeout(function () {
+      if (studyTimers[kind] === entry) studyTimers[kind] = null;
+      fn();
+    }, ms);
+    studyTimers[kind] = entry;
+  }
+  function cancelStudyTimer(kind) {
+    var entry = studyTimers[kind];
+    if (entry) { clearTimeout(entry.id); studyTimers[kind] = null; }
+  }
+  function pauseStudyTimers() {
+    ['reply', 'gambit'].forEach(function (kind) {
+      var entry = studyTimers[kind];
+      if (entry && entry.id !== null) {
+        clearTimeout(entry.id);
+        entry.id = null;
+        entry.remaining = Math.max(0,
+          entry.remaining - (Date.now() - entry.startedAt));
+      }
+    });
+  }
+  function resumeStudyTimers() {
+    ['reply', 'gambit'].forEach(function (kind) {
+      var entry = studyTimers[kind];
+      if (entry && entry.id === null) {
+        entry.startedAt = Date.now();
+        entry.id = setTimeout(function () {
+          if (studyTimers[kind] === entry) studyTimers[kind] = null;
+          entry.fn();
+        }, entry.remaining);
+      }
+    });
+  }
 
   function $(id) { return document.getElementById(id); }
   function appState() {
     return typeof window.__capybaraStudyState === 'function' ? window.__capybaraStudyState() : {};
   }
-  function text() { return TEXT[appState().language] || TEXT.pt; }
+  function text() { var lg = appState().language; return TEXT[lg] || TEXT.pt; }  // Beta 243: fatia 4 dos +4 idiomas (Estudos completo nos +4, sem fallback en)
+  // Beta 142 (300#287): agrupa os 2.500 puzzles por tema uma vez so.
+  // Antes cada renderThemes/renderPuzzle filtrava a lista inteira
+  // (10 temas x 2 chamadas = 20 varreduras de 2.500). Se o banco for
+  // trocado (outra referencia), o cache e refeito. Quem chama nao
+  // muta o array devolvido (so le indice/tamanho/findIndex).
+  var puzzlesCache = { source: null, byTheme: {} };
   function puzzlesFor(theme) {
-    return (window.CAPYBARA_PUZZLES || []).filter(function (p) { return p.theme === theme; });
+    var source = window.CAPYBARA_PUZZLES || [];
+    if (puzzlesCache.source !== source) {
+      var byTheme = {};
+      source.forEach(function (p) {
+        var theme = p && p.theme;
+        if (typeof theme !== 'string') return;
+        (byTheme[theme] = byTheme[theme] || []).push(p);
+      });
+      puzzlesCache = { source: source, byTheme: byTheme };
+    }
+    return puzzlesCache.byTheme[theme] || [];
+  }
+  // Índice salvo corrompido (texto, objeto, fração ou infinito) vira inteiro >= 0.
+  function safeIndex(value) {
+    if (typeof value !== 'number' && typeof value !== 'string') return 0;
+    var index = Number(value);
+    return Number.isFinite(index) && index > 0 ? Math.floor(index) : 0;
+  }
+  // Segundos salvos: só número finito entre 0 e 86400 (24 h) vale.
+  function safeSeconds(value) {
+    if (typeof value !== 'number' && typeof value !== 'string') return 0;
+    var seconds = Number(value);
+    return Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds, 86400) : 0;
+  }
+  // Tentativas salvas: inteiro finito entre 0 e 86400.
+  function safeAttempts(value) {
+    if (typeof value !== 'number' && typeof value !== 'string') return 0;
+    var attempts = Number(value);
+    return Number.isFinite(attempts) && attempts > 0 ? Math.min(Math.floor(attempts), 86400) : 0;
   }
   function loadState() {
     var username = String(appState().username || 'guest').toLowerCase();
@@ -62,51 +189,103 @@
     if (state && stateKey === key) return state;
     stateKey = key;
     try { state = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { state = {}; }
-    state.indexByTheme = state.indexByTheme || {};
-    state.solved = state.solved || {};
-    state.revealed = state.revealed || {};
-    state.elapsedById = state.elapsedById || {};
-    state.attemptsById = state.attemptsById || {};
-    state.gambitIndexById = state.gambitIndexById || {};
-    state.gambitSolved = state.gambitSolved || {};
-    state.gambitLessonDone = state.gambitLessonDone || {};
-    state.gambitRevealed = state.gambitRevealed || {};
+    // Beta 113 (300#284): JSON válido de tipo errado (null, [], "x", 42) ou
+    // campos de tipo errado quebravam os Estudos na abertura. Só objeto
+    // simples entra; cada mapa precisa ser objeto simples também.
+    if (!state || typeof state !== 'object' || Array.isArray(state)) state = {};
+    ['indexByTheme', 'solved', 'revealed', 'elapsedById', 'attemptsById',
+     'gambitIndexById', 'gambitSolved', 'gambitLessonDone', 'gambitRevealed'].forEach(function (field) {
+      var value = state[field];
+      state[field] = (value && typeof value === 'object' && !Array.isArray(value)) ? value : {};
+    });
+    // Índices corrompidos não podem virar NaN e quebrar a abertura.
+    ['indexByTheme', 'gambitIndexById'].forEach(function (field) {
+      Object.keys(state[field]).forEach(function (key) {
+        state[field][key] = safeIndex(state[field][key]);
+      });
+    });
+    // Beta 120: tempo/tentativas corrompidos (NaN, texto, negativo,
+    // infinito ou absurdo) são saneados ou descartados na carga; sem
+    // isso o relógio mostrava NaN:NaN e o tempo negativo contava rápido.
+    Object.keys(state.elapsedById).forEach(function (key) {
+      var seconds = safeSeconds(state.elapsedById[key]);
+      if (seconds > 0) state.elapsedById[key] = seconds; else delete state.elapsedById[key];
+    });
+    Object.keys(state.attemptsById).forEach(function (key) {
+      var attempts = safeAttempts(state.attemptsById[key]);
+      if (attempts > 0) state.attemptsById[key] = attempts; else delete state.attemptsById[key];
+    });
+    lastSavedJson = '';  // força a próxima gravação após (re)carregar
     currentTheme = THEMES.indexOf(state.theme) >= 0 ? state.theme : 'attack';
     return state;
   }
+  var lastSavedJson = '';
   function saveState() {
     if (!state) return;
     state.theme = currentTheme;
-    try { localStorage.setItem(stateKey, JSON.stringify(state)); } catch (e) { /* sem storage */ }
+    // Beta 113 (300#284): não regrava o estado inteiro quando nada mudou
+    // (timers chamavam saveState à toa e gastavam escrita no celular).
+    var json;
+    try { json = JSON.stringify(state); } catch (e) { return; }
+    if (json === lastSavedJson) return;
+    try { localStorage.setItem(stateKey, json); lastSavedJson = json; } catch (e) { /* sem storage */ }
   }
   function formatTime(seconds) {
-    seconds = Math.max(0, Math.floor(seconds || 0));
+    seconds = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;  // Beta 120: nunca NaN:NaN
     var minutes = Math.floor(seconds / 60);
     var rest = seconds % 60;
     return String(minutes).padStart(2, '0') + ':' + String(rest).padStart(2, '0');
   }
   function currentElapsed() {
     if (!currentPuzzle) return 0;
-    var saved = Number(state.elapsedById[currentPuzzle.id] || 0);
-    if (timerStartedAt) saved += (Date.now() - timerStartedAt) / 1000;
-    return saved;
+    var saved = safeSeconds(state.elapsedById[currentPuzzle.id]);
+    if (timerStartedAt) saved += Math.max(0, (Date.now() - timerStartedAt) / 1000);
+    return Math.min(saved, 86400);  // Beta 120: teto de 24 h mesmo em sessão
   }
-  function pauseTimer() {
+  // Beta 142 (300#285): os intervalos de 250 ms/5 s so existem
+  // enquanto o relogio do puzzle corre. Antes nasciam no init e
+  // acordavam para sempre, mesmo no menu/config/partida.
+  function ensureStudyTimers() {
+    if (!timerInterval) {
+      timerInterval = setInterval(function () {
+        if (puzzleActive && timerStartedAt && !document.hidden) renderTimer();
+      }, 250);
+    }
+    if (!checkpointInterval) {
+      checkpointInterval = setInterval(function () { if (puzzleActive && timerStartedAt && !document.hidden) pauseTimer(true), startTimer(); }, 5000);
+    }
+  }
+  function stopStudyTimers() {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    if (checkpointInterval) { clearInterval(checkpointInterval); checkpointInterval = null; }
+  }
+  function pauseTimer(skipSave) {
+    // Checkpoint (skipSave) reancora e segue; pausa de verdade para os timers.
+    if (!skipSave) stopStudyTimers();
     if (currentPuzzle && timerStartedAt) {
       state.elapsedById[currentPuzzle.id] = currentElapsed();
       timerStartedAt = null;
-      saveState();
+      // Beta 119 (300#285): o checkpoint de 5 s so reancora em memoria;
+      // gravar o estado inteiro (ate ~100 KB) a cada 5 s gastava escrita
+      // no celular. Eventos reais (ocultar/fechar/menu/concluir) seguem
+      // gravando; crash sem beforeunload perde so o tempo deste puzzle.
+      if (!skipSave) saveState();
       renderTimer();
     }
   }
   function startTimer() {
     if (!currentPuzzle || state.solved[currentPuzzle.id]) return;
+    ensureStudyTimers();  // Beta 142 (300#285)
     if (!timerStartedAt) timerStartedAt = Date.now();
     renderTimer();
   }
+  var lastTimerText = '';
   function renderTimer() {
     var el = $('study-timer');
-    if (el) el.textContent = '⏱ ' + text().time + ' ' + formatTime(currentElapsed());
+    if (!el) return;
+    // Beta 119: relogio de segundos nao precisa escrever no DOM 4x/s.
+    var value = text().time + ' ' + formatTime(currentElapsed());
+    if (value !== lastTimerText) { lastTimerText = value; el.textContent = value; }
   }
   var syncTimer = null;
   var lastSyncKey = '';
@@ -116,16 +295,45 @@
     if (!username || username.toLowerCase() === 'guest') return;
     var solvedIds = Object.keys(state.solved || {}).filter(function (id) { return state.solved[id]; });
     var gambitIds = Object.keys(state.gambitSolved || {}).filter(function (id) { return state.gambitSolved[id]; });
+    // Problemas resolvidos em até 15 segundos: missões contra o tempo.
+    var fastIds = solvedIds.filter(function (id) { return Number(state.elapsedById[id] || 999) <= 15; });
     var key = username.toLowerCase() + ':' + solvedIds.length + ':' + gambitIds.length + ':' + solvedIds.slice(-3).join(',') + ':' + gambitIds.slice(-3).join(',');
     if (!force && key === lastSyncKey) return;
     lastSyncKey = key;
     clearTimeout(syncTimer);
     syncTimer = setTimeout(function () {
-      fetch('/studies/progress', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ solved_ids: solvedIds, gambit_ids: gambitIds })
-      }).catch(function () { lastSyncKey = ''; });
+      // Beta 125: o servidor aceita no maximo 300 IDs novos por pedido
+      // (solved + ':fast' contam separados). Quem acumulava progresso
+      // offline mandava tudo de uma vez, tomava 400 e nunca mais
+      // sincronizava. Agora vai em lotes sequenciais de 100 resolvidos
+      // (fast do lote junto); gambitos vao no primeiro lote.
+      var batches = [];
+      for (var i = 0; i < solvedIds.length; i += 100) {
+        var slice = solvedIds.slice(i, i + 100);
+        batches.push({
+          solved_ids: slice,
+          gambit_ids: batches.length ? [] : gambitIds,
+          fast_ids: fastIds.filter(function (id) { return slice.indexOf(id) !== -1; })
+        });
+      }
+      if (!batches.length) batches.push({ solved_ids: [], gambit_ids: gambitIds, fast_ids: [] });
+      var chain = Promise.resolve(true);
+      batches.forEach(function (batch) {
+        chain = chain.then(function (okSoFar) {
+          if (!okSoFar) return false;
+          return fetch('/studies/progress', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(batch)
+          }).then(function (response) { return response.ok; })
+            .catch(function () { return false; });
+        });
+      });
+      chain.then(function (ok) {
+        // Beta 95: HTTP 401/500 não é sucesso — sem limpar a chave, o
+        // progresso nunca era reenviado.
+        if (!ok) lastSyncKey = '';
+      });
     }, force ? 0 : 350);
   }
 
@@ -140,16 +348,16 @@
     var gt = gambitText();
     $('study-gambits-title').textContent = gt.title;
     $('study-gambits-subtitle').textContent = gt.subtitle;
-    $('study-gambits-progress').textContent = gambitSolvedTotal() + '/500';
+    $('study-gambits-progress').textContent = gambitSolvedTotal() + '/' + gambitExerciseTotal();
     var grid = $('study-themes');
     grid.innerHTML = '';
     THEMES.forEach(function (theme) {
       var list = puzzlesFor(theme);
-      var index = Math.min(Number(state.indexByTheme[theme] || 0), Math.max(0, list.length - 1));
+      var index = Math.min(safeIndex(state.indexByTheme[theme]), Math.max(0, list.length - 1));
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'study-theme-card';
-      button.innerHTML = '<span class="study-theme-icon" aria-hidden="true">' + ICONS[theme] + '</span>' +
+      button.innerHTML = '<span class="study-theme-icon" aria-hidden="true">' + themeIcon(theme) + '</span>' +
         '<strong></strong><small>' + solvedCount(theme) + '/' + list.length + ' · ' + t.continueAt + ' ' + (index + 1) + '</small>';
       button.querySelector('strong').textContent = t.themes[theme];
       button.addEventListener('click', function () { openTheme(theme); });
@@ -158,10 +366,12 @@
   }
 
   function showMenu() {
+    renderDailyCard();
     pauseTimer();
     puzzleActive = false;
-    clearTimeout(replyTimer);
-    clearTimeout(gambitTimer);
+    studyBusy = false;  // Beta 120
+    cancelStudyTimer('reply');
+    cancelStudyTimer('gambit');
     $('study-menu-view').classList.remove('hidden');
     $('study-puzzle-view').classList.add('hidden');
     $('study-gambits-view').classList.add('hidden');
@@ -169,7 +379,51 @@
     renderThemes();
   }
 
-  function openTheme(theme) {
+  // Puzzle do dia: o mesmo puzzle para todo mundo no mesmo dia (pelo calendário local). O multiplicador 7919
+  // é primo e não divide o total de puzzles, então a sequência passa por todos antes de repetir.
+  function localDayNumber(date) {
+    var local = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    return Math.floor(local.getTime() / 86400000);
+  }
+  function dailyPuzzleIndex(dayNumber, total) {
+    if (!total) return -1;
+    return ((dayNumber * 7919) % total + total) % total;
+  }
+  // Cartão do dia no menu de Estudos. Mostra ✓ se o puzzle de hoje já foi resolvido.
+  function renderDailyCard() {
+    var holder = $('study-daily-holder');
+    if (!holder) return;
+    loadState();
+    var all = window.CAPYBARA_PUZZLES || [];
+    var index = dailyPuzzleIndex(localDayNumber(new Date()), all.length);
+    holder.innerHTML = '';
+    if (index < 0) return;
+    var puzzle = all[index];
+    var done = !!state.solved[puzzle.id];
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'study-gambits-card';
+    button.innerHTML = '<span class="study-theme-icon" aria-hidden="true">' +
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>' +
+      '</span><span class="study-gambits-copy"><strong></strong><small></small></span>';
+    button.querySelector('strong').textContent = gambitText().daily + (done ? ' ✓' : '');
+    button.querySelector('small').textContent = gambitText().dailySub;
+    button.addEventListener('click', openDailyPuzzle);
+    holder.appendChild(button);
+  }
+  // Beta 97: abre o puzzle do dia por cima, sem sobrescrever o índice
+  // salvo do tema (antes o 'continuar' do tema era destruído).
+  function openDailyPuzzle() {
+    loadState();
+    var all = window.CAPYBARA_PUZZLES || [];
+    var index = dailyPuzzleIndex(localDayNumber(new Date()), all.length);
+    if (index < 0) return;
+    var puzzle = all[index];
+    dailyOverrideId = puzzle.id;
+    openTheme(puzzle.theme, true);
+  }
+  function openTheme(theme, keepDailyOverride) {
+    if (!keepDailyOverride) dailyOverrideId = null;
     loadState();
     pauseTimer();
     currentTheme = theme;
@@ -188,6 +442,105 @@
       el.classList.remove('study-selected');
     });
   }
+
+  // Beta 120: teclado nos tabuleiros de Estudos (puzzle e gambito).
+  // O cursor é só uma casa guardada; o destaque visual aparece apenas
+  // com :focus-visible (CSS), então toque/mouse não poluem a tela.
+  function studyOrientation() {
+    return currentPuzzle && currentPuzzle.fen.split(' ')[1] === 'b' ? 'black' : 'white';
+  }
+  function gambitOrientation() {
+    return currentGambit && currentGambit.side === 'black' ? 'black' : 'white';
+  }
+  function defaultCursor(orientation) { return orientation === 'black' ? 'e7' : 'e2'; }
+  function squareEl(boardId, square) {
+    return document.querySelector('#' + boardId + ' [data-square="' + square + '"]');
+  }
+  function paintCursor(boardId, square) {
+    document.querySelectorAll('#' + boardId + ' .study-kb-cursor').forEach(function (el) {
+      el.classList.remove('study-kb-cursor');
+    });
+    var el = square && squareEl(boardId, square);
+    if (el) el.classList.add('study-kb-cursor');
+  }
+  function paintSelection(boardId, square) {
+    document.querySelectorAll('#' + boardId + ' .study-selected').forEach(function (el) {
+      el.classList.remove('study-selected');
+    });
+    var el = square && squareEl(boardId, square);
+    if (el) el.classList.add('study-selected');
+  }
+  // Descrição falada da casa (aria-live): casa + peça/cor ou casa vazia.
+  function describeSquare(game, square) {
+    var t = text();
+    var piece = game && game.get(square);
+    if (!piece) return square + ', ' + t.emptySquare;
+    return square + ', ' + (t.pieces[piece.type] || piece.type) +
+      ' (' + (piece.color === 'w' ? t.white : t.black) + ')';
+  }
+  function announce(statusId, message) {
+    var el = $(statusId);
+    if (el) el.textContent = message;
+  }
+  // aria-label traduzido dos dois tabuleiros (troca de idioma incluída).
+  function updateBoardLabels() {
+    var t = text();
+    var study = $('study-board');
+    if (study) study.setAttribute('aria-label', t.boardLabel);
+    var gambit = $('gambit-board');
+    if (gambit) gambit.setAttribute('aria-label', t.gambitBoardLabel);
+  }
+  // Move o cursor com as setas respeitando a orientação do tabuleiro:
+  // direita/cima são visuais, então de pretas o arquivo/rank invertem.
+  function moveCursor(square, key, orientation) {
+    var file = square.charCodeAt(0) - 97;
+    var rank = Number(square[1]) - 1;
+    var sign = orientation === 'black' ? -1 : 1;
+    if (key === 'ArrowRight') file += sign;
+    else if (key === 'ArrowLeft') file -= sign;
+    else if (key === 'ArrowUp') rank += sign;
+    else if (key === 'ArrowDown') rank -= sign;
+    file = Math.max(0, Math.min(7, file));
+    rank = Math.max(0, Math.min(7, rank));
+    return 'abcdefgh'[file] + (rank + 1);
+  }
+  function onStudyKeyDown(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!studyCursor) studyCursor = defaultCursor(studyOrientation());
+    if (event.key.indexOf('Arrow') === 0) {
+      event.preventDefault();  // seta não rola a página com o tabuleiro focado
+      studyCursor = moveCursor(studyCursor, event.key, studyOrientation());
+      paintCursor('study-board', studyCursor);
+      announce('study-status', describeSquare(studyGame, studyCursor));
+    } else if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+      event.preventDefault();
+      selectSquare(studyCursor);  // mesma lógica do clique
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      if (selectedSquare) { clearSelection(); announce('study-status', text().selectionCleared); }
+    }
+  }
+  function onGambitKeyDown(event) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (!gambitCursor) gambitCursor = defaultCursor(gambitOrientation());
+    if (event.key.indexOf('Arrow') === 0) {
+      event.preventDefault();
+      gambitCursor = moveCursor(gambitCursor, event.key, gambitOrientation());
+      paintCursor('gambit-board', gambitCursor);
+      announce('gambit-status', describeSquare(gambitGame, gambitCursor));
+    } else if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+      event.preventDefault();
+      selectGambitSquare(gambitCursor);  // mesma lógica do clique
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      if (gambitSelected) {
+        gambitSelected = null;
+        paintSelection('gambit-board', null);
+        announce('gambit-status', text().selectionCleared);
+      }
+    }
+  }
+
   function drawArrow(uci) {
     var svg = $('study-arrow');
     if (!svg || !uci) return;
@@ -210,24 +563,41 @@
     if (svg) { svg.innerHTML = ''; svg.classList.add('hidden'); }
   }
 
+  // Beta 142 (300#287): reaproveita o Chessboard entre puzzles/
+  // exercicios quando orientacao e skin sao as mesmas (so troca a
+  // posicao); orientacao ou skin diferente recria, como antes.
+  function boardKey(orientation) {
+    var sample = '';
+    try { sample = typeof window.pieceSrc === 'function' ? String(window.pieceSrc('wQ')) : ''; } catch (e) { sample = ''; }
+    return orientation + '|' + sample;
+  }
+
   function renderPuzzle() {
     loadState();
     var list = puzzlesFor(currentTheme);
     if (!list.length) return;
-    var index = Number(state.indexByTheme[currentTheme] || 0);
+    var index = safeIndex(state.indexByTheme[currentTheme]);
     index = ((index % list.length) + list.length) % list.length;
-    state.indexByTheme[currentTheme] = index;
+    if (dailyOverrideId) {
+      var dailyIndex = list.findIndex(function (item) { return item.id === dailyOverrideId; });
+      if (dailyIndex >= 0) index = dailyIndex;  // mostra o do dia, sem gravar no índice do tema
+    } else {
+      state.indexByTheme[currentTheme] = index;
+    }
     currentPuzzle = list[index];
     studyGame = new Chess(currentPuzzle.fen);
     studyStep = 0;
     selectedSquare = null;
     puzzleActive = true;
-    clearTimeout(replyTimer);
+    studyBusy = false;  // Beta 120: puzzle novo nunca nasce travado
+    studyCursor = defaultCursor(studyOrientation());
+    updateBoardLabels();
+    cancelStudyTimer('reply');
     hideArrow();
 
     var t = text();
     var side = currentPuzzle.fen.split(' ')[1] === 'b' ? t.black : t.white;
-    $('study-puzzle-title').textContent = ICONS[currentTheme] + ' ' + t.themes[currentTheme] + ' · ' + (index + 1) + '/' + list.length;
+    $('study-puzzle-title').textContent = t.themes[currentTheme]  /* Beta 141: titulo sem glifo */ + ' · ' + (index + 1) + '/' + list.length;
     $('study-prompt').textContent = t.prompts[currentTheme] + ' ' + t.yourTurn + ': ' + side + '.';
     $('study-progress').textContent = solvedCount(currentTheme) + '/' + list.length + ' ✓';
     $('study-status').textContent = state.solved[currentPuzzle.id] ? '✓ ' + t.solved : '';
@@ -236,27 +606,39 @@
     $('study-solution-button').textContent = '' + t.solution;
     renderTimer();
 
-    if (studyBoard && studyBoard.destroy) studyBoard.destroy();
-    studyBoard = Chessboard('study-board', {
-      position: currentPuzzle.fen,
-      draggable: false,
-      orientation: side === t.black ? 'black' : 'white',
-      pieceTheme: typeof window.pieceSrc === 'function' ? window.pieceSrc : function (piece) { return '/static/pieces/' + piece + '.svg'; }
-    });
-    setTimeout(function () { if (studyBoard) studyBoard.resize(); }, 60);
+    var orientationName = side === t.black ? 'black' : 'white';
+    var studyKey = boardKey(orientationName);
+    if (studyBoard && studyBoardKey === studyKey) {
+      studyBoard.position(currentPuzzle.fen, false);  // Beta 142 (300#287)
+    } else {
+      if (studyBoard && studyBoard.destroy) studyBoard.destroy();
+      studyBoard = Chessboard('study-board', {
+        position: currentPuzzle.fen,
+        draggable: false,
+        orientation: orientationName,
+        pieceTheme: typeof window.pieceSrc === 'function' ? window.pieceSrc : function (piece) { return '/static/pieces/' + piece + '.svg'; }
+      });
+      studyBoardKey = studyKey;
+    }
+    paintCursor('study-board', studyCursor);
+    paintSelection('study-board', null);  // Beta 142: tabuleiro reaproveitado nao herda selecao
+    setTimeout(function () { if (studyBoard) { studyBoard.resize(); paintCursor('study-board', studyCursor); } }, 60);
     if (state.revealed[currentPuzzle.id] && !state.solved[currentPuzzle.id]) drawArrow(currentPuzzle.moves[0]);
     saveState();
     startTimer();
   }
 
+  // Fecha o puzzle. Se o aluno revelou a resposta antes, ele conta como revisado e NÃO entra no progresso.
   function completePuzzle() {
-    state.solved[currentPuzzle.id] = true;
+    var revealed = !!state.revealed[currentPuzzle.id];
+    if (!revealed) state.solved[currentPuzzle.id] = true;
     pauseTimer();
     puzzleActive = false;
-    $('study-status').textContent = '✓ ' + text().solved + ' ' + formatTime(currentElapsed());
+    studyBusy = false;  // Beta 120
+    $('study-status').textContent = revealed ? '↺ ' + gambitText().reviewed : '✓ ' + text().solved + ' ' + formatTime(currentElapsed());
     $('study-progress').textContent = solvedCount(currentTheme) + '/' + puzzlesFor(currentTheme).length + ' ✓';
     saveState();
-    syncStudyProgress(true);
+    if (!revealed) syncStudyProgress(true);
   }
 
   function applyMove(uci) {
@@ -265,16 +647,111 @@
     return move;
   }
 
-  function tryMove(from, to) {
-    if (!puzzleActive || !currentPuzzle) return;
+
+  // Beta 142 (300#290): promocao nos Estudos nao e mais sempre dama.
+  // Ha puzzles cuja resposta e subpromocao (ex.: a7a8n/h7h8n) e sem
+  // escolha eles eram impossiveis de acertar. Seletor proprio, com
+  // SVG da skin/cor, Esc cancela e o foco volta para onde estava.
+  var promotionPending = null;
+  function isPromotionMove(game, from, to) {
+    if (!game || (to[1] !== '8' && to[1] !== '1')) return false;
+    var piece = game.get(from);
+    if (!piece || piece.type !== 'p') return false;
+    return game.moves({ square: from, verbose: true }).some(function (move) {
+      return move.to === to && !!move.promotion;
+    });
+  }
+  function askPromotion(color, callback) {
+    if (promotionPending) { callback(null); return; }
+    var t = promotionText();
+    var previousFocus = document.activeElement;
+    var overlay = document.createElement('div');
+    overlay.className = 'study-promotion-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', t.title);
+    var card = document.createElement('div');
+    card.className = 'study-promotion-card';
+    var heading = document.createElement('p');
+    heading.className = 'study-promotion-title';
+    heading.textContent = t.choose;
+    card.appendChild(heading);
+    var row = document.createElement('div');
+    row.className = 'study-promotion-row';
+    var buttons = [];
+    function finish(piece) {
+      if (!promotionPending) return;
+      promotionPending = null;
+      overlay.remove();
+      if (previousFocus && previousFocus.focus) {
+        try { previousFocus.focus({ preventScroll: true }); } catch (e) { /* foco antigo sumiu */ }
+      }
+      callback(piece);
+    }
+    ['q', 'r', 'b', 'n'].forEach(function (piece) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'study-promotion-piece';
+      var img = document.createElement('img');
+      var code = (color === 'b' ? 'b' : 'w') + piece.toUpperCase();
+      img.src = typeof window.pieceSrc === 'function' ? window.pieceSrc(code) : '/static/pieces/' + code + '.svg';
+      img.alt = '';
+      img.setAttribute('aria-hidden', 'true');
+      var label = document.createElement('span');
+      label.textContent = text().pieces[piece];
+      button.appendChild(img);
+      button.appendChild(label);
+      button.addEventListener('click', function () { finish(piece); });
+      buttons.push(button);
+      row.appendChild(button);
+    });
+    card.appendChild(row);
+    var cancel = document.createElement('button');
+    cancel.type = 'button';
+    cancel.className = 'study-promotion-cancel';
+    cancel.textContent = t.cancel;
+    cancel.addEventListener('click', function () { finish(null); });
+    buttons.push(cancel);
+    card.appendChild(cancel);
+    overlay.appendChild(card);
+    overlay.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') { event.preventDefault(); finish(null); }
+      else if (event.key === 'Tab') {
+        // Trap simples: Tab circula so entre as pecas e o Cancelar.
+        var index = buttons.indexOf(document.activeElement);
+        event.preventDefault();
+        var next = event.shiftKey
+          ? buttons[(index <= 0 ? buttons.length : index) - 1]
+          : buttons[(index + 1) % buttons.length];
+        next.focus();
+      }
+    });
+    overlay.addEventListener('click', function (event) {
+      if (event.target === overlay) finish(null);
+    });
+    promotionPending = overlay;
+    document.body.appendChild(overlay);
+    buttons[0].focus();
+  }
+
+  function tryMove(from, to, promotion) {
+    if (!puzzleActive || !currentPuzzle || studyBusy) return;  // Beta 120: janela da resposta
+    // Beta 142 (300#290): peao na ultima fileira pergunta a peca.
+    if (!promotion && isPromotionMove(studyGame, from, to)) {
+      askPromotion(studyGame.turn(), function (piece) {
+        if (piece) tryMove(from, to, piece);
+        else { selectedSquare = from; paintSelection('study-board', from); }
+      });
+      return;
+    }
     var expected = currentPuzzle.moves[studyStep];
-    var uci = from + to;
-    var promotionUci = uci + 'q';
+    var uci = from + to + (promotion || '');
+    var promotionUci = promotion ? uci : uci + 'q';
     var accepted = studyStep === 0 && (currentPuzzle.accepts || []).some(function (item) {
       return item === uci || item === promotionUci;
     });
     if (uci !== expected && promotionUci !== expected && !accepted) {
-      state.attemptsById[currentPuzzle.id] = Number(state.attemptsById[currentPuzzle.id] || 0) + 1;
+      state.attemptsById[currentPuzzle.id] = safeAttempts(state.attemptsById[currentPuzzle.id]) + 1;  // Beta 120
       saveState();
       $('study-status').textContent = text().wrong;
       var wrap = $('study-board-wrap');
@@ -292,43 +769,81 @@
     var reply = currentPuzzle.moves[studyStep + 1];
     studyStep += 2;
     $('study-status').textContent = '';
-    replyTimer = setTimeout(function () {
+    // Beta 120: trava ANTES do timer; sem isso um clique/tecla na janela
+    // de 450 ms jogava contra a posição velha e contava erro/solução.
+    studyBusy = true;
+    scheduleStudyTimer('reply', function () {
       applyMove(reply);
+      studyBusy = false;
       if (state.revealed[currentPuzzle.id]) drawArrow(currentPuzzle.moves[studyStep]);
     }, 450);
   }
 
-  function onBoardClick(event) {
-    if (!puzzleActive || !studyGame) return;
-    var squareEl = event.target.closest('#study-board [data-square]');
-    if (!squareEl) return;
-    var square = squareEl.dataset.square;
+  // Beta 120: seleção de casa compartilhada por clique e teclado.
+  function selectSquare(square) {
+    if (!puzzleActive || !studyGame || studyBusy) return;
     if (!selectedSquare) {
       var piece = studyGame.get(square);
       if (piece && piece.color === studyGame.turn()) {
         selectedSquare = square;
-        squareEl.classList.add('study-selected');
+        paintSelection('study-board', square);
+        announce('study-status', text().selected + ' ' + describeSquare(studyGame, square));
       }
       return;
     }
-    if (square === selectedSquare) { clearSelection(); return; }
+    if (square === selectedSquare) {
+      clearSelection();
+      announce('study-status', text().selectionCleared);
+      return;
+    }
+    // Beta 97: tocar em outra peça própria troca a seleção, não conta erro.
+    var targetPiece = studyGame.get(square);
+    if (targetPiece && targetPiece.color === studyGame.turn()) {
+      selectedSquare = square;
+      paintSelection('study-board', square);
+      announce('study-status', text().selected + ' ' + describeSquare(studyGame, square));
+      return;
+    }
     var from = selectedSquare;
     clearSelection();
     tryMove(from, square);
+  }
+  function onBoardClick(event) {
+    var el = event.target.closest('#study-board [data-square]');
+    if (!el) return;
+    studyCursor = el.dataset.square;  // clique também ancora o cursor
+    paintCursor('study-board', studyCursor);
+    selectSquare(el.dataset.square);
   }
 
   function nextPuzzle() {
     loadState();
     pauseTimer();
+    studyBusy = false;  // Beta 120
+    cancelStudyTimer('reply');
     var list = puzzlesFor(currentTheme);
-    state.indexByTheme[currentTheme] = (Number(state.indexByTheme[currentTheme] || 0) + 1) % list.length;
+    if (!list.length) { dailyOverrideId = null; return; }
+    var savedIndex = safeIndex(state.indexByTheme[currentTheme]) % list.length;
+    if (dailyOverrideId) {
+      // Beta 120: vindo do puzzle do dia, Próximo volta ao problema do
+      // 'continuar' salvo (antes pulava um). Só avança se o do dia for
+      // justamente o índice salvo, para não repetir o mesmo problema.
+      var dailyIndex = list.findIndex(function (item) { return item.id === dailyOverrideId; });
+      dailyOverrideId = null;
+      state.indexByTheme[currentTheme] = dailyIndex === savedIndex
+        ? (savedIndex + 1) % list.length : savedIndex;
+    } else {
+      state.indexByTheme[currentTheme] = (savedIndex + 1) % list.length;
+    }
     saveState();
     renderPuzzle();
   }
 
   function showSolution() {
-    if (!currentPuzzle || !studyGame) return;
-    state.revealed[currentPuzzle.id] = true;
+    if (!currentPuzzle || !studyGame || studyBusy) return;  // Beta 120: não revela no meio da resposta
+    var expected0 = currentPuzzle.moves[studyStep];
+    if (!expected0) return;  // Beta 95: passo inválido não quebra nem marca revelado
+    if (!state.solved[currentPuzzle.id]) state.revealed[currentPuzzle.id] = true;  // já resolvido não vira 'revelado'
     saveState();
     var expected = currentPuzzle.moves[studyStep];
     drawArrow(expected);
@@ -337,7 +852,7 @@
     $('study-status').textContent = '' + (move ? move.san : expected);
   }
 
-  function gambitText() { return GAMBIT_TEXT[appState().language] || GAMBIT_TEXT.pt; }
+  function gambitText() { var lg = appState().language; return GAMBIT_TEXT[lg] || GAMBIT_TEXT.pt; }  // Beta 243: fatia 4 dos +4 idiomas (Estudos completo nos +4, sem fallback en)
   function gambits() { return window.CAPYBARA_GAMBITS || []; }
   function gambitName(gambit) {
     return (gambit.names && (gambit.names[appState().language] || gambit.names.en)) || gambit.id;
@@ -349,16 +864,33 @@
   function gambitSolvedCount(gambit) {
     return gambit.exercises.filter(function (e) { return state.gambitSolved[e.id]; }).length;
   }
+  // Beta 119 (300#286): totais vem dos dados, nao de 50/500 fixos —
+  // se um gambito ganhar exercicios, progresso e navegacao acompanham.
+  function exerciseTotal(gambit) { return (gambit && gambit.exercises.length) || 1; }
+  function gambitExerciseTotal() {
+    return gambits().reduce(function (sum, g) { return sum + g.exercises.length; }, 0) || 1;
+  }
+  // Nome da variante no idioma atual (Beta 119: names nos 7 idiomas;
+  // variant.name segue sendo a chave que liga exercicio e variante).
+  function variantName(variant) {
+    return (variant && variant.names && localized(variant.names)) || (variant && variant.name) || '';
+  }
+  function exerciseVariantName(exercise) {
+    var variant = currentGambit.variants.filter(function (v) { return v.name === exercise.variant; })[0];
+    return variant ? variantName(variant) : exercise.variant;
+  }
   function gambitSolvedTotal() {
     loadState();
     return gambits().reduce(function (sum, g) { return sum + gambitSolvedCount(g); }, 0);
   }
+  // Índices dos lances de quem joga o gambito na linha (brancas começam no 0, pretas no 1).
   function playerPlies(gambit) {
     var first = gambit.side === 'black' ? 1 : 0;
     var plies = [];
     for (var i = first; i < gambit.lesson.length; i += 2) plies.push(i);
     return plies;
   }
+  // Reconstrói o tabuleiro até o lance indicado da linha (todos os lances anteriores já jogados).
   function lessonGameAfter(playerCount) {
     var game = new Chess();
     var plies = playerPlies(currentGambit);
@@ -374,16 +906,34 @@
     var move = probe.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
     return move ? move.san : uci;
   }
+  // Cria o tabuleiro do gambito orientado para o lado que joga.
   function createGambitBoard() {
-    if (gambitBoard && gambitBoard.destroy) gambitBoard.destroy();
-    gambitBoard = Chessboard('gambit-board', {
-      position: gambitGame.fen(),
-      draggable: false,
-      orientation: currentGambit.side,
-      pieceTheme: typeof window.pieceSrc === 'function' ? window.pieceSrc : function (piece) { return '/static/pieces/' + piece + '.svg'; }
-    });
-    setTimeout(function () { if (gambitBoard) gambitBoard.resize(); }, 60);
+    var gambitKey = boardKey(currentGambit.side);
+    if (gambitBoard && gambitBoardKey === gambitKey) {
+      gambitBoard.position(gambitGame.fen(), false);  // Beta 142 (300#287)
+    } else {
+      if (gambitBoard && gambitBoard.destroy) gambitBoard.destroy();
+      gambitBoard = Chessboard('gambit-board', {
+        position: gambitGame.fen(),
+        draggable: false,
+        orientation: currentGambit.side,
+        pieceTheme: typeof window.pieceSrc === 'function' ? window.pieceSrc : function (piece) { return '/static/pieces/' + piece + '.svg'; }
+      });
+      gambitBoardKey = gambitKey;
+    }
+    if (!gambitCursor) gambitCursor = defaultCursor(gambitOrientation());
+    updateBoardLabels();
+    paintCursor('gambit-board', gambitCursor);
+    paintSelection('gambit-board', gambitSelected);
+    setTimeout(function () {
+      if (gambitBoard) {
+        gambitBoard.resize();
+        paintCursor('gambit-board', gambitCursor);
+        paintSelection('gambit-board', gambitSelected);
+      }
+    }, 60);
   }
+  // Desenha a seta do lance respeitando a orientação do tabuleiro.
   function drawGambitArrow(uci) {
     var svg = $('gambit-arrow');
     if (!svg || !uci) return;
@@ -413,8 +963,8 @@
   }
   function renderGambitHeader() {
     var gt = gambitText();
-    $('gambit-title').textContent = (currentGambit.side === 'black' ? '♟' : '♙') + ' ' + gambitName(currentGambit) + ' · ' + currentGambit.eco;
-    $('gambit-progress').textContent = gambitSolvedCount(currentGambit) + '/50 ✓';
+    $('gambit-title').textContent = gambitName(currentGambit) + ' · ' + currentGambit.eco;  // Beta 141: titulo sem glifo
+    $('gambit-progress').textContent = gambitSolvedCount(currentGambit) + '/' + exerciseTotal(currentGambit) + ' ✓';
     $('gambit-back-button').textContent = gt.back;
     $('gambit-prev-button').textContent = gt.previous;
     $('gambit-repeat-button').textContent = gambitMode === 'lesson' ? gt.repeat : gt.lesson;
@@ -434,23 +984,24 @@
       var chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'gambit-variant-chip';
-      chip.textContent = variant.name;
+      chip.textContent = variantName(variant);
       chip.addEventListener('click', function () {
-        state.gambitIndexById[currentGambit.id] = variant.first_exercise;
+        state.gambitIndexById[currentGambit.id] = safeIndex(variant.first_exercise);
         saveState();
         startExercises();
       });
       wrap.appendChild(chip);
     });
   }
+  // Lista os 10 gambitos com o progresso (x/50) de cada um.
   function showGambits() {
     loadState();
     pauseTimer();
     puzzleActive = false;
-    clearTimeout(replyTimer);
-    clearTimeout(gambitTimer);
+    cancelStudyTimer('reply');
+    cancelStudyTimer('gambit');
     var gt = gambitText();
-    $('study-gambits-heading').textContent = '♟ ' + gt.title;
+    $('study-gambits-heading').textContent = gt.title;  // Beta 141: titulo sem glifo
     $('study-gambits-back').textContent = text().menu;
     var list = $('study-gambit-list');
     list.innerHTML = '';
@@ -458,8 +1009,8 @@
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'study-gambit-card';
-      button.innerHTML = '<span class="study-theme-icon" aria-hidden="true">' + (gambit.side === 'black' ? '♟' : '♙') + '</span>' +
-        '<strong></strong><small>' + gambitSolvedCount(gambit) + '/50 ✓</small>' +
+      button.innerHTML = '<span class="study-theme-icon" aria-hidden="true">' + pieceIcon(gambit.side === 'black' ? 'bP' : 'wP') + '</span>' +  // Beta 141: peao SVG da cor do gambito
+        '<strong></strong><small>' + gambitSolvedCount(gambit) + '/' + exerciseTotal(gambit) + ' ✓</small>' +
         '<small class="gambit-side">' + (gambit.side === 'white' ? gt.withWhite : gt.withBlack) + ' · ' + gambit.eco + '</small>';
       button.querySelector('strong').textContent = gambitName(gambit);
       button.addEventListener('click', function () { openGambit(gambit.id); });
@@ -470,6 +1021,7 @@
     $('study-gambit-view').classList.add('hidden');
     $('study-gambits-view').classList.remove('hidden');
   }
+  // Abre um gambito. Sempre começa pela lição guiada; os exercícios vêm depois.
   function openGambit(id) {
     loadState();
     currentGambit = gambits().filter(function (g) { return g.id === id; })[0];
@@ -479,12 +1031,14 @@
     renderVariants();
     startLesson();
   }
+  // Lição: a capivara guia mostra os lances do gambito um a um, com o tabuleiro reconstruído.
   function startLesson() {
-    clearTimeout(gambitTimer);
+    cancelStudyTimer('gambit');
     gambitMode = 'lesson';
     gambitBusy = false;
     lessonStep = 0;
     gambitSelected = null;
+    gambitCursor = defaultCursor(gambitOrientation());  // Beta 120
     gambitGame = lessonGameAfter(0);
     hideGambitArrow();
     renderGambitHeader();
@@ -495,6 +1049,7 @@
     createGambitBoard();
     walkCapy();
   }
+  // Mostra o próximo lance do gambito com seta e, em seguida, a resposta do adversário.
   function lessonNext() {
     if (gambitMode !== 'lesson' || gambitBusy) return;
     var plies = playerPlies(currentGambit);
@@ -507,13 +1062,13 @@
     walkCapy();
     $('gambit-guide-text').textContent = gambitText().move + ' ' + (lessonStep + 1) + ': ' +
       sanOf(gambitGame, uci) + ' — ' + (notes[lessonStep] || '');
-    gambitTimer = setTimeout(function () {
+    scheduleStudyTimer('gambit', function () {
       gambitGame.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
       if (gambitBoard) gambitBoard.position(gambitGame.fen(), true);
       lessonStep += 1;
       var reply = currentGambit.lesson[ply + 1];
       if (reply && lessonStep < plies.length) {
-        gambitTimer = setTimeout(function () {
+        scheduleStudyTimer('gambit', function () {
           gambitGame.move({ from: reply.slice(0, 2), to: reply.slice(2, 4), promotion: reply[4] || 'q' });
           if (gambitBoard) gambitBoard.position(gambitGame.fen(), true);
           hideGambitArrow();
@@ -536,11 +1091,12 @@
     createGambitBoard();
   }
   function startRepeat() {
-    clearTimeout(gambitTimer);
+    cancelStudyTimer('gambit');
     gambitMode = 'repeat';
     gambitBusy = false;
     repeatStep = 0;
     gambitSelected = null;
+    gambitCursor = defaultCursor(gambitOrientation());  // Beta 120
     gambitGame = lessonGameAfter(0);
     hideGambitArrow();
     renderGambitHeader();
@@ -551,31 +1107,36 @@
     walkCapy();
   }
   function currentExercise() {
-    var index = Number(state.gambitIndexById[currentGambit.id] || 0);
-    index = ((index % 50) + 50) % 50;
+    var total = exerciseTotal(currentGambit);
+    var index = safeIndex(state.gambitIndexById[currentGambit.id]);
+    index = ((index % total) + total) % total;
     state.gambitIndexById[currentGambit.id] = index;
     return currentGambit.exercises[index];
   }
+  // Carrega o exercício atual: a posição real da linha, com o lado certo para jogar.
   function startExercises() {
-    clearTimeout(gambitTimer);
+    cancelStudyTimer('gambit');
     gambitMode = 'exercise';
+    exerciseToken += 1;
     gambitBusy = false;
     exerciseStep = 0;
     gambitSelected = null;
+    gambitCursor = defaultCursor(gambitOrientation());  // Beta 120
     var exercise = currentExercise();
     gambitGame = new Chess(exercise.fen);
     hideGambitArrow();
     renderGambitHeader();
-    var index = Number(state.gambitIndexById[currentGambit.id] || 0);
-    $('gambit-guide-text').textContent = exercise.variant + ' — ' + localized(exercise.idea);
-    $('gambit-prompt').textContent = gambitText().exercise + ' ' + (index + 1) + '/50 · ' + gambitText().findMove + '.';
+    var index = safeIndex(state.gambitIndexById[currentGambit.id]);
+    $('gambit-guide-text').textContent = exerciseVariantName(exercise) + ' — ' + localized(exercise.idea);
+    $('gambit-prompt').textContent = gambitText().exercise + ' ' + (index + 1) + '/' + exerciseTotal(currentGambit) + ' · ' + gambitText().findMove + '.';
     $('gambit-status').textContent = state.gambitSolved[exercise.id] ? '✓ ' + gambitText().exerciseDone : '';
     createGambitBoard();
     if (state.gambitRevealed[exercise.id] && !state.gambitSolved[exercise.id]) drawGambitArrow(exercise.moves[0]);
     saveState();
   }
+  // Próximo dos 50 exercícios do gambito (depois do último volta ao primeiro).
   function nextExercise() {
-    state.gambitIndexById[currentGambit.id] = (Number(state.gambitIndexById[currentGambit.id] || 0) + 1) % 50;
+    state.gambitIndexById[currentGambit.id] = (safeIndex(state.gambitIndexById[currentGambit.id]) + 1) % exerciseTotal(currentGambit);
     saveState();
     startExercises();
   }
@@ -591,13 +1152,22 @@
     if (move && gambitBoard) gambitBoard.position(gambitGame.fen(), true);
     return move;
   }
-  function tryGambitMove(from, to) {
+  // Confere o lance do aluno: aceita o lance da linha ou outro lance que o motor julgar forte.
+  function tryGambitMove(from, to, promotion) {
     if (!currentGambit || gambitBusy || gambitMode === 'lesson') return;
-    var uci = from + to;
+    // Beta 142 (300#290): idem no gambito (repeticao e exercicio).
+    if (!promotion && isPromotionMove(gambitGame, from, to)) {
+      askPromotion(gambitGame.turn(), function (piece) {
+        if (piece) tryGambitMove(from, to, piece);
+        else { gambitSelected = from; paintSelection('gambit-board', from); }
+      });
+      return;
+    }
+    var uci = from + to + (promotion || '');
     if (gambitMode === 'repeat') {
       var plies = playerPlies(currentGambit);
       var expected = currentGambit.lesson[plies[repeatStep]];
-      if (uci !== expected && uci + 'q' !== expected) { gambitWrong(); return; }
+      if (uci !== expected && !promotion && uci + 'q' !== expected) { gambitWrong(); return; }
       hideGambitArrow();
       applyGambitMove(expected);
       repeatStep += 1;
@@ -612,7 +1182,7 @@
       var reply = currentGambit.lesson[plies[repeatStep - 1] + 1];
       if (reply) {
         gambitBusy = true;
-        gambitTimer = setTimeout(function () {
+        scheduleStudyTimer('gambit', function () {
           applyGambitMove(reply);
           gambitBusy = false;
         }, 500);
@@ -620,52 +1190,145 @@
       return;
     }
     var exercise = currentExercise();
-    var expectedMove = exercise.moves[exerciseStep];
-    if (uci !== expectedMove && uci + 'q' !== expectedMove) { gambitWrong(); return; }
+    // O exercício pede UM lance: o da posição. O lance da linha sempre vale; outro lance vale se o motor o achar forte.
+    var expectedMove = exercise.moves[0];
+    if (uci === expectedMove || (!promotion && uci + 'q' === expectedMove)) {
+      acceptExerciseMove(exercise, uci, true, null);
+      return;
+    }
+    // Lance diferente da linha: o motor do servidor decide se ele também é forte nesta posição.
+    var token = exerciseToken;
+    gambitBusy = true;
+    $('gambit-status').textContent = gambitText().checking;
+    judgeGambitAlternative(gambitGame.fen(), uci, function (verdict) {
+      if (token !== exerciseToken || gambitMode !== 'exercise') return; // o aluno já trocou de exercício
+      if (!verdict || !verdict.accepted) {
+        gambitBusy = false;
+        $('gambit-status').textContent = '';
+        gambitWrong();
+        return;
+      }
+      acceptExerciseMove(exercise, uci, false, verdict.reply);
+    });
+  }
+  // Lance aceito: marca o exercício (exceto se foi revelado), mostra a resposta do adversário e trava o tabuleiro
+  // até o próximo exercício. fromLine diz se o lance é o da linha (resposta = próximo lance da linha).
+  function acceptExerciseMove(exercise, uci, fromLine, engineReply) {
     hideGambitArrow();
-    applyGambitMove(expectedMove);
-    if (exerciseStep + 2 >= exercise.moves.length) {
+    applyGambitMove(fromLine ? exercise.moves[0] : uci);
+    var revealed = !!state.gambitRevealed[exercise.id];
+    if (!revealed) {
       state.gambitSolved[exercise.id] = true;
       saveState();
       syncStudyProgress(true);
-      renderGambitHeader();
-      $('gambit-status').textContent = '✓ ' + gambitText().exerciseDone;
-      walkCapy();
-      return;
-    }
-    var opponentReply = exercise.moves[exerciseStep + 1];
-    exerciseStep += 2;
-    $('gambit-status').textContent = '';
-    gambitBusy = true;
-    gambitTimer = setTimeout(function () {
-      applyGambitMove(opponentReply);
-      gambitBusy = false;
-      if (state.gambitRevealed[exercise.id]) drawGambitArrow(exercise.moves[exerciseStep]);
+    } else saveState();
+    renderGambitHeader();
+    if (revealed) $('gambit-status').textContent = '↺ ' + gambitText().reviewed;
+    else $('gambit-status').textContent = '✓ ' + (fromLine ? gambitText().exerciseDone : gambitText().alternative);
+    walkCapy();
+    var reply = fromLine ? exercise.moves[1] : engineReply;
+    gambitBusy = true; // travado: só o próximo exercício libera o tabuleiro
+    scheduleStudyTimer('gambit', function () {
+      if (reply) applyGambitMove(reply);
     }, 500);
   }
-  function onGambitBoardClick(event) {
+  // Juiz de lances alternativos. Pede ao motor (analysis/position, Stockfish no servidor) a avaliação da posição
+  // antes do lance e depois dele. Aceita se o lance mantém a avaliação a no máximo GAMBIT_TOLERANCE_CP do melhor.
+  var GAMBIT_TOLERANCE_CP = 40;
+  var MATE_FOR_PLAYER = 90000; // acima disso a avaliação é um mate a favor de quem joga
+  // Converte a avaliação do motor em um número único (brancas). Mate vale muito, e mate mais rápido vale mais.
+  function whiteScore(result) {
+    if (result.mate !== null && result.mate !== undefined) {
+      // Beta 125: mate 0 = mate ja entregue; quem perdeu vem do sinal
+      // do cp (antes caia no ramo negativo e invertia o vencedor).
+      if (result.mate === 0) {
+        return Number(result.cp) > 0 ? 100000 : (Number(result.cp) < 0 ? -100000 : NaN);
+      }
+      return result.mate > 0 ? 100000 - result.mate * 1000 : -100000 - result.mate * 1000;
+    }
+    // Beta 125: cp ausente/texto vira NaN explicito (juiz recusa abaixo),
+    // nao comparacao silenciosa com null.
+    return typeof result.cp === 'number' && isFinite(result.cp) ? result.cp : NaN;
+  }
+  function analysePosition(fen, callback) {
+    // Beta 125 (300#290): sem timeout, motor travado deixava o exercicio
+    // preso em "conferindo" para sempre (gambitBusy nunca liberava).
+    var done = false;
+    var finish = function (value) { if (!done) { done = true; callback(value); } };
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = setTimeout(function () {
+      if (controller) { try { controller.abort(); } catch (e) { /* sem suporte */ } }
+      finish(null);
+    }, 15000);
+    var options = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fen: fen }) };
+    if (controller) options.signal = controller.signal;
+    fetch('/analysis/position', options)
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (data) { clearTimeout(timer); finish(data && data.position ? data.position : null); })
+      .catch(function () { clearTimeout(timer); finish(null); });
+  }
+  function judgeGambitAlternative(fen, uci, callback) {
+    var after = new Chess(fen);
+    var move = after.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
+    if (!move) { callback({ accepted: false }); return; }
+    var sign = fen.split(' ')[1] === 'w' ? 1 : -1; // avaliação do ponto de vista de quem joga o exercício
+    analysePosition(fen, function (before) {
+      if (!before) { callback({ accepted: false }); return; }
+      analysePosition(after.fen(), function (next) {
+        if (!next) { callback({ accepted: false }); return; }
+        var bestForPlayer = sign * whiteScore(before);
+        var afterForPlayer = sign * whiteScore(next);
+        // Beta 125: avaliacao invalida (NaN) nunca aceita o lance.
+        if (!isFinite(bestForPlayer) || !isFinite(afterForPlayer)) {
+          callback({ accepted: false }); return;
+        }
+        // Duas vitórias forçadas (mate a favor de quem joga) valem igual, mesmo com mate em mais lances.
+        var bothWin = bestForPlayer >= MATE_FOR_PLAYER && afterForPlayer >= MATE_FOR_PLAYER;
+        callback({ accepted: bothWin || afterForPlayer >= bestForPlayer - GAMBIT_TOLERANCE_CP, reply: next.best_uci || null });
+      });
+    });
+  }
+  // Beta 120: seleção de casa compartilhada por clique e teclado.
+  function selectGambitSquare(square) {
     if (!currentGambit || gambitMode === 'lesson' || gambitBusy) return;
-    var squareEl = event.target.closest('#gambit-board [data-square]');
-    if (!squareEl) return;
-    var square = squareEl.dataset.square;
     if (!gambitSelected) {
       var piece = gambitGame.get(square);
       if (piece && piece.color === gambitGame.turn()) {
         gambitSelected = square;
-        squareEl.classList.add('study-selected');
+        paintSelection('gambit-board', square);
+        announce('gambit-status', text().selected + ' ' + describeSquare(gambitGame, square));
       }
       return;
     }
     if (square === gambitSelected) {
       gambitSelected = null;
-      document.querySelectorAll('#gambit-board .study-selected').forEach(function (el) { el.classList.remove('study-selected'); });
+      paintSelection('gambit-board', null);
+      announce('gambit-status', text().selectionCleared);
+      return;
+    }
+    // Beta 119: tocar em outra peca propria troca a selecao (igual ao
+    // puzzle desde a Beta 97). Antes contava erro no repeat e, no
+    // exercicio, disparava o juiz do motor para um lance ilegal obvio.
+    var targetPiece = gambitGame.get(square);
+    if (targetPiece && targetPiece.color === gambitGame.turn()) {
+      gambitSelected = square;
+      paintSelection('gambit-board', square);
+      announce('gambit-status', text().selected + ' ' + describeSquare(gambitGame, square));
       return;
     }
     var from = gambitSelected;
     gambitSelected = null;
-    document.querySelectorAll('#gambit-board .study-selected').forEach(function (el) { el.classList.remove('study-selected'); });
+    paintSelection('gambit-board', null);
     tryGambitMove(from, square);
   }
+  function onGambitBoardClick(event) {
+    var el = event.target.closest('#gambit-board [data-square]');
+    if (!el) return;
+    gambitCursor = el.dataset.square;  // clique também ancora o cursor
+    paintCursor('gambit-board', gambitCursor);
+    selectGambitSquare(el.dataset.square);
+  }
+  // Mostra o lance certo. Exercício revelado é revisado e não conta no progresso.
   function showGambitSolution() {
     if (!currentGambit) return;
     if (gambitMode === 'repeat') {
@@ -679,28 +1342,64 @@
     var exercise = currentExercise();
     state.gambitRevealed[exercise.id] = true;
     saveState();
-    var move = exercise.moves[exerciseStep];
+    var move = exercise.moves[0];
     drawGambitArrow(move);
     $('gambit-status').textContent = '' + sanOf(gambitGame, move);
   }
 
+  var pulledForUser = '';
+  function pullStudyProgress() {
+    // Beta 136 (500#336): busca o progresso gravado no servidor e
+    // faz uniao com o local (outro aparelho nao comeca do zero;
+    // nada local e apagado). Uma vez por conta por carga.
+    var username = String(appState().username || '');
+    if (!username || username.toLowerCase() === 'guest' || pulledForUser === username) return;
+    pulledForUser = username;
+    fetch('/studies/progress').then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (data) {
+        if (!data) { pulledForUser = ''; return; }
+        loadState();
+        var changed = false;
+        (data.solved_ids || []).forEach(function (id) {
+          if (typeof id === 'string' && !state.solved[id]) { state.solved[id] = true; changed = true; }
+        });
+        (data.gambit_ids || []).forEach(function (id) {
+          if (typeof id === 'string' && !state.gambitSolved[id]) { state.gambitSolved[id] = true; changed = true; }
+        });
+        (data.fast_ids || []).forEach(function (id) {
+          if (typeof id === 'string' && !(Number(state.elapsedById[id]) > 0)) { state.elapsedById[id] = 15; changed = true; }
+        });
+        if (changed) { saveState(); showMenu(); }
+      }).catch(function () { pulledForUser = ''; });
+  }
   function open() {
     loadState();
+    pullStudyProgress();
     syncStudyProgress(false);
-    if (!$('study-gambit-view').classList.contains('hidden') || !$('study-gambits-view').classList.contains('hidden')) return;
+    if (!$('study-gambit-view').classList.contains('hidden') || !$('study-gambits-view').classList.contains('hidden')) {
+      resumeStudyTimers();  // Beta 126 (300#289): licao retoma de onde pausou
+      return;
+    }
     if (currentPuzzle && puzzleActive && !$('study-puzzle-view').classList.contains('hidden')) {
       startTimer();
+      resumeStudyTimers();  // Beta 126: resposta pendente tambem retoma
       return;
     }
     showMenu();
   }
   function pause() {
     pauseTimer();
+    pauseStudyTimers();  // Beta 126 (300#289)
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
+  // Beta 134 (500#472): carregado sob demanda, depois do
+  // DOMContentLoaded — sem isto os botoes de Estudos nasciam mortos.
+  var studiesInitialized = false;
+  function initStudies() {
+    if (studiesInitialized) return;
+    studiesInitialized = true;
     var board = $('study-board');
-    if (board) board.addEventListener('click', onBoardClick);
+    if (board) { board.addEventListener('click', onBoardClick); board.addEventListener('keydown', onStudyKeyDown); }  // Beta 120
     var menu = $('study-menu-button');
     if (menu) menu.addEventListener('click', showMenu);
     var next = $('study-next-button');
@@ -712,7 +1411,8 @@
     var gambitsBack = $('study-gambits-back');
     if (gambitsBack) gambitsBack.addEventListener('click', showMenu);
     var gambitBoardEl = $('gambit-board');
-    if (gambitBoardEl) gambitBoardEl.addEventListener('click', onGambitBoardClick);
+    if (gambitBoardEl) { gambitBoardEl.addEventListener('click', onGambitBoardClick); gambitBoardEl.addEventListener('keydown', onGambitKeyDown); }  // Beta 120
+    updateBoardLabels();
     var gambitBack = $('gambit-back-button');
     if (gambitBack) gambitBack.addEventListener('click', showGambits);
     var gambitPrev = $('gambit-prev-button');
@@ -733,16 +1433,102 @@
       if (gambitMode === 'exercise') showGambitSolution();
       else startExercises();
     });
-    timerInterval = setInterval(function () {
-      if (puzzleActive && timerStartedAt && !document.hidden) renderTimer();
-    }, 250);
-    setInterval(function () { if (puzzleActive && timerStartedAt) pauseTimer(), startTimer(); }, 5000);
-  });
+    // Beta 142 (300#285): sem intervalos eternos no init; eles
+    // nascem em ensureStudyTimers quando um puzzle comeca a contar
+    // e morrem em stopStudyTimers ao pausar/concluir/sair.
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initStudies);
+  else initStudies();
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) pauseTimer();
-    else if (puzzleActive) startTimer();
+    if (document.hidden) { pauseTimer(); pauseStudyTimers(); }  // Beta 126
+    // Beta 115: só retoma se o puzzle está na tela (antes voltava a
+    // contar em Configurações/Amigos/partida ao reabrir a aba).
+    else if (puzzleActive && $('study-puzzle-view')
+             && !$('study-puzzle-view').classList.contains('hidden')
+             && $('lobby-screen') && !$('lobby-screen').classList.contains('hidden')) { startTimer(); resumeStudyTimers(); }
+    // Beta 126: aba volta com a licao de gambito na tela: retoma o timer.
+    else if ($('study-gambit-view') && !$('study-gambit-view').classList.contains('hidden')
+             && $('lobby-screen') && !$('lobby-screen').classList.contains('hidden')) resumeStudyTimers();
   });
   window.addEventListener('beforeunload', pauseTimer);
+  // Beta 120: rotação/resize redesenha só o tabuleiro visível de Estudos
+  // (debounce igual ao principal); oculto ou largura 0 não redesenha,
+  // para não quebrar o chessboard.js nem gastar layout à toa.
+  var studyResizeTimer = null;
+  function scheduleStudyResize() {
+    clearTimeout(studyResizeTimer);
+    studyResizeTimer = setTimeout(function () {
+      var puzzleView = $('study-puzzle-view');
+      var gambitView = $('study-gambit-view');
+      var studyEl = $('study-board');
+      var gambitEl = $('gambit-board');
+      if (studyBoard && puzzleView && !puzzleView.classList.contains('hidden')
+          && studyEl && studyEl.clientWidth > 0) {
+        studyBoard.resize();
+        paintCursor('study-board', studyCursor);
+        paintSelection('study-board', selectedSquare);
+      } else if (gambitBoard && gambitView && !gambitView.classList.contains('hidden')
+          && gambitEl && gambitEl.clientWidth > 0) {
+        gambitBoard.resize();
+        paintCursor('gambit-board', gambitCursor);
+        paintSelection('gambit-board', gambitSelected);
+      }
+    }, 140);
+  }
+  window.addEventListener('resize', scheduleStudyResize);
+  window.addEventListener('orientationchange', scheduleStudyResize);
 
-  window.CapybaraStudies = { open: open, pause: pause, showMenu: showMenu, showGambits: showGambits };
+  // Beta 117: troca de idioma re-renderiza a view atual sem resetar
+  // progresso/timer (antes Estudos/Gambitos ficavam no idioma velho).
+  function refreshLanguage() {
+    updateBoardLabels();  // Beta 120
+    if (!$('study-gambit-view').classList.contains('hidden')) {
+      renderGambitHeader(); renderVariants();
+      if (gambitMode === 'exercise') {
+        // Beta 119: trocar idioma nao reinicia exercicio em andamento
+        // (startExercises zerava tabuleiro e descartava o veredito do
+        // motor via exerciseToken). Em andamento, so os textos mudam.
+        var inProgress = gambitBusy || (gambitGame && gambitGame.history().length > 0);
+        if (!inProgress) startExercises();
+        else {
+          var exercise = currentExercise();
+          var idx = safeIndex(state.gambitIndexById[currentGambit.id]);
+          $('gambit-guide-text').textContent = exerciseVariantName(exercise) + ' — ' + localized(exercise.idea);
+          $('gambit-prompt').textContent = gambitText().exercise + ' ' + (idx + 1) + '/' + exerciseTotal(currentGambit) + ' · ' + gambitText().findMove + '.';
+        }
+      }
+      else if (gambitMode === 'lesson' || gambitMode === 'repeat') {
+        // Preserva o passo atual; so textos/cabecalho mudam de idioma.
+        var step = gambitMode === 'lesson' ? lessonStep : repeatStep;
+        gambitGame = lessonGameAfter(step);
+        $('gambit-guide-text').textContent = gambitMode === 'lesson'
+          ? localized(currentGambit.idea) + ' ' + gambitText().watch
+          : gambitText().repeatPrompt + ' (' + playerPlies(currentGambit).length + ').';
+        $('gambit-prompt').textContent = gambitName(currentGambit) + (gambitMode === 'lesson'
+          ? ' · ' + (currentGambit.side === 'white' ? gambitText().withWhite : gambitText().withBlack) : '');
+        createGambitBoard();
+      }
+    } else if (!$('study-gambits-view').classList.contains('hidden')) {
+      showGambits();
+    } else if (currentPuzzle && !$('study-puzzle-view').classList.contains('hidden')) {
+      // Beta 119: idem puzzle — apos o 1o lance (Mate em 2/3), trocar
+      // idioma voltava a posicao inicial com o relogio correndo.
+      if (studyStep > 0) {
+        var t = text();
+        var list = puzzlesFor(currentTheme);
+        var index = safeIndex(state.indexByTheme[currentTheme]);
+        var side = currentPuzzle.fen.split(' ')[1] === 'b' ? t.black : t.white;
+        $('study-puzzle-title').textContent = t.themes[currentTheme]  /* Beta 141: titulo sem glifo */ + ' · ' + (index + 1) + '/' + list.length;
+        $('study-prompt').textContent = t.prompts[currentTheme] + ' ' + t.yourTurn + ': ' + side + '.';
+        $('study-progress').textContent = solvedCount(currentTheme) + '/' + list.length + ' ✓';
+        $('study-menu-button').textContent = t.menu;
+        $('study-next-button').textContent = t.next;
+        $('study-solution-button').textContent = '' + t.solution;
+        lastTimerText = ''; renderTimer();
+      } else renderPuzzle();
+    } else {
+      showMenu();
+    }
+  }
+  window.CapybaraStudies = { open: open, pause: pause, showMenu: showMenu, showGambits: showGambits, refreshLanguage: refreshLanguage };
 })();

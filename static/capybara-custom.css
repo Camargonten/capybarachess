@@ -2,11 +2,36 @@
  * Capybara Chess - Regras de UX/Acessibilidade aplicadas globalmente.
  */
 
-button, .choice, select, a.button-like {
+/* Beta 146 (300#292/#297): seletores mortos fora (a.button-like,
+   button.icon-btn e .overflow-x-auto nao existem no HTML/JS). */
+/* Beta 151 (300#297): touch-action fora daqui — capybara-beta.css
+   (carrega depois) ja declara button/select/input, e todo .choice
+   do HTML e um <button>; a declaracao daqui era duplicada/anulada. */
+/* Beta 165 (300#297): as duas regras identicas de seletor
+   (min-height e min-width) viraram uma so; cascata identica. */
+button, .choice, select {
     min-height: 44px;
-    touch-action: manipulation;
+    /* Beta 162 (300#295): largura tambem e alvo de toque — antes so a
+       altura era global e a largura so valia para button[aria-label],
+       entao botao de rotulo curto sem aria-label (ex.: "Fixar" no chat
+       do clube, opcao curta de enquete) podia ficar com menos de 44px
+       de largura. Onde truncar e intencional, a classe Tailwind
+       .min-w-0 continua vencendo (especificidade de classe maior que
+       a de elemento), entao nomes longos nao estouram a linha. */
+    min-width: 44px;
 }
-button[aria-label], button.icon-btn { min-width: 44px; }
+/* Beta 162 (300#295): div clicavel com role="button" (perfil no
+   cabecalho, card da loja) e textarea nao sao <button> e escapavam
+   do piso de 44px; os dois ja nascem maiores hoje, a regra fecha a
+   brecha para os proximos. */
+[role="button"], textarea {
+    min-height: 44px;
+}
+/* Beta 153 (300#295): summary tambem e alvo de toque (abre/fecha
+   details) e escapava da regra acima — os de clube/atalhos tinham
+   ~16px de altura. Vale para summaries futuros tambem. */
+summary { min-height: 44px; }
+button[aria-label] { min-width: 44px; }
 
 input[type="checkbox"] {
     width: 20px; height: 20px;
@@ -16,7 +41,24 @@ input[type="checkbox"] {
 label:has(> input[type="checkbox"]) {
     min-height: 44px; display: flex; align-items: center; cursor: pointer;
 }
-input[type="text"], input[type="password"], input[type="search"] { min-height: 44px; }
-#shop-items, #achievement-list, .overflow-x-auto { -webkit-overflow-scrolling: touch; }
-#player-profile-cover img, #shop-banner-preview-img { image-rendering: auto; }
+/* Beta 151 (500#499): number/sem-type/range tambem sao alvo de 44px
+   (tempo personalizado, rating minimo do clube, chat de guerra de
+   clubes sem type, forca do bot). Checkbox/file ficam fora: o
+   rotulo de 44px cobre o checkbox e o file e sr-only. */
+input[type="text"], input[type="password"], input[type="search"],
+input[type="number"], input[type="range"], input:not([type]) {
+    min-height: 44px;
+}
+/* Beta 151 (500#499): links nao sao <button>, entao escapavam da
+   regra de 44px — legais (auth/configuracoes) e exportar CSV do
+   clube tinham alvo de ~14-30px. */
+a[href="/privacidade"], a[href="/termos"], a[href="/excluir-conta"],
+a[href$="/export.csv"] {
+    display: inline-flex; align-items: center;
+    min-height: 44px; padding-inline: 6px;
+}
+#shop-items, #achievement-list { -webkit-overflow-scrolling: touch; }
+/* Beta 151 (300#297): #player-profile-cover img/#shop-banner-preview-img
+   { image-rendering: auto } fora — auto e o padrao e nenhuma outra
+   regra declara image-rendering, entao era no-op duplicado. */
 @media (max-width: 480px) { button, .choice { line-height: 1.25; } }

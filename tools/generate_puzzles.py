@@ -75,6 +75,10 @@ def add_puzzle(puzzles, theme, board, moves, accepts=None):
         test.push(move)
     if theme.startswith("mate") and not test.is_checkmate():
         return False
+    # Beta 126: linha de mate tem de exigir todos os lances do tema
+    # (mate3 com 3 lances era mate em 2 contra defesa cooperativa).
+    if theme.startswith("mate") and len(moves) != 2 * int(theme[-1]) - 1:
+        return False
     used_fens.add(fen)
     puzzles.append({
         "id": f"{theme}-{len(puzzles) + 1:03d}",
@@ -385,9 +389,18 @@ def load_existing():
     prefix = "window.CAPYBARA_PUZZLES = "
     if not raw.startswith(prefix):
         return grouped
-    existing = json.loads(raw[len(prefix):].removesuffix(";"))
+    # Beta 129 (500#408): JSON corrompido/forma errada regenera do zero
+    # com aviso, sem traceback nem herdar puzzle podre.
+    try:
+        existing = json.loads(raw[len(prefix):].removesuffix(";"))
+    except ValueError:
+        print("capybara-puzzles.js corrompido; regenerando do zero")
+        return grouped
+    if not isinstance(existing, list):
+        return grouped
     for puzzle in existing:
-        if puzzle.get("theme") in grouped:
+        if isinstance(puzzle, dict) and puzzle.get("theme") in grouped \
+                and isinstance(puzzle.get("fen"), str):
             grouped[puzzle["theme"]].append(puzzle)
             used_fens.add(puzzle["fen"])
     return grouped
@@ -431,10 +444,12 @@ def generate_theme(theme, existing=None):
 
 def write_puzzles(puzzles):
     output = os.path.join(BASE_DIR, "static", "capybara-puzzles.js")
-    with open(output, "w", encoding="utf-8") as handle:
+    tmp = output + ".tmp"  # Beta 129 (500#409): atomico
+    with open(tmp, "w", encoding="utf-8") as handle:
         handle.write("window.CAPYBARA_PUZZLES = ")
         json.dump(puzzles, handle, ensure_ascii=False, separators=(",", ":"))
         handle.write(";\n")
+    os.replace(tmp, output)
     return output
 
 
@@ -447,9 +462,13 @@ def main():
         # Salva a cada tema: se interromper, o próximo uso continua daqui.
         write_puzzles([puzzle for name in THEMES for puzzle in by_theme[name]])
     puzzles = [puzzle for name in THEMES for puzzle in by_theme[name]]
-    assert len(puzzles) == TARGET_PER_THEME * len(THEMES)
-    assert len({p["fen"] for p in puzzles}) == len(puzzles)
-    assert len({p["id"] for p in puzzles}) == len(puzzles)
+    # Beta 129 (500#410): validacao real, nao assert (some com -O).
+    if len(puzzles) != TARGET_PER_THEME * len(THEMES):
+        raise RuntimeError("total de puzzles fora do alvo")
+    if len({p["fen"] for p in puzzles}) != len(puzzles):
+        raise RuntimeError("FEN de puzzle duplicada")
+    if len({p["id"] for p in puzzles}) != len(puzzles):
+        raise RuntimeError("id de puzzle duplicado")
     output = write_puzzles(puzzles)
     print("total", len(puzzles), output)
 

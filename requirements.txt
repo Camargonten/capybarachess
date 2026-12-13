@@ -1,8 +1,12 @@
 Flask==3.1.3
 Werkzeug==3.1.9
 Authlib==1.9.1
+# requests: transporte HTTP do Authlib (OAuth Google) — sem uso direto
+# no codigo, mas o cliente Flask do Authlib depende dele (500#412).
 requests==2.34.2
 python-dotenv==1.2.4
 gunicorn==26.2.0
 chess==1.11.2
 psycopg2-binary==2.9.13
+# Beta 228 (300#121/500#232): decodificacao real + miniatura do avatar
+Pillow==11.3.0

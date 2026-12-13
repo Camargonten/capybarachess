@@ -27,6 +27,10 @@ for puzzle in puzzles:
         board.push(move)
     if puzzle["theme"].startswith("mate"):
         assert board.is_checkmate(), puzzle
+        # Beta 126: a linha gravada tem de exigir todos os lances do
+        # tema (4 mate3 terminavam em 2 contra defesa cooperativa).
+        expected_plies = 2 * int(puzzle["theme"][-1]) - 1
+        assert len(puzzle["moves"]) == expected_plies, puzzle
     for uci in puzzle["accepts"]:
         assert chess.Move.from_uci(uci) in chess.Board(puzzle["fen"]).legal_moves, puzzle
 

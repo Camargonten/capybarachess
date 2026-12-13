@@ -84,7 +84,7 @@ with get_db() as conn:
     check(count("SELECT COUNT(*) FROM clubs WHERE leader = 'del_ana'") == 0, 'clube liderado removido')
     check(count("SELECT COUNT(*) FROM games WHERE white_user = 'del_ana' OR creator_user = 'del_ana'") == 0, 'nome some das partidas')
     check(count("SELECT COUNT(*) FROM games WHERE creator_user = 'Conta excluída'") >= 1, 'partidas ficam anonimizadas')
-    check(count("SELECT COUNT(*) FROM promo_redemptions WHERE code = 'capybara123'") == 1, 'resgate do código continua registrado após excluir a conta')
+    check(count("SELECT COUNT(*) FROM promo_redemptions") == 1, 'resgate do código continua registrado após excluir a conta (Beta 151: só hash)')
     check(count("SELECT COUNT(*) FROM promo_redemptions WHERE username = 'del_ana'") == 0, 'resgate do código não identifica mais a conta')
 check(app.test_client().post('/login', json={'username': 'del_ana', 'password': 'Teste#1234'}).status_code == 401, 'login da conta excluída falha')
 check(a.get('/auth/me').get_json().get('authenticated') is not True, 'sessão encerrada após excluir')

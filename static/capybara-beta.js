@@ -21,8 +21,16 @@
       init = Object.assign({}, init, { headers: headers });
     }
     return nativeFetch(input, init).then(function (response) {
-      var fresh = response.headers.get('X-CSRF-Token');
-      if (fresh) csrfToken = fresh;
+      // Beta 113 (300#270): só resposta da MESMA origem pode trocar o token;
+      // aceitar de qualquer origem deixava um fetch externo envenenar o CSRF
+      // e quebrar (ou fixar) o token das próximas requisições do jogo.
+      if (sameOrigin) {
+        // Beta 115 (MELHORIAS_500 #45): header presente e vazio = sessão
+        // acabou (logout/401): limpa o token em vez de reusar o da
+        // conta anterior. Header ausente mantém o atual.
+        var fresh = response.headers.get('X-CSRF-Token');
+        if (fresh !== null) csrfToken = fresh;
+      }
       return response;
     });
   };
@@ -36,10 +44,6 @@
     } catch (e) { return null; }
     return null;
   }
-  function reducedMotion() {
-    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }
-
   /* Imersão 1: vibração tátil contextual (desligável). */
   var hapticsOn = store('capybara-beta-haptics') !== 'false';
   function vibrate(pattern) {
@@ -56,7 +60,10 @@
       fen: g.fen(),
       turn: g.turn(),
       history: Array.isArray(provided.history) ? provided.history : [],
-      myColor: provided.playerColorChoice === 'black' ? 'b' : 'w',
+      // Beta 113 (300#271): cor indefinida não vira brancas em silêncio;
+      // null faz a faixa mostrar os dois lados sem "você" errado.
+      myColor: provided.playerColorChoice === 'black' ? 'b'
+        : (provided.playerColorChoice === 'white' ? 'w' : null),
       myTurn: typeof window.isMyTurnNow === 'function' ? window.isMyTurnNow() : false,
       inCheck: typeof g.in_check === 'function' ? g.in_check() : false,
       over: typeof g.game_over === 'function' ? g.game_over() : false,
@@ -81,8 +88,16 @@
     function capturedBy(color) {
       var foe = color === 'w' ? 'b' : 'w';
       var pieces = [];
+      // Beta 113 (300#271): peão promovido some da contagem de peões e era
+      // contado como capturado pelo adversário; peça promovida capturada
+      // também sumia. Peças acima do inicial (promoções vivas) descontam
+      // dos peões "faltantes" do mesmo lado.
+      var promotedAlive = ['q', 'r', 'b', 'n'].reduce(function (sum, type) {
+        return sum + Math.max(0, (counts[foe][type] || 0) - INITIAL_COUNTS[type]);
+      }, 0);
       ['q', 'r', 'b', 'n', 'p'].forEach(function (type) {
         var missing = Math.max(0, INITIAL_COUNTS[type] - (counts[foe][type] || 0));
+        if (type === 'p') missing = Math.max(0, missing - promotedAlive);
         for (var i = 0; i < missing; i++) pieces.push(type);
       });
       return pieces;
@@ -125,11 +140,15 @@
     [['e4'], 'Abertura do Peão do Rei'],
     [['d4'], 'Abertura do Peão da Dama']
   ];
+  // Beta 80: textos visíveis da partida traduzidos pelo dicionário do
+  // script principal (featurePhrases); sem ele, volta o português.
+  function L(text) { return typeof window.localizeStaticPhrase === 'function' ? window.localizeStaticPhrase(text) : text; }
+
   function openingName(history) {
     var sans = (history || []).map(function (entry) {
       return String((entry && entry.san) || '').replace(/[+#]$/, '');
     });
-    if (!sans.length) return 'Posição inicial';
+    if (!sans.length) return L('Posição inicial');  // Beta 80
     var best = null;
     OPENINGS.forEach(function (pair) {
       var prefix = pair[0];
@@ -137,25 +156,25 @@
       for (var i = 0; i < prefix.length; i++) if (sans[i] !== prefix[i]) return;
       if (!best || prefix.length > best[0].length) best = pair;
     });
-    return best ? best[1] : 'Abertura livre';
+    return best ? L(best[1]) : L('Abertura livre');  // Beta 80
   }
 
   /* Imersão 8: dica contextual da capivara. */
   function capyTip(state, material) {
-    if (!state || !state.matchActive) return 'Toque numa peça e depois na casa de destino. Arrastar também funciona.';
-    if (state.over) return 'Partida encerrada. Que tal uma revanche?';
-    if (state.inCheck && state.myTurn) return 'Xeque! Proteja o rei antes de qualquer plano.';
-    if (state.inCheck && !state.myTurn) return 'Xeque no adversário. Continue pressionando.';
+    if (!state || !state.matchActive) return L('Toque numa peça e depois na casa de destino. Arrastar também funciona.');  // Beta 80
+    if (state.over) return L('Partida encerrada. Que tal uma revanche?');  // Beta 80
+    if (state.inCheck && state.myTurn) return L('Xeque! Proteja o rei antes de qualquer plano.');  // Beta 80
+    if (state.inCheck && !state.myTurn) return L('Xeque no adversário. Continue pressionando.');  // Beta 80
     if (isFinite(state.playerTime) && state.playerTime <= 20 && state.playerTime > 0) {
-      return 'Tempo baixo: jogue lances simples e seguros.';
+      return L('Tempo baixo: jogue lances simples e seguros.');  // Beta 80
     }
-    var myDiff = state.myColor === 'w' ? material.diff : -material.diff;
-    if (myDiff <= -3) return 'Material atrás: procure trocas e contra-jogo, sem pânico.';
-    if (myDiff >= 3) return 'Vantagem de material: simplifique e converta com calma.';
+    var myDiff = state.myColor === 'b' ? -material.diff : material.diff;  // Beta 113 (300#271)
+    if (myDiff <= -3) return L('Material atrás: procure trocas e contra-jogo, sem pânico.');  // Beta 80
+    if (myDiff >= 3) return L('Vantagem de material: simplifique e converta com calma.');  // Beta 80
     var pieces = state.fen.split(' ')[0].replace(/[^a-zA-Z]/g, '').length;
-    if (pieces <= 10) return 'Final de jogo: ative o rei e empurre peões passados.';
-    if (state.history.length < 10) return 'Abertura: desenvolva peças, controle o centro e faça o roque.';
-    return state.myTurn ? 'Sua vez: procure xeques, capturas e ameaças.' : 'Adversário pensando: prepare um pré-lance tocando na peça e no destino.';
+    if (pieces <= 10) return L('Final de jogo: ative o rei e empurre peões passados.');  // Beta 80
+    if (state.history.length < 10) return L('Abertura: desenvolva peças, controle o centro e faça o roque.');  // Beta 80
+    return state.myTurn ? L('Sua vez: procure xeques, capturas e ameaças.') : L('Adversário pensando: prepare um pré-lance tocando na peça e no destino.');  // Beta 80
   }
 
   /* Imersões 6 e 7: ambiente dinâmico + rastro do último lance/rei em xeque. */
@@ -209,32 +228,61 @@
       if (san.indexOf('+') !== -1 || san.indexOf('#') !== -1) checks++;
       if (san.indexOf('=') !== -1) promotions++;
     });
-    var parts = [state.history.length + ' lances', captures + ' capturas', checks + ' xeques'];
-    if (promotions) parts.push(promotions + ' promoção(ões)');
-    return 'Destaques: ' + parts.join(' · ') + ' · ' + openingName(state.history);
+    var parts = [state.history.length + L(' lances'), captures + L(' capturas'), checks + L(' xeques')];  // Beta 80
+    if (promotions) parts.push(promotions + L(' promoção(ões)'));
+    return L('Destaques: ') + parts.join(' · ') + ' · ' + openingName(state.history);
   }
 
+  var lastImmersionSig = '';
   function refreshImmersion() {
     var state = gameState();
     if (!state) return;
+    // Beta 138 (500#471): refreshImmersion roda varias vezes por lance
+    // (e a cada segundo pelo relogio). Com a mesma assinatura, so o
+    // ambiente (classes de xeque/tempo baixo) e os toggles sao
+    // conferidos; material/abertura/dica/destaques/marcas nao repintam.
+    var last = state.history[state.history.length - 1] || {};
+    var lowTime = isFinite(state.playerTime) && state.playerTime <= 20 && state.playerTime > 0;
+    var sig = [state.fen, state.history.length, last.uci || '', last.san || '',
+      state.myColor, state.myTurn, state.inCheck, state.over, state.matchActive,
+      lowTime, L('Capturadas por você: ')].join('|');
+    if (sig === lastImmersionSig) {
+      updateAmbience(state);
+      // Tabuleiro remontado com a mesma posicao perde as marcas: repinta so elas.
+      var boardEl = $('board');
+      if (boardEl && last.uci && !boardEl.querySelector('.beta-last-move')) paintBoardMarks(state);
+      syncToggleButtons();
+      return;
+    }
+    lastImmersionSig = sig;
     var material = materialSummary(state.fen);
     var openingEl = $('beta-opening');
     if (openingEl) openingEl.textContent = '♟ ' + openingName(state.history);
     var materialEl = $('beta-material');
     if (materialEl) {
-      var mine = state.myColor === 'w' ? material.capturedByWhite : material.capturedByBlack;
-      var theirs = state.myColor === 'w' ? material.capturedByBlack : material.capturedByWhite;
-      var myDiff = state.myColor === 'w' ? material.diff : -material.diff;
+      // Beta 113 (300#271): sem cor definida (espectador/boot), mostra
+      // brancas × pretas sem atribuir "você" a um lado errado.
+      var mine = state.myColor === 'b' ? material.capturedByBlack : material.capturedByWhite;
+      var theirs = state.myColor === 'b' ? material.capturedByWhite : material.capturedByBlack;
+      var myDiff = state.myColor === 'b' ? -material.diff : material.diff;
       var glyphs = function (list) { return list.map(function (t) { return PIECE_GLYPHS[t]; }).join(' '); };
-      materialEl.innerHTML = '';
-      var text = document.createTextNode(
-        'Capturadas por você: ' + (glyphs(mine) || '—') + ' · pelo adversário: ' + (glyphs(theirs) || '—') + ' ');
-      materialEl.appendChild(text);
-      if (myDiff !== 0) {
-        var adv = document.createElement('span');
-        adv.className = 'beta-adv';
-        adv.textContent = (myDiff > 0 ? '+' : '') + myDiff;
-        materialEl.appendChild(adv);
+      // Beta 44: refreshImmersion roda mais de uma vez por lance; sem mudar o
+      // material capturado, não destrói e recria o conteúdo da faixa.
+      // Beta 115: idioma na assinatura — trocar de idioma no meio da
+      // partida retraduz a linha de material (antes ficava no idioma velho).
+      var materialSig = glyphs(mine) + '|' + glyphs(theirs) + '|' + myDiff + '|' + L('Capturadas por você: ');
+      if (materialEl.dataset.materialSig !== materialSig) {
+        materialEl.dataset.materialSig = materialSig;
+        materialEl.innerHTML = '';
+        var text = document.createTextNode(
+          L('Capturadas por você: ') + (glyphs(mine) || '—') + L(' · pelo adversário: ') + (glyphs(theirs) || '—') + ' ');  // Beta 80
+        materialEl.appendChild(text);
+        if (myDiff !== 0) {
+          var adv = document.createElement('span');
+          adv.className = 'beta-adv';
+          adv.textContent = (myDiff > 0 ? '+' : '') + myDiff;
+          materialEl.appendChild(adv);
+        }
       }
     }
     var tipEl = $('beta-tip');
@@ -266,24 +314,34 @@
   function shareSummary() {
     var state = gameState();
     var banner = $('match-result-banner');
-    var result = banner && banner.textContent.trim() ? banner.textContent.trim() : 'Partida no Capybara Chess Beta';
+    var result = banner && banner.textContent.trim() ? banner.textContent.trim() : L('Partida no Capybara Chess Beta');  // Beta 125 (300#272)
     var text = 'Capybara Chess Beta\n' + result + '\n' +
       (state ? highlightsText(state) + '\n' : '') + window.location.origin;
     if (navigator.share) {
       navigator.share({ title: 'Capybara Chess Beta', text: text }).catch(function () { /* cancelado */ });
       return;
     }
-    var done = function () { if (window.uiToast) window.uiToast('Resumo copiado para compartilhar.', 'ok'); };
+    // Beta 100: textos do resumo no idioma escolhido (antes sempre em português).
+    var done = function () { if (window.uiToast) window.uiToast(L('Resumo copiado para compartilhar.'), 'ok'); };
+    // Beta 140: sem prompt do navegador — aviso do app + area de
+    // texto do ui-dialog ja selecionada para copiar na mao.
+    var manualCopy = function () {
+      if (window.uiToast) window.uiToast(L('Copie o resumo:'), 'warn');
+      if (typeof window.uiDialog === 'function') {
+        window.uiDialog({ message: 'Copie o resumo:', textarea: true, defaultValue: text });
+      }
+    };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done).catch(function () { window.prompt('Copie o resumo:', text); });
+      navigator.clipboard.writeText(text).then(done).catch(manualCopy);
     } else {
-      window.prompt('Copie o resumo:', text);
+      manualCopy();
     }
   }
 
   window.CapybaraBeta = {
     vibrate: vibrate,
     refreshImmersion: refreshImmersion,
+    refreshNavLabels: refreshNavLabels,  // Beta 113 (300#273)
     updateAmbience: updateAmbience,
     openingName: openingName,
     shareSummary: shareSummary,
@@ -350,7 +408,7 @@
   };
   function navLabels() {
     var lang = 'pt';
-    try { lang = localStorage.getItem('capybara-language') || 'pt'; } catch (e) {}
+    try { lang = String(localStorage.getItem('capybara-language') || 'pt').slice(0, 2).toLowerCase(); } catch (e) {}  // Beta 129 (500#496)
     return NAV_LABELS[lang] || NAV_LABELS.pt;
   }
 
@@ -358,7 +416,7 @@
     if ($('beta-bottom-nav')) return;
     var nav = document.createElement('nav');
     nav.id = 'beta-bottom-nav';
-    nav.setAttribute('aria-label', 'Navegação principal');
+    nav.setAttribute('aria-label', L('Navegação principal'));  // Beta 80
     nav.innerHTML =
       '<div class="beta-nav-row">' +
       navButton('nav', 'play', navLabels().play) +
@@ -366,14 +424,14 @@
       navButton('nav', 'studies', navLabels().studies) +
       navButton('nav', 'shop', navLabels().shop) +
       navButton('nav', 'friends', navLabels().friends) +
-      '<button type="button" data-beta-nav="more" aria-haspopup="dialog"><span class="beta-nav-icon" aria-hidden="true">' + NAV_ICONS.more + '</span>' + navLabels().more + '</button>' +
+      '<button type="button" data-beta-nav="more" aria-haspopup="dialog" aria-expanded="false" aria-controls="beta-more-card"><span class="beta-nav-icon" aria-hidden="true">' + NAV_ICONS.more + '</span>' + navLabels().more + '</button>' +
       '</div>';
     document.body.appendChild(nav);
 
     var sheet = document.createElement('div');
     sheet.id = 'beta-more-sheet';
     sheet.innerHTML =
-      '<div id="beta-more-card" role="dialog" aria-modal="true" aria-label="Mais opções">' +
+      '<div id="beta-more-card" role="dialog" aria-modal="true" aria-label="' + L('Mais opções') + '">' +
       '<h3>Capybara Chess Beta</h3><div class="beta-more-grid">' +
       navButton('more', 'ranks', navLabels().ranks) +
       navButton('more', 'clubs', navLabels().clubs) +
@@ -387,7 +445,13 @@
       '</div></div>';
     document.body.appendChild(sheet);
 
-    function closeSheet() { sheet.classList.remove('open'); }
+    // Beta 122 (300#274): aria-expanded do botao Mais acompanha a folha
+    // em TODOS os fechamentos (item, fora, Esc), nao so na abertura.
+    function syncMoreExpanded() {
+      var moreBtn = nav.querySelector('[data-beta-nav="more"]');
+      if (moreBtn) moreBtn.setAttribute('aria-expanded', sheet.classList.contains('open') ? 'true' : 'false');
+    }
+    function closeSheet() { sheet.classList.remove('open'); syncMoreExpanded(); }
     sheet.addEventListener('click', function (event) { if (event.target === sheet) closeSheet(); });
     document.addEventListener('keydown', function (event) { if (event.key === 'Escape') closeSheet(); });
 
@@ -396,7 +460,7 @@
       if (!button) return;
       var target = button.getAttribute('data-beta-nav');
       vibrate(12);
-      if (target === 'more') { sheet.classList.add('open'); return; }
+      if (target === 'more') { sheet.classList.add('open'); syncMoreExpanded(); return; }
       if (target === 'play') { ensureLobby(); callGlobal('showLobbyArea', 'play', true); }
       if (target === 'bots') { ensureLobby(); callGlobal('showLobbyArea', 'bots', true); }
       if (target === 'studies') { ensureLobby(); callGlobal('showLobbyArea', 'studies', true); }
@@ -421,12 +485,36 @@
       syncNav();
     });
   }
+  // Beta 113 (300#273): rótulos nasciam no DOMContentLoaded e congelavam no
+  // idioma do boot; trocar idioma agora relê NAV_LABELS e reescreve os
+  // botões da barra inferior e da folha Mais (só o nó de texto, ícone fica).
+  function refreshNavLabels() {
+    var labels = navLabels();
+    document.querySelectorAll('#beta-bottom-nav [data-beta-nav], #beta-more-sheet [data-beta-more]').forEach(function (button) {
+      var target = button.getAttribute('data-beta-nav') || button.getAttribute('data-beta-more');
+      if (!labels[target]) return;
+      for (var i = button.childNodes.length - 1; i >= 0; i--) {
+        if (button.childNodes[i].nodeType === 3) {
+          button.childNodes[i].nodeValue = labels[target];
+          delete button.childNodes[i].__capybaraText;  // Beta 116: rótulo novo não vira "original" do walker
+          break;
+        }
+      }
+    });
+    var nav = $('beta-bottom-nav');
+    if (nav) nav.setAttribute('aria-label', L('Navegação principal'));
+    // Beta 119: aria-label da folha Mais tambem acompanha o idioma
+    // (nascia no idioma do boot e congelava).
+    var moreCard = $('beta-more-card');
+    if (moreCard) moreCard.setAttribute('aria-label', L('Mais opções'));
+  }
   function visible(id) {
     var el = $(id);
     return !!el && !el.classList.contains('hidden');
   }
   function syncNav() {
     var inGame = visible('game-screen');
+    if (inGame || visible('lobby-screen')) preloadPiecesOnce();  // Beta 138 (300#276): pos-login
     var inAuth = visible('auth-screen');
     var inTutorial = visible('tutorial-screen');
     document.body.classList.toggle('beta-in-game', inGame);
@@ -466,103 +554,52 @@
     watchScreens();
     syncToggleButtons();
     refreshImmersion();
-    /* Pré-carrega as 12 peças da skin ativa para o tabuleiro não piscar. */
-    if (typeof window.pieceSrc === 'function') {
-      ['wP', 'wN', 'wB', 'wR', 'wQ', 'wK', 'bP', 'bN', 'bB', 'bR', 'bQ', 'bK'].forEach(function (piece) {
-        var img = new Image();
-        img.src = window.pieceSrc(piece);
-      });
-    }
   });
+  // Beta 138 (300#276): as 12 pecas da skin so pre-carregam depois do
+  // login (lobby ou partida visivel), uma unica vez — antes baixava na
+  // tela de login, com a skin padrao, mesmo para quem nem entrava.
+  var piecesPreloaded = false;
+  function preloadPiecesOnce() {
+    if (piecesPreloaded || typeof window.pieceSrc !== 'function') return;
+    piecesPreloaded = true;
+    ['wP', 'wN', 'wB', 'wR', 'wQ', 'wK', 'bP', 'bN', 'bB', 'bR', 'bQ', 'bK'].forEach(function (piece) {
+      var img = new Image();
+      img.src = window.pieceSrc(piece);
+    });
+  }
 })();
 
-/* Beta 4: pacote com 100 imersões animadas (10 contextos x 10 efeitos),
-   nomes traduzidos nos 7 idiomas do jogo, desligável e respeitando
-   prefers-reduced-motion. */
+/* Beta 138 (300#277): o pacote de 100 imersoes era catalogo morto
+   (play() no-op) e o interruptor "Animacoes" nao desligava nada.
+   Agora o interruptor e de verdade: body.capybara-no-animations
+   desliga animacao/transicao decorativas (CSS no template),
+   persistido no aparelho e respeitando a escolha ao recarregar. */
 (function () {
   'use strict';
-  var CONTEXTS = ['move', 'capture', 'check', 'castle', 'promotion', 'premove', 'lowtime', 'win', 'draw', 'opening'];
-  var EFFECTS = ['glow', 'ripple', 'trail', 'pulse', 'sparkle', 'sway', 'zoom', 'ring', 'wave', 'flash'];
-  var COLORS = { move: '#38bdf8', capture: '#f97316', check: '#ef4444', castle: '#a78bfa', promotion: '#facc15',
-                 premove: '#34d399', lowtime: '#fb7185', win: '#4ade80', draw: '#94a3b8', opening: '#f59e0b' };
-  var WORDS = {
-    pt: { label: 'Imersão', move: 'lance', capture: 'captura', check: 'xeque', castle: 'roque', promotion: 'promoção', premove: 'pré-lance', lowtime: 'tempo baixo', win: 'vitória', draw: 'empate', opening: 'abertura', glow: 'brilho', ripple: 'onda', trail: 'rastro', pulse: 'pulso', sparkle: 'faíscas', sway: 'balanço', zoom: 'zoom', ring: 'anel', wave: 'maré', flash: 'flash' },
-    en: { label: 'Immersion', move: 'move', capture: 'capture', check: 'check', castle: 'castling', promotion: 'promotion', premove: 'premove', lowtime: 'low time', win: 'win', draw: 'draw', opening: 'opening', glow: 'glow', ripple: 'ripple', trail: 'trail', pulse: 'pulse', sparkle: 'sparkles', sway: 'sway', zoom: 'zoom', ring: 'ring', wave: 'wave', flash: 'flash' },
-    es: { label: 'Inmersión', move: 'jugada', capture: 'captura', check: 'jaque', castle: 'enroque', promotion: 'coronación', premove: 'prejugada', lowtime: 'poco tiempo', win: 'victoria', draw: 'empate', opening: 'apertura', glow: 'brillo', ripple: 'onda', trail: 'rastro', pulse: 'pulso', sparkle: 'destellos', sway: 'balanceo', zoom: 'zoom', ring: 'anillo', wave: 'marea', flash: 'destello' },
-    fr: { label: 'Immersion', move: 'coup', capture: 'capture', check: 'échec', castle: 'roque', promotion: 'promotion', premove: 'pré-coup', lowtime: 'temps faible', win: 'victoire', draw: 'nulle', opening: 'ouverture', glow: 'éclat', ripple: 'onde', trail: 'trace', pulse: 'pouls', sparkle: 'étincelles', sway: 'balancement', zoom: 'zoom', ring: 'anneau', wave: 'vague', flash: 'flash' },
-    ru: { label: 'Погружение', move: 'ход', capture: 'взятие', check: 'шах', castle: 'рокировка', promotion: 'превращение', premove: 'предход', lowtime: 'мало времени', win: 'победа', draw: 'ничья', opening: 'дебют', glow: 'свечение', ripple: 'волна', trail: 'след', pulse: 'пульс', sparkle: 'искры', sway: 'качание', zoom: 'зум', ring: 'кольцо', wave: 'прилив', flash: 'вспышка' },
-    de: { label: 'Immersion', move: 'Zug', capture: 'Schlagen', check: 'Schach', castle: 'Rochade', promotion: 'Umwandlung', premove: 'Vorzug', lowtime: 'wenig Zeit', win: 'Sieg', draw: 'Remis', opening: 'Eröffnung', glow: 'Glühen', ripple: 'Welle', trail: 'Spur', pulse: 'Puls', sparkle: 'Funken', sway: 'Schwanken', zoom: 'Zoom', ring: 'Ring', wave: 'Flut', flash: 'Blitz' },
-    hi: { label: 'इमर्शन', move: 'चाल', capture: 'कैप्चर', check: 'शह', castle: 'कैसलिंग', promotion: 'प्रमोशन', premove: 'प्री-मूव', lowtime: 'कम समय', win: 'जीत', draw: 'ड्रॉ', opening: 'ओपनिंग', glow: 'चमक', ripple: 'लहर', trail: 'निशान', pulse: 'धड़कन', sparkle: 'चिंगारी', sway: 'झूलना', zoom: 'ज़ूम', ring: 'घेरा', wave: 'ज्वार', flash: 'फ़्लैश' }
-  };
-  function lang() {
-    try { return WORDS[localStorage.getItem('capybara-language')] ? localStorage.getItem('capybara-language') : 'pt'; }
-    catch (e) { return 'pt'; }
-  }
   function enabled() {
-    try { return localStorage.getItem('capybara-immersion100') !== 'false'; } catch (e) { return true; }
+    try {
+      var saved = localStorage.getItem('capybara-animations');
+      if (saved === null) saved = localStorage.getItem('capybara-immersion100');  // migra a preferencia antiga
+      return saved !== 'false';
+    } catch (e) { return true; }
   }
-  function reduced() {
-    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function apply() {
+    var on = enabled();
+    if (document.body) document.body.classList.toggle('capybara-no-animations', !on);
+    var button = document.getElementById('cfg-toggle-animations');
+    if (button) button.checked = on;
+    return on;
   }
-  var catalog = [];
-  CONTEXTS.forEach(function (context) {
-    EFFECTS.forEach(function (effect) { catalog.push({ context: context, effect: effect }); });
-  });
-  function nameOf(entry) {
-    var words = WORDS[lang()];
-    return words.label + ': ' + words[entry.effect] + ' · ' + words[entry.context];
-  }
-  var lastSignature = '';
-  function play(context, seed) {
-    // Sem flash/zoom/balanço no tabuleiro: piscava a cada lance. A imersão
-    // fica só no nome do momento, sem mexer nas peças.
-    var board = document.getElementById('board');
-    if (board) EFFECTS.forEach(function (name) { board.classList.remove('immersion-fx-' + name); });
-    var label = document.getElementById('beta-immersion-name');
-    if (label) label.textContent = '';
-  }
-  function contextOf(state, san) {
-    if (state.over) return /#/.test(san) ? 'win' : 'draw';
-    if (/=/.test(san)) return 'promotion';
-    if (/^O-O/.test(san)) return 'castle';
-    if (/[+#]/.test(san)) return 'check';
-    if (/x/.test(san)) return 'capture';
-    if (state.history.length <= 6) return 'opening';
-    return 'move';
-  }
-  function tick() {
-    if (document.hidden) return;
-    var provided = typeof window.__capybaraBetaState === 'function' ? window.__capybaraBetaState() : null;
-    if (!provided || !provided.matchActive) return;
-    var history = provided.history || [];
-    var last = history[history.length - 1];
-    var signature = history.length + ':' + (last ? last.uci : '') + ':' + (provided.playerTime <= 20 ? 'low' : '');
-    if (signature === lastSignature) return;
-    var first = !lastSignature;
-    lastSignature = signature;
-    if (first || !last) return;
-    var state = { over: provided.game && provided.game.game_over && provided.game.game_over(), history: history };
-    var context = contextOf(state, String(last.san || ''));
-    if (context === 'move' && provided.playerTime <= 20 && provided.playerTime > 0) context = 'lowtime';
-    play(context, history.length * 7 + context.length);
-  }
-  window.CapybaraImmersion100 = {
-    catalog: catalog,
-    nameOf: nameOf,
-    play: play,
-    toggle: function () {
-      var next = !enabled();
-      try { localStorage.setItem('capybara-immersion100', String(next)); } catch (e) { /* sem storage */ }
-      var button = document.getElementById('cfg-toggle-animations');
-      if (button) button.checked = next;
-      if (next) play('opening', 3);
+  window.CapybaraAnimations = {
+    enabled: enabled,
+    toggle: function (on) {
+      var next = typeof on === 'boolean' ? on : !enabled();
+      try { localStorage.setItem('capybara-animations', String(next)); } catch (e) { /* sem storage */ }
+      apply();
     }
   };
-  document.addEventListener('DOMContentLoaded', function () {
-    var button = document.getElementById('cfg-toggle-animations');
-    if (button) button.checked = enabled();
-    setInterval(tick, 600);
-  });
+  if (document.body) apply();
+  document.addEventListener('DOMContentLoaded', apply);
 })();
 
 /* Capivara guia imersiva: aparece de vez em quando e nos momentos marcantes
@@ -570,17 +607,17 @@
    comemorando ou apoiando, traduzida nos 7 idiomas. */
 (function () {
   var MESSAGES = {
-    pt: { first_mate_given:'XEQUE-MATE! Seu primeiro mate, que orgulho! ', first_win:'Sua primeira vitória! Eu sabia que você conseguia!', first_mate_taken:'Levou mate dessa vez... acontece com todo mundo. Respira e vamos pra próxima, você consegue!', mission:'Missão concluída! Você tá voando! ⭐', win:'Vitória! Jogou demais!', draw:'Empate lutado até o fim. Respeito!', loss:'Não foi dessa vez, mas cada partida ensina. Bora de novo?', hello:'Oi! Eu sou a capivara guia. No fim da partida, Revisar mostra minerais, barrinha e seta do melhor lance. Dúvidas? Configurações > O que fazer?' },
-    en: { first_mate_given:'CHECKMATE! Your first mate, so proud! ', first_win:'Your first win! I knew you could do it!', first_mate_taken:'You got mated this time... it happens to everyone. Breathe and let us go again, you got this!', mission:'Mission complete! You are flying! ⭐', win:'Victory! Great game!', draw:'A hard-fought draw. Respect!', loss:'Not this time, but every game teaches. One more?', hello:'Hi! I am the capybara guide. After the game, Review shows minerals, the bar and the best-move arrow. Questions? Settings > What to do?' },
-    es: { first_mate_given:'¡JAQUE MATE! Tu primer mate, ¡qué orgullo! ', first_win:'¡Tu primera victoria! ¡Sabía que podías!', first_mate_taken:'Te dieron mate esta vez... le pasa a todo el mundo. Respira y vamos de nuevo, ¡tú puedes!', mission:'¡Misión completada! ¡Estás volando! ⭐', win:'¡Victoria! ¡Gran partida!', draw:'Tablas luchadas hasta el final. ¡Respeto!', loss:'No fue esta vez, pero cada partida enseña. ¿Otra?', hello:'¡Hola! Soy la capibara guía. Al final, Revisar muestra minerales, la barra y la flecha de la mejor jugada. ¿Dudas? Ajustes > ¿Qué hacer?' },
-    fr: { first_mate_given:'ÉCHEC ET MAT ! Ton premier mat, quelle fierté ! ', first_win:'Ta première victoire ! Je savais que tu pouvais !', first_mate_taken:'Mat cette fois... ça arrive à tout le monde. Respire et on repart, tu vas y arriver !', mission:'Mission accomplie ! Tu voles ! ⭐', win:'Victoire ! Super partie !', draw:'Nulle combattue jusqu au bout. Respect !', loss:'Pas cette fois, mais chaque partie apprend. Encore une ?', hello:'Salut ! Je suis le capybara guide. Après la partie, Revoir montre les minéraux, la barre et la flèche du meilleur coup. Des questions ? Réglages > Que faire ?' },
-    ru: { first_mate_given:'МАТ! Твой первый мат, горжусь! ', first_win:'Твоя первая победа! Я знала, что получится!', first_mate_taken:'В этот раз мат тебе... бывает со всеми. Выдохни и давай ещё, ты сможешь!', mission:'Миссия выполнена! Ты летишь! ⭐', win:'Победа! Отличная партия!', draw:'Боевая ничья. Уважение!', loss:'Не в этот раз, но каждая партия учит. Ещё одну?', hello:'Привет! Я капибара-гид. После партии разбор покажет минералы, шкалу и стрелку лучшего хода. Вопросы? Настройки > Что делать?' },
-    de: { first_mate_given:'SCHACHMATT! Dein erstes Matt, so stolz! ', first_win:'Dein erster Sieg! Ich wusste, du schaffst es!', first_mate_taken:'Diesmal matt... passiert jedem. Atme durch und weiter, du schaffst das!', mission:'Mission erfüllt! Du fliegst! ⭐', win:'Sieg! Starke Partie!', draw:'Hart umkämpftes Remis. Respekt!', loss:'Diesmal nicht, aber jede Partie lehrt. Noch eine?', hello:'Hallo! Ich bin das Capybara-Maskottchen. Nach der Partie zeigt die Prüfung Minerale, Balken und Bestzug-Pfeil. Fragen? Einstellungen > Was tun?' },
-    hi: { first_mate_given:'शह-मात! तुम्हारी पहली मात, गर्व है! ', first_win:'तुम्हारी पहली जीत! मुझे पता था तुम कर सकते हो!', first_mate_taken:'इस बार मात मिली... सबके साथ होता है। साँस लो और फिर कोशिश करो, तुम कर सकते हो!', mission:'मिशन पूरा! तुम उड़ रहे हो! ⭐', win:'जीत! शानदार खेल!', draw:'अंत तक लड़ी बराबरी। सम्मान!', loss:'इस बार नहीं, लेकिन हर खेल सिखाता है। एक और?', hello:'नमस्ते! मैं कैपिबारा गाइड हूँ। खेल के बाद समीक्षा में खनिज, बार और सर्वश्रेष्ठ चाल का तीर दिखेगा। सवाल? सेटिंग्स > क्या करें?' }
+    pt: { first_mate_given:'XEQUE-MATE! Seu primeiro mate, que orgulho! ', first_win:'Sua primeira vitória! Eu sabia que você conseguia!', first_mate_taken:'Levou mate dessa vez... acontece com todo mundo. Respira e vamos pra próxima, você consegue!', mission:'Missão concluída! Você tá voando!', win:'Vitória! Jogou demais!', draw:'Empate lutado até o fim. Respeito!', loss:'Não foi dessa vez, mas cada partida ensina. Bora de novo?', hello:'Oi! Eu sou a capivara guia. No fim da partida, Revisar mostra minerais, barrinha e seta do melhor lance. Dúvidas? Configurações > O que fazer?' },
+    en: { first_mate_given:'CHECKMATE! Your first mate, so proud! ', first_win:'Your first win! I knew you could do it!', first_mate_taken:'You got mated this time... it happens to everyone. Breathe and let us go again, you got this!', mission:'Mission complete! You are flying!', win:'Victory! Great game!', draw:'A hard-fought draw. Respect!', loss:'Not this time, but every game teaches. One more?', hello:'Hi! I am the capybara guide. After the game, Review shows minerals, the bar and the best-move arrow. Questions? Settings > What to do?' },
+    es: { first_mate_given:'¡JAQUE MATE! Tu primer mate, ¡qué orgullo! ', first_win:'¡Tu primera victoria! ¡Sabía que podías!', first_mate_taken:'Te dieron mate esta vez... le pasa a todo el mundo. Respira y vamos de nuevo, ¡tú puedes!', mission:'¡Misión completada! ¡Estás volando!', win:'¡Victoria! ¡Gran partida!', draw:'Tablas luchadas hasta el final. ¡Respeto!', loss:'No fue esta vez, pero cada partida enseña. ¿Otra?', hello:'¡Hola! Soy la capibara guía. Al final, Revisar muestra minerales, la barra y la flecha de la mejor jugada. ¿Dudas? Ajustes > ¿Qué hacer?' },
+    fr: { first_mate_given:'ÉCHEC ET MAT ! Ton premier mat, quelle fierté ! ', first_win:'Ta première victoire ! Je savais que tu pouvais !', first_mate_taken:'Mat cette fois... ça arrive à tout le monde. Respire et on repart, tu vas y arriver !', mission:'Mission accomplie ! Tu voles !', win:'Victoire ! Super partie !', draw:'Nulle combattue jusqu au bout. Respect !', loss:'Pas cette fois, mais chaque partie apprend. Encore une ?', hello:'Salut ! Je suis le capybara guide. Après la partie, Revoir montre les minéraux, la barre et la flèche du meilleur coup. Des questions ? Réglages > Que faire ?' },
+    ru: { first_mate_given:'МАТ! Твой первый мат, горжусь! ', first_win:'Твоя первая победа! Я знала, что получится!', first_mate_taken:'В этот раз мат тебе... бывает со всеми. Выдохни и давай ещё, ты сможешь!', mission:'Миссия выполнена! Ты летишь!', win:'Победа! Отличная партия!', draw:'Боевая ничья. Уважение!', loss:'Не в этот раз, но каждая партия учит. Ещё одну?', hello:'Привет! Я капибара-гид. После партии разбор покажет минералы, шкалу и стрелку лучшего хода. Вопросы? Настройки > Что делать?' },
+    de: { first_mate_given:'SCHACHMATT! Dein erstes Matt, so stolz! ', first_win:'Dein erster Sieg! Ich wusste, du schaffst es!', first_mate_taken:'Diesmal matt... passiert jedem. Atme durch und weiter, du schaffst das!', mission:'Mission erfüllt! Du fliegst!', win:'Sieg! Starke Partie!', draw:'Hart umkämpftes Remis. Respekt!', loss:'Diesmal nicht, aber jede Partie lehrt. Noch eine?', hello:'Hallo! Ich bin das Capybara-Maskottchen. Nach der Partie zeigt die Prüfung Minerale, Balken und Bestzug-Pfeil. Fragen? Einstellungen > Was tun?' },
+    hi: { first_mate_given:'शह-मात! तुम्हारी पहली मात, गर्व है! ', first_win:'तुम्हारी पहली जीत! मुझे पता था तुम कर सकते हो!', first_mate_taken:'इस बार मात मिली... सबके साथ होता है। साँस लो और फिर कोशिश करो, तुम कर सकते हो!', mission:'मिशन पूरा! तुम उड़ रहे हो!', win:'जीत! शानदार खेल!', draw:'अंत तक लड़ी बराबरी। सम्मान!', loss:'इस बार नहीं, लेकिन हर खेल सिखाता है। एक और?', hello:'नमस्ते! मैं कैपिबारा गाइड हूँ। खेल के बाद समीक्षा में खनिज, बार और सर्वश्रेष्ठ चाल का तीर दिखेगा। सवाल? सेटिंग्स > क्या करें?' }
   };
   var timer = null;
   function lang() {
-    try { return localStorage.getItem('capybara-language') || 'pt'; } catch (e) { return 'pt'; }
+    try { var l = String(localStorage.getItem('capybara-language') || 'pt').slice(0, 2).toLowerCase(); return MESSAGES[l] ? l : 'pt'; } catch (e) { return 'pt'; }  // Beta 129 (500#496)
   }
   function ensureEl() {
     var el = document.getElementById('capybara-guide');
@@ -607,12 +644,26 @@
     el.id = 'capybara-guide';
     clearTimeout(timer);
     timer = setTimeout(hide, 6000);
-    if (navigator.vibrate) navigator.vibrate(mood === 'support' ? [30, 60, 30] : [40, 60, 90]);
+    // Beta 125 (300#278): a guia vibrava direto, ignorando o interruptor
+    // de vibracao; passa pelo mesmo caminho das demais vibracoes.
+    if (window.CapybaraBeta && window.CapybaraBeta.vibrate) {
+      window.CapybaraBeta.vibrate(mood === 'support' ? [30, 60, 30] : [40, 60, 90]);
+    }
   }
   function firstTime(key) {
+    // Beta 125 (300#278): "primeira vitoria" era por aparelho — conta
+    // nova no mesmo celular nunca via, e a mesma conta em outro
+    // aparelho via de novo. Chave por conta quando logado.
+    var who = '';
     try {
-      if (localStorage.getItem('capybara-guide-' + key)) return false;
-      localStorage.setItem('capybara-guide-' + key, '1');
+      var provided = typeof window.__capybaraStudyState === 'function'
+        ? window.__capybaraStudyState() : null;
+      who = provided && provided.username
+        ? '-' + String(provided.username).toLowerCase() : '';
+    } catch (e) { who = ''; }
+    try {
+      if (localStorage.getItem('capybara-guide-' + key + who)) return false;
+      localStorage.setItem('capybara-guide-' + key + who, '1');
       return true;
     } catch (e) { return true; }
   }

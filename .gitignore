@@ -33,3 +33,20 @@ include/
 # Backups gerados por atualizações
 *.bak*
 backup_atualizar_*/
+
+# Beta 129 (500#418): config de editor nao vai no ZIP/repo
+settings.json
+.vscode/
+
+# Beta 139: chaves/keystore e artefatos de CI nunca vao ao repo
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+sbom.cdx.json
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml

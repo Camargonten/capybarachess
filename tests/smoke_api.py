@@ -89,12 +89,17 @@ if gid:
     call(alice, 'post', f'/game/{gid}/move', 'lance e2e4', 200, json={'move': 'e2e4'})
     call(alice, 'post', f'/game/{gid}/draw_offer', json={'action': 'offer'})
     call(alice, 'post', f'/game/{gid}/resign', 'desistir', (200, 400), json={})  # o bot pode aceitar o empate antes (aleatório)
-    call(alice, 'post', '/classic/rematch', json={'mode': 'blitz'})
+    call(alice, 'post', '/classic/rematch', json={'mode': 'blitz', 'game_id': gid})  # Beta 118: decisao presa a partida
 official = call(alice, 'post', '/game/create', 'partida bot oficial', 200, json={
     'mode': 'bot', 'color': 'black', 'time_control': '180,2', 'bot_number': 702, 'bot_rating': 2500})
 if official.get('game_id'):
     call(alice, 'post', f"/game/{official['game_id']}/abort", json={})
-call(alice, 'post', '/bot_move', json={'fen': 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'bot_rating': 800})
+# Beta 63: a dica (/bot_move) só vale na própria partida de treino, pelo game_id.
+training = call(alice, 'post', '/game/create', 'partida de treino p/ dica', 200, json={
+    'mode': 'bot', 'color': 'white', 'time_control': '180,2', 'bot_number': 1, 'rated': False})
+if training.get('game_id'):
+    call(alice, 'post', '/bot_move', 'dica na propria partida', 200, json={'game_id': training['game_id'], 'rating': 3000})
+    call(alice, 'post', f"/game/{training['game_id']}/abort", json={})
 
 # amigos, mensagens, presentes
 call(alice, 'post', '/friends/request', expect=200, json={'recipient': 'smoke_bob'})

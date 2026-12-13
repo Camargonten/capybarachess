@@ -1,0 +1,28 @@
+name: CodeQL
+
+# Beta 139 (500#92 parcial): analise estatica de seguranca do Python.
+# Beta 146 (500#92 parcial): JavaScript entra na analise (static/*.js
+# e o JS dos testes); antes so o Python era varrido.
+# Gitleaks segue fora: a action exige licenca p/ organizacoes (decisao
+# do dono). Pin por SHA segue aberto nas listas.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: github/codeql-action/init@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3
+        with:
+          languages: python, javascript-typescript
+      - uses: github/codeql-action/analyze@bd1677e6543e453c6fa94c1e3b3227af5a7d69d6 # v3

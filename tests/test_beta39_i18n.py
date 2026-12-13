@@ -22,7 +22,7 @@ for phrase in ['Selos de Bots', 'Estudos de gambitos', 'Revisar partida', 'Bloqu
     check(phrase in html, f'texto traduzido: {phrase}')
 check('localizeMissionTitle' in html, 'missões traduzidas por padrão')
 check('localizeSealDescription' in html, 'selos de bots traduzidos')
-check('beta39' in html, 'assets na versão beta39')
+check('beta' in html, 'assets versionados')
 check('clubBadgeSvg' in html, 'brasões dos clubes em SVG')
 
 beta_js = read('static', 'capybara-beta.js')

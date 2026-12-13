@@ -1,13 +1,65 @@
+"""Constantes de regra do jogo: ritmos, loja, missões, selos, bots e
+promos. Mudou regra de produto? É aqui (e nos testes), não espalhado
+pelos blueprints.
+"""
+import hashlib
+import logging
+import re
 import os
+import time
+from typing import NamedTuple
 
-# Calibração contra bots desligada (decisão do dono do projeto).
-CALIBRATION_ENABLED = False
+logger = logging.getLogger("capybara_constants")
 
-BOT_SEALS = {
-    'C': 'Capivarão', 'P': 'Pirata', 'M': 'Marinheiro', 'G': 'Governador',
-    'I': 'Imperador', 'NM': 'Pedro', 'FM': 'Dill', 'IM': 'Erick',
-    'GM': 'Anonimus', 'SP': 'Camargo', 'ST': 'Fish', 'RF': 'Rafachess'
-}
+# Beta 155 (MELHORIAS_300 #44): a calibracao 1 contra bots foi
+# removida de vez (decisao do dono: rating inicial 400, calibra
+# jogando). Nao ha flag para religar: sem codigo morto atras dela.
+
+# Beta 137 (300#153): conta nova nasce igual no cadastro com senha e
+# no Google — moedas/rating iniciais numa fonte só, sem literal
+# repetido nos dois cadastros divergir com o tempo.
+NEW_ACCOUNT_COINS = 100
+NEW_ACCOUNT_RATING = 400
+
+# Beta 158 (MELHORIAS_300 #41/#95): FEN da posicao inicial numa fonte
+# so. Antes o literal estava copiado em 6 INSERTs de partida
+# (game/social) e no DEFAULT da coluna games.fen; agora os INSERTs
+# passam INITIAL_FEN como parametro e o DDL interpola a mesma
+# constante -- valor gravado identico, sem mudar colunas nem semantica.
+INITIAL_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'
+
+
+def mark_new_account_welcome(conn, username, coins=NEW_ACCOUNT_COINS):
+    """Grava a marca das moedas iniciais (anti-farm de 24 h).
+
+    Beta 137 (300#153): mesma marca `welcome_coins:<nick>` =
+    `<instante>:<moedas>` que blueprints/social.py lê para travar
+    doar/presentear as moedas iniciais; antes cada cadastro montava
+    a chave e o valor na mão. Roda na transação do chamador (conn
+    já aberta), sem commit próprio."""
+    conn.execute(
+        "INSERT INTO server_state (key, value) VALUES (?, ?) "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        (f"welcome_coins:{username.casefold()}",
+         f"{time.time():.3f}:{coins}"))
+
+# Beta 138 (500#216/#217): fonte unica dos bots oficiais 1-12
+# (numero, nome, rating, selo). Criacao, restore, selo e classico
+# derivam daqui; antes cada caminho tinha tabela propria e o
+# Rafachess (12) existia so em algumas, divergindo em silencio.
+OFFICIAL_BOTS = (
+    (1, 'Capivarão', 500, 'C'), (2, 'Pirata', 1000, 'P'),
+    (3, 'Marinheiro', 1500, 'M'), (4, 'Governador', 2100, 'G'),
+    (5, 'Imperador', 2150, 'I'), (6, 'Pedro', 2300, 'NM'),
+    (7, 'Dill', 2400, 'FM'), (8, 'Erick', 2500, 'IM'),
+    (9, 'Anonimus', 2700, 'GM'), (10, 'Camargo', 2850, 'SP'),
+    (11, 'Fish', 3000, 'ST'), (12, 'Rafachess', 1900, 'RF'),
+)
+OFFICIAL_BOT_NAMES = {number: name for number, name, _r, _s in OFFICIAL_BOTS}
+OFFICIAL_BOT_RATINGS = {number: rating for number, _n, rating, _s in OFFICIAL_BOTS}
+BOT_SEAL_BY_NUMBER = {number: seal for number, _n, _r, seal in OFFICIAL_BOTS}
+BOT_NUMBER_BY_SEAL = {seal: number for number, _n, _r, seal in OFFICIAL_BOTS}
+BOT_SEALS = {seal: name for _number, name, _r, seal in OFFICIAL_BOTS}
 
 SHOP_ITEMS = {
     'frame_oak': 60, 'frame_bronze': 80, 'frame_steel': 100, 'frame_marble': 130,
@@ -30,6 +82,38 @@ TIME_CONTROLS = {
 }
 DEFAULT_TIME_CONTROL = '180,2'
 
+
+def parse_time_control(value):
+    """Ritmo pronto ou personalizado: "segundos_iniciais,acréscimo".
+
+    Personalizado aceita de 10 segundos a 2 horas iniciais e acréscimo
+    de 0 a 60 segundos por lance, sem passar do tempo inicial (Beta 131,
+    500#178: "10,60" recusado, "60,60" aceito; ritmos prontos intactos).
+    Retorna (inicial, acréscimo) ou None.
+    """
+    if not isinstance(value, str):
+        return None
+    if value in TIME_CONTROLS:
+        return TIME_CONTROLS[value]
+    # Beta 95: formato canônico — int() aceitava '1_0', '+60' e espaços.
+    match = re.fullmatch(r'(\d{1,4}),(\d{1,2})', value)
+    if not match:
+        return None
+    initial, increment = int(match.group(1)), int(match.group(2))
+    if 10 <= initial <= 7200 and 0 <= increment <= min(60, initial):  # Beta 131 (500#178)
+        return initial, increment
+    return None
+
+
+def canonical_time_control(value):
+    """Forma unica do ritmo ('060,00' -> '60,0') ou None se invalido.
+
+    Beta 127 (500#177): a fila comparava a string crua, entao o mesmo
+    ritmo com zeros a esquerda nunca pareava com a forma normal.
+    """
+    parsed = parse_time_control(value)
+    return f"{parsed[0]},{parsed[1]}" if parsed else None
+
 # Itens EXCLUSIVOS de missão (não aparecem para compra): item -> (nome, id da missão, raridade).
 # Mais rara = missão mais difícil. O item é entregue ao resgatar a missão.
 MISSION_ITEMS = {
@@ -47,45 +131,163 @@ MISSION_ITEMS = {
 }
 MISSION_ITEM_BY_MISSION = {_mid: _item for _item, (_n, _mid, _r) in MISSION_ITEMS.items()}
 
-PROMO_CODES = {
-    'capybara123': {
+# Beta 151 (500#134): as promos escassas (uso global limitado) nao
+# ficam mais em texto puro no fonte — quem le o repositorio nao
+# resgata o codigo de 4 usos. No fonte vai so o SHA-256 do codigo
+# legado; o resgate compara o hash do que foi digitado e grava em
+# promo_redemptions a chave de armazenamento (o proprio hash), nunca
+# o codigo. Resgate legitimo nao muda: quem tem o codigo continua
+# resgatando, e linhas legadas em texto puro sao migradas no boot
+# (core/db.py) e tambem casam na conferencia do resgate.
+# Rotacao: PROMO_CODE_BONUS_CAPIVARA / PROMO_CODE_NATAL no ambiente
+# (Render) trocam o codigo aceito por um novo de 12+ caracteres sem
+# tocar no fonte; o codigo antigo para de valer na hora e os limites
+# (global e por conta) seguem contando na mesma chave, entao rotacao
+# nao rearma premio ja resgatado. Env curta/colidindo e recusada com
+# erro no log e o codigo legado segue valendo (typo no painel nao
+# derruba a promo). O valor nunca vai ao log.
+
+
+def promo_storage_key(code):
+    """Chave opaca de um codigo promo (hash, nunca o texto puro)."""
+    return 'sha256:' + hashlib.sha256(
+        str(code or '').strip().lower().encode('utf-8')).hexdigest()
+
+
+# slug interno -> (hash do codigo legado, env de rotacao, regra)
+_SCARCE_PROMOS = {
+    'bonus_capivara': ('sha256:88ad1c3fa943eebf4d54454bf618e30a3ce362afe26dc50e89f6d56f6659fa55', 'PROMO_CODE_BONUS_CAPIVARA', {
         'type': 'coins',
         'amount': 100,
         'max_global_uses': 40,
         'admin_only': False,
         'description': '+100 Camarcoins de Bônus da Capivara'
-    },
-    'papainoel2025': {
+    }),
+    'natal': ('sha256:59882576f21121a1b17e5675eb5f87f60fa25dc75f84b475e9977c0e7c2fd774', 'PROMO_CODE_NATAL', {
         'type': 'coins',
         'amount': 1000,
         'max_global_uses': 4,
         'admin_only': False,
-        'description': '+1000 Moedas e Selo Especial de Natal'
-    },
+        # Beta 72: a descrição prometia um selo de Natal que nunca era
+        # entregue (e seria revogado no boot por revoke_unearned_seals,
+        # que só mantém selos de bot com vitórias). Promete só as moedas.
+        'description': '+1000 Moedas de Natal'
+    }),
 }
+
+# PROMO_CODES: chave de armazenamento -> regra. Promo escassa entra
+# pela chave-hash; codigo injetado em tempo de execucao (testes) pode
+# entrar em texto puro e continua aceito por find_promo_code.
+PROMO_CODES = {}
+# hash do codigo ACEITO -> (chave de armazenamento, regra). Na
+# rotacao por env os dois diferem: aceita o novo, conta no antigo.
+_PROMO_BY_ACCEPTED_HASH = {}
+for _slug, (_legacy_hash, _env_name, _cfg) in _SCARCE_PROMOS.items():
+    _accepted = _legacy_hash
+    _env_code = os.environ.get(_env_name, '').strip().lower()
+    if _env_code and len(_env_code) < 12:
+        logger.error(
+            "%s com menos de 12 caracteres; rotacao NAO ativada e o "
+            "codigo atual segue valendo. Troque por um codigo de pelo "
+            "menos 12 caracteres.", _env_name)
+    elif _env_code:
+        _env_hash = promo_storage_key(_env_code)
+        if _env_hash in _PROMO_BY_ACCEPTED_HASH:
+            logger.error(
+                "%s colide com outra promo escassa; rotacao NAO "
+                "ativada. Troque o codigo no ambiente.", _env_name)
+        else:
+            _accepted = _env_hash
+    _cfg = dict(_cfg, _storage_key=_legacy_hash)
+    PROMO_CODES[_legacy_hash] = _cfg
+    _PROMO_BY_ACCEPTED_HASH[_accepted] = (_legacy_hash, _cfg)
+del _slug, _legacy_hash, _env_name, _cfg, _accepted, _env_code
+
+
+def find_promo_code(code):
+    """(chave de armazenamento, regra) do codigo digitado, ou None.
+
+    Aceita promo escassa/ADM pelo hash (sem texto puro no fonte) e
+    codigo injetado em PROMO_CODES em texto puro (testes/legado). A
+    chave devolvida e o que vai para promo_redemptions: hash nas
+    promos reais, para vazamento do banco nao revelar codigo vivo.
+    """
+    normalized = str(code or '').strip().lower()
+    if not normalized:
+        return None
+    found = _PROMO_BY_ACCEPTED_HASH.get(promo_storage_key(normalized))
+    if found:
+        return found
+    cfg = PROMO_CODES.get(normalized)
+    if cfg is not None:
+        return cfg.get('_storage_key', normalized), cfg
+    return None
+
+
+def limited_promo_storage_keys():
+    """Chaves de armazenamento das promos de uso global limitado.
+
+    Reset de conta preserva essas linhas (limite global vale apos o
+    reset); a lista sai daqui para nao divergir do resgate.
+    """
+    return [cfg.get('_storage_key', key)
+            for key, cfg in PROMO_CODES.items()
+            if cfg.get('max_global_uses') is not None]
+
+
+def promo_storage_hashes():
+    """Hashes conhecidos p/ migrar resgate legado em texto puro."""
+    return {key for key in limited_promo_storage_keys()
+            if key.startswith('sha256:')}
+
 
 # Código de liberação total (catálogo + 2000 moedas), de uso único. Vem só da variável de ambiente
 # ADM_PROMO_CODE (Render), nunca do código-fonte. Não concede privilégio de administrador.
 _ADM_PROMO_CODE = os.environ.get('ADM_PROMO_CODE', '').strip().lower()
-if _ADM_PROMO_CODE and _ADM_PROMO_CODE not in PROMO_CODES:
-    PROMO_CODES[_ADM_PROMO_CODE] = {
+if _ADM_PROMO_CODE and find_promo_code(_ADM_PROMO_CODE):
+    # Beta 111 (#177): colisão com código público NÃO descarta o
+    # unlock_all em silêncio nem o entrega a quem digitar o código
+    # público primeiro — mantém o público e grita no log para o dono
+    # trocar o ADM_PROMO_CODE no Render. Beta 151: a colisao e
+    # conferida pelo hash (find_promo_code), sem texto puro no fonte.
+    logger.error("ADM_PROMO_CODE colide com código promocional público; "
+                 "unlock_all NÃO ativado. Troque o ADM_PROMO_CODE.")
+elif _ADM_PROMO_CODE and len(_ADM_PROMO_CODE) < 16:
+    # Beta 134 (500#82): codigo curto e adivinhavel (unlock_all de
+    # uso unico nao pode depender de segredo de poucos caracteres).
+    # Recusado com o mesmo grito no log da colisao acima; o dono
+    # troca por um codigo de 16+ caracteres no Render. O valor em
+    # si nunca vai ao log.
+    logger.error("ADM_PROMO_CODE com menos de 16 caracteres; "
+                 "unlock_all NAO ativado. Troque o ADM_PROMO_CODE "
+                 "por um codigo de pelo menos 16 caracteres.")
+elif _ADM_PROMO_CODE:
+    # Beta 151 (500#134): a chave em PROMO_CODES segue o codigo do
+    # ambiente (compatibilidade), mas o resgate grava so o hash
+    # (_storage_key) — banco vazado nao entrega o unlock_all vivo.
+    _adm_cfg = {
         'type': 'unlock_all',
         'max_global_uses': 1,
         'set_coins': 2000,
-        'description': 'Desbloqueia todo o catálogo da loja para uma única conta'
+        'description': 'Desbloqueia todo o catálogo da loja para uma única conta',
+        '_storage_key': promo_storage_key(_ADM_PROMO_CODE),
     }
+    PROMO_CODES[_ADM_PROMO_CODE] = _adm_cfg
+    _PROMO_BY_ACCEPTED_HASH[_adm_cfg['_storage_key']] = (
+        _adm_cfg['_storage_key'], _adm_cfg)
+    del _adm_cfg
 
 CLAN_BADGES = {
-    1: {"name": "Capivara Dourada", "icon": ""},
-    2: {"name": "Lâminas Cruzadas", "icon": ""},
-    3: {"name": "Coroa Real", "icon": ""},
-    4: {"name": "Fortaleza de Pedra", "icon": ""},
-    5: {"name": "Águia Estrategista", "icon": ""},
-    6: {"name": "Lobo das Sombras", "icon": ""},
-    7: {"name": "Dragão Lendário", "icon": ""},
-    8: {"name": "Relâmpago Tático", "icon": "⚡"},
-    9: {"name": "Diamante Mestre", "icon": ""},
-    10: {"name": "Leão Imperial", "icon": ""}
+    1: {"name": "Capivara Dourada"},
+    2: {"name": "Lâminas Cruzadas"},
+    3: {"name": "Coroa Real"},
+    4: {"name": "Fortaleza de Pedra"},
+    5: {"name": "Águia Estrategista"},
+    6: {"name": "Lobo das Sombras"},
+    7: {"name": "Dragão Lendário"},
+    8: {"name": "Relâmpago Tático"},  # Beta 44: brasão desenhado em SVG pela tela; sem glifo de emoji
+    9: {"name": "Diamante Mestre"},
+    10: {"name": "Leão Imperial"}
 }
 
 CLASSIC_LEGENDS = [
@@ -103,10 +305,10 @@ OLD_CLASSIC_LEGENDS = [
     "Ju Wenjun", "Aleksandra Goryachkina", "Kateryna Lagno", "Tan Zhongyi", "Nana Dzagnidze", "Pia Cramling",
 ]
 
-CLASSIC_OFFICIAL_BOTS = [
-    ("Capivarão", 500), ("Pirata", 1000), ("Marinheiro", 1500), ("Governador", 2100), ("Imperador", 2150),
-    ("Pedro", 2300), ("Dill", 2400), ("Erick", 2500), ("Anonimus", 2700), ("Camargo", 2850), ("Fish", 3000),
-]
+# Classico usa os oficiais 1-11 (sem Rafachess), derivados da
+# fonte unica acima (Beta 138, 500#216).
+CLASSIC_OFFICIAL_BOTS = [(name, rating) for _number, name, rating, _seal
+                         in OFFICIAL_BOTS[:11]]
 
 # Original parodies inspired by public chess personalities; these are not real-player
 # accounts and are intentionally excluded from the five calibration opponents.
@@ -148,92 +350,181 @@ CLASSIC_LAST_NAMES = {
 CLASSIC_STYLES = ["Tático", "Posicional", "Agressivo", "Defensivo", "Técnico", "Criativo", "Sólido"]
 CLASSIC_MODES = {'bullet': 'Bullet', 'blitz': 'Blitz', 'rapid': 'Rapid'}
 
+class MissionDefinition(NamedTuple):
+    # Beta 138 (300#179): campos nomeados em vez de tupla posicional
+    # (m[3] nao dizia se era alvo ou recompensa). Continua tupla:
+    # indice/desempacotamento antigos seguem valendo.
+    id: int
+    title: str
+    target: int
+    reward: int
+    difficulty: str
+    event_key: str
+
+
 MISSION_DEFINITIONS = [
-    (1, 'Vença sua primeira partida', 1, 10, 'Fácil', 'wins'),
-    (2, 'Vença uma partida Blitz', 1, 10, 'Fácil', 'wins_blitz'),
-    (3, 'Vença uma partida Bullet', 1, 10, 'Fácil', 'wins_bullet'),
-    (4, 'Vença uma partida Rápida', 1, 12, 'Fácil', 'wins_rapid'),
-    (5, 'Vença duas partidas', 2, 14, 'Fácil', 'wins'),
-    (6, 'Jogue três partidas', 3, 12, 'Fácil', 'games'),
-    (7, 'Vença duas partidas com pretas', 2, 18, 'Fácil', 'wins_black'),
-    (8, 'Supere seu rating: vença um bot 200+ acima', 1, 35, 'Difícil', 'upset_wins'),
-    (9, 'Vença com as brancas', 1, 8, 'Fácil', 'wins_white'),
-    (10, 'Vença com as pretas', 1, 8, 'Fácil', 'wins_black'),
-    (11, 'Jogue cinco partidas Blitz', 5, 15, 'Média', 'games_blitz'),
-    (12, 'Jogue cinco partidas Rápidas', 5, 18, 'Média', 'games_rapid'),
-    (13, 'Vença três partidas', 3, 20, 'Média', 'wins'),
-    (14, 'Vença cinco partidas', 5, 25, 'Média', 'wins'),
-    (15, 'Empate uma partida', 1, 8, 'Fácil', 'draws'),
-    (16, 'Vença um bot com rating 1000+', 1, 18, 'Média', 'wins_1000'),
-    (17, 'Vença um bot com rating 1500+', 1, 25, 'Média', 'wins_1500'),
-    (18, 'Vença três partidas com pretas', 3, 25, 'Média', 'wins_black'),
-    (19, 'Vença três partidas com brancas', 3, 25, 'Média', 'wins_white'),
-    (20, 'Vença por xeque-mate', 1, 20, 'Média', 'checkmate_wins'),
-    (21, 'Vença em até 20 lances seus', 1, 20, 'Média', 'quick_wins'),
-    (22, 'Promova um peão em uma partida', 1, 18, 'Média', 'promotion_games'),
-    (23, 'Capture cinco ou mais peças em uma partida', 1, 20, 'Média', 'capture_rich_games'),
-    (24, 'Faça roque em uma partida', 1, 12, 'Fácil', 'castling_games'),
-    (25, 'Dê xeque pelo menos três vezes em uma partida', 1, 18, 'Média', 'check_games'),
-    (26, 'Vença um bot com rating 2000+', 1, 35, 'Difícil', 'wins_2000'),
-    (27, 'Jogue 25 partidas', 25, 40, 'Difícil', 'games'),
-    (28, 'Vença dez partidas', 10, 45, 'Difícil', 'wins'),
-    (29, 'Vença uma partida sem capturar peças', 1, 30, 'Difícil', 'no_capture_wins'),
-    (30, 'Vença de pretas um bot com rating 2000+', 1, 50, 'Difícil', 'black_wins_2000'),
+    MissionDefinition(1, 'Vença sua primeira partida', 1, 10, 'Fácil', 'wins'),
+    MissionDefinition(2, 'Vença uma partida Blitz', 1, 10, 'Fácil', 'wins_blitz'),
+    MissionDefinition(3, 'Vença uma partida Bullet', 1, 10, 'Fácil', 'wins_bullet'),
+    MissionDefinition(4, 'Vença uma partida Rápida', 1, 12, 'Fácil', 'wins_rapid'),
+    MissionDefinition(5, 'Vença duas partidas', 2, 14, 'Fácil', 'wins'),
+    MissionDefinition(6, 'Jogue três partidas', 3, 12, 'Fácil', 'games'),
+    MissionDefinition(7, 'Vença duas partidas com pretas', 2, 18, 'Fácil', 'wins_black'),
+    MissionDefinition(8, 'Supere seu rating: vença um bot 200+ acima', 1, 35, 'Difícil', 'upset_wins'),
+    MissionDefinition(9, 'Vença com as brancas', 1, 8, 'Fácil', 'wins_white'),
+    MissionDefinition(10, 'Vença com as pretas', 1, 8, 'Fácil', 'wins_black'),
+    MissionDefinition(11, 'Jogue cinco partidas Blitz', 5, 15, 'Média', 'games_blitz'),
+    MissionDefinition(12, 'Jogue cinco partidas Rápidas', 5, 18, 'Média', 'games_rapid'),
+    MissionDefinition(13, 'Vença três partidas', 3, 20, 'Média', 'wins'),
+    MissionDefinition(14, 'Vença cinco partidas', 5, 25, 'Média', 'wins'),
+    MissionDefinition(15, 'Empate uma partida', 1, 8, 'Fácil', 'draws'),
+    MissionDefinition(16, 'Vença um bot com rating 1000+', 1, 18, 'Média', 'wins_1000'),
+    MissionDefinition(17, 'Vença um bot com rating 1500+', 1, 25, 'Média', 'wins_1500'),
+    MissionDefinition(18, 'Vença três partidas com pretas', 3, 25, 'Média', 'wins_black'),
+    MissionDefinition(19, 'Vença três partidas com brancas', 3, 25, 'Média', 'wins_white'),
+    MissionDefinition(20, 'Vença por xeque-mate', 1, 20, 'Média', 'checkmate_wins'),
+    MissionDefinition(21, 'Vença em até 20 lances seus', 1, 20, 'Média', 'quick_wins'),
+    MissionDefinition(22, 'Promova um peão em uma partida', 1, 18, 'Média', 'promotion_games'),
+    MissionDefinition(23, 'Capture cinco ou mais peças em uma partida', 1, 20, 'Média', 'capture_rich_games'),
+    MissionDefinition(24, 'Faça roque em uma partida', 1, 12, 'Fácil', 'castling_games'),
+    MissionDefinition(25, 'Dê xeque pelo menos três vezes em uma partida', 1, 18, 'Média', 'check_games'),
+    MissionDefinition(26, 'Vença um bot com rating 2000+', 1, 35, 'Difícil', 'wins_2000'),
+    MissionDefinition(27, 'Jogue 25 partidas', 25, 40, 'Difícil', 'games'),
+    MissionDefinition(28, 'Vença dez partidas', 10, 45, 'Difícil', 'wins'),
+    MissionDefinition(29, 'Vença uma partida sem capturar peças', 1, 30, 'Difícil', 'no_capture_wins'),
+    MissionDefinition(30, 'Vença de pretas um bot com rating 2000+', 1, 50, 'Difícil', 'black_wins_2000'),
     # --- missões que liberam cosméticos exclusivos (ver MISSION_ITEMS) ---
-    (31, 'Jogue 30 partidas', 30, 25, 'Média', 'games'),
-    (32, 'Vença 5 vezes um bot com rating 1500+', 5, 40, 'Difícil', 'wins_1500'),
-    (33, 'Dê xeque-mate em 10 partidas', 10, 60, 'Difícil', 'checkmate_wins'),
-    (34, 'Vença 5 vezes um bot com rating 2000+', 5, 90, 'Difícil', 'wins_2000'),
-    (35, 'Vença de pretas 3 vezes um bot com rating 2000+', 3, 150, 'Difícil', 'black_wins_2000'),
-    (36, 'Vença 10 partidas', 10, 30, 'Média', 'wins'),
-    (37, 'Vença 15 partidas com as pretas', 15, 45, 'Difícil', 'wins_black'),
-    (38, 'Vença 3 partidas sem capturar peças', 3, 70, 'Difícil', 'no_capture_wins'),
-    (39, 'Vença 10 vezes um bot com rating 2000+', 10, 120, 'Difícil', 'wins_2000'),
-    (40, 'Vença de pretas 8 vezes um bot com rating 2000+', 8, 200, 'Difícil', 'black_wins_2000'),
+    MissionDefinition(31, 'Jogue 30 partidas', 30, 25, 'Média', 'games'),
+    MissionDefinition(32, 'Vença 5 vezes um bot com rating 1500+', 5, 40, 'Difícil', 'wins_1500'),
+    MissionDefinition(33, 'Dê xeque-mate em 10 partidas', 10, 60, 'Difícil', 'checkmate_wins'),
+    MissionDefinition(34, 'Vença 5 vezes um bot com rating 2000+', 5, 90, 'Difícil', 'wins_2000'),
+    MissionDefinition(35, 'Vença de pretas 3 vezes um bot com rating 2000+', 3, 150, 'Difícil', 'black_wins_2000'),
+    MissionDefinition(36, 'Vença 10 partidas', 10, 30, 'Média', 'wins'),
+    MissionDefinition(37, 'Vença 15 partidas com as pretas', 15, 45, 'Difícil', 'wins_black'),
+    MissionDefinition(38, 'Vença 3 partidas sem capturar peças', 3, 70, 'Difícil', 'no_capture_wins'),
+    MissionDefinition(39, 'Vença 10 vezes um bot com rating 2000+', 10, 120, 'Difícil', 'wins_2000'),
+    MissionDefinition(40, 'Vença de pretas 8 vezes um bot com rating 2000+', 8, 200, 'Difícil', 'black_wins_2000'),
     # --- missões de Estudos (problemas resolvidos, sincronizados por conta) ---
-    (41, 'Estudos: resolva 1 problema', 1, 10, 'Fácil', 'study_solved'),
-    (42, 'Estudos: resolva 10 problemas', 10, 15, 'Fácil', 'study_solved'),
-    (43, 'Estudos: resolva 25 problemas', 25, 20, 'Fácil', 'study_solved'),
-    (44, 'Estudos: resolva 50 problemas', 50, 30, 'Média', 'study_solved'),
-    (45, 'Estudos: resolva 100 problemas', 100, 45, 'Média', 'study_solved'),
-    (46, 'Estudos: resolva 250 problemas', 250, 70, 'Média', 'study_solved'),
-    (47, 'Estudos: resolva 500 problemas', 500, 110, 'Difícil', 'study_solved'),
-    (48, 'Estudos: resolva 1.000 problemas', 1000, 180, 'Difícil', 'study_solved'),
-    (49, 'Estudos: resolva os 2.500 problemas', 2500, 400, 'Difícil', 'study_solved'),
-    (50, 'Estudos: resolva 25 problemas de mate', 25, 35, 'Média', 'study_mate'),
-    (51, 'Estudos: resolva 100 problemas de mate', 100, 80, 'Difícil', 'study_mate'),
-    (52, 'Estudos: resolva 25 de Ataque', 25, 30, 'Média', 'study_attack'),
-    (53, 'Estudos: resolva 25 de Defesa', 25, 30, 'Média', 'study_defense'),
-    (54, 'Estudos: resolva 25 de Avanços de peão', 25, 30, 'Média', 'study_pawn'),
-    (55, 'Estudos: resolva 25 de Cavalos', 25, 30, 'Média', 'study_knight'),
-    (56, 'Estudos: resolva 25 de Bispos', 25, 30, 'Média', 'study_bishop'),
-    (57, 'Estudos: resolva 25 de Dama', 25, 30, 'Média', 'study_queen'),
-    (58, 'Estudos: resolva 25 de Rei', 25, 30, 'Média', 'study_king'),
-    (59, 'Estudos: resolva 10 em cada tema', 10, 60, 'Média', 'study_each_theme'),
-    (60, 'Estudos: resolva 100 em cada tema', 100, 220, 'Difícil', 'study_each_theme'),
+    MissionDefinition(41, 'Estudos: resolva 1 problema', 1, 10, 'Fácil', 'study_solved'),
+    MissionDefinition(42, 'Estudos: resolva 10 problemas', 10, 15, 'Fácil', 'study_solved'),
+    MissionDefinition(43, 'Estudos: resolva 25 problemas', 25, 20, 'Fácil', 'study_solved'),
+    MissionDefinition(44, 'Estudos: resolva 50 problemas', 50, 30, 'Média', 'study_solved'),
+    MissionDefinition(45, 'Estudos: resolva 100 problemas', 100, 45, 'Média', 'study_solved'),
+    MissionDefinition(46, 'Estudos: resolva 250 problemas', 250, 70, 'Média', 'study_solved'),
+    MissionDefinition(47, 'Estudos: resolva 500 problemas', 500, 110, 'Difícil', 'study_solved'),
+    MissionDefinition(48, 'Estudos: resolva 1.000 problemas', 1000, 180, 'Difícil', 'study_solved'),
+    MissionDefinition(49, 'Estudos: resolva os 2.500 problemas', 2500, 400, 'Difícil', 'study_solved'),
+    MissionDefinition(50, 'Estudos: resolva 25 problemas de mate', 25, 35, 'Média', 'study_mate'),
+    MissionDefinition(51, 'Estudos: resolva 100 problemas de mate', 100, 80, 'Difícil', 'study_mate'),
+    MissionDefinition(52, 'Estudos: resolva 25 de Ataque', 25, 30, 'Média', 'study_attack'),
+    MissionDefinition(53, 'Estudos: resolva 25 de Defesa', 25, 30, 'Média', 'study_defense'),
+    MissionDefinition(54, 'Estudos: resolva 25 de Avanços de peão', 25, 30, 'Média', 'study_pawn'),
+    MissionDefinition(55, 'Estudos: resolva 25 de Cavalos', 25, 30, 'Média', 'study_knight'),
+    MissionDefinition(56, 'Estudos: resolva 25 de Bispos', 25, 30, 'Média', 'study_bishop'),
+    MissionDefinition(57, 'Estudos: resolva 25 de Dama', 25, 30, 'Média', 'study_queen'),
+    MissionDefinition(58, 'Estudos: resolva 25 de Rei', 25, 30, 'Média', 'study_king'),
+    MissionDefinition(59, 'Estudos: resolva 10 em cada tema', 10, 60, 'Média', 'study_each_theme'),
+    MissionDefinition(60, 'Estudos: resolva 100 em cada tema', 100, 220, 'Difícil', 'study_each_theme'),
     # --- missões de gambitos (exercícios resolvidos, sincronizados por conta) ---
-    (61, 'Gambitos: resolva 1 exercício', 1, 10, 'Fácil', 'gambit_solved'),
-    (62, 'Gambitos: resolva 10 exercícios', 10, 15, 'Fácil', 'gambit_solved'),
-    (63, 'Gambitos: resolva 25 exercícios', 25, 20, 'Fácil', 'gambit_solved'),
-    (64, 'Gambitos: resolva 50 exercícios', 50, 35, 'Média', 'gambit_solved'),
-    (65, 'Gambitos: resolva 100 exercícios', 100, 55, 'Média', 'gambit_solved'),
-    (66, 'Gambitos: resolva 250 exercícios', 250, 110, 'Difícil', 'gambit_solved'),
-    (67, 'Gambitos: resolva os 500 exercícios', 500, 250, 'Difícil', 'gambit_solved'),
-    (68, 'Gambitos: resolva 10 em cada gambito', 10, 70, 'Média', 'gambit_each'),
-    (69, 'Gambitos: resolva 25 em cada gambito', 25, 140, 'Difícil', 'gambit_each'),
-    (70, 'Gambitos: complete os 10 gambitos', 50, 300, 'Difícil', 'gambit_each'),
-    (71, 'Gambitos: complete o Gambito do Rei', 50, 60, 'Média', 'gambit_kings'),
-    (72, 'Gambitos: complete o Gambito da Dama', 50, 60, 'Média', 'gambit_queens'),
-    (73, 'Gambitos: complete o Gambito Evans', 50, 60, 'Média', 'gambit_evans'),
-    (74, 'Gambitos: complete o Gambito Dinamarquês', 50, 60, 'Média', 'gambit_danish'),
-    (75, 'Gambitos: complete o Gambito Escocês', 50, 60, 'Média', 'gambit_scotch'),
-    (76, 'Gambitos: complete o Gambito Budapeste', 50, 60, 'Média', 'gambit_budapest'),
-    (77, 'Gambitos: complete o Gambito Benko', 50, 60, 'Média', 'gambit_benko'),
-    (78, 'Gambitos: complete o Gambito Letão', 50, 60, 'Média', 'gambit_latvian'),
-    (79, 'Gambitos: complete o Gambito Englund', 50, 60, 'Média', 'gambit_englund'),
-    (80, 'Gambitos: complete o Gambito Smith-Morra', 50, 60, 'Média', 'gambit_smith-morra'),
+    MissionDefinition(61, 'Gambitos: resolva 1 exercício', 1, 10, 'Fácil', 'gambit_solved'),
+    MissionDefinition(62, 'Gambitos: resolva 10 exercícios', 10, 15, 'Fácil', 'gambit_solved'),
+    MissionDefinition(63, 'Gambitos: resolva 25 exercícios', 25, 20, 'Fácil', 'gambit_solved'),
+    MissionDefinition(64, 'Gambitos: resolva 50 exercícios', 50, 35, 'Média', 'gambit_solved'),
+    MissionDefinition(65, 'Gambitos: resolva 100 exercícios', 100, 55, 'Média', 'gambit_solved'),
+    MissionDefinition(66, 'Gambitos: resolva 250 exercícios', 250, 110, 'Difícil', 'gambit_solved'),
+    MissionDefinition(67, 'Gambitos: resolva os 500 exercícios', 500, 250, 'Difícil', 'gambit_solved'),
+    MissionDefinition(68, 'Gambitos: resolva 10 em cada gambito', 10, 70, 'Média', 'gambit_each'),
+    MissionDefinition(69, 'Gambitos: resolva 25 em cada gambito', 25, 140, 'Difícil', 'gambit_each'),
+    MissionDefinition(70, 'Gambitos: complete os 10 gambitos', 50, 300, 'Difícil', 'gambit_each'),
+    MissionDefinition(71, 'Gambitos: complete o Gambito do Rei', 50, 60, 'Média', 'gambit_kings'),
+    MissionDefinition(72, 'Gambitos: complete o Gambito da Dama', 50, 60, 'Média', 'gambit_queens'),
+    MissionDefinition(73, 'Gambitos: complete o Gambito Evans', 50, 60, 'Média', 'gambit_evans'),
+    MissionDefinition(74, 'Gambitos: complete o Gambito Dinamarquês', 50, 60, 'Média', 'gambit_danish'),
+    MissionDefinition(75, 'Gambitos: complete o Gambito Escocês', 50, 60, 'Média', 'gambit_scotch'),
+    MissionDefinition(76, 'Gambitos: complete o Gambito Budapeste', 50, 60, 'Média', 'gambit_budapest'),
+    MissionDefinition(77, 'Gambitos: complete o Gambito Benko', 50, 60, 'Média', 'gambit_benko'),
+    MissionDefinition(78, 'Gambitos: complete o Gambito Letão', 50, 60, 'Média', 'gambit_latvian'),
+    MissionDefinition(79, 'Gambitos: complete o Gambito Englund', 50, 60, 'Média', 'gambit_englund'),
+    MissionDefinition(80, 'Gambitos: complete o Gambito Smith-Morra', 50, 60, 'Média', 'gambit_smith-morra'),
+    # --- recompensa a cada 100 de rating recorde (sugestão do Erick) ---
+    MissionDefinition(81, 'Rating recorde: alcance 500', 500, 50, 'Fácil', 'rating_peak'),
+    MissionDefinition(82, 'Rating recorde: alcance 600', 600, 50, 'Fácil', 'rating_peak'),
+    MissionDefinition(83, 'Rating recorde: alcance 700', 700, 50, 'Fácil', 'rating_peak'),
+    MissionDefinition(84, 'Rating recorde: alcance 800', 800, 50, 'Média', 'rating_peak'),
+    MissionDefinition(85, 'Rating recorde: alcance 900', 900, 50, 'Média', 'rating_peak'),
+    MissionDefinition(86, 'Rating recorde: alcance 1000', 1000, 60, 'Média', 'rating_peak'),
+    MissionDefinition(87, 'Rating recorde: alcance 1100', 1100, 60, 'Média', 'rating_peak'),
+    MissionDefinition(88, 'Rating recorde: alcance 1200', 1200, 60, 'Média', 'rating_peak'),
+    MissionDefinition(89, 'Rating recorde: alcance 1300', 1300, 70, 'Difícil', 'rating_peak'),
+    MissionDefinition(90, 'Rating recorde: alcance 1400', 1400, 70, 'Difícil', 'rating_peak'),
+    MissionDefinition(91, 'Rating recorde: alcance 1500', 1500, 80, 'Difícil', 'rating_peak'),
+    MissionDefinition(92, 'Rating recorde: alcance 1600', 1600, 80, 'Difícil', 'rating_peak'),
+    MissionDefinition(93, 'Rating recorde: alcance 1700', 1700, 90, 'Difícil', 'rating_peak'),
+    MissionDefinition(94, 'Rating recorde: alcance 1800', 1800, 90, 'Difícil', 'rating_peak'),
+    MissionDefinition(95, 'Rating recorde: alcance 1900', 1900, 100, 'Difícil', 'rating_peak'),
+    MissionDefinition(96, 'Rating recorde: alcance 2000', 2000, 120, 'Difícil', 'rating_peak'),
+    # --- problemas contra o tempo: resolver em até 15 segundos ---
+    MissionDefinition(97, 'Contra o tempo: resolva 1 problema em até 15s', 1, 15, 'Fácil', 'study_fast'),
+    MissionDefinition(98, 'Contra o tempo: resolva 5 problemas em até 15s', 5, 30, 'Média', 'study_fast'),
+    MissionDefinition(99, 'Contra o tempo: resolva 10 problemas em até 15s', 10, 50, 'Média', 'study_fast'),
+    MissionDefinition(100, 'Contra o tempo: resolva 25 problemas em até 15s', 25, 90, 'Difícil', 'study_fast'),
+    MissionDefinition(101, 'Contra o tempo: resolva 50 problemas em até 15s', 50, 160, 'Difícil', 'study_fast'),
     # MISSOES_EXTRA_FIM
 ]
+
+# Beta 135 (500#218): validacao estrutural das missoes na importacao.
+# Definicao podre (id duplicado, alvo zerado, recompensa negativa,
+# dificuldade fora da lista, item apontando p/ missao inexistente)
+# derruba o boot com mensagem clara em vez de quebrar resgate/lista
+# em producao. event_key novo NAO derruba: so precisa ser texto
+# nao-vazio (quem consome ja ignora evento desconhecido).
+_MISSION_DIFFICULTIES = frozenset({'Fácil', 'Média', 'Difícil'})
+
+
+def _validate_mission_definitions(definitions=None, items=None):
+    definitions = MISSION_DEFINITIONS if definitions is None else definitions
+    items = MISSION_ITEMS if items is None else items
+    def _fail(motivo):
+        raise ValueError(f"MISSION_DEFINITIONS inválida: {motivo}")
+    if not isinstance(definitions, (list, tuple)) or not definitions:
+        _fail("lista vazia ou nao e lista")
+    seen_ids = set()
+    for entry in definitions:
+        if not isinstance(entry, (list, tuple)) or len(entry) != 6:
+            _fail(f"entrada sem 6 campos: {entry!r}")
+        mission_id, title, target, reward, difficulty, event_key = entry
+        if isinstance(mission_id, bool) or not isinstance(mission_id, int) or mission_id <= 0:
+            _fail(f"id de missao invalido: {mission_id!r}")
+        if mission_id in seen_ids:
+            _fail(f"id de missao duplicado: {mission_id}")
+        seen_ids.add(mission_id)
+        if not isinstance(title, str) or not title.strip():
+            _fail(f"missao {mission_id} sem titulo")
+        if isinstance(target, bool) or not isinstance(target, int) or target <= 0:
+            _fail(f"missao {mission_id} com alvo invalido: {target!r}")
+        if isinstance(reward, bool) or not isinstance(reward, int) or reward < 0:
+            _fail(f"missao {mission_id} com recompensa invalida: {reward!r}")
+        if difficulty not in _MISSION_DIFFICULTIES:
+            _fail(f"missao {mission_id} com dificuldade fora da lista: {difficulty!r}")
+        if not isinstance(event_key, str) or not event_key.strip():
+            _fail(f"missao {mission_id} com event_key vazio")
+    # Item exclusivo <-> missao: todo item aponta p/ missao existente
+    # e nenhuma missao entrega dois itens (o resgate entrega um so).
+    item_mission_ids = []
+    for item_id, item_info in items.items():
+        if not isinstance(item_id, str) or not item_id.strip():
+            _fail(f"item de missao com id invalido: {item_id!r}")
+        if not isinstance(item_info, (list, tuple)) or len(item_info) != 3:
+            _fail(f"item {item_id} sem (nome, missao, raridade)")
+        if item_info[1] not in seen_ids:
+            _fail(f"item {item_id} aponta p/ missao inexistente: {item_info[1]!r}")
+        item_mission_ids.append(item_info[1])
+    if len(item_mission_ids) != len(set(item_mission_ids)):
+        _fail("duas recompensas de item para a mesma missao")
+    return True
+
+
+_validate_mission_definitions()
 
 # Selo de um bot oficial: exige vencer esse bot esta quantidade de vezes (partidas reais, não restauradas).
 SEAL_WINS_REQUIRED = 3

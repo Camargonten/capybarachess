@@ -1,0 +1,152 @@
+"""Beta 253 (i18n): fatia 14 dos +4 idiomas — frases fora de qualquer dicionario.
+
+Pedido de Gabriel em 2026-12-12 18:35: somar chines
+simplificado, ucraniano, turco e arabe (RTL) aos 7 idiomas,
+traduzindo o jogo inteiro em fatias, sem fingir completo.
+Fatias: 1 infra (Beta 240), 2 Kids (241), 3 ABC (242),
+4 Estudos (243), 5 pagina principal login/lobby (244),
+6 tutorial guiado (245), 7 lider/clube, calibracao, partidas
+ao vivo e desafio direto (246), 8 restante de featurePhrases
+(247), 9 fila/ritmos/clube (248), 10 copiar/PGN/conta/perfil
+(249), 11 restante de additionalPagePhrases (250), 12
+primeiras 40 do pagePhrases (251), 13 restantes do
+pagePhrases (252). Nesta fatia, 48 frases literais usadas via
+localizeStaticPhrase/translateFeaturePhrase que nao existiam
+em nenhum dicionario zh/uk/tr/ar (conta/conexao/erros de
+partida, dica, reinicio de conta em 3 confirmacoes, clube e
+bloqueio), total 1245 frases por idioma nos +4 em
+additionalPagePhrases. Restam 138 frases fora de qualquer
+dicionario nos +4 e o fallback PT dos 7 idiomas, registrados
+no item 500#497, sem fingir completo.
+
+DATABASE_PATH=<descartavel> python3 tests/test_beta253_i18n.py
+"""
+import os
+import re
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+errors = []
+
+
+def check(cond, label):
+    print(('ok   ' if cond else 'FALHA'), label)
+    if cond:
+        return
+    errors.append(label)
+
+
+def read(*parts):
+    with open(os.path.join(ROOT, *parts), encoding='utf-8') as fh:
+        return fh.read()
+
+
+def placeholders(texto):
+    return sorted(re.findall(r'\{(\w+)\}', texto))
+
+
+def main():
+    tpl = read('templates', 'index.html', 'index.html')
+    kids = read('static', 'capybara-kids.js')
+    abc = read('static', 'capybara-abc.js')
+    studies = read('static', 'capybara-studies.js')
+
+    check("'0.9.0-beta.289'" in read('core', 'config.py'),
+          'APP_VERSION beta.289')
+    # additionalPagePhrases: 436 chaves por idioma nos +4,
+    # placeholders iguais aos da chave em portugues.
+    inicio = tpl.index('const additionalPagePhrases = {')
+    fim = tpl.index('const featurePhrases = {')
+    seg = tpl[inicio:fim]
+    pares = {}
+    for lang in ('zh', 'uk', 'tr', 'ar'):
+        bloco = seg[seg.index('            %s: {' % lang):]
+        bloco = bloco[:bloco.index('\n            }')]
+        entradas = re.findall(r'^                "(.*?)": "(.*?)",?$',
+                              bloco, re.M)
+        pares[lang] = dict(entradas)
+        check(len(entradas) == 1245,
+              'additionalPagePhrases %s: 1245 frases (%d)'
+              % (lang, len(entradas)))
+        ruins = [k for k, v in entradas
+                 if not v.strip() or placeholders(k) != placeholders(v)]
+        check(not ruins,
+              'additionalPagePhrases %s: sem vazia e placeholders '
+              'iguais (%d problemas)' % (lang, len(ruins)))
+    # As 48 chaves da fatia 14 existem nos 4 idiomas.
+    novas = [
+        "Cancelar", "Comprar", "Copiar", "Carregando...",
+        "Coletar tudo", "Coletando...", "Resgatando...",
+        "Aguardando há {time}", "Aceitar revanche",
+        "Recusar revanche", "Rever", "Sair para o menu",
+        "Deseja realmente desistir da partida?",
+        "Erro de conexão. Tente novamente.",
+        "Erro de conexão ao desistir.",
+        "Erro de conexão ao propor empate.",
+        "Erro de conexão ao voltar lance.",
+        "Não foi possível entrar.",
+        "Não foi possível criar a conta.",
+        "Não foi possível atualizar agora.",
+        "Calculando dica...",
+        "Aguarde a sua vez para pedir uma dica.",
+        "Dica indisponível agora.", "Dica: {move}",
+        "Conta excluída. Sentiremos sua falta!",
+        "Conta reiniciada. Entre novamente para começar do zero.",
+        "Senha alterada. Entre novamente.",
+        "Para reiniciar a conta, confirme sua senha:",
+        "Digite sua senha para confirmar:",
+        "1ª confirmação: quero continuar",
+        "2ª confirmação: perder tudo",
+        "3ª confirmação: reiniciar minha conta",
+        "1 de 3 confirmações: você perderá todos os dados de jogo permanentemente.",
+        "2 de 3 confirmações: não será possível recuperar seus itens, rating ou amizades.",
+        "3 de 3 confirmações: reiniciando sua conta...",
+        "Você saiu do clube.",
+        "Deseja realmente sair deste clube?",
+        "Sair do clube", "Desbloquear", "Bloquear", "Bloqueada",
+        "Ninguém bloqueado.", "Usuários bloqueados",
+        "Você bloqueou esta pessoa.", "Vocês já são amigos.",
+        "Pedido de amizade enviado.", "Online agora", "Apelido",
+    ]
+    check(len(novas) == 48, 'fatia 14 com 48 chaves (%d)' % len(novas))
+    for lang in ('zh', 'uk', 'tr', 'ar'):
+        faltam = [k for k in novas if k not in pares[lang]]
+        check(not faltam,
+              'fatia 14 completa em %s (%d faltantes)' % (lang, len(faltam)))
+    # Fragmentos reais da fatia 14.
+    for frag in ('取消', '购买', '账户已删除', '连接错误',
+                 'Скасувати', 'Купити', 'Обліковий запис видалено',
+                 'Помилка з’єднання',
+                 'İptal', 'Satın al', 'Hesap silindi', 'Bağlantı hatası',
+                 'إلغاء', 'شراء', 'تم حذف الحساب', 'خطأ في الاتصال'):
+        check(frag in seg, 'frase da fatia 14 presente: %s' % frag[:28])
+    # Fatias anteriores seguem completas nos +4 (regressao).
+    check('allLabels[currentLanguage] || allLabels.en' in tpl,
+          'login com guarda de fallback (regressao)')
+    check('tutorialLabels.zh = tutorialLabels.en' not in tpl,
+          'tutorialLabels sem alias en nos +4 (regressao)')
+    for frag in ('祝对局愉快！— Camargo', 'вдалих партій! — Камарго',
+                 'iyi maçlar! — Camargo', 'مباريات موفقة! — كامارغو'):
+        check(frag in tpl, 'assinatura do guia presente: %s' % frag[:24])
+    check("l === 'zh' || l === 'uk' || l === 'tr' || l === 'ar' ? 'en' : 'pt'"
+          not in kids, 'Kids segue sem fallback en (regressao)')
+    check("l === 'zh' || l === 'uk' || l === 'tr' || l === 'ar' ? 'en' : 'pt'"
+          not in abc, 'ABC segue sem fallback en (regressao)')
+    check("lg === 'zh' || lg === 'uk' || lg === 'tr' || lg === 'ar' ? 'en' : 'pt'"
+          not in studies, 'Estudos segue sem fallback en (regressao)')
+    for nome, txt in [('template', tpl), ('kids', kids),
+                      ('abc', abc), ('studies', studies)]:
+        check('\ufffd' not in txt, 'sem U+FFFD no %s' % nome)
+    regra_toast = ('body.beta-focus #connection-toast { bottom: '
+                   'calc(150px + env(safe-area-inset-bottom, 0px)); }')
+    check(tpl.count(regra_toast) == 1,
+          'regra CSS do toast em modo foco preservada (1x)')
+    if errors:
+        print('\nBeta 253 (i18n fatia 14): %d FALHA(s)' % len(errors))
+        return 1
+    print('\nBeta 253 (i18n fatia 14): tudo verde.')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

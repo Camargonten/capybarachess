@@ -1,4 +1,4 @@
-"""Professional WSGI entry point; xadrez.py remains as a compatibility module."""
+"""Entrada WSGI (gunicorn/Render). A montagem do app vive em xadrez.py."""
 
 from core.config import APP_DEBUG, PORT
 from xadrez import app

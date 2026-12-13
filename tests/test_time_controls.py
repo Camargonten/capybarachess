@@ -46,7 +46,7 @@ def register(name):
 
 
 alice, bob = register('tc_alice'), register('tc_bob')
-JOIN = {'min_offset': -300, 'max_offset': 100000}
+JOIN = {'min_offset': -100000, 'max_offset': 100000}  # qualquer Elo: o rating muda a cada resignação do teste
 
 
 def new_game(control):
@@ -91,6 +91,10 @@ check(alice.post('/matchmaking/ranked/join', json={'time_control': '7,7', **JOIN
 check(alice.post('/challenges/direct', json={'recipient': 'tc_bob', 'time_control': '7,7'}).status_code == 400, 'desafio direto recusa ritmo inválido')
 alice.post('/matchmaking/ranked/leave', json={})
 limiter._requests.clear()
+# Beta 159 (500#244): desafio direto exige amizade confirmada.
+with get_db() as conn:
+    conn.execute("INSERT OR IGNORE INTO friend_requests (sender, recipient, status) VALUES ('tc_alice', 'tc_bob', 'accepted')")
+    conn.commit()
 check(alice.post('/challenges/direct', json={'recipient': 'tc_bob', 'time_control': '300,0'}).status_code == 200, 'desafio direto aceita 5+0')
 with get_db() as conn:
     row = conn.execute("SELECT time_control FROM direct_challenges WHERE sender = 'tc_alice' ORDER BY id DESC LIMIT 1").fetchone()
@@ -163,14 +167,14 @@ game_id = new_bot_game()
 data = alice.post(f'/game/{game_id}/move', json={'move': 'e2e4'}).get_json()
 check(data.get('status') == 'active' and data.get('bot_move'), 'bot com tempo responde normalmente')
 
-set_bot_clock(game_id, 0.0)
+set_bot_clock(game_id, -1.0)  # Beta 131: 0,0 esta dentro da graca de 0,5s
 data = alice.post(f'/game/{game_id}/move', json={'move': 'd2d4'}).get_json()
 check(data.get('status') == 'timeout' and data.get('winner') == 'white' and not data.get('bot_move'),
       'bot com relógio zerado perde por tempo sem jogar')
 check(data.get('black_time') == 0.0, 'relógio do bot fica em 0,0 após a derrota')
 
 game_id = new_bot_game()
-fake_think[0] = 0.5
+fake_think[0] = 1.0  # Beta 131: precisa passar da graca (0,2+0,5)
 set_bot_clock(game_id, 0.2)
 data = alice.post(f'/game/{game_id}/move', json={'move': 'e2e4'}).get_json()
 check(data.get('status') == 'timeout' and data.get('winner') == 'white' and not data.get('bot_move'),
@@ -199,7 +203,11 @@ def charged_for(server_elapsed, client_elapsed_ms):
 check(abs(charged_for(1.5, None) - 1.5) < 0.1, 'sem informação do app o servidor cobra o tempo inteiro (1,5 s)')
 check(abs(charged_for(1.5, 200) - 1.25) < 0.1, 'premove com 0,2 s reais e 1,5 s de internet paga 1,25 s (devolve no máximo 0,25 s)')
 check(abs(charged_for(0.9, 100) - 0.65) < 0.1, 'internet de 0,8 s devolve só o teto de 0,25 s: paga 0,65 s')
-check(abs(charged_for(5.0, 0) - 4.75) < 0.1, 'o crédito nunca passa de 0,25 s por lance (5 s vira 4,75 s)')
+# Beta 127 (500#105): declarar 0 ms em lance de 5 s e forja (fora da
+# janela de plausibilidade de 2 s) e nao concede credito nenhum; o
+# teto de 0,25 s segue valendo dentro da janela.
+check(abs(charged_for(5.0, 0) - 5.0) < 0.1, 'client_elapsed forjado nao concede credito (5 s cobra 5 s)')
+check(abs(charged_for(2.2, 1000) - 1.95) < 0.1, 'o credito nunca passa de 0,25 s por lance (2,2 s vira 1,95 s)')
 check(abs(charged_for(2.0, 2000) - 2.0) < 0.1, 'sem diferença entre servidor e app nada é devolvido')
 check(abs(charged_for(2.0, 'abc') - 2.0) < 0.1 and abs(charged_for(2.0, -5) - 2.0) < 0.1, 'valores inválidos do app são ignorados')
 
@@ -208,10 +216,14 @@ ensure_classic_profile('tc_alice')
 with get_db() as conn:
     bot = conn.execute("SELECT bot_number, rating FROM classic_bots WHERE username = 'tc_alice' AND mode = 'blitz' ORDER BY bot_number LIMIT 1").fetchone()
     start = bot['rating']
+    conn.execute("INSERT OR IGNORE INTO games (id,white_user,black_user,creator_user) "
+                 "VALUES (?,?,?,?)", ('bermuda-teste-1','tc_alice','Bot: Teste','tc_alice'))  # Beta 123: settle exige partida real
     settle_bermuda_rating(conn, 'bermuda-teste-1', 'bot', 'blitz', bot['bot_number'], start, 'tc_alice', 'Bot: Teste', 'white', CLASSIC_MODES)
     after_loss = conn.execute("SELECT rating FROM classic_bots WHERE username = 'tc_alice' AND mode = 'blitz' AND bot_number = ?", (bot['bot_number'],)).fetchone()['rating']
     settle_bermuda_rating(conn, 'bermuda-teste-1', 'bot', 'blitz', bot['bot_number'], start, 'tc_alice', 'Bot: Teste', 'white', CLASSIC_MODES)
     repeated = conn.execute("SELECT rating FROM classic_bots WHERE username = 'tc_alice' AND mode = 'blitz' AND bot_number = ?", (bot['bot_number'],)).fetchone()['rating']
+    conn.execute("INSERT OR IGNORE INTO games (id,white_user,black_user,creator_user) "
+                 "VALUES (?,?,?,?)", ('bermuda-teste-2','tc_alice','Bot: Teste','tc_alice'))  # Beta 123: settle exige partida real
     settle_bermuda_rating(conn, 'bermuda-teste-2', 'bot', 'blitz', bot['bot_number'], after_loss, 'tc_alice', 'Bot: Teste', 'black', CLASSIC_MODES)
     after_win = conn.execute("SELECT rating FROM classic_bots WHERE username = 'tc_alice' AND mode = 'blitz' AND bot_number = ?", (bot['bot_number'],)).fetchone()['rating']
 check(after_loss < start, f'bot perde rating ao ser derrotado ({start} -> {after_loss})')
@@ -235,6 +247,11 @@ def has_seal(seal):
 
 
 for number in (1, 2, 3):
+    if number == 3:
+        # Beta 289 final (500#127): selo conta no maximo 2 vitorias/dia;
+        # as duas primeiras passam a ser de ontem.
+        with get_db() as conn:
+            conn.execute("UPDATE games SET updated_at = datetime('now', '-1 day') WHERE bot_seal = 'P'")
     result = mate_the_bot(2)
     check(result.get('status') == 'checkmate' and result.get('winner') == 'black', f'vitória {number} contra o bot do selo P')
     check(has_seal('P') == (number == 3), f'selo P {"ainda não" if number < 3 else "agora"} concedido após {number} vitória(s)')
