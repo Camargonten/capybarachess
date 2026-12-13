@@ -461,7 +461,9 @@ body.beta-no-glow .selected-square, body.beta-no-glow .premove-square { box-shad
   #bots-area { padding: .8rem; }
   .bot-grid { gap: 6px; }
   .bot-card { min-height: 88px; padding: 5px 2px; }
-  #lobby-header-card { overflow: hidden; }
+  /* Beta 290: overflow hidden cortava a lista de idiomas no
+     celular (so o 1o idioma aparecia). Cabecalho visivel. */
+  #lobby-header-card { overflow: visible; }
 }
 
 /* Beta 163 (300#297): .board-wrap position duplicado do inline
@@ -1032,8 +1034,9 @@ body.replay-open { overflow: hidden; }
 /* Fim de partida: as peças de quem perdeu caem, como batendo na mesa. */
 @keyframes beta-piece-fall {
   0% { transform: translateY(0) rotate(0deg); opacity: 1; }
-  35% { transform: translateY(-14%) rotate(-18deg); opacity: 1; }
-  100% { transform: translateY(46%) rotate(74deg); opacity: .25; }
+  30% { transform: translateY(-18%) rotate(-16deg); opacity: 1; }
+  70% { transform: translateY(38%) rotate(58deg); opacity: .8; }
+  100% { transform: translateY(62%) rotate(82deg); opacity: .3; }
 }
 body.beta-loser-white .board-piece[data-piece="P"],
 body.beta-loser-white .board-piece[data-piece="N"],
@@ -1047,8 +1050,17 @@ body.beta-loser-black .board-piece[data-piece="b"],
 body.beta-loser-black .board-piece[data-piece="r"],
 body.beta-loser-black .board-piece[data-piece="q"],
 body.beta-loser-black .board-piece[data-piece="k"] {
-  animation: beta-piece-fall .9s ease-in forwards;
+  /* Beta 290: 0,9 s era rapido demais (e rodava atras do overlay
+     da espada). 1,9 s com atraso escalonado por peca, perceptivel
+     sem travar a tela de fim (o painel ja esta clicavel). */
+  animation: beta-piece-fall 1.9s ease-in forwards;
+  animation-delay: var(--beta-fall-delay, 0s);
 }
+/* Beta 290: escalonamento da queda (pecas nao caem em bloco). */
+#board-piece-layer .board-piece:nth-child(2n) { --beta-fall-delay: .12s; }
+#board-piece-layer .board-piece:nth-child(3n) { --beta-fall-delay: .24s; }
+#board-piece-layer .board-piece:nth-child(4n) { --beta-fall-delay: .36s; }
+#board-piece-layer .board-piece:nth-child(5n) { --beta-fall-delay: .48s; }
 @media (prefers-reduced-motion: reduce) {
   body.beta-loser-white .board-piece, body.beta-loser-black .board-piece { animation: none; }
 }
@@ -1087,4 +1099,39 @@ body.beta-loser-black .board-piece[data-piece="k"] {
 }
 @media (prefers-reduced-motion: reduce) {
   .study-promotion-overlay, .study-promotion-card { animation: none; transition: none; }
+}
+
+/* Beta 290: lista de idiomas completa e tocavel no celular.
+   A lista era cortada pelo overflow do cabecalho e nao tinha
+   teto/rolagem proprios: 11 idiomas x alvo de 44px com rolagem
+   interna, acima do conteudo, sem sair da tela. */
+#lobby-language-menu, #auth-language-menu {
+  max-height: min(70dvh, 540px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 18px 40px rgba(0,0,0,.55);
+}
+#lobby-language-menu { width: 11rem; max-width: calc(100vw - 24px); }
+#lobby-language-menu button, #auth-language-menu button {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+/* Beta 290: Voltar ao Menu visivel fora do celular tambem.
+   Tablet (768-1023px): barra fixa inferior como no mobile.
+   Desktop: painel lateral rola por dentro em vez de cortar o
+   fundo (pos-jogo + notacao estouravam os 620px). */
+@media (min-width: 768px) and (max-width: 1023px) {
+  body.beta-game-over #post-game-controls {
+    position: fixed; left: 12px; right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    background: rgba(13, 22, 18, .97);
+    border: 1px solid rgba(246,240,223,.18);
+    border-radius: 16px; padding: 10px;
+    box-shadow: 0 -8px 28px rgba(0,0,0,.5);
+    max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain;
+  }
+}
+@media (min-width: 1024px) {
+  #game-screen > .surface { overflow-y: auto; overflow-x: hidden; }
 }

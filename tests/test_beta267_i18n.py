@@ -77,8 +77,8 @@ def main():
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.289'" in read('core', 'config.py'),
-          'APP_VERSION beta.289')
+    check("'0.9.0-beta.291'" in read('core', 'config.py'),
+          'APP_VERSION beta.291')
     # featurePhrases.en: base (581 chaves).
     feat_en = pares(bloco(tpl, 'featurePhrases', 'en'))
     check(len(feat_en) == 581,
@@ -88,8 +88,8 @@ def main():
     for lang in ('zh', 'uk', 'tr', 'ar'):
         d = pares(bloco(tpl, 'additionalPagePhrases', lang))
         par_por_lang[lang] = d
-        check(len(d) == 1244,
-              'additionalPagePhrases %s: 1244 frases (%d)' % (lang, len(d)))
+        check(len(d) == 1245,  # Beta 290
+              'additionalPagePhrases %s: 1245 frases (Beta 290) (%d)' % (lang, len(d)))
         ruins = [k for k, v in d.items()
                  if not v.strip() or placeholders(k) != placeholders(v)]
         check(not ruins,
@@ -147,7 +147,7 @@ def main():
         check(all(v.strip() for v in achados),
               'botPersonalities %s: sem valor vazio' % lang)
     for frag in ("zh:'慢慢下，但别想占便宜。'", "uk:'Імперія не відступає.'",
-                 "tr:'Dümeni sıkı tut!'", "ar:'الكابيبارا المرشدة تنافس أيضًا.'",
+                 "tr:'Dümeni sıkı tut!'", "ar:'المرشد Camargo ينافس أيضًا.'",
                  "zh:'……'"):
         check(frag in bloco_bp, 'botPersonalities fatia 27 presente: %s' % frag[:26])
     # Fatia 28: clubTexts completo nos +4 (80 chaves por idioma).

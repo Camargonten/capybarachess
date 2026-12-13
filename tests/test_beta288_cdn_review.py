@@ -17,7 +17,7 @@ UCI_Elo. A sonda 1 (referencia ilimitada) saturou 0/8 em todos
 os niveis — documentado no script; o item segue aberto ate a
 calibracao completa (amostra grande + ancora absoluta).
 
-DATABASE_PATH=<descartavel> python3 tests/test_beta289_cdn_review.py
+DATABASE_PATH=<descartavel> python3 tests/test_beta288_cdn_review.py
 """
 
 
@@ -46,11 +46,11 @@ def read(*parts):
 def main():
     tpl = read('templates', 'index.html', 'index.html')
 
-    check("'0.9.0-beta.289'" in read('core', 'config.py'),
-          'APP_VERSION beta.289')
-    check('capybara-beta-shell-v289' in read('static', 'sw.js'),
-          'SW shell-v289')
-    check('?v=beta289' in tpl, 'assets ?v=beta289 no template')
+    check("'0.9.0-beta.291'" in read('core', 'config.py'),
+          'APP_VERSION beta.291')
+    check('capybara-beta-shell-v291' in read('static', 'sw.js'),
+          'SW shell-v291')
+    check('?v=beta291' in tpl, 'assets ?v=beta291 no template')
 
     # SRI nas 5 libs de CDN do inventario de scripts/aplicar_sri.py.
     spec = importlib.util.spec_from_file_location(

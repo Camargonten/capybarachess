@@ -132,12 +132,12 @@ def winner_map():
 
 
 winners = winner_map()
-check(len(winners) == 1914, 'mapa de vencedores com 1914 entradas')
+check(len(winners) == 1962, 'mapa de vencedores com 1962 entradas (Beta 290)')
 hash_map = hashlib.sha256(json.dumps(
     {str(k): v for k, v in sorted(winners.items())},
     sort_keys=True).encode()).hexdigest()
-check(hash_map.startswith('8ddbe33f'),
-      'mapa de vencedores identico ao da Beta 184')
+check(hash_map.startswith('f028e06a'),
+      'mapa de vencedores identico ao da Beta 290')
 
 check(winners.get(((), 'body.beta-focus #game-screen > .surface',
                    'display')) == 'none',
@@ -163,8 +163,8 @@ for _name, text in fontes:
     for _ctx, _sel, body in parse(text):
         total_regras += 1
         total_decls += sum(1 for d in body.split(';') if ':' in d)
-check(total_regras == 571, '571 regras nas 4 fontes (578-2)')
-check(total_decls == 1524, '1524 declaracoes nas 4 fontes (1532-2)')
+check(total_regras == 581, '581 regras nas 4 fontes (Beta 290)')
+check(total_decls == 1554, '1554 declaracoes nas 4 fontes (Beta 290)')
 
 # --- auditoria estrutural VI: interacao que falha em silencio ---------
 VOID = {'meta', 'link', 'br', 'img', 'input', 'hr', 'source', 'col',

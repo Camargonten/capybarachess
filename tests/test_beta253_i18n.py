@@ -14,7 +14,7 @@ pagePhrases (252). Nesta fatia, 48 frases literais usadas via
 localizeStaticPhrase/translateFeaturePhrase que nao existiam
 em nenhum dicionario zh/uk/tr/ar (conta/conexao/erros de
 partida, dica, reinicio de conta em 3 confirmacoes, clube e
-bloqueio), total 1245 frases por idioma nos +4 em
+bloqueio), total 1246 frases (Beta 290) por idioma nos +4 em
 additionalPagePhrases. Restam 138 frases fora de qualquer
 dicionario nos +4 e o fallback PT dos 7 idiomas, registrados
 no item 500#497, sem fingir completo.
@@ -51,8 +51,8 @@ def main():
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.289'" in read('core', 'config.py'),
-          'APP_VERSION beta.289')
+    check("'0.9.0-beta.291'" in read('core', 'config.py'),
+          'APP_VERSION beta.291')
     # additionalPagePhrases: 436 chaves por idioma nos +4,
     # placeholders iguais aos da chave em portugues.
     inicio = tpl.index('const additionalPagePhrases = {')
@@ -65,8 +65,8 @@ def main():
         entradas = re.findall(r'^                "(.*?)": "(.*?)",?$',
                               bloco, re.M)
         pares[lang] = dict(entradas)
-        check(len(entradas) == 1245,
-              'additionalPagePhrases %s: 1245 frases (%d)'
+        check(len(entradas) == 1246,  # Beta 290
+              'additionalPagePhrases %s: 1246 frases (Beta 290) (%d)'
               % (lang, len(entradas)))
         ruins = [k for k, v in entradas
                  if not v.strip() or placeholders(k) != placeholders(v)]

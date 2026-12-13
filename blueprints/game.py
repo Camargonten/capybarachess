@@ -1067,6 +1067,16 @@ def _bot_move_strict(board, bot_rating, remaining_time=None, min_think_seconds=N
     return _validated_bot_result(board, result)
 
 
+def _engine_unavailable(exc):
+    # Beta 290: distingue motor ausente/falhando (bot fraco pode
+    # jogar lance legal) de UCI invalido/ilegal (nunca aleatorio,
+    # Beta 77/132: 503 com lance do jogador gravado).
+    msg = str(exc)
+    return ('Stockfish indisponivel' in msg
+            or 'Não foi possível iniciar Stockfish' in msg
+            or 'Stockfish falhou ao calcular' in msg)
+
+
 def _move_payload_from_row(row, time_initial=0):
     """Beta 77: estado verdadeiro completo para reenvio/mudança no meio.
 
@@ -1814,12 +1824,22 @@ def update_missions_progress(
         bot_rating = clamp_bot_rating(bot_rating, GAME_BOT_RATING_DEFAULT)
     cursor = conn.cursor()
     # Beta 117: missao em BLOB nao casa a PK; insert so sem linha (CAST).
-    cursor.executemany(
-        "INSERT INTO missions (username, mission_id) SELECT ?, ? WHERE NOT EXISTS "
-        "(SELECT 1 FROM missions WHERE CAST(username AS TEXT) = ? "
-        "AND CAST(mission_id AS TEXT) = CAST(? AS TEXT))",
-        [(username, mission[0], username, mission[0]) for mission in MISSION_DEFINITIONS]
-    )
+    # Beta 290 (delay do mate): era executemany de 102 INSERTs -- no
+    # psycopg2 isso sao 102 round-trips sequenciais Render<->Neon
+    # dentro da transacao do lance terminal, antes de responder.
+    # Agora e UMA consulta com VALUES de todas as missoes.
+    _values_sql = ', '.join('(?, ?)' for _m in MISSION_DEFINITIONS)
+    _values_params = []
+    for _m in MISSION_DEFINITIONS:
+        _values_params.extend((username, _m[0]))
+    cursor.execute(
+        # WITH antes do INSERT: sintaxe valida em SQLite e PostgreSQL.
+        f"WITH v(username, mission_id) AS (VALUES {_values_sql}) "
+        "INSERT INTO missions (username, mission_id) "
+        "SELECT v.username, v.mission_id FROM v WHERE NOT EXISTS "
+        "(SELECT 1 FROM missions WHERE CAST(missions.username AS TEXT) = CAST(v.username AS TEXT) "
+        "AND CAST(missions.mission_id AS TEXT) = CAST(v.mission_id AS TEXT))",
+        tuple(_values_params))
     p_row = cursor.execute("SELECT rating FROM classic_profiles WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?", (username, mode)).fetchone()
     _raw_profile = _safe_int(p_row['rating'], GAME_PROFILE_RATING_FALLBACK) if p_row else GAME_PROFILE_RATING_FALLBACK  # Beta 72: NULL defensivo
     # Beta 121: profile_rating clampado — corrompido gigante/negativo
@@ -1902,6 +1922,18 @@ def update_missions_progress(
         'black_wins_2000': int(_win and player_color == 'black' and bot_rating >= GAME_MISSION_RATING_2000),
     }
     newly_completed = []
+    # Beta 290: prefetch de todas as missoes em 1 SELECT (era 1 SELECT
+    # por missao com evento, ~10 round-trips no fim da partida). A
+    # guarda otimista segue igual; so a 1a leitura vem do cache e
+    # qualquer retry rele a linha de verdade.
+    _mission_cache = {}
+    try:
+        for _row in cursor.execute(
+                "SELECT mission_id, progress, completed FROM missions "
+                "WHERE CAST(username AS TEXT) = ?", (username,)).fetchall():
+            _mission_cache[_as_text(_row['mission_id'])] = _row
+    except Exception:
+        _mission_cache = {}
     for mission_id, _title, target, _reward, _difficulty, event_key in MISSION_DEFINITIONS:
         if not events.get(event_key, 0):
             continue
@@ -1914,10 +1946,13 @@ def update_missions_progress(
         # esgotar a guarda otimista perdia o progresso da missão.
         settled = False  # Beta 116: escrita confirmada (ou já completa)
         for _attempt in range(GAME_MISSION_PROGRESS_RETRY_ATTEMPTS):
-            current = cursor.execute(
-                "SELECT progress, completed FROM missions WHERE CAST(username AS TEXT) = ? AND CAST(mission_id AS TEXT) = CAST(? AS TEXT)",
-                (username, mission_id)
-            ).fetchone()
+            if _attempt == 0 and _as_text(mission_id) in _mission_cache:
+                current = _mission_cache.pop(_as_text(mission_id))
+            else:
+                current = cursor.execute(
+                    "SELECT progress, completed FROM missions WHERE CAST(username AS TEXT) = ? AND CAST(mission_id AS TEXT) = CAST(? AS TEXT)",
+                    (username, mission_id)
+                ).fetchone()
             if not current:
                 # Beta 116: linha some no meio (exclusão concorrente):
                 # não é sucesso silencioso, entra no aviso abaixo.
@@ -2344,10 +2379,13 @@ def game_create():
                     remaining_time=float(time_initial) if time_initial > 0 else None))
             except EngineBusyError:
                 return jsonify({"error": "O motor de xadrez está temporariamente indisponível."}), 503
-            except Exception:
+            except Exception as _exc:
                 # Beta 132 (500#182): lance aleatorio disfarcado nao entra
                 # em partida que vale selo/Bermuda/rating; so treino casual.
-                if seal or classic_mode or rated:
+                # Beta 290: bot fraco (<1320) sem motor joga lance
+                # legal -- forca compativel e nao trava a partida;
+                # bot forte/selo forte nunca aleatorio.
+                if bot_rating >= 1320 or not _engine_unavailable(_exc):
                     return jsonify({"error": "O motor de xadrez está temporariamente indisponível."}), 503
                 bot_uci = random.choice(list(board.legal_moves)).uci()
                 bot_think_ms = 0
@@ -4161,8 +4199,12 @@ def game_restore():
             bot_uci, bot_think_ms = _validated_bot_result(board, _bot_move_strict(
                 board, bot_rating,
                 remaining_time=(white_time if turn == 'w' else black_time) if time_initial > 0 else None))
-        except RuntimeError:
-            return jsonify({"error": "O motor de xadrez está temporariamente indisponível."}), 503
+        except RuntimeError as _exc:
+            # Beta 290: restore de bot fraco sem motor, lance legal.
+            if bot_rating >= 1320 or not _engine_unavailable(_exc) or not list(board.legal_moves):
+                return jsonify({"error": "O motor de xadrez está temporariamente indisponível."}), 503
+            bot_uci = random.choice(list(board.legal_moves)).uci()
+            bot_think_ms = 0
         if bot_uci:
             bot_move = chess.Move.from_uci(bot_uci)
             if time_initial > 0:
@@ -4483,8 +4525,14 @@ def game_state(game_id):
                                 board, bot_rating,
                                 remaining_time=bot_clock if time_initial > 0 else None,
                                 lease_game_id=game_id, lease_token=_lease_token))
-                        except RuntimeError:
-                            bot_uci = None
+                        except RuntimeError as _exc:
+                            # Beta 290: resgate de bot fraco sem motor
+                            # joga lance legal; UCI invalido adia.
+                            if bot_rating < 1320 and _engine_unavailable(_exc) and list(board.legal_moves):
+                                bot_uci = random.choice(list(board.legal_moves)).uci()
+                                _think = 0
+                            else:
+                                bot_uci = None
                         finally:
                             _release_bot_thinking(game_id, _lease_token)
                         # Beta 145 (500#171): falha do motor agenda
@@ -5053,9 +5101,20 @@ def game_move(game_id):
                     # lance aleatório nem 500. O lance do jogador já está
                     # gravado e o 503 traz esse estado para o cliente.
                     bot_uci, think_ms = _validated_bot_result(board, _bot_move_strict(board, bot_rating, remaining_time=bot_time, lease_game_id=game_id, lease_token=_lease_token))
-                except (EngineBusyError, RuntimeError):
+                except EngineBusyError:
                     _release_bot_thinking(game_id, _lease_token)
                     return _persisted_503()
+                except RuntimeError as _exc:
+                    # Beta 290: falha real do motor em bot FRACO casual
+                    # (sem selo/Bermuda/rating) cai p/ lance legal em
+                    # vez de travar a partida; com selo/Bermuda/rating
+                    # ou bot forte (EngineBusy acima), 503/resgate --
+                    # nunca aleatorio disfarcado onde vale algo.
+                    if bot_rating >= 1320 or not _engine_unavailable(_exc):
+                        _release_bot_thinking(game_id, _lease_token)
+                        return _persisted_503()
+                    bot_uci = random.choice(list(board.legal_moves)).uci()
+                    think_ms = 0
                 try:
                     conn = get_db_connection()
                     reopened_conn = True
@@ -5656,9 +5715,19 @@ def game_replay(game_id):
     if not viewer:
         return jsonify({"error": "Entre na sua conta para rever partidas."}), 401
     with get_db() as conn:
+        # Beta 290: PGN/resumo com o nick ATUAL (display_name), nao o
+        # username gravado na partida -- Gabriel trocou o nick e o
+        # PGN saiu com o antigo. LEFT JOIN com fallback para bot e
+        # conta excluida (sem linha em users), padrao do social.py.
         game = conn.execute(
-            "SELECT id, white_user, black_user, game_type, time_initial, time_increment, history, status, winner, "
-            "termination_reason, rated, classic_mode, created_at FROM games WHERE CAST(id AS TEXT) = ?", (game_id,)
+            "SELECT games.id, games.white_user, games.black_user, games.game_type, games.time_initial, "
+            "games.time_increment, games.history, games.status, games.winner, "
+            "games.termination_reason, games.rated, games.classic_mode, games.created_at, "
+            "white_acc.display_name AS white_display, black_acc.display_name AS black_display "
+            "FROM games "
+            "LEFT JOIN users white_acc ON CAST(white_acc.username AS TEXT) = CAST(games.white_user AS TEXT) "
+            "LEFT JOIN users black_acc ON CAST(black_acc.username AS TEXT) = CAST(games.black_user AS TEXT) "
+            "WHERE CAST(games.id AS TEXT) = ?", (game_id,)
         ).fetchone()
         if not game:
             return jsonify({"error": "Partida não encontrada."}), 404
@@ -5689,7 +5758,7 @@ def game_replay(game_id):
     # (newline corrompido injetava cabecalho/derrubava o replay).
     pgn_game.headers.update({
         "Event": "Capybara Chess", "Site": "capybarachess.onrender.com", "Date": _pgn_header(played_at, '????.??.??'), "Round": "1",
-        "White": _pgn_header(game['white_user']), "Black": _pgn_header(game['black_user']), "Result": result,  # Beta 93
+        "White": _pgn_header(game['white_display'] or game['white_user']), "Black": _pgn_header(game['black_display'] or game['black_user']), "Result": result,  # Beta 93; Beta 290 nick atual
         "TimeControl": f"{_clamp_time_initial(game['time_initial'])}+{_clamp_time_increment(game['time_increment'])}" if _clamp_time_initial(game['time_initial']) else "-",  # Beta 101/121: clamp
     })
     if _as_text(game['termination_reason']):
@@ -5699,6 +5768,10 @@ def game_replay(game_id):
         "game": {
             # Beta 119: id em BLOB derrubava o replay (500 no jsonify)
             "id": _as_text(game['id']), "white": _as_text(game['white_user']), "black": _as_text(game['black_user']), "result": result,  # Beta 93
+            # Beta 290: white/black seguem username (o cliente compara
+            # com userData.username p/ orientacao); o titulo usa *_display.
+            "white_display": _as_text(game['white_display'] or game['white_user']),
+            "black_display": _as_text(game['black_display'] or game['black_user']),
             "winner": _as_text(game['winner']), "status": _as_text(game['status']),
             "termination_reason": _as_text(game['termination_reason']), "played_at": _as_text(game['created_at']),
             "time_initial": _clamp_time_initial(game['time_initial'], GAME_PAYLOAD_DEFAULT_TIME_INITIAL_SECONDS), "time_increment": _clamp_time_increment(game['time_increment'], GAME_PAYLOAD_DEFAULT_TIME_INCREMENT_SECONDS),  # Beta 89/121: clamp

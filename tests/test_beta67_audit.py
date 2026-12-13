@@ -110,7 +110,7 @@ auth_src = read('blueprints', 'auth.py')
 check('def rotate_remember_token' in sessions_src, 'rotate_remember_token existe')
 check('rotate_remember_token(remember_token)' in xadrez_src, 'restauração usa a rotação com graça')
 check('revoke_remember_token(remember_cookie_from_request()' in auth_src, 'logout segue com revogação imediata (Beta 143: le nome novo e antigo)')
-check("'0.9.0-beta.289'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 
 print()
 if errors:

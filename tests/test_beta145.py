@@ -31,7 +31,7 @@ def read(*parts):
         return f.read()
 
 
-check("'0.9.0-beta.289'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 
 # --- Avaliacao: empate reclamavel (50 lances/tripla) ----------------
 import chess  # noqa: E402
@@ -40,7 +40,7 @@ from core.analysis import (  # noqa: E402
     _evaluation_reuse_key, _heuristic_evaluation, _position_features,
     classify_move, effective_loss)
 
-check(PRECISION_VERSION == 87, 'PRECISION_VERSION 12 invalida cache antigo')
+check(PRECISION_VERSION == 88, 'PRECISION_VERSION 12 invalida cache antigo')
 
 
 def context_of(fen, uci, board=None):

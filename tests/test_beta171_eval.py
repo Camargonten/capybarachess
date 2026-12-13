@@ -50,7 +50,7 @@ from core.analysis import (  # noqa: E402
 
 # A integracao da Beta 171 sobe a versao de precisao; aqui so
 # se exige que ela nao volte atras da Beta 170.
-check(PRECISION_VERSION == 87,
+check(PRECISION_VERSION == 88,
       'PRECISION_VERSION 36 da defesa cruzada da promocao')
 # Versao do app e da integracao do pai: so o formato e conferido,
 # sem pinar o numero da beta.

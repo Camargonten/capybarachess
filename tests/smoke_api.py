@@ -8,6 +8,7 @@ Roda contra o banco configurado no ambiente (SQLite por padrão; PostgreSQL com 
 Use um banco VAZIO/descartável: o teste cria contas "smoke_*".
 """
 import os
+import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -19,6 +20,13 @@ from _csrf_client import install as _install_csrf_client
 
 app = _install_csrf_client(xadrez.app)
 failures = []
+# Beta 290: bot forte/Bermuda/dica sem Stockfish respondem 503
+# (nunca lance aleatorio disfarcado). Sem binario nesta maquina o
+# smoke aceita 503 nessas 3 chamadas; com motor (CI/producao) segue
+# exigindo 200.
+ENGINE_OK = bool(os.environ.get('STOCKFISH_PATH') or shutil.which('stockfish')
+                 or os.path.exists('/usr/games/stockfish'))
+BOT_EXPECT = 200 if ENGINE_OK else (200, 503)
 PASSWORD = 'Teste#1234'
 
 
@@ -27,7 +35,7 @@ def call(client, method, path, label=None, expect=None, **kwargs):
     body = response.get_json(silent=True)
     status = response.status_code
     name = label or f"{method.upper()} {path}"
-    bad = status >= 500 or (expect is not None and status not in (expect if isinstance(expect, tuple) else (expect,)))
+    bad = (status >= 500 and not (expect is not None and status in (expect if isinstance(expect, tuple) else (expect,)))) or (expect is not None and status not in (expect if isinstance(expect, tuple) else (expect,)))
     print(f"{'FALHA' if bad else 'ok   '} {status} {name}" + (f" -> {body.get('error')}" if bad and isinstance(body, dict) else ''))
     if bad:
         failures.append(name)
@@ -86,11 +94,11 @@ game = call(alice, 'post', '/game/create', 'partida Bermuda', 200, json={
 gid = game.get('game_id')
 if gid:
     call(alice, 'get', f'/game/{gid}/state', expect=200)
-    call(alice, 'post', f'/game/{gid}/move', 'lance e2e4', 200, json={'move': 'e2e4'})
+    call(alice, 'post', f'/game/{gid}/move', 'lance e2e4', BOT_EXPECT, json={'move': 'e2e4'})
     call(alice, 'post', f'/game/{gid}/draw_offer', json={'action': 'offer'})
     call(alice, 'post', f'/game/{gid}/resign', 'desistir', (200, 400), json={})  # o bot pode aceitar o empate antes (aleatório)
     call(alice, 'post', '/classic/rematch', json={'mode': 'blitz', 'game_id': gid})  # Beta 118: decisao presa a partida
-official = call(alice, 'post', '/game/create', 'partida bot oficial', 200, json={
+official = call(alice, 'post', '/game/create', 'partida bot oficial', BOT_EXPECT, json={
     'mode': 'bot', 'color': 'black', 'time_control': '180,2', 'bot_number': 702, 'bot_rating': 2500})
 if official.get('game_id'):
     call(alice, 'post', f"/game/{official['game_id']}/abort", json={})
@@ -98,7 +106,7 @@ if official.get('game_id'):
 training = call(alice, 'post', '/game/create', 'partida de treino p/ dica', 200, json={
     'mode': 'bot', 'color': 'white', 'time_control': '180,2', 'bot_number': 1, 'rated': False})
 if training.get('game_id'):
-    call(alice, 'post', '/bot_move', 'dica na propria partida', 200, json={'game_id': training['game_id'], 'rating': 3000})
+    call(alice, 'post', '/bot_move', 'dica na propria partida', BOT_EXPECT, json={'game_id': training['game_id'], 'rating': 3000})
     call(alice, 'post', f"/game/{training['game_id']}/abort", json={})
 
 # amigos, mensagens, presentes

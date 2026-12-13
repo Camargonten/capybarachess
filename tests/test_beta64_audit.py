@@ -214,9 +214,9 @@ for handler_name in ('def claim_mission():', 'def claim_all_missions():'):
           f'{handler_name} usa a trava por usuário da compra')
 
 # --- D: versão beta64 em config, SW e assets ------------------------------
-check("'0.9.0-beta.289'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta289' in read('static', 'sw.js'), 'precache do SW em beta64')
-check('?v=beta289' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta289')
+check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta291' in read('static', 'sw.js'), 'precache do SW em beta64')
+check('?v=beta291' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta291')
 
 print()
 if errors:

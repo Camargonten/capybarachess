@@ -3,7 +3,7 @@
 - 500#497: restante das mensagens do servidor traduzido nos 10
   idiomas nao-PT (236 faltas em en/es/fr/ru/de/hi e 296 em
   zh/uk/tr/ar -> zero nos 10, extracao normalizada dos gates
-  test_beta286/test_beta289). Mensagens com valor dinamico
+  test_beta286/test_beta291). Mensagens com valor dinamico
   (f-string) sao traduzidas no cliente por serverMessagePatterns
   sobre modelos com placeholder; este teste executa o
   localizeStaticPhrase real do template via Node com textos ja
@@ -45,8 +45,8 @@ def read(*parts):
 def main():
     tpl = read('templates', 'index.html', 'index.html')
 
-    check("'0.9.0-beta.289'" in read('core', 'config.py'),
-          'APP_VERSION beta.289 (sem bump no pacote final)')
+    check("'0.9.0-beta.291'" in read('core', 'config.py'),
+          'APP_VERSION beta.291 (sem bump no pacote final)')
     check(tpl.count('Beta 289 final (500#497 lote A): restante') == 10,
           'bloco do lote A presente nos 10 blocos de idioma')
     check('const serverMessagePatterns' in tpl

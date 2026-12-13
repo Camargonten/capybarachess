@@ -88,7 +88,7 @@ mate_infos = [
 ]
 check(_extract_candidates(mate_infos, board)[0]['uci'] == 'e2e4',
       'mate em 8 é o melhor candidato, não +1500cp sem mate')
-check(PRECISION_VERSION == 87, 'cache da Beta 74 invalidado')  # Beta 145
+check(PRECISION_VERSION == 88, 'cache da Beta 74 invalidado')  # Beta 145
 
 # --- Passada 2: borda, corrompidos e Livro como transição --------------
 check(_local_volatility([50, 50, 50, 10, 10], 2) == 0.0,

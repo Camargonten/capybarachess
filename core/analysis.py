@@ -57,7 +57,7 @@ logger = logging.getLogger("capybara_analysis")
 # é ignorado. A segunda revisão 5x corrigiu tetos no quase-melhor,
 # calibração de mate adiado/apressado, MultiPV incompleto, recaptura
 # óbvia por valor, prazo/reuso da 1ª passada e saneamento numérico.
-PRECISION_VERSION = 87  # Beta 222: peao pronto p/ capturar p/ casa das linhas liga a copia
+PRECISION_VERSION = 88  # Beta 290: precisao sem desconto duplo + forçado so quando jogado + harmonica 50%
 
 # Beta 225 (500#380): cancelamento cooperativo da análise de partida
 # inteira. O endpoint registra um evento por análise em andamento e
@@ -597,9 +597,18 @@ def classify_move(ctx: MoveContext) -> str:
 
 def move_accuracy(win_before: float, win_after: float,
                   ctx: MoveContext | None = None) -> float:
-    """Precisão do lance (0–100): fórmula Lichess sobre a perda efetiva."""
+    """Precisão do lance (0–100): fórmula Lichess sobre a perda.
+
+    Beta 290 (partida do Gabriel: pretas 80% levando mate em 12):
+    a perda EFETIVA desconta posicao ja perdida/ganha (x0,45) por
+    cima da saturacao natural da escala de pontos esperados --
+    desconto duplo que transformava lance em posicao morta em
+    lance "bom". Precisao usa a perda BRUTA, mantendo os pisos de
+    mate da efetiva (max das duas: a efetiva so supera a bruta nos
+    pisos). O mineral continua na perda efetiva (classify_move).
+    """
     if ctx is not None:
-        drop = effective_loss(ctx)
+        drop = max(ctx.loss, effective_loss(ctx))
     else:
         before = _finite_clamp(win_before, 0.0, 100.0, 50.0)
         after = _finite_clamp(win_after, 0.0, 100.0, before)
@@ -642,7 +651,9 @@ def overall_accuracy(entries) -> float | None:
     arithmetic = sum(acc * weight for acc, weight in values) / total_weight
     harmonic = total_weight / sum(
         weight / max(acc, 1.0) for acc, weight in values)
-    return round(_clamp(0.70 * arithmetic + 0.30 * harmonic, 0.0, 100.0), 1)
+    # Beta 290: 50/50 (era 70/30) -- em partida curta com colapso,
+    # a aritmetica cheia de lances triviais escondia as gafes.
+    return round(_clamp(0.50 * arithmetic + 0.50 * harmonic, 0.0, 100.0), 1)
 
 
 # Beta 142 (500#366): a contagem tática só é usada em faixas
@@ -11786,6 +11797,72 @@ def _local_volatility(win_series, index):
     return math.sqrt(sum(change ** 2 for change in changes) / len(changes))
 
 
+def _accuracy_entry(ctx, accuracy, win_series, index):
+    """(precisao, peso) do lance na media da partida, ou None fora.
+
+    Beta 290: tres correcoes do caso Gabriel (pretas 80% com mate
+    em 12 sofrido):
+    1) Forcado so sai da media se o lance JOGADO foi o razoavel
+       (rank 1 ou perda <= 2). Antes, existir uma defesa boa que o
+       jogador nao achou (8...Ke7 permitindo promocao) apagava o
+       erro da media justamente por ele ter errado.
+    2) Peso minimo para perda grande (>= 15): a volatilidade exclui
+       a transicao do proprio lance, entao a gafe pesava menos que
+       os vizinhos triviais dela.
+    3) Mate sofrido em 1 (mate_before == -1) pesa 35%, simetrico ao
+       mate dado em 1 -- resistir sem saida nao e lance critico.
+    """
+    if ctx.in_book or ctx.only_move:
+        return None
+    if ctx.forced and (ctx.rank == 1 or ctx.loss <= 2.0):
+        return None
+    volatility = _local_volatility(win_series, index)
+    criticality = 0.65 + 0.35 * (
+        1.0 - abs(ctx.expected_best - 50.0) / 50.0)
+    weight = (0.55 + min(1.8, volatility / 14.0)) * criticality
+    if ctx.obvious_recapture:
+        weight *= 0.35
+    # Beta 75: mate em 1 óbvio não infla a precisão da partida
+    # com o mesmo peso de um lance crítico de meio-jogo.
+    if ctx.delivered_mate or ctx.mate_before == 1 or ctx.mate_before == -1:
+        weight *= 0.35
+    if ctx.loss >= 15.0:
+        weight = max(weight, 1.2)
+    return (accuracy, weight)
+
+
+def game_accuracies_heuristic(moves_uci):
+    """Precisoes (brancas, pretas) pela heuristica, sem Stockfish.
+
+    Beta 290: caminho do benchmark/teste da partida do Gabriel --
+    mesmas pecas da analise real (avaliacao heuristica, contextos,
+    _accuracy_entry, overall_accuracy), so sem a busca do motor.
+    Os numeros absolutos diferem dos de producao; a faixa prova a
+    agregacao (lado que colapsa nao sai com precisao alta).
+    """
+    boards = [chess.Board()]
+    moves = []
+    for uci in moves_uci:
+        move = chess.Move.from_uci(uci)
+        moves.append(move)
+        boards.append(boards[-1].copy())
+        boards[-1].push(move)
+    evaluations = [_heuristic_evaluation(board) for board in boards]
+    features = [_position_features(board) for board in boards]
+    book_infos = _book_infos(boards, list(moves_uci))
+    contexts = _build_contexts(boards, moves, list(moves_uci),
+                               evaluations, features, book_infos)
+    win_series = [ev['win_white'] for ev in evaluations]
+    entries = {chess.WHITE: [], chess.BLACK: []}
+    for index, ctx in enumerate(contexts):
+        entry = _accuracy_entry(
+            ctx, move_accuracy(ctx.expected_best, ctx.expected_played, ctx),
+            win_series, index)
+        if entry is not None:
+            entries[boards[index].turn].append(entry)
+    return (overall_accuracy(entries[chess.WHITE]),
+            overall_accuracy(entries[chess.BLACK]))
+
 def analyze_game(moves_uci, seconds_per_position=0.6, total_budget=None,
                  engine_factory=None, is_cancelled=None):
     """Analisa a partida inteira. Retorna dict pronto para JSON.
@@ -12054,18 +12131,9 @@ def analyze_game(moves_uci, seconds_per_position=0.6, total_budget=None,
         mover = board.turn
         category = classify_move(ctx)
         accuracy = move_accuracy(ctx.expected_best, ctx.expected_played, ctx)
-        if not ctx.in_book and not ctx.only_move and not ctx.forced:
-            volatility = _local_volatility(win_series, index)
-            criticality = 0.65 + 0.35 * (
-                1.0 - abs(ctx.expected_best - 50.0) / 50.0)
-            weight = (0.55 + min(1.8, volatility / 14.0)) * criticality
-            if ctx.obvious_recapture:
-                weight *= 0.35
-            # Beta 75: mate em 1 óbvio não infla a precisão da partida
-            # com o mesmo peso de um lance crítico de meio-jogo.
-            if ctx.delivered_mate or ctx.mate_before == 1:
-                weight *= 0.35
-            accuracies[mover].append((accuracy, weight))
+        _acc_entry = _accuracy_entry(ctx, accuracy, win_series, index)
+        if _acc_entry is not None:
+            accuracies[mover].append(_acc_entry)
         counts[mover][category] = counts[mover].get(category, 0) + 1
 
         candidates = evaluations[index]['candidates']

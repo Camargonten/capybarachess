@@ -44,7 +44,7 @@ import chess  # noqa: E402
 import core.analysis as analysis  # noqa: E402
 from core.analysis import PRECISION_VERSION, _heuristic_evaluation  # noqa: E402
 
-check(PRECISION_VERSION == 87,
+check(PRECISION_VERSION == 88,
       'PRECISION_VERSION 87 (benchmark sem divergencia, sem padrao novo)')
 
 

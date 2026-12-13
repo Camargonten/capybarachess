@@ -158,7 +158,7 @@ def regras_com(texto, seletor_exato):
 
 # --- 1. Fusoes: uma regra so, gemeo avulso fora ---------------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 571, '571 regras nas 4 fontes (achou %d)' % total)
+check(total == 581, '581 regras (Beta 290) nas 4 fontes (achou %d)' % total)
 for texto, sel in (
         (css, '#replay-sheet, #replay-moves'),
         (inlines[1], '.tutorial-camargo .camargo-guide-svg, '

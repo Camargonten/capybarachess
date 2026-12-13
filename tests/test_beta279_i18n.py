@@ -64,11 +64,11 @@ def read(*parts):
 def main():
     tpl = read('templates', 'index.html', 'index.html')
 
-    check("'0.9.0-beta.289'" in read('core', 'config.py'),
-          'APP_VERSION beta.289')
-    check('capybara-beta-shell-v289' in read('static', 'sw.js'),
-          'SW shell-v289')
-    check('?v=beta289' in tpl, 'assets ?v=beta289 no template')
+    check("'0.9.0-beta.291'" in read('core', 'config.py'),
+          'APP_VERSION beta.291')
+    check('capybara-beta-shell-v291' in read('static', 'sw.js'),
+          'SW shell-v291')
+    check('?v=beta291' in tpl, 'assets ?v=beta291 no template')
     check('beta278' not in tpl, 'sem resto de beta278 no template')
     # Fatia 40: mescla por chave do mapa da bandeira do perfil.
     check('const messages = Object.assign({}, copy.pt, copy[currentLanguage]);' in tpl,

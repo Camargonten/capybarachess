@@ -21,8 +21,8 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.289'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v289' in read('static', 'sw.js') and '?v=beta289' in tpl, 'SW/assets beta131')
+check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v291' in read('static', 'sw.js') and '?v=beta291' in tpl, 'SW/assets beta131')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 for phrase in ('O chat só aceita mensagens durante a partida.',
                'Este bot é do modo Bermuda: escolha-o pelo catálogo clássico do ritmo.'):
@@ -61,7 +61,9 @@ check(move in [m.uci() for m in board.legal_moves] and think_ms == 500
       and elapsed < 2.0,
       f'com 20,5s pensa 0,5s nao 4s (think_ms={think_ms}, {elapsed:.2f}s) (500#348)')
 move, think_ms = get_bot_move_fide(board, 500, remaining_time=15)
-check(think_ms == 1, f'com 15s joga ao toque (think_ms={think_ms}) (500#348)')
+# Beta 290: modo rapido tem piso de busca por faixa (era 1 ms e o
+# bot forte virava lance cego); fraco 500 com 15 s busca 100 ms.
+check(think_ms == 100, f'com 15s piso de busca, nao 1ms (think_ms={think_ms}) (Beta 290)')
 move, think_ms = get_bot_move_fide(board, 500, remaining_time=300, min_think_seconds=0)
 check(think_ms == 1, 'dica sem sono segue instantanea (500#359)')
 
@@ -125,7 +127,7 @@ check(_as_text('Nome130'.encode()) == 'Nome130'
       'nome classico BLOB decodificado antes da identidade (500#180)')
 
 r = app.test_client().get('/health')
-check(r.status_code == 200 and '0.9.0-beta.289' in r.get_data(as_text=True), 'health beta131')
+check(r.status_code == 200 and '0.9.0-beta.291' in r.get_data(as_text=True), 'health beta131')
 
 print()
 if errors:

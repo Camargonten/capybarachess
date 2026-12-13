@@ -86,9 +86,9 @@ check('toque no botão de opções' in html, 'ajuda da revisão sem o glifo')
 check('timerStartedAt && !document.hidden' in studies_js, 'relógio de Estudos respeita aba escondida')
 
 # Versão 49 nos três lugares.
-check("'0.9.0-beta.289'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v289' in read('static', 'sw.js'), 'service worker v63')
-check('?v=beta58' not in html and '?v=beta289' in html, 'assets na versão beta49')
+check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v291' in read('static', 'sw.js'), 'service worker v63')
+check('?v=beta58' not in html and '?v=beta291' in html, 'assets na versão beta49')
 
 if errors:
     raise SystemExit(f'{len(errors)} falha(s): {errors}')

@@ -45,8 +45,8 @@ def main():
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.289'" in read('core', 'config.py'),
-          'APP_VERSION beta.289')
+    check("'0.9.0-beta.291'" in read('core', 'config.py'),
+          'APP_VERSION beta.291')
     # Bug da fatia 5: allLabels completo nos 11 idiomas + guarda.
     inicio = tpl.index('const allLabels = {')
     trecho = tpl[inicio:tpl.index('};', inicio)]
@@ -83,8 +83,8 @@ def main():
         bloco = seg[seg.index('            %s: {' % lang):]
         bloco = bloco[:bloco.index('\n            }')]
         chaves = re.findall(r'^                "(.*?)": ', bloco, re.M)
-        check(len(chaves) == 1245,
-              'additionalPagePhrases %s: 1245 frases centrais (%d)'
+        check(len(chaves) == 1246,  # Beta 290
+              'additionalPagePhrases %s: 1246 frases centrais (Beta 290) (%d)'
               % (lang, len(chaves)))
     check('"Tier Stockfish {level}/16": "Stockfish 等级 {level}/16"' in seg,
           'placeholder {level} preservado em zh')

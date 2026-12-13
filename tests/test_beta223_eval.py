@@ -50,7 +50,7 @@ from core.analysis import (  # noqa: E402
 
 # Sem mudanca de heuristica nesta rodada: a versao de precisao
 # fica em 87 (os caches de analise existentes seguem validos).
-check(PRECISION_VERSION == 87, 'PRECISION_VERSION 87 (sem mudanca de padrao)')
+check(PRECISION_VERSION == 88, 'PRECISION_VERSION 87 (sem mudanca de padrao)')
 
 
 def evaluation(fen):

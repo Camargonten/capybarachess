@@ -936,6 +936,18 @@ CASES = [
      '4r2k/8/8/8/8/8/4Q3/7K b - - 0 1', 'e8e2', ('cp', -500)),
 ]
 
+# Beta 290: casos de PARTIDA (precisao por lado), nao so posicao.
+# (nome, lances UCI, faixa brancas, faixa pretas) pela heuristica;
+# em producao o Stockfish da perdas pequenas aos lances triviais e
+# os numeros caem mais. Partida real do Gabriel contra o Fish:
+# pretas entregaram peca/dama e levaram mate em 12 -- precisao
+# alta (80 em producao, 85,9 na heuristica) era o bug.
+GAME_CASES = [
+    ('Gabriel x Fish mate em 12',
+     'e2e4 b7b5 f1b5 h7h6 d2d4 b8c6 g1f3 h6h5 e1g1 e7e6 d4d5 f8b4 '
+     'd5c6 a8b8 c6d7 e8e7 d7c8q d8d6 c8b8 c7c5 c1g5 g8f6 d1d6'.split(),
+     (90.0, 100.0), (55.0, 78.0)),
+]
 
 
 def heuristic_candidate(fen, uci):
@@ -1028,6 +1040,16 @@ def main():
             if not ok:
                 failures += 1
                 print('  DIVERGENCIA no caso provavel %s' % name)
+    for name, game_moves, white_range, black_range in GAME_CASES:
+        white_acc, black_acc = analysis.game_accuracies_heuristic(game_moves)
+        print('%-34s brancas=%s pretas=%s (faixas %s / %s)'
+              % (name, white_acc, black_acc, white_range, black_range))
+        if not (white_acc is not None
+                and white_range[0] <= white_acc <= white_range[1]
+                and black_acc is not None
+                and black_range[0] <= black_acc <= black_range[1]):
+            failures += 1
+            print('  DIVERGENCIA no caso de partida %s' % name)
     if failures and args.strict:
         print('\n%d caso(s) provavel(is) divergiram' % failures)
         return 1

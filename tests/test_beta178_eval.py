@@ -53,7 +53,7 @@ from core.analysis import (  # noqa: E402
     PRECISION_VERSION, _heuristic_evaluation,
     _quiet_promotion_cross_pawn_clearance_king_leg_threat)
 
-check(PRECISION_VERSION == 87, 'PRECISION_VERSION 43')
+check(PRECISION_VERSION == 88, 'PRECISION_VERSION 43')
 # Versao do app e da integracao: so o formato e conferido.
 with open(os.path.join(ROOT, 'core', 'config.py'),
           encoding='utf-8') as config_file:

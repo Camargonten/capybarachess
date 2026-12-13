@@ -61,7 +61,7 @@ def read(*parts):
         return handle.read()
 
 
-check(PRECISION_VERSION == 87, 'cache da Beta 74 invalidado')  # Beta 145
+check(PRECISION_VERSION == 88, 'cache da Beta 74 invalidado')  # Beta 145
 
 # --- Passada 1: tetos, mate adiado/apressado, saneamento ----------------
 for label, kw in [('forçado', {'forced': True}),

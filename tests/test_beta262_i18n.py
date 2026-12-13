@@ -18,7 +18,7 @@ fatia, as 40 proximas chaves (em
 ordem de aparicao no template) dos dicionarios beta*Phrases
 que nao existiam em nenhum dicionario zh/uk/tr/ar,
 traduzidas de verdade e inseridas em
-additionalPagePhrases, total 1244 frases por idioma nos +4.
+additionalPagePhrases, total 1245 frases (Beta 290) por idioma nos +4.
 Recontagem pela extracao do teste: restam 90 chaves beta*
 faltando nos +4; o fallback PT dos 7 idiomas e frases
 dinamicas seguem registrados no item 500#497, sem fingir
@@ -75,8 +75,8 @@ def main():
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.289'" in read('core', 'config.py'),
-          'APP_VERSION beta.289')
+    check("'0.9.0-beta.291'" in read('core', 'config.py'),
+          'APP_VERSION beta.291')
     # featurePhrases.en: base da fatia (581 chaves).
     feat_en = pares(bloco(tpl, 'featurePhrases', 'en'))
     check(len(feat_en) == 581,
@@ -88,8 +88,8 @@ def main():
     for lang in ('zh', 'uk', 'tr', 'ar'):
         d = pares(bloco(tpl, 'additionalPagePhrases', lang))
         par_por_lang[lang] = d
-        check(len(d) == 1244,
-              'additionalPagePhrases %s: 1244 frases (%d)'
+        check(len(d) == 1245,  # Beta 290
+              'additionalPagePhrases %s: 1245 frases (Beta 290) (%d)'
               % (lang, len(d)))
         ruins = [k for k, v in d.items()
                  if not v.strip() or placeholders(k) != placeholders(v)]

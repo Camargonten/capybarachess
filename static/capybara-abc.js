@@ -19,7 +19,7 @@
 
   // --- Textos nos 7 idiomas ---
   var TEXT = {
-    pt: { title: 'ABC do Xadrez', subtitle: 'Aprenda xadrez passo a passo, jogando.', chapters: 'Capítulos', listen: 'Ouvir', soon: 'Em breve', soonNote: 'Estes capítulos chegam nas próximas atualizações.', back: 'Voltar ao curso', demo: 'Ver demonstração', exercise: 'Sua vez: faça o lance', done: 'Capítulo concluído!', next: 'Próximo capítulo', finish: 'Voltar ao curso', wrong: 'Não é esse lance. Tente de novo.', hint1: 'Dica: toque na peça e depois na casa indicada.', hint2: 'Veja a casa marcada em verde.', tapPiece: 'Toque na peça destacada.', tapTarget: 'Agora toque na casa de destino.', tapSquare: 'Toque na casa pedida.', boardLabel: 'Tabuleiro do ABC do Xadrez', chapterOf: 'Capítulo', of: 'de', check: 'concluído', demoText: 'Observe o movimento e depois faça você.', chaptersData: {
+    pt: { title: 'ABC do Xadrez', subtitle: 'Aprenda xadrez passo a passo, jogando.', chapters: 'Capítulos', listen: 'Ouvir', stop: 'Parar', soon: 'Em breve', soonNote: 'Estes capítulos chegam nas próximas atualizações.', back: 'Voltar ao curso', demo: 'Ver demonstração', exercise: 'Sua vez: faça o lance', done: 'Capítulo concluído!', next: 'Próximo capítulo', finish: 'Voltar ao curso', wrong: 'Não é esse lance. Tente de novo.', hint1: 'Dica: toque na peça e depois na casa indicada.', hint2: 'Veja a casa marcada em verde.', tapPiece: 'Toque na peça destacada.', tapTarget: 'Agora toque na casa de destino.', tapSquare: 'Toque na casa pedida.', boardLabel: 'Tabuleiro do ABC do Xadrez', chapterOf: 'Capítulo', of: 'de', check: 'concluído', demoText: 'Observe o movimento e depois faça você.', chaptersData: {
       board: { title: 'O tabuleiro e as coordenadas', text: 'O tabuleiro tem 64 casas. As colunas são letras (a a h) e as fileiras são números (1 a 8). Juntas, formam o endereço da casa: e5, por exemplo.', task: 'Toque na casa e5.' },
       pawn: { title: 'O peão', text: 'O peão anda uma casa para a frente (na primeira vez, pode andar duas). Ele captura na diagonal, uma casa para a frente.', task: 'Avance o peão para e4.' },
       rook: { title: 'A torre', text: 'A torre anda em linha reta: para a frente, para trás e para os lados, quantas casas quiser, sem pular peças.', task: 'Leve a torre para d5.' },
@@ -42,7 +42,7 @@
       notation: { title: 'Notação dos lances', text: 'A notação escreve cada lance em poucas letras: a letra da peça e a casa de destino. O cavalo escreve C (Cf3 = cavalo para f3), a dama D, a torre T, o bispo B, o rei R e o peão não tem letra (e4). Um "x" marca captura (Dxf7), "+" é xeque e "#" é xeque-mate.', task: 'Jogue o lance Cf3: cavalo para f3.' },
       clock: { title: 'Relógio e etiqueta', text: 'Cada jogador tem seu tempo no relógio: jogou, apertou o relógio para passar a vez. Se o tempo acabar, perde — a não ser que o adversário não possa dar mate nem com ajuda. Etiqueta: cumprimente, jogue sem conversar ou distrair, ofereça empate depois do seu lance e aceite a derrota com um aperto de mão.', task: 'Faça um lance e passe a vez: avance o peão para e4.' } },
       soonList: '' },
-    en: { title: 'Chess ABC', subtitle: 'Learn chess step by step, by playing.', chapters: 'Chapters', listen: 'Listen', soon: 'Coming soon', soonNote: 'These chapters arrive in the next updates.', back: 'Back to the course', demo: 'Watch the demo', exercise: 'Your turn: make the move', done: 'Chapter complete!', next: 'Next chapter', finish: 'Back to the course', wrong: 'Not that move. Try again.', hint1: 'Hint: tap the piece, then the marked square.', hint2: 'Look at the square marked in green.', tapPiece: 'Tap the highlighted piece.', tapTarget: 'Now tap the destination square.', tapSquare: 'Tap the requested square.', boardLabel: 'Chess ABC board', chapterOf: 'Chapter', of: 'of', check: 'complete', demoText: 'Watch the move, then try it yourself.', chaptersData: {
+    en: { title: 'Chess ABC', subtitle: 'Learn chess step by step, by playing.', chapters: 'Chapters', listen: 'Listen', stop: 'Stop', soon: 'Coming soon', soonNote: 'These chapters arrive in the next updates.', back: 'Back to the course', demo: 'Watch the demo', exercise: 'Your turn: make the move', done: 'Chapter complete!', next: 'Next chapter', finish: 'Back to the course', wrong: 'Not that move. Try again.', hint1: 'Hint: tap the piece, then the marked square.', hint2: 'Look at the square marked in green.', tapPiece: 'Tap the highlighted piece.', tapTarget: 'Now tap the destination square.', tapSquare: 'Tap the requested square.', boardLabel: 'Chess ABC board', chapterOf: 'Chapter', of: 'of', check: 'complete', demoText: 'Watch the move, then try it yourself.', chaptersData: {
       board: { title: 'The board and coordinates', text: 'The board has 64 squares. Columns are letters (a to h) and ranks are numbers (1 to 8). Together they form the square address: e5, for example.', task: 'Tap square e5.' },
       pawn: { title: 'The pawn', text: 'The pawn moves one square forward (on its first move, it may move two). It captures diagonally, one square forward.', task: 'Advance the pawn to e4.' },
       rook: { title: 'The rook', text: 'The rook moves in a straight line: forward, backward and sideways, as many squares as it likes, without jumping pieces.', task: 'Move the rook to d5.' },
@@ -65,7 +65,7 @@
       notation: { title: 'Move notation', text: 'Notation writes each move in a few letters: the piece letter and the destination square. The knight is N (Nf3 = knight to f3), queen Q, rook R, bishop B, king K, and pawns have no letter (e4). An "x" marks a capture (Qxf7), "+" is check and "#" is checkmate.', task: 'Play Nf3: knight to f3.' },
       clock: { title: 'Clock and etiquette', text: 'Each player has their own time on the clock: you move, then press the clock to pass the turn. If your time runs out, you lose — unless the opponent cannot mate even with help. Etiquette: shake hands, play without talking or distracting, offer a draw after your move, and accept defeat with a handshake.', task: 'Make a move and pass the turn: advance the pawn to e4.' } },
       soonList: '' },
-    es: { title: 'ABC del Ajedrez', subtitle: 'Aprende ajedrez paso a paso, jugando.', chapters: 'Capítulos', listen: 'Escuchar', soon: 'Muy pronto', soonNote: 'Estos capítulos llegan en las próximas actualizaciones.', back: 'Volver al curso', demo: 'Ver la demostración', exercise: 'Tu turno: haz el lance', done: '¡Capítulo completado!', next: 'Siguiente capítulo', finish: 'Volver al curso', wrong: 'No es ese lance. Inténtalo de nuevo.', hint1: 'Pista: toca la pieza y luego la casilla marcada.', hint2: 'Mira la casilla marcada en verde.', tapPiece: 'Toca la pieza destacada.', tapTarget: 'Ahora toca la casilla de destino.', tapSquare: 'Toca la casilla pedida.', boardLabel: 'Tablero del ABC del Ajedrez', chapterOf: 'Capítulo', of: 'de', check: 'completado', demoText: 'Observa el movimiento y luego hazlo tú.', chaptersData: {
+    es: { title: 'ABC del Ajedrez', subtitle: 'Aprende ajedrez paso a paso, jugando.', chapters: 'Capítulos', listen: 'Escuchar', stop: 'Detener', soon: 'Muy pronto', soonNote: 'Estos capítulos llegan en las próximas actualizaciones.', back: 'Volver al curso', demo: 'Ver la demostración', exercise: 'Tu turno: haz el lance', done: '¡Capítulo completado!', next: 'Siguiente capítulo', finish: 'Volver al curso', wrong: 'No es ese lance. Inténtalo de nuevo.', hint1: 'Pista: toca la pieza y luego la casilla marcada.', hint2: 'Mira la casilla marcada en verde.', tapPiece: 'Toca la pieza destacada.', tapTarget: 'Ahora toca la casilla de destino.', tapSquare: 'Toca la casilla pedida.', boardLabel: 'Tablero del ABC del Ajedrez', chapterOf: 'Capítulo', of: 'de', check: 'completado', demoText: 'Observa el movimiento y luego hazlo tú.', chaptersData: {
       board: { title: 'El tablero y las coordenadas', text: 'El tablero tiene 64 casillas. Las columnas son letras (a a h) y las filas son números (1 a 8). Juntas forman la dirección de la casilla: e5, por ejemplo.', task: 'Toca la casilla e5.' },
       pawn: { title: 'El peón', text: 'El peón avanza una casilla hacia adelante (la primera vez puede avanzar dos). Captura en diagonal, una casilla hacia adelante.', task: 'Avanza el peón a e4.' },
       rook: { title: 'La torre', text: 'La torre se mueve en línea recta: hacia adelante, atrás y a los lados, todas las casillas que quiera, sin saltar piezas.', task: 'Lleva la torre a d5.' },
@@ -88,7 +88,7 @@
       notation: { title: 'Notación de las jugadas', text: 'La notación escribe cada jugada con pocas letras: la letra de la pieza y la casilla de destino. El caballo es C (Cf3 = caballo a f3), la dama D, la torre T, el alfil A, el rey R y el peón no tiene letra (e4). Una "x" marca captura (Dxf7), "+" es jaque y "#" es jaque mate.', task: 'Juega Cf3: caballo a f3.' },
       clock: { title: 'Reloj y etiqueta', text: 'Cada jugador tiene su tiempo en el reloj: juegas y pulsas el reloj para pasar el turno. Si se acaba tu tiempo, pierdes, salvo que el rival no pueda dar mate ni con ayuda. Etiqueta: saluda, juega sin hablar ni distraer, ofrece tablas después de tu jugada y acepta la derrota con un apretón de manos.', task: 'Haz una jugada y pasa el turno: avanza el peón a e4.' } },
       soonList: '' },
-    fr: { title: 'ABC des Échecs', subtitle: 'Apprends les échecs pas à pas, en jouant.', chapters: 'Chapitres', listen: 'Écouter', soon: 'Bientôt', soonNote: 'Ces chapitres arrivent dans les prochaines mises à jour.', back: 'Retour au cours', demo: 'Voir la démo', exercise: 'À toi : fais le coup', done: 'Chapitre terminé !', next: 'Chapitre suivant', finish: 'Retour au cours', wrong: 'Ce n’est pas ce coup. Essaie encore.', hint1: 'Indice : touche la pièce, puis la case marquée.', hint2: 'Regarde la case marquée en vert.', tapPiece: 'Touche la pièce en surbrillance.', tapTarget: 'Maintenant, touche la case de destination.', tapSquare: 'Touche la case demandée.', boardLabel: 'Plateau de l’ABC des Échecs', chapterOf: 'Chapitre', of: 'sur', check: 'terminé', demoText: 'Observe le coup, puis essaie à ton tour.', chaptersData: {
+    fr: { title: 'ABC des Échecs', subtitle: 'Apprends les échecs pas à pas, en jouant.', chapters: 'Chapitres', listen: 'Écouter', stop: 'Arrêter', soon: 'Bientôt', soonNote: 'Ces chapitres arrivent dans les prochaines mises à jour.', back: 'Retour au cours', demo: 'Voir la démo', exercise: 'À toi : fais le coup', done: 'Chapitre terminé !', next: 'Chapitre suivant', finish: 'Retour au cours', wrong: 'Ce n’est pas ce coup. Essaie encore.', hint1: 'Indice : touche la pièce, puis la case marquée.', hint2: 'Regarde la case marquée en vert.', tapPiece: 'Touche la pièce en surbrillance.', tapTarget: 'Maintenant, touche la case de destination.', tapSquare: 'Touche la case demandée.', boardLabel: 'Plateau de l’ABC des Échecs', chapterOf: 'Chapitre', of: 'sur', check: 'terminé', demoText: 'Observe le coup, puis essaie à ton tour.', chaptersData: {
       board: { title: 'Le plateau et les coordonnées', text: 'Le plateau compte 64 cases. Les colonnes sont des lettres (a à h) et les rangées des chiffres (1 à 8). Ensemble, elles forment l’adresse de la case : e5, par exemple.', task: 'Touche la case e5.' },
       pawn: { title: 'Le pion', text: 'Le pion avance d’une case (au premier coup, il peut avancer de deux). Il capture en diagonale, une case en avant.', task: 'Avance le pion en e4.' },
       rook: { title: 'La tour', text: 'La tour se déplace en ligne droite : en avant, en arrière et sur les côtés, autant de cases qu’elle veut, sans sauter de pièces.', task: 'Amène la tour en d5.' },
@@ -111,7 +111,7 @@
       notation: { title: 'Notation des coups', text: 'La notation écrit chaque coup en quelques lettres : la lettre de la pièce et la case d’arrivée. Le cavalier est C (Cf3 = cavalier en f3), la dame D, la tour T, le fou F, le roi R, et le pion n’a pas de lettre (e4). Un « x » marque une prise (Dxf7), « + » un échec et « # » un mat.', task: 'Joue Cf3 : cavalier en f3.' },
       clock: { title: 'Pendule et étiquette', text: 'Chaque joueur a son temps sur la pendule : tu joues, puis tu appuies sur la pendule pour passer le tour. Si ton temps s’écoule, tu perds — sauf si l’adversaire ne peut pas mater même avec de l’aide. Étiquette : serre la main, joue sans parler ni distraire, propose nulle après ton coup et accepte la défaite par une poignée de main.', task: 'Fais un coup et passe le tour : avance le pion en e4.' } },
       soonList: '' },
-    ru: { title: 'Азбука шахмат', subtitle: 'Учи шахматы шаг за шагом, играя.', chapters: 'Главы', listen: 'Слушать', soon: 'Скоро', soonNote: 'Эти главы появятся в следующих обновлениях.', back: 'Назад к курсу', demo: 'Смотреть показ', exercise: 'Твой ход: сделай ход', done: 'Глава завершена!', next: 'Следующая глава', finish: 'Назад к курсу', wrong: 'Не тот ход. Попробуй ещё раз.', hint1: 'Подсказка: нажми на фигуру, затем на отмеченную клетку.', hint2: 'Посмотри на клетку, отмеченную зелёным.', tapPiece: 'Нажми на выделенную фигуру.', tapTarget: 'Теперь нажми на клетку назначения.', tapSquare: 'Нажми на нужную клетку.', boardLabel: 'Доска азбуки шахмат', chapterOf: 'Глава', of: 'из', check: 'завершено', demoText: 'Посмотри ход, затем попробуй сам.', chaptersData: {
+    ru: { title: 'Азбука шахмат', subtitle: 'Учи шахматы шаг за шагом, играя.', chapters: 'Главы', listen: 'Слушать', stop: 'Стоп', soon: 'Скоро', soonNote: 'Эти главы появятся в следующих обновлениях.', back: 'Назад к курсу', demo: 'Смотреть показ', exercise: 'Твой ход: сделай ход', done: 'Глава завершена!', next: 'Следующая глава', finish: 'Назад к курсу', wrong: 'Не тот ход. Попробуй ещё раз.', hint1: 'Подсказка: нажми на фигуру, затем на отмеченную клетку.', hint2: 'Посмотри на клетку, отмеченную зелёным.', tapPiece: 'Нажми на выделенную фигуру.', tapTarget: 'Теперь нажми на клетку назначения.', tapSquare: 'Нажми на нужную клетку.', boardLabel: 'Доска азбуки шахмат', chapterOf: 'Глава', of: 'из', check: 'завершено', demoText: 'Посмотри ход, затем попробуй сам.', chaptersData: {
       board: { title: 'Доска и координаты', text: 'На доске 64 клетки. Столбцы — буквы (a–h), ряды — цифры (1–8). Вместе они образуют адрес клетки: например, e5.', task: 'Нажми на клетку e5.' },
       pawn: { title: 'Пешка', text: 'Пешка идёт на одну клетку вперёд (первым ходом — на две). Она бьёт по диагонали на одну клетку вперёд.', task: 'Продвинь пешку на e4.' },
       rook: { title: 'Ладья', text: 'Ладья ходит по прямой: вперёд, назад и вбок, на любое число клеток, не перепрыгивая фигуры.', task: 'Переведи ладью на d5.' },
@@ -134,7 +134,7 @@
       notation: { title: 'Нотация ходов', text: 'Нотация записывает каждый ход несколькими буквами: буквой фигуры и клеткой назначения. Конь — К (Кf3 = конь на f3), ферзь — Ф, ладья — Л, слон — С, король — Кр, а у пешки буквы нет (e4). Буква «x» означает взятие (Ф:f7), «+» — шах, «#» — мат.', task: 'Сыграй Кf3: конь на f3.' },
       clock: { title: 'Часы и этикет', text: 'У каждого игрока своё время на часах: сделал ход — нажал часы и передал ход. Если время вышло, ты проиграл, если только соперник не может поставить мат даже с помощью. Этикет: поздоровайся, играй без разговоров и отвлечений, предлагай ничью после своего хода и принимай поражение с рукопожатием.', task: 'Сделай ход и передай очередь: продвинь пешку на e4.' } },
       soonList: '' },
-    de: { title: 'Schach-ABC', subtitle: 'Lerne Schach Schritt für Schritt, spielend.', chapters: 'Kapitel', listen: 'Anhören', soon: 'Bald verfügbar', soonNote: 'Diese Kapitel kommen in den nächsten Updates.', back: 'Zurück zum Kurs', demo: 'Demo ansehen', exercise: 'Du bist dran: mache den Zug', done: 'Kapitel abgeschlossen!', next: 'Nächstes Kapitel', finish: 'Zurück zum Kurs', wrong: 'Nicht dieser Zug. Versuch es noch einmal.', hint1: 'Tipp: Tippe auf die Figur, dann auf das markierte Feld.', hint2: 'Sieh dir das grün markierte Feld an.', tapPiece: 'Tippe auf die markierte Figur.', tapTarget: 'Tippe jetzt auf das Zielfeld.', tapSquare: 'Tippe auf das gesuchte Feld.', boardLabel: 'Brett des Schach-ABC', chapterOf: 'Kapitel', of: 'von', check: 'abgeschlossen', demoText: 'Sieh dir den Zug an und versuche es dann selbst.', chaptersData: {
+    de: { title: 'Schach-ABC', subtitle: 'Lerne Schach Schritt für Schritt, spielend.', chapters: 'Kapitel', listen: 'Anhören', stop: 'Stopp', soon: 'Bald verfügbar', soonNote: 'Diese Kapitel kommen in den nächsten Updates.', back: 'Zurück zum Kurs', demo: 'Demo ansehen', exercise: 'Du bist dran: mache den Zug', done: 'Kapitel abgeschlossen!', next: 'Nächstes Kapitel', finish: 'Zurück zum Kurs', wrong: 'Nicht dieser Zug. Versuch es noch einmal.', hint1: 'Tipp: Tippe auf die Figur, dann auf das markierte Feld.', hint2: 'Sieh dir das grün markierte Feld an.', tapPiece: 'Tippe auf die markierte Figur.', tapTarget: 'Tippe jetzt auf das Zielfeld.', tapSquare: 'Tippe auf das gesuchte Feld.', boardLabel: 'Brett des Schach-ABC', chapterOf: 'Kapitel', of: 'von', check: 'abgeschlossen', demoText: 'Sieh dir den Zug an und versuche es dann selbst.', chaptersData: {
       board: { title: 'Das Brett und die Koordinaten', text: 'Das Brett hat 64 Felder. Spalten sind Buchstaben (a bis h), Reihen sind Zahlen (1 bis 8). Zusammen bilden sie die Adresse des Feldes: zum Beispiel e5.', task: 'Tippe auf Feld e5.' },
       pawn: { title: 'Der Bauer', text: 'Der Bauer zieht ein Feld vorwärts (beim ersten Zug darf er zwei Felder ziehen). Er schlägt diagonal ein Feld vorwärts.', task: 'Ziehe den Bauern nach e4.' },
       rook: { title: 'Der Turm', text: 'Der Turm zieht in gerader Linie: vorwärts, rückwärts und seitwärts, beliebig viele Felder, ohne über Figuren zu springen.', task: 'Ziehe den Turm nach d5.' },
@@ -157,7 +157,7 @@
       notation: { title: 'Notation der Züge', text: 'Die Notation schreibt jeden Zug in wenigen Buchstaben: den Figurenbuchstaben und das Zielfeld. Der Springer ist S (Sf3 = Springer nach f3), die Dame D, der Turm T, der Läufer L, der König K, und Bauern haben keinen Buchstaben (e4). Ein „x“ markiert einen Schlag (Dxf7), „+“ ist Schach und „#“ ist Matt.', task: 'Spiele Sf3: Springer nach f3.' },
       clock: { title: 'Uhr und Etikette', text: 'Jeder Spieler hat seine eigene Zeit auf der Uhr: Du ziehst, dann drückst du die Uhr, um den Zug zu übergeben. Läuft deine Zeit ab, verlierst du — es sei denn, der Gegner kann nicht einmal mit Hilfe mattsetzen. Etikette: Händeschütteln, ohne Reden oder Ablenken spielen, Remis nach deinem Zug anbieten und eine Niederlage mit Handschlag akzeptieren.', task: 'Mache einen Zug und übergib: Ziehe den Bauern nach e4.' } },
       soonList: '' },
-    hi: { title: 'शतरंज का ABC', subtitle: 'खेलते हुए कदम-दर-कदम शतरंज सीखो।', chapters: 'अध्याय', listen: 'सुनो', soon: 'जल्द आ रहा है', soonNote: 'ये अध्याय अगले अपडेट में आएँगे।', back: 'कोर्स पर वापस', demo: 'प्रदर्शन देखो', exercise: 'तुम्हारी बारी: चाल चलो', done: 'अध्याय पूरा!', next: 'अगला अध्याय', finish: 'कोर्स पर वापस', wrong: 'यह चाल नहीं है। फिर कोशिश करो।', hint1: 'संकेत: मोहरे पर टैप करो, फिर चिह्नित खाने पर।', hint2: 'हरे रंग से चिह्नित खाने को देखो।', tapPiece: 'चिह्नित मोहरे पर टैप करो।', tapTarget: 'अब गंतव्य खाने पर टैप करो।', tapSquare: 'माँगे गए खाने पर टैप करो।', boardLabel: 'शतरंज ABC का बोर्ड', chapterOf: 'अध्याय', of: 'में से', check: 'पूरा', demoText: 'चाल देखो, फिर तुम खुद कोशिश करो।', chaptersData: {
+    hi: { title: 'शतरंज का ABC', subtitle: 'खेलते हुए कदम-दर-कदम शतरंज सीखो।', chapters: 'अध्याय', listen: 'सुनो', stop: 'रोको', soon: 'जल्द आ रहा है', soonNote: 'ये अध्याय अगले अपडेट में आएँगे।', back: 'कोर्स पर वापस', demo: 'प्रदर्शन देखो', exercise: 'तुम्हारी बारी: चाल चलो', done: 'अध्याय पूरा!', next: 'अगला अध्याय', finish: 'कोर्स पर वापस', wrong: 'यह चाल नहीं है। फिर कोशिश करो।', hint1: 'संकेत: मोहरे पर टैप करो, फिर चिह्नित खाने पर।', hint2: 'हरे रंग से चिह्नित खाने को देखो।', tapPiece: 'चिह्नित मोहरे पर टैप करो।', tapTarget: 'अब गंतव्य खाने पर टैप करो।', tapSquare: 'माँगे गए खाने पर टैप करो।', boardLabel: 'शतरंज ABC का बोर्ड', chapterOf: 'अध्याय', of: 'में से', check: 'पूरा', demoText: 'चाल देखो, फिर तुम खुद कोशिश करो।', chaptersData: {
       board: { title: 'बोर्ड और निर्देशांक', text: 'बोर्ड में 64 खाने होते हैं। स्तंभ अक्षर (a से h) और पंक्तियाँ अंक (1 से 8) हैं। साथ मिलकर वे खाने का पता बनाते हैं: उदाहरण के लिए e5।', task: 'e5 खाने पर टैप करो।' },
       pawn: { title: 'प्यादा', text: 'प्यादा एक खाना आगे चलता है (पहली चाल में दो खाने चल सकता है)। वह तिरछा, एक खाना आगे मारता है।', task: 'प्यादे को e4 पर आगे बढ़ाओ।' },
       rook: { title: 'हाथी', text: 'हाथी सीधी रेखा में चलता है: आगे, पीछे और बगल में, जितने चाहे उतने खाने, मोहरों के ऊपर से नहीं कूदता।', task: 'हाथी को d5 पर ले जाओ।' },
@@ -183,7 +183,7 @@
     // Beta 242: fatia 3 dos +4 idiomas — ABC completo em zh/uk/tr/ar
     // (chrome + 21 capitulos). Estudos e pagina principal seguem na
     // fatia seguinte, ainda caindo para o ingles onde faltar traducao.
-    zh: { title: '国际象棋入门', subtitle: '边玩边一步步学国际象棋。', chapters: '章节', listen: '听一听', soon: '即将推出', soonNote: '这些章节将在下一次更新中推出。', back: '返回课程', demo: '观看演示', exercise: '轮到你了：走出这步棋', done: '章节完成！', next: '下一章节', finish: '返回课程', wrong: '不是这步。再试一次。', hint1: '提示：先点棋子，再点标记的格子。', hint2: '看绿色标记的格子。', tapPiece: '点高亮的棋子。', tapTarget: '现在点目标格子。', tapSquare: '点指定的格子。', boardLabel: '国际象棋入门棋盘', chapterOf: '章节', of: '共', check: '已完成', demoText: '先看这步棋，然后你自己试。', chaptersData: {
+    zh: { title: '国际象棋入门', subtitle: '边玩边一步步学国际象棋。', chapters: '章节', listen: '听一听', stop: '停止', soon: '即将推出', soonNote: '这些章节将在下一次更新中推出。', back: '返回课程', demo: '观看演示', exercise: '轮到你了：走出这步棋', done: '章节完成！', next: '下一章节', finish: '返回课程', wrong: '不是这步。再试一次。', hint1: '提示：先点棋子，再点标记的格子。', hint2: '看绿色标记的格子。', tapPiece: '点高亮的棋子。', tapTarget: '现在点目标格子。', tapSquare: '点指定的格子。', boardLabel: '国际象棋入门棋盘', chapterOf: '章节', of: '共', check: '已完成', demoText: '先看这步棋，然后你自己试。', chaptersData: {
       board: { title: '棋盘和坐标', text: '棋盘有64个格子。列是字母（a 到 h），行是数字（1 到 8）。两者组合成格子的地址：比如 e5。', task: '点 e5 格。' },
       pawn: { title: '兵', text: '兵向前走一格（第一次可以走两格）。它斜向前一格吃子。', task: '把兵推进到 e4。' },
       rook: { title: '车', text: '车沿直线走：向前、向后和横向，想走几格就几格，不能跳过棋子。', task: '把车走到 d5。' },
@@ -206,7 +206,7 @@
       notation: { title: '走法记谱', text: '记谱用几个字母写出每步棋：棋子字母加目标格。马是 N（Nf3 = 马到 f3），后 Q，车 R，象 B，王 K，兵没有字母（e4）。“x”表示吃子（Qxf7），“+”是将军，“#”是杀棋。', task: '走 Nf3：马到 f3。' },
       clock: { title: '时钟与礼仪', text: '每位棋手都有自己的时钟时间：走完棋，按一下时钟把回合交给对方。时间用完就输——除非对方即使有帮助也无法杀棋。礼仪：握手，不说话不分心，走完自己的棋后提和，输棋后握手接受。', task: '走一步并交出回合：把兵推进到 e4。' } },
       soonList: '' },
-    uk: { title: 'Абетка шахів', subtitle: 'Вивчай шахи крок за кроком, граючи.', chapters: 'Розділи', listen: 'Слухати', soon: 'Незабаром', soonNote: 'Ці розділи з’являться в наступних оновленнях.', back: 'Назад до курсу', demo: 'Дивитися показ', exercise: 'Твій хід: зроби хід', done: 'Розділ завершено!', next: 'Наступний розділ', finish: 'Назад до курсу', wrong: 'Не той хід. Спробуй ще раз.', hint1: 'Підказка: натисни на фігуру, потім на позначену клітинку.', hint2: 'Дивися на клітинку, позначену зеленим.', tapPiece: 'Натисни на виділену фігуру.', tapTarget: 'Тепер натисни на клітинку призначення.', tapSquare: 'Натисни на потрібну клітинку.', boardLabel: 'Дошка абетки шахів', chapterOf: 'Розділ', of: 'з', check: 'завершено', demoText: 'Подивися хід, потім спробуй сам.', chaptersData: {
+    uk: { title: 'Абетка шахів', subtitle: 'Вивчай шахи крок за кроком, граючи.', chapters: 'Розділи', listen: 'Слухати', stop: 'Стоп', soon: 'Незабаром', soonNote: 'Ці розділи з’являться в наступних оновленнях.', back: 'Назад до курсу', demo: 'Дивитися показ', exercise: 'Твій хід: зроби хід', done: 'Розділ завершено!', next: 'Наступний розділ', finish: 'Назад до курсу', wrong: 'Не той хід. Спробуй ще раз.', hint1: 'Підказка: натисни на фігуру, потім на позначену клітинку.', hint2: 'Дивися на клітинку, позначену зеленим.', tapPiece: 'Натисни на виділену фігуру.', tapTarget: 'Тепер натисни на клітинку призначення.', tapSquare: 'Натисни на потрібну клітинку.', boardLabel: 'Дошка абетки шахів', chapterOf: 'Розділ', of: 'з', check: 'завершено', demoText: 'Подивися хід, потім спробуй сам.', chaptersData: {
       board: { title: 'Дошка та координати', text: 'Дошка має 64 клітинки. Стовпці — літери (a–h), ряди — цифри (1–8). Разом вони утворюють адресу клітинки: e5, наприклад.', task: 'Натисни на клітинку e5.' },
       pawn: { title: 'Пішак', text: 'Пішак ходить на одну клітинку вперед (першим ходом може на дві). Він бере по діагоналі, на одну клітинку вперед.', task: 'Просунь пішака на e4.' },
       rook: { title: 'Тура', text: 'Тура ходить по прямій: уперед, назад і вбік, на скільки завгодно клітинок, не перестрибуючи фігури.', task: 'Переведи туру на d5.' },
@@ -229,7 +229,7 @@
       notation: { title: 'Запис ходів', text: 'Запис пише кожен хід кількома літерами: літера фігури та клітинка призначення. Кінь — N (Nf3 = кінь на f3), ферзь Q, тура R, слон B, король K, а пішак літери не має (e4). «x» позначає взяття (Qxf7), «+» — шах, «#» — мат.', task: 'Зіграй Nf3: кінь на f3.' },
       clock: { title: 'Годинник і етикет', text: 'Кожен гравець має свій час на годиннику: зробив хід — натисни годинник, щоб передати хід. Якщо час вийшов, ти програв — хіба що суперник не може дати мат навіть із допомогою. Етикет: потисни руку, грай без розмов і відволікань, пропонуй нічию після свого ходу й приймай поразку рукостисканням.', task: 'Зроби хід і передай чергу: просунь пішак на e4.' } },
       soonList: '' },
-    tr: { title: 'Satranç ABC', subtitle: 'Satrancı oynayarak adım adım öğren.', chapters: 'Bölümler', listen: 'Dinle', soon: 'Çok yakında', soonNote: 'Bu bölümler sonraki güncellemelerde gelecek.', back: 'Kursa dön', demo: 'Demoyu izle', exercise: 'Sıra sende: hamleni yap', done: 'Bölüm tamamlandı!', next: 'Sonraki bölüm', finish: 'Kursa dön', wrong: 'O hamle değil. Tekrar dene.', hint1: 'İpucu: taşa dokun, sonra işaretli kareye dokun.', hint2: 'Yeşille işaretli kareye bak.', tapPiece: 'Vurgulanan taşa dokun.', tapTarget: 'Şimdi hedef kareye dokun.', tapSquare: 'İstenen kareye dokun.', boardLabel: 'Satranç ABC tahtası', chapterOf: 'Bölüm', of: '/', check: 'tamamlandı', demoText: 'Hamleyi izle, sonra sen dene.', chaptersData: {
+    tr: { title: 'Satranç ABC', subtitle: 'Satrancı oynayarak adım adım öğren.', chapters: 'Bölümler', listen: 'Dinle', stop: 'Durdur', soon: 'Çok yakında', soonNote: 'Bu bölümler sonraki güncellemelerde gelecek.', back: 'Kursa dön', demo: 'Demoyu izle', exercise: 'Sıra sende: hamleni yap', done: 'Bölüm tamamlandı!', next: 'Sonraki bölüm', finish: 'Kursa dön', wrong: 'O hamle değil. Tekrar dene.', hint1: 'İpucu: taşa dokun, sonra işaretli kareye dokun.', hint2: 'Yeşille işaretli kareye bak.', tapPiece: 'Vurgulanan taşa dokun.', tapTarget: 'Şimdi hedef kareye dokun.', tapSquare: 'İstenen kareye dokun.', boardLabel: 'Satranç ABC tahtası', chapterOf: 'Bölüm', of: '/', check: 'tamamlandı', demoText: 'Hamleyi izle, sonra sen dene.', chaptersData: {
       board: { title: 'Tahta ve koordinatlar', text: 'Tahtada 64 kare var. Sütunlar harflerdir (a–h), sıralar rakamlardır (1–8). Birlikte karenin adresini oluştururlar: örneğin e5.', task: 'e5 karesine dokun.' },
       pawn: { title: 'Piyon', text: 'Piyon bir kare ileri gider (ilk hamlesinde iki gidebilir). Çapraz olarak, bir kare ileri yakalar.', task: 'Piyonu e4’e ilerlet.' },
       rook: { title: 'Kale', text: 'Kale düz hatta gider: ileri, geri ve yanlara, istediği kadar kare, taşların üzerinden atlamadan.', task: 'Kaleyi d5’e götür.' },
@@ -252,7 +252,7 @@
       notation: { title: 'Hamle notasyonu', text: 'Notasyon her hamleyi birkaç harfle yazar: taşın harfi ve hedef kare. At N’dir (Nf3 = at f3’e), vezir Q, kale R, fil B, şah K ve piyonun harfi yoktur (e4). “x” yakalamayı gösterir (Qxf7), “+” şah, “#” mattır.', task: 'Nf3 oyna: at f3’e.' },
       clock: { title: 'Saat ve görgü', text: 'Her oyuncunun saatte kendi süresi var: oynadın, sırayı vermek için saati bastın. Süren biterse kaybedersin — rakip yardımla bile mat edemiyorsa hariç. Görgü: el sıkış, konuşmadan veya dikkat dağıtmadan oyna, hamleni yaptıktan sonra beraberlik teklif et ve yenilgiyi el sıkışarak kabul et.', task: 'Bir hamle yap ve sırayı ver: piyonu e4’e ilerlet.' } },
       soonList: '' },
-    ar: { title: 'أبجدية الشطرنج', subtitle: 'تعلّم الشطرنج خطوة بخطوة باللعب.', chapters: 'الفصول', listen: 'استمع', soon: 'قريبًا', soonNote: 'تصل هذه الفصول في التحديثات القادمة.', back: 'العودة إلى الدورة', demo: 'شاهد العرض', exercise: 'دورك: نفّذ الحركة', done: 'اكتمل الفصل!', next: 'الفصل التالي', finish: 'العودة إلى الدورة', wrong: 'ليست هذه الحركة. حاول مرة أخرى.', hint1: 'تلميح: المس القطعة ثم المربع المعلّم.', hint2: 'انظر إلى المربع المعلّم بالأخضر.', tapPiece: 'المس القطعة المظللة.', tapTarget: 'الآن المس مربع الوجهة.', tapSquare: 'المس المربع المطلوب.', boardLabel: 'لوحة أبجدية الشطرنج', chapterOf: 'الفصل', of: 'من', check: 'مكتمل', demoText: 'شاهد الحركة ثم جرّب بنفسك.', chaptersData: {
+    ar: { title: 'أبجدية الشطرنج', subtitle: 'تعلّم الشطرنج خطوة بخطوة باللعب.', chapters: 'الفصول', listen: 'استمع', stop: 'إيقاف', soon: 'قريبًا', soonNote: 'تصل هذه الفصول في التحديثات القادمة.', back: 'العودة إلى الدورة', demo: 'شاهد العرض', exercise: 'دورك: نفّذ الحركة', done: 'اكتمل الفصل!', next: 'الفصل التالي', finish: 'العودة إلى الدورة', wrong: 'ليست هذه الحركة. حاول مرة أخرى.', hint1: 'تلميح: المس القطعة ثم المربع المعلّم.', hint2: 'انظر إلى المربع المعلّم بالأخضر.', tapPiece: 'المس القطعة المظللة.', tapTarget: 'الآن المس مربع الوجهة.', tapSquare: 'المس المربع المطلوب.', boardLabel: 'لوحة أبجدية الشطرنج', chapterOf: 'الفصل', of: 'من', check: 'مكتمل', demoText: 'شاهد الحركة ثم جرّب بنفسك.', chaptersData: {
       board: { title: 'اللوحة والإحداثيات', text: 'اللوحة فيها 64 مربعًا. الأعمدة حروف (a إلى h) والصفوف أرقام (1 إلى 8). معًا يكوّنان عنوان المربع: e5 مثلًا.', task: 'المس المربع e5.' },
       pawn: { title: 'البيدق', text: 'البيدق يتحرك مربعًا واحدًا إلى الأمام (في أول حركة يمكنه مربعان). يأسر قطريًا، مربعًا واحدًا إلى الأمام.', task: 'قدّم البيدق إلى e4.' },
       rook: { title: 'القلعة', text: 'القلعة تتحرك في خط مستقيم: إلى الأمام والخلف والجوانب، كم شاءت من المربعات، دون القفز فوق القطع.', task: 'حرّك القلعة إلى d5.' },
@@ -280,7 +280,9 @@
   // --- Capítulos: peças do demo e do exercício (casas "e4" etc.) ---
   // demo: sequência de casas que a peça percorre; exercise: posição e lance certo.
   var CHAPTERS = [
-    { id: 'board', icon: null, demoPath: ['a1', 'b2', 'c3', 'd4', 'e5', 'f6', 'g7', 'h8'], pieces: {}, from: null, targets: ['e5'], demoPiece: null },
+    // Beta 290: capitulo 1 mostra a posicao inicial completa (antes
+    // o tabuleiro vinha vazio e parecia que as pecas sumiram).
+    { id: 'board', icon: null, demoPath: ['a1', 'b2', 'c3', 'd4', 'e5', 'f6', 'g7', 'h8'], pieces: { a1: 'wR', b1: 'wN', c1: 'wB', d1: 'wQ', e1: 'wK', f1: 'wB', g1: 'wN', h1: 'wR', a2: 'wP', b2: 'wP', c2: 'wP', d2: 'wP', e2: 'wP', f2: 'wP', g2: 'wP', h2: 'wP', a7: 'bP', b7: 'bP', c7: 'bP', d7: 'bP', e7: 'bP', f7: 'bP', g7: 'bP', h7: 'bP', a8: 'bR', b8: 'bN', c8: 'bB', d8: 'bQ', e8: 'bK', f8: 'bB', g8: 'bN', h8: 'bR' }, from: null, targets: ['e5'], demoPiece: null },
     { id: 'pawn', icon: 'wP', demoPath: ['e2', 'e3', 'e4'], pieces: { e2: 'wP', d3: 'bP' }, from: 'e2', targets: ['e4'] },
     { id: 'rook', icon: 'wR', demoPath: ['d1', 'd5', 'h5'], pieces: { d1: 'wR' }, from: 'd1', targets: ['d5'] },
     { id: 'knight', icon: 'wN', demoPath: ['g1', 'f3', 'e5'], pieces: { g1: 'wN' }, from: 'g1', targets: ['f3'] },
@@ -422,28 +424,58 @@
       }
     }
   } catch (e) { /* opcional */ }
+  // Beta 290: Ouvir e toggle de verdade -- segundo toque para a
+  // fala na hora e o botao mostra tocando/parado (aria-pressed).
+  var speaking = false;
+  var speakGen = 0;
+  function paintListen() {
+    if (!root) return;
+    var btn = root.querySelector('[data-action="listen"]');
+    if (!btn) return;
+    btn.textContent = speaking ? t().stop : t().listen;
+    btn.setAttribute('aria-pressed', speaking ? 'true' : 'false');
+    btn.classList.toggle('speaking', speaking);
+  }
   function speak(text) {
     try {
       if (!('speechSynthesis' in window)) return;
+      if (speaking) { stopSpeech(); return; }
       window.speechSynthesis.cancel();
       var wanted = SPEECH_LANGS[lang()] || 'pt-BR';
       var voice = pickSpeechVoice(wanted);
       var rate = SPEECH_RATES[lang()] || 0.95;
-      var parts = String(text || '').match(/[^.!?]+[.!?]*\s*/g) || [String(text || '')];
-      parts.forEach(function (part) {
-        var clean = part.trim();
-        if (!clean) return;
-        var u = new SpeechSynthesisUtterance(clean);
+      // Beta 291 (checklist Claude): fila ENCADEADA, uma frase por
+      // vez via onend, e atraso apos o cancel() -- no Android o
+      // cancel() falha/engasga com varias frases enfileiradas de
+      // uma vez, e a narracao continuava mesmo apos o Parar.
+      var parts = (String(text || '').match(/[^.!?]+[.!?]*\s*/g) || [])
+        .map(function (part) { return part.trim(); })
+        .filter(function (part) { return !!part; });
+      if (!parts.length) return;
+      var gen = ++speakGen;
+      speaking = true;
+      paintListen();
+      var index = 0;
+      function speakNext() {
+        if (gen !== speakGen) return;
+        if (index >= parts.length) { speaking = false; paintListen(); return; }
+        var u = new SpeechSynthesisUtterance(parts[index]);
+        index += 1;
         u.lang = wanted;
         if (voice) u.voice = voice;
         u.rate = rate;
         u.pitch = 1.0;
+        u.onend = u.onerror = function () { speakNext(); };
         window.speechSynthesis.speak(u);
-      });
-    } catch (e) { /* opcional */ }
+      }
+      setTimeout(speakNext, 90);
+    } catch (e) { speaking = false; paintListen(); }
   }
   function stopSpeech() {
+    speakGen += 1;
+    speaking = false;
     try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+    paintListen();
   }
 
   function stopDemo() {
@@ -497,7 +529,8 @@
     stopDemo();
     view = null;
     var L = t();
-    var html = '<h4 class="abc-h">' + L.chapters + '</h4><div class="abc-list">';
+    var html = '<div class="abc-topbar"><button type="button" class="abc-btn ghost small" data-action="studies">' + L.back + '</button></div>' +
+      '<h4 class="abc-h">' + L.chapters + '</h4><div class="abc-list">';  // Beta 290: voltar aos Estudos
     CHAPTERS.forEach(function (ch, i) {
       var data = L.chaptersData[ch.id];
       var done = !!progress.done[ch.id];
@@ -536,6 +569,8 @@
         if (opts.targets && opts.targets[name]) cls += ' target';
         if (opts.hintSquare === name) cls += ' hint';
         var content = pieces[name] ? pieceImg(pieces[name]) : '';
+        // Beta 291: numero da fileira na coluna a (faltava; so havia letras).
+        if (f === 0) content += '<span class="abc-rank" aria-hidden="true">' + (r + 1) + '</span>';
         if (opts.targets && opts.targets[name] && !pieces[name]) content = '<span class="abc-dot" aria-hidden="true"></span>';
         squares += '<button type="button" class="' + cls + '" data-sq="' + name + '" aria-label="' + name + '">' + content + '</button>';
       }
@@ -635,6 +670,7 @@
       '<p class="abc-task">' + (view.phase === 'demo' ? L.demo : data.task) + '</p>' +
       '<div class="abc-board-holder">' + boardHtml(pieces, opts) + arrow + '</div>' +
       '<p class="abc-status" data-role="status" role="status" aria-live="polite">' + status + '</p>' + footer;
+    paintListen();  // Beta 290: estado do Ouvir apos re-render
   }
 
   // Cliques delegados na raiz (um ouvinte só): capítulos, casas e ações.
@@ -644,6 +680,7 @@
     if (target.hasAttribute('data-chapter')) { openChapter(target.getAttribute('data-chapter')); return; }
     if (target.hasAttribute('data-sq')) { onSquare(target.getAttribute('data-sq')); return; }
     var action = target.getAttribute('data-action');
+    if (action === 'studies') { stopSpeech(); if (window.showLobbyArea) window.showLobbyArea('studies', true); return; }
     if (!action || !view) return;
     var idx = CHAPTERS.indexOf(view.chapter);
     if (action === 'listen') {

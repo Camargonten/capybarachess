@@ -16,7 +16,7 @@ exibicao via showScreen/showTranslated/toggleTranslated); (c) o
 overlay do presente, unico modal que abria sem traduzir (textos em PT
 em qualquer idioma), agora traduz na abertura em playGiftReveal.
 
-DATABASE_PATH=<descartavel> python3 tests/test_beta289_perf.py
+DATABASE_PATH=<descartavel> python3 tests/test_beta287_perf.py
 """
 
 
@@ -43,11 +43,11 @@ def read(*parts):
 def main():
     tpl = read('templates', 'index.html', 'index.html')
 
-    check("'0.9.0-beta.289'" in read('core', 'config.py'),
-          'APP_VERSION beta.289')
-    check('capybara-beta-shell-v289' in read('static', 'sw.js'),
-          'SW shell-v289')
-    check('?v=beta289' in tpl, 'assets ?v=beta289 no template')
+    check("'0.9.0-beta.291'" in read('core', 'config.py'),
+          'APP_VERSION beta.291')
+    check('capybara-beta-shell-v291' in read('static', 'sw.js'),
+          'SW shell-v291')
+    check('?v=beta291' in tpl, 'assets ?v=beta291 no template')
 
     # (a) Walker com poda por elemento.
     check('NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT' in tpl,

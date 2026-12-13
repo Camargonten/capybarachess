@@ -138,10 +138,17 @@ diamante preto, nunca acima — e os tetos abaixo valem também para ele
 
 ## Precisão
 
-- **Do lance**: fórmula pública do Lichess sobre a perda efetiva,
+- **Do lance**: fórmula pública do Lichess sobre a perda bruta
+  (Beta 290: a efetiva descontava posição decidida por cima da
+  saturação da escala — desconto duplo; pisos de mate da efetiva
+  seguem via max). Mineral continua na perda efetiva,
  `103,1668·e^(−0,04354·perda) − 3,1669`, limitada a 0–100. Sem ajuste
  arbitrário (o antigo ÷1,1 não existe mais).
-- **Da partida**: 70% média ponderada + 30% média harmônica ponderada.
+- **Da partida**: 50% média ponderada + 50% média harmônica ponderada
+  (Beta 290; era 70/30). Forçado só sai da média se o lance jogado
+  foi o razoável; perda grande tem peso mínimo; mate sofrido em 1
+  pesa 35%, simétrico ao mate dado. Caso fixo: Gabriel x Fish
+  (mate em 12) em `tools/eval_benchmark.py` GAME_CASES.
  Peso pela volatilidade das transições vizinhas da barrinha (sem usar
  a queda do próprio lance) e criticidade (posição igualada pesa mais);
  recaptura óbvia pesa 35%. Teoria, lance único e forçado **não entram**

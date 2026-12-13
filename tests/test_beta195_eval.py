@@ -42,7 +42,7 @@ from core.analysis import (  # noqa: E402
     _quiet_skewer_cross_defense_pawn_threat,
     _quiet_skewer_cross_defense_threat, _quiet_skewer_threat)
 
-check(PRECISION_VERSION == 87, 'PRECISION_VERSION 61')
+check(PRECISION_VERSION == 88, 'PRECISION_VERSION 61')
 with open(os.path.join(ROOT, 'core', 'config.py'),
           encoding='utf-8') as config_file:
     config_text = config_file.read()

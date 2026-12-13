@@ -44,7 +44,7 @@ import core.analysis as analysis  # noqa: E402
 from core.analysis import (  # noqa: E402
     PRECISION_VERSION, _heuristic_evaluation, _quiet_mate_threat)
 
-check(PRECISION_VERSION == 87, 'PRECISION_VERSION 67')
+check(PRECISION_VERSION == 88, 'PRECISION_VERSION 67')
 with open(os.path.join(ROOT, 'core', 'config.py'),
           encoding='utf-8') as config_file:
     config_text = config_file.read()

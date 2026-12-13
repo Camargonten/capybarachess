@@ -129,6 +129,14 @@ def reset_engine_options(engine, threads=1, hash_mb=8) -> None:
     motor nao expoe e pulada (guardado por engine.options)."""
     options = {'Threads': threads, 'Hash': hash_mb, 'UCI_LimitStrength': False}
     supported = getattr(engine, 'options', None) or {}
+    # Beta 290: Skill Level tambem volta ao maximo -- um bot fraco
+    # futuro (ou analise) que o baixe nao pode contaminar o proximo
+    # bot forte reusando o mesmo motor do pool.
+    if 'Skill Level' in supported:
+        try:
+            options['Skill Level'] = int(supported['Skill Level'].max)
+        except Exception:
+            pass
     if 'UCI_Elo' in supported:
         try:
             options['UCI_Elo'] = int(supported['UCI_Elo'].default)
@@ -685,7 +693,11 @@ def _pick_bot_move(engine, board: chess.Board, bot_rating: int, profile: dict, t
         rating = 500
     legal_moves = list(board.legal_moves)
     if rating >= UCI_ELO_FLOOR:
-        engine.configure({'UCI_LimitStrength': True, 'UCI_Elo': min(3190, rating)})
+        # Beta 290: UCI_Elo ANTES de ligar o LimitStrength (ordem do dict
+        # e a ordem dos setoption); ligar antes aplicava o Elo padrao
+        # do motor reusado por um instante e, em binario estrito,
+        # podia recusar a combinacao.
+        engine.configure({'UCI_Elo': min(3190, rating), 'UCI_LimitStrength': True})
         result = engine.play(board, chess.engine.Limit(time=think_time_ms / 1000), info=chess.engine.INFO_NONE)
         if result.move and board.is_legal(result.move):  # Beta 136 (500#193)
             return result.move.uci()
@@ -727,7 +739,10 @@ def get_bot_move_fide(board: chess.Board, bot_rating: int, remaining_time: float
     lance do bot — o chamador responde 503 e o lance é recalculado depois
     (resgate do /state). O padrão False preserva o comportamento antigo
     para chamadores fora de blueprints/game.py. Falha real do Stockfish
-    (binário ausente/quebrado) continua caindo para um lance legal.
+    (binário ausente/quebrado) em bot forte ou chamador estrito
+    também levanta EngineBusyError (Beta 290: nunca lance aleatório
+    disfarçado); só bot fraco casual sem raise_on_busy cai para
+    lance legal aleatório.
     """
     if board.is_game_over():
         return None, 0
@@ -753,23 +768,69 @@ def get_bot_move_fide(board: chess.Board, bot_rating: int, remaining_time: float
     if remaining is not None and remaining > BOT_INSTANT_BELOW_SECONDS:
         _min_think = min(_min_think, remaining - BOT_INSTANT_BELOW_SECONDS)
     fast = remaining is not None and remaining <= BOT_INSTANT_BELOW_SECONDS
+    # Beta 290 (relato do Gabriel, Fish 3000 jogando como aleatorio):
+    # dois tetos silenciosos derrubavam a forca anunciada.
+    # (1) Modo rapido buscava 1 ms: com relogio <= 20 s qualquer bot,
+    #     ate o Fish, virava lance quase cego. Agora ha piso de busca
+    #     por faixa (250 ms elite / 120 ms forte / 30 ms fraco) e teto
+    #     proporcional ao relogio restante -- 200 ms de Stockfish ja
+    #     e taticamente decente e nao estoura relogio nem slot.
+    # (2) Qualquer falha do Stockfish (timeout de protocolo, binario
+    #     sem UCI_Elo, motor morto) caia em lance ALEATORIO uniforme
+    #     disfarcado de lance pensado. Bot forte (>= UCI_Elo) ou
+    #     chamador estrito nunca recebe aleatorio: levanta
+    #     EngineBusyError e o chamador responde 503/resgate, como ja
+    #     fazia com motor ocupado. Aleatorio so resta para bot fraco
+    #     em treino casual sem raise_on_busy.
+    try:
+        _rating_int = int(float(bot_rating))
+    except (TypeError, ValueError, OverflowError):
+        _rating_int = 500
+    _strong = _rating_int >= UCI_ELO_FLOOR
+    _strict = bool(raise_on_busy) or _strong
+    if fast:
+        _floor_ms = 250 if _rating_int >= 2400 else 120 if _rating_int >= UCI_ELO_FLOOR else 30
+        engine_think_ms = int(max(_floor_ms,
+                                  min(profile['think_time_ms'],
+                                      remaining * 1000 / 40)))
+        think_time_ms = engine_think_ms
+    else:
+        # Beta 290: o sono artificial tambem respeita o relogio --
+        # em bullet o bot queimava 4 s/lance e empurrava o proprio
+        # relogio para o modo rapido. Teto: restante/25 (60 s -> 2,4 s;
+        # 100 s+ nao muda os 4 s de sempre).
+        if remaining is not None:
+            _min_think = min(_min_think, max(0.3, remaining / 25.0))
+        engine_think_ms = profile['think_time_ms']
+        think_time_ms = max(1, int(round(_min_think * 1000)))
     started_at = time.monotonic()
-    think_time_ms = 1 if fast else max(1, int(round(_min_think * 1000)))
-    engine_think_ms = 1 if fast else profile['think_time_ms']
     try:
         if not STOCKFISH_CANDIDATES:
             record_counter('engine_fallback')  # Beta 226 (500#220)
+            if _strong:
+                logger.error("Nenhum binario Stockfish executavel; bot forte nao joga aleatorio.")
+                raise EngineBusyError("Stockfish indisponivel para o bot.")
+            if raise_on_busy:
+                # Beta 290: fraco estrito -- quem chama decide (selo/
+                # Bermuda/rating recusam aleatorio; treino casual aceita
+                # o fallback legal do chamador, ex. restore).
+                raise RuntimeError("Stockfish indisponivel para o bot.")
             logger.error("Nenhum binário Stockfish executável encontrado; bot joga lance legal.")
             move = random.choice(list(board.legal_moves)).uci()
         else:
-            timeout_seconds = ENGINE_BOT_TIMEOUT_FAST_SECONDS if fast else ENGINE_BOT_TIMEOUT_SLOW_SECONDS
+            # Beta 290: timeout de protocolo com margem sobre a busca
+            # (era 4,5 s fixos para busca de 3 s do Fish; em CPU fraca
+            # configure+busca+resposta estourava e caia no aleatorio).
+            timeout_seconds = max(
+                ENGINE_BOT_TIMEOUT_FAST_SECONDS if fast else ENGINE_BOT_TIMEOUT_SLOW_SECONDS,
+                engine_think_ms / 1000 + (1.0 if fast else 4.0))
             # Beta 77: com relógio baixo, esperar 2 s por slot pode custar
             # a bandeira; a fila do motor também fica curta no modo rápido.
             wait_timeout = ENGINE_WAIT_TIMEOUT_FAST_SECONDS if fast else ENGINE_WAIT_TIMEOUT_DEFAULT_SECONDS
             with stockfish_engine(timeout=timeout_seconds, wait_timeout=wait_timeout) as engine:
                 move = _pick_bot_move(engine, board, bot_rating, profile, engine_think_ms)
     except EngineBusyError:
-        if raise_on_busy:
+        if _strict:
             # Beta 72: sem dormir os 4 s de "pensamento": a resposta 503
             # deve ser rápida e nenhum lance aleatório é inventado.
             raise
@@ -778,8 +839,14 @@ def get_bot_move_fide(board: chess.Board, bot_rating: int, remaining_time: float
         record_counter('engine_fallback')  # Beta 226 (500#220)
         logger.warning("Motor ocupado sem raise_on_busy; bot joga lance legal aleatório.")
         move = random.choice(list(board.legal_moves)).uci()
-    except Exception:
+    except Exception as exc:
         record_counter('engine_fallback')  # Beta 226 (500#220)
+        if _strong:
+            logger.exception("Falha do Stockfish no bot forte; 503 em vez de lance aleatorio.")
+            raise EngineBusyError("Stockfish falhou ao calcular o lance do bot.") from exc
+        if raise_on_busy:
+            logger.exception("Falha do Stockfish no bot fraco estrito; chamador decide.")
+            raise RuntimeError("Stockfish falhou ao calcular o lance do bot.") from exc
         logger.exception("Falha do Stockfish ao calcular lance do bot; jogando lance legal aleatório.")
         move = random.choice(list(board.legal_moves)).uci()
     # Beta 77: a dica de treino pede min_think_seconds=0 e não dorme os

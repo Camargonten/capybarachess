@@ -55,10 +55,10 @@ html = read('templates', 'index.html', 'index.html')
 social_py = read('blueprints', 'social.py')
 
 # --- Versão ---------------------------------------------------------------
-check("'0.9.0-beta.289'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta289' in html and '?v=beta87' not in html, 'assets ?v=beta289')
-check('capybara-beta-shell-v289' in read('static', 'sw.js'), 'service worker v88')
-check('?v=beta289' in read('static', 'sw.js'), 'precache do SW em beta88')
+check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta291' in html and '?v=beta87' not in html, 'assets ?v=beta291')
+check('capybara-beta-shell-v291' in read('static', 'sw.js'), 'service worker v88')
+check('?v=beta291' in read('static', 'sw.js'), 'precache do SW em beta88')
 
 # --- member_count/min_rating podres não vazam nem vão ao topo -------------
 c = client(); register(c, 'audit88a')

@@ -1,6 +1,6 @@
 /* Capybara Chess — Modo Kids (Beta 230): ensino de xadrez para
    criancas de 4 a 10 anos. Tema alegre, botoes grandes, pouquissimo
-   texto, guia capivara em SVG, som opcional desligavel e progresso
+   texto, guia Camargo de boina em SVG, som opcional desligavel e progresso
    salvo no aparelho por conta (localStorage). Sem chat, sem links,
    sem compras e sem ranking: nada sai do aparelho.
    Lições jogáveis: peão corajoso, cavalo que pula, torre na reta,
@@ -15,77 +15,77 @@
   // --- Textos nos 11 idiomas (frases curtas, uma ideia por tela;
   // zh/uk/tr/ar na fatia 2, Beta 241) ---
   var TEXT = {
-    pt: { title: 'Modo Kids', subtitle: 'Brinque e aprenda xadrez!', map: 'Mapa de fases', freePlay: 'Brincar livre', listen: 'Ouvir', soundOn: 'Som ligado', soundOff: 'Som desligado', back: 'Voltar', again: 'Jogar de novo', next: 'Próxima fase', wellDone: 'Muito bem!', tryAgain: 'Tente de novo. Você consegue!', tapPiece: 'Toque na sua peça.', tapDest: 'Toque em uma casa colorida.', collected: 'Você pegou!', captured: 'Pegou a pecinha!', allCollected: 'Pegou tudo! Parabéns!', checkMsg: 'Xeque! Você atacou o rei!', mateMsg: 'Xeque-mate! Você pegou o rei!', choosePiece: 'Escolha uma peça para brincar:', moreSweets: 'Mais doces', boardLabel: 'Tabuleiro do Modo Kids', soon: 'Em breve', locked: 'Termine a fase anterior para abrir esta.', memory: 'Jogo da Memória', memoryTask: 'Vire duas cartas e ache o par!', memoryWin: 'Achei o par!', memoryDone: 'Você achou todos os pares! Parabéns!', diploma: 'Meu Diploma', diplomaMsg: 'Parabéns! Você completou o Mapa Kids!', diplomaBtn: 'Ver meu diploma', starsWord: 'estrelas', pieceNames: { p: 'Peão Corajoso', n: 'Cavalo Pula-Pula', r: 'Torre da Reta', b: 'Bispo Diagonal', q: 'Dama Poderosa', k: 'Rei Protegido' }, lessons: {
+    pt: { title: 'Modo Kids', subtitle: 'Brinque e aprenda xadrez!', map: 'Mapa de fases', freePlay: 'Brincar livre', listen: 'Ouvir', stop: 'Parar', soundOn: 'Som ligado', soundOff: 'Som desligado', back: 'Voltar', again: 'Jogar de novo', next: 'Próxima fase', wellDone: 'Muito bem!', tryAgain: 'Tente de novo. Você consegue!', tapPiece: 'Toque na sua peça.', tapDest: 'Toque em uma casa colorida.', collected: 'Você pegou!', captured: 'Pegou a pecinha!', allCollected: 'Pegou tudo! Parabéns!', checkMsg: 'Xeque! Você atacou o rei!', mateMsg: 'Xeque-mate! Você pegou o rei!', choosePiece: 'Escolha uma peça para brincar:', moreSweets: 'Mais doces', boardLabel: 'Tabuleiro do Modo Kids', soon: 'Em breve', locked: 'Termine a fase anterior para abrir esta.', memory: 'Jogo da Memória', memoryTask: 'Vire duas cartas e ache o par!', memoryWin: 'Achei o par!', memoryDone: 'Você achou todos os pares! Parabéns!', diploma: 'Meu Diploma', diplomaMsg: 'Parabéns! Você completou o Mapa Kids!', diplomaBtn: 'Ver meu diploma', starsWord: 'estrelas', pieceNames: { p: 'Peão Corajoso', n: 'Cavalo Pula-Pula', r: 'Torre da Reta', b: 'Bispo Diagonal', q: 'Dama Poderosa', k: 'Rei Protegido' }, lessons: {
       pawn: { name: 'Peão Corajoso', story: 'O peão anda devagar, uma casinha por vez, sempre para a frente.', task: 'Pegue os três doces!' },
       knight: { name: 'Cavalo Pula-Pula', story: 'O cavalo pula por cima de tudo: duas casas e uma de lado.', task: 'Pegue os doces e a pecinha!' },
-      rook: { name: 'Torre da Reta', story: 'A torre anda em linha reta, para a frente e para o lado.', task: 'Pegue os três doces!' } },
-bishop: { name: 'Bispo Diagonal', story: 'O bispo anda na diagonal, como uma escadinha inclinada.', task: 'Pegue os doces e a pecinha!' },
+      rook: { name: 'Torre da Reta', story: 'A torre anda em linha reta, para a frente e para o lado.', task: 'Pegue os três doces!' },
+      bishop: { name: 'Bispo Diagonal', story: 'O bispo anda na diagonal, como uma escadinha inclinada.', task: 'Pegue os doces e a pecinha!' },
       queen: { name: 'Dama Poderosa', story: 'A dama anda para a frente, para o lado e na diagonal. Ela faz tudo!', task: 'Pegue os doces e a pecinha!' },
       king: { name: 'Rei Protegido', story: 'O rei anda uma casinha por vez, para qualquer lado. Cuide do rei!', task: 'Pegue os doces e a pecinha!' },
       check: { name: 'Xeque com a Dama', story: 'A dama poderosa ataca o rei de longe. Coloque a dama em uma casa que ataque o rei!', task: 'Dê xeque no rei!' },
       mate: { name: 'Xeque-Mate!', story: 'O rei preto está no canto. A dama e o rei branco ajudam: feche o canto!', task: 'Dê xeque-mate!' },
-            free: { name: 'Brincar Livre', story: 'Mova a peça para onde quiser. Sem pressa!', task: 'Pegue os doces!' } },
-    en: { title: 'Kids Mode', subtitle: 'Play and learn chess!', map: 'Level map', freePlay: 'Free play', listen: 'Listen', soundOn: 'Sound on', soundOff: 'Sound off', back: 'Back', again: 'Play again', next: 'Next level', wellDone: 'Well done!', tryAgain: 'Try again. You can do it!', tapPiece: 'Tap your piece.', tapDest: 'Tap a colored square.', collected: 'You got it!', captured: 'You caught the little piece!', allCollected: 'You got everything! Great job!', checkMsg: 'Check! You attacked the king!', mateMsg: 'Checkmate! You got the king!', choosePiece: 'Pick a piece to play with:', moreSweets: 'More sweets', boardLabel: 'Kids Mode board', soon: 'Coming soon', locked: 'Finish the previous level to open this one.', memory: 'Memory Game', memoryTask: 'Flip two cards and find the pair!', memoryWin: 'Found the pair!', memoryDone: 'You found every pair! Great job!', diploma: 'My Diploma', diplomaMsg: 'Congratulations! You finished the Kids Map!', diplomaBtn: 'See my diploma', starsWord: 'stars', pieceNames: { p: 'Brave Pawn', n: 'Jumping Knight', r: 'Straight Rook', b: 'Diagonal Bishop', q: 'Powerful Queen', k: 'Protected King' }, lessons: {
+            free: { name: 'Brincar Livre', story: 'Mova a peça para onde quiser. Sem pressa!', task: 'Pegue os doces!' } } },
+    en: { title: 'Kids Mode', subtitle: 'Play and learn chess!', map: 'Level map', freePlay: 'Free play', listen: 'Listen', stop: 'Stop', soundOn: 'Sound on', soundOff: 'Sound off', back: 'Back', again: 'Play again', next: 'Next level', wellDone: 'Well done!', tryAgain: 'Try again. You can do it!', tapPiece: 'Tap your piece.', tapDest: 'Tap a colored square.', collected: 'You got it!', captured: 'You caught the little piece!', allCollected: 'You got everything! Great job!', checkMsg: 'Check! You attacked the king!', mateMsg: 'Checkmate! You got the king!', choosePiece: 'Pick a piece to play with:', moreSweets: 'More sweets', boardLabel: 'Kids Mode board', soon: 'Coming soon', locked: 'Finish the previous level to open this one.', memory: 'Memory Game', memoryTask: 'Flip two cards and find the pair!', memoryWin: 'Found the pair!', memoryDone: 'You found every pair! Great job!', diploma: 'My Diploma', diplomaMsg: 'Congratulations! You finished the Kids Map!', diplomaBtn: 'See my diploma', starsWord: 'stars', pieceNames: { p: 'Brave Pawn', n: 'Jumping Knight', r: 'Straight Rook', b: 'Diagonal Bishop', q: 'Powerful Queen', k: 'Protected King' }, lessons: {
       pawn: { name: 'Brave Pawn', story: 'The pawn walks slowly, one square at a time, always forward.', task: 'Get all three sweets!' },
       knight: { name: 'Jumping Knight', story: 'The knight jumps over everything: two squares and one to the side.', task: 'Get the sweets and the little piece!' },
-      rook: { name: 'Straight Rook', story: 'The rook moves in a straight line, forward and sideways.', task: 'Get all three sweets!' } },
-bishop: { name: 'Diagonal Bishop', story: 'The bishop moves diagonally, like a tilted staircase.', task: 'Get the sweets and the little piece!' },
+      rook: { name: 'Straight Rook', story: 'The rook moves in a straight line, forward and sideways.', task: 'Get all three sweets!' },
+      bishop: { name: 'Diagonal Bishop', story: 'The bishop moves diagonally, like a tilted staircase.', task: 'Get the sweets and the little piece!' },
       queen: { name: 'Powerful Queen', story: 'The queen moves forward, sideways and diagonally. She does it all!', task: 'Get the sweets and the little piece!' },
       king: { name: 'Protected King', story: 'The king moves one square at a time, in any direction. Take care of the king!', task: 'Get the sweets and the little piece!' },
       check: { name: 'Check with the Queen', story: 'The powerful queen attacks the king from far away. Put the queen on a square that attacks the king!', task: 'Give check to the king!' },
       mate: { name: 'Checkmate!', story: 'The black king is in the corner. The queen and the white king help: close the corner!', task: 'Give checkmate!' },
-            free: { name: 'Free Play', story: 'Move the piece wherever you like. No rush!', task: 'Get the sweets!' } },
-    es: { title: 'Modo Niños', subtitle: '¡Juega y aprende ajedrez!', map: 'Mapa de fases', freePlay: 'Juego libre', listen: 'Escuchar', soundOn: 'Sonido activado', soundOff: 'Sonido desactivado', back: 'Volver', again: 'Jugar otra vez', next: 'Siguiente fase', wellDone: '¡Muy bien!', tryAgain: 'Inténtalo de nuevo. ¡Tú puedes!', tapPiece: 'Toca tu pieza.', tapDest: 'Toca una casilla de color.', collected: '¡Lo conseguiste!', captured: '¡Atrapaste la piecita!', allCollected: '¡Lo cogiste todo! ¡Felicidades!', checkMsg: '¡Jaque! ¡Atacaste al rey!', mateMsg: '¡Jaque mate! ¡Atrapaste al rey!', choosePiece: 'Elige una pieza para jugar:', moreSweets: 'Más dulces', boardLabel: 'Tablero del Modo Niños', soon: 'Muy pronto', locked: 'Termina la fase anterior para abrir esta.', memory: 'Juego de Memoria', memoryTask: 'Gira dos cartas y encuentra la pareja.', memoryWin: '¡Encontré la pareja!', memoryDone: '¡Encontraste todas las parejas! ¡Felicidades!', diploma: 'Mi Diploma', diplomaMsg: '¡Felicidades! ¡Completaste el Mapa Niños!', diplomaBtn: 'Ver mi diploma', starsWord: 'estrellas', pieceNames: { p: 'Peón Valiente', n: 'Caballo Saltarín', r: 'Torre Recta', b: 'Alfil Diagonal', q: 'Dama Poderosa', k: 'Rey Protegido' }, lessons: {
+            free: { name: 'Free Play', story: 'Move the piece wherever you like. No rush!', task: 'Get the sweets!' } } },
+    es: { title: 'Modo Niños', subtitle: '¡Juega y aprende ajedrez!', map: 'Mapa de fases', freePlay: 'Juego libre', listen: 'Escuchar', stop: 'Detener', soundOn: 'Sonido activado', soundOff: 'Sonido desactivado', back: 'Volver', again: 'Jugar otra vez', next: 'Siguiente fase', wellDone: '¡Muy bien!', tryAgain: 'Inténtalo de nuevo. ¡Tú puedes!', tapPiece: 'Toca tu pieza.', tapDest: 'Toca una casilla de color.', collected: '¡Lo conseguiste!', captured: '¡Atrapaste la piecita!', allCollected: '¡Lo cogiste todo! ¡Felicidades!', checkMsg: '¡Jaque! ¡Atacaste al rey!', mateMsg: '¡Jaque mate! ¡Atrapaste al rey!', choosePiece: 'Elige una pieza para jugar:', moreSweets: 'Más dulces', boardLabel: 'Tablero del Modo Niños', soon: 'Muy pronto', locked: 'Termina la fase anterior para abrir esta.', memory: 'Juego de Memoria', memoryTask: 'Gira dos cartas y encuentra la pareja.', memoryWin: '¡Encontré la pareja!', memoryDone: '¡Encontraste todas las parejas! ¡Felicidades!', diploma: 'Mi Diploma', diplomaMsg: '¡Felicidades! ¡Completaste el Mapa Niños!', diplomaBtn: 'Ver mi diploma', starsWord: 'estrellas', pieceNames: { p: 'Peón Valiente', n: 'Caballo Saltarín', r: 'Torre Recta', b: 'Alfil Diagonal', q: 'Dama Poderosa', k: 'Rey Protegido' }, lessons: {
       pawn: { name: 'Peón Valiente', story: 'El peón camina despacio, una casilla por vez, siempre hacia adelante.', task: '¡Coge los tres dulces!' },
       knight: { name: 'Caballo Saltarín', story: 'El caballo salta por encima de todo: dos casillas y una de lado.', task: '¡Coge los dulces y la piecita!' },
-      rook: { name: 'Torre Recta', story: 'La torre se mueve en línea recta, hacia adelante y de lado.', task: '¡Coge los tres dulces!' } },
-bishop: { name: 'Alfil Diagonal', story: 'El alfil se mueve en diagonal, como una escalera inclinada.', task: '¡Coge los dulces y la piecita!' },
+      rook: { name: 'Torre Recta', story: 'La torre se mueve en línea recta, hacia adelante y de lado.', task: '¡Coge los tres dulces!' },
+      bishop: { name: 'Alfil Diagonal', story: 'El alfil se mueve en diagonal, como una escalera inclinada.', task: '¡Coge los dulces y la piecita!' },
       queen: { name: 'Dama Poderosa', story: 'La dama se mueve hacia adelante, de lado y en diagonal. ¡Lo hace todo!', task: '¡Coge los dulces y la piecita!' },
       king: { name: 'Rey Protegido', story: 'El rey se mueve una casilla por vez, hacia cualquier lado. ¡Cuida al rey!', task: '¡Coge los dulces y la piecita!' },
       check: { name: 'Jaque con la Dama', story: 'La dama poderosa ataca al rey desde lejos. Pon la dama en una casilla que ataque al rey.', task: '¡Dale jaque al rey!' },
       mate: { name: '¡Jaque Mate!', story: 'El rey negro está en la esquina. La dama y el rey blanco ayudan: ¡cierra la esquina!', task: '¡Dale jaque mate!' },
-            free: { name: 'Juego Libre', story: 'Mueve la pieza donde quieras. ¡Sin prisa!', task: '¡Coge los dulces!' } },
-    fr: { title: 'Mode Enfants', subtitle: 'Joue et apprends les échecs !', map: 'Carte des niveaux', freePlay: 'Jeu libre', listen: 'Écouter', soundOn: 'Son activé', soundOff: 'Son désactivé', back: 'Retour', again: 'Rejouer', next: 'Niveau suivant', wellDone: 'Très bien !', tryAgain: 'Essaie encore. Tu peux le faire !', tapPiece: 'Touche ta pièce.', tapDest: 'Touche une case colorée.', collected: 'Tu l’as eu !', captured: 'Tu as attrapé la petite pièce !', allCollected: 'Tu as tout pris ! Bravo !', checkMsg: 'Échec ! Tu as attaqué le roi !', mateMsg: 'Échec et mat ! Tu as attrapé le roi !', choosePiece: 'Choisis une pièce pour jouer :', moreSweets: 'Plus de bonbons', boardLabel: 'Plateau du Mode Enfants', soon: 'Bientôt', locked: 'Termine le niveau précédent pour ouvrir celui-ci.', memory: 'Jeu de Mémoire', memoryTask: 'Retourne deux cartes et trouve la paire !', memoryWin: 'Paire trouvée !', memoryDone: 'Tu as trouvé toutes les paires ! Bravo !', diploma: 'Mon Diplôme', diplomaMsg: 'Bravo ! Tu as terminé la Carte Enfants !', diplomaBtn: 'Voir mon diplôme', starsWord: 'étoiles', pieceNames: { p: 'Pion Courageux', n: 'Cavalier Sauteur', r: 'Tour Droite', b: 'Fou Diagonal', q: 'Dame Puissante', k: 'Roi Protégé' }, lessons: {
+            free: { name: 'Juego Libre', story: 'Mueve la pieza donde quieras. ¡Sin prisa!', task: '¡Coge los dulces!' } } },
+    fr: { title: 'Mode Enfants', subtitle: 'Joue et apprends les échecs !', map: 'Carte des niveaux', freePlay: 'Jeu libre', listen: 'Écouter', stop: 'Arrêter', soundOn: 'Son activé', soundOff: 'Son désactivé', back: 'Retour', again: 'Rejouer', next: 'Niveau suivant', wellDone: 'Très bien !', tryAgain: 'Essaie encore. Tu peux le faire !', tapPiece: 'Touche ta pièce.', tapDest: 'Touche une case colorée.', collected: 'Tu l’as eu !', captured: 'Tu as attrapé la petite pièce !', allCollected: 'Tu as tout pris ! Bravo !', checkMsg: 'Échec ! Tu as attaqué le roi !', mateMsg: 'Échec et mat ! Tu as attrapé le roi !', choosePiece: 'Choisis une pièce pour jouer :', moreSweets: 'Plus de bonbons', boardLabel: 'Plateau du Mode Enfants', soon: 'Bientôt', locked: 'Termine le niveau précédent pour ouvrir celui-ci.', memory: 'Jeu de Mémoire', memoryTask: 'Retourne deux cartes et trouve la paire !', memoryWin: 'Paire trouvée !', memoryDone: 'Tu as trouvé toutes les paires ! Bravo !', diploma: 'Mon Diplôme', diplomaMsg: 'Bravo ! Tu as terminé la Carte Enfants !', diplomaBtn: 'Voir mon diplôme', starsWord: 'étoiles', pieceNames: { p: 'Pion Courageux', n: 'Cavalier Sauteur', r: 'Tour Droite', b: 'Fou Diagonal', q: 'Dame Puissante', k: 'Roi Protégé' }, lessons: {
       pawn: { name: 'Pion Courageux', story: 'Le pion avance doucement, une case à la fois, toujours vers l’avant.', task: 'Prends les trois bonbons !' },
       knight: { name: 'Cavalier Sauteur', story: 'Le cavalier saute par-dessus tout : deux cases et une sur le côté.', task: 'Prends les bonbons et la petite pièce !' },
-      rook: { name: 'Tour Droite', story: 'La tour se déplace en ligne droite, vers l’avant et sur le côté.', task: 'Prends les trois bonbons !' } },
-bishop: { name: 'Fou Diagonal', story: 'Le fou se déplace en diagonale, comme un escalier incliné.', task: 'Prends les bonbons et la petite pièce !' },
+      rook: { name: 'Tour Droite', story: 'La tour se déplace en ligne droite, vers l’avant et sur le côté.', task: 'Prends les trois bonbons !' },
+      bishop: { name: 'Fou Diagonal', story: 'Le fou se déplace en diagonale, comme un escalier incliné.', task: 'Prends les bonbons et la petite pièce !' },
       queen: { name: 'Dame Puissante', story: 'La dame avance, va sur le côté et en diagonale. Elle fait tout !', task: 'Prends les bonbons et la petite pièce !' },
       king: { name: 'Roi Protégé', story: 'Le roi avance d’une case à la fois, dans tous les sens. Prends soin du roi !', task: 'Prends les bonbons et la petite pièce !' },
       check: { name: 'Échec avec la Dame', story: 'La dame puissante attaque le roi de loin. Mets la dame sur une case qui attaque le roi !', task: 'Mets le roi en échec !' },
       mate: { name: 'Échec et Mat !', story: 'Le roi noir est dans le coin. La dame et le roi blanc aident : ferme le coin !', task: 'Fais échec et mat !' },
-            free: { name: 'Jeu Libre', story: 'Déplace la pièce où tu veux. Pas de presse !', task: 'Prends les bonbons !' } },
-    ru: { title: 'Детский режим', subtitle: 'Играй и учи шахматы!', map: 'Карта уровней', freePlay: 'Свободная игра', listen: 'Слушать', soundOn: 'Звук включён', soundOff: 'Звук выключён', back: 'Назад', again: 'Играть снова', next: 'Следующий уровень', wellDone: 'Молодец!', tryAgain: 'Попробуй ещё раз. У тебя получится!', tapPiece: 'Нажми на свою фигуру.', tapDest: 'Нажми на цветную клетку.', collected: 'Ты взял!', captured: 'Ты поймал фигурку!', allCollected: 'Ты собрал всё! Поздравляем!', checkMsg: 'Шах! Ты атаковал короля!', mateMsg: 'Мат! Ты поймал короля!', choosePiece: 'Выбери фигуру для игры:', moreSweets: 'Ещё сладости', boardLabel: 'Доска детского режима', soon: 'Скоро', locked: 'Закончи предыдущий уровень, чтобы открыть этот.', memory: 'Игра на память', memoryTask: 'Переверни две карты и найди пару!', memoryWin: 'Пара найдена!', memoryDone: 'Ты нашёл все пары! Поздравляем!', diploma: 'Мой диплом', diplomaMsg: 'Поздравляем! Ты прошёл Детскую карту!', diplomaBtn: 'Смотреть диплом', starsWord: 'звёзды', pieceNames: { p: 'Храбрая пешка', n: 'Прыгающий конь', r: 'Прямая ладья', b: 'Диагональный слон', q: 'Сильная ферзя', k: 'Защищённый король' }, lessons: {
+            free: { name: 'Jeu Libre', story: 'Déplace la pièce où tu veux. Pas de presse !', task: 'Prends les bonbons !' } } },
+    ru: { title: 'Детский режим', subtitle: 'Играй и учи шахматы!', map: 'Карта уровней', freePlay: 'Свободная игра', listen: 'Слушать', stop: 'Стоп', soundOn: 'Звук включён', soundOff: 'Звук выключён', back: 'Назад', again: 'Играть снова', next: 'Следующий уровень', wellDone: 'Молодец!', tryAgain: 'Попробуй ещё раз. У тебя получится!', tapPiece: 'Нажми на свою фигуру.', tapDest: 'Нажми на цветную клетку.', collected: 'Ты взял!', captured: 'Ты поймал фигурку!', allCollected: 'Ты собрал всё! Поздравляем!', checkMsg: 'Шах! Ты атаковал короля!', mateMsg: 'Мат! Ты поймал короля!', choosePiece: 'Выбери фигуру для игры:', moreSweets: 'Ещё сладости', boardLabel: 'Доска детского режима', soon: 'Скоро', locked: 'Закончи предыдущий уровень, чтобы открыть этот.', memory: 'Игра на память', memoryTask: 'Переверни две карты и найди пару!', memoryWin: 'Пара найдена!', memoryDone: 'Ты нашёл все пары! Поздравляем!', diploma: 'Мой диплом', diplomaMsg: 'Поздравляем! Ты прошёл Детскую карту!', diplomaBtn: 'Смотреть диплом', starsWord: 'звёзды', pieceNames: { p: 'Храбрая пешка', n: 'Прыгающий конь', r: 'Прямая ладья', b: 'Диагональный слон', q: 'Сильная ферзя', k: 'Защищённый король' }, lessons: {
       pawn: { name: 'Храбрая пешка', story: 'Пешка идёт медленно, по одной клетке, всегда вперёд.', task: 'Собери все три сладости!' },
       knight: { name: 'Прыгающий конь', story: 'Конь прыгает через всё: две клетки и одна вбок.', task: 'Собери сладости и фигурку!' },
-      rook: { name: 'Прямая ладья', story: 'Ладья ходит по прямой линии, вперёд и вбок.', task: 'Собери все три сладости!' } },
-bishop: { name: 'Диагональный слон', story: 'Слон ходит по диагонали, как наклонная лестница.', task: 'Собери сладости и фигурку!' },
+      rook: { name: 'Прямая ладья', story: 'Ладья ходит по прямой линии, вперёд и вбок.', task: 'Собери все три сладости!' },
+      bishop: { name: 'Диагональный слон', story: 'Слон ходит по диагонали, как наклонная лестница.', task: 'Собери сладости и фигурку!' },
       queen: { name: 'Сильная ферзя', story: 'Ферзя ходит вперёд, вбок и по диагонали. Она умеет всё!', task: 'Собери сладости и фигурку!' },
       king: { name: 'Защищённый король', story: 'Король ходит по одной клетке, в любую сторону. Береги короля!', task: 'Собери сладости и фигурку!' },
       check: { name: 'Шах ферзём', story: 'Сильный ферзь атакует короля издалека. Поставь ферзя на клетку, откуда он атакует короля!', task: 'Поставь королю шах!' },
       mate: { name: 'Мат!', story: 'Чёрный король в углу. Ферзь и белый король помогают: закрой угол!', task: 'Поставь мат!' },
-            free: { name: 'Свободная игра', story: 'Двигай фигуру куда хочешь. Не торопись!', task: 'Собери сладости!' } },
-    de: { title: 'Kindermodus', subtitle: 'Spiele und lerne Schach!', map: 'Level-Karte', freePlay: 'Freies Spiel', listen: 'Anhören', soundOn: 'Ton an', soundOff: 'Ton aus', back: 'Zurück', again: 'Nochmal spielen', next: 'Nächstes Level', wellDone: 'Gut gemacht!', tryAgain: 'Versuch es noch einmal. Du schaffst das!', tapPiece: 'Tippe auf deine Figur.', tapDest: 'Tippe auf ein farbiges Feld.', collected: 'Geschafft!', captured: 'Du hast die kleine Figur gefangen!', allCollected: 'Du hast alles! Herzlichen Glückwunsch!', checkMsg: 'Schach! Du hast den König angegriffen!', mateMsg: 'Schachmatt! Du hast den König erwischt!', choosePiece: 'Wähle eine Figur zum Spielen:', moreSweets: 'Mehr Süßigkeiten', boardLabel: 'Brett im Kindermodus', soon: 'Bald verfügbar', locked: 'Beende das vorherige Level, um dieses zu öffnen.', memory: 'Memory-Spiel', memoryTask: 'Drehe zwei Karten um und finde das Paar!', memoryWin: 'Paar gefunden!', memoryDone: 'Du hast alle Paare gefunden! Glückwunsch!', diploma: 'Mein Diplom', diplomaMsg: 'Herzlichen Glückwunsch! Du hast die Kinderkarte beendet!', diplomaBtn: 'Mein Diplom ansehen', starsWord: 'Sterne', pieceNames: { p: 'Tapferer Bauer', n: 'Springender Springer', r: 'Gerader Turm', b: 'Diagonalläufer', q: 'Mächtige Dame', k: 'Geschützter König' }, lessons: {
+            free: { name: 'Свободная игра', story: 'Двигай фигуру куда хочешь. Не торопись!', task: 'Собери сладости!' } } },
+    de: { title: 'Kindermodus', subtitle: 'Spiele und lerne Schach!', map: 'Level-Karte', freePlay: 'Freies Spiel', listen: 'Anhören', stop: 'Stopp', soundOn: 'Ton an', soundOff: 'Ton aus', back: 'Zurück', again: 'Nochmal spielen', next: 'Nächstes Level', wellDone: 'Gut gemacht!', tryAgain: 'Versuch es noch einmal. Du schaffst das!', tapPiece: 'Tippe auf deine Figur.', tapDest: 'Tippe auf ein farbiges Feld.', collected: 'Geschafft!', captured: 'Du hast die kleine Figur gefangen!', allCollected: 'Du hast alles! Herzlichen Glückwunsch!', checkMsg: 'Schach! Du hast den König angegriffen!', mateMsg: 'Schachmatt! Du hast den König erwischt!', choosePiece: 'Wähle eine Figur zum Spielen:', moreSweets: 'Mehr Süßigkeiten', boardLabel: 'Brett im Kindermodus', soon: 'Bald verfügbar', locked: 'Beende das vorherige Level, um dieses zu öffnen.', memory: 'Memory-Spiel', memoryTask: 'Drehe zwei Karten um und finde das Paar!', memoryWin: 'Paar gefunden!', memoryDone: 'Du hast alle Paare gefunden! Glückwunsch!', diploma: 'Mein Diplom', diplomaMsg: 'Herzlichen Glückwunsch! Du hast die Kinderkarte beendet!', diplomaBtn: 'Mein Diplom ansehen', starsWord: 'Sterne', pieceNames: { p: 'Tapferer Bauer', n: 'Springender Springer', r: 'Gerader Turm', b: 'Diagonalläufer', q: 'Mächtige Dame', k: 'Geschützter König' }, lessons: {
       pawn: { name: 'Tapferer Bauer', story: 'Der Bauer geht langsam, ein Feld nach dem anderen, immer vorwärts.', task: 'Hole alle drei Süßigkeiten!' },
       knight: { name: 'Springender Springer', story: 'Der Springer springt über alles: zwei Felder und eines zur Seite.', task: 'Hole die Süßigkeiten und die kleine Figur!' },
-      rook: { name: 'Gerader Turm', story: 'Der Turm bewegt sich in gerader Linie, vorwärts und seitwärts.', task: 'Hole alle drei Süßigkeiten!' } },
-bishop: { name: 'Diagonalläufer', story: 'Der Läufer bewegt sich diagonal, wie eine schräge Treppe.', task: 'Hole die Süßigkeiten und die kleine Figur!' },
+      rook: { name: 'Gerader Turm', story: 'Der Turm bewegt sich in gerader Linie, vorwärts und seitwärts.', task: 'Hole alle drei Süßigkeiten!' },
+      bishop: { name: 'Diagonalläufer', story: 'Der Läufer bewegt sich diagonal, wie eine schräge Treppe.', task: 'Hole die Süßigkeiten und die kleine Figur!' },
       queen: { name: 'Mächtige Dame', story: 'Die Dame geht vorwärts, seitwärts und diagonal. Sie kann alles!', task: 'Hole die Süßigkeiten und die kleine Figur!' },
       king: { name: 'Geschützter König', story: 'Der König geht ein Feld nach dem anderen, in jede Richtung. Pass auf den König auf!', task: 'Hole die Süßigkeiten und die kleine Figur!' },
       check: { name: 'Schach mit der Dame', story: 'Die mächtige Dame greift den König von weit weg an. Stelle die Dame auf ein Feld, von dem aus sie den König angreift!', task: 'Gib dem König Schach!' },
       mate: { name: 'Schachmatt!', story: 'Der schwarze König steht in der Ecke. Dame und weißer König helfen: schließe die Ecke!', task: 'Gib Schachmatt!' },
-            free: { name: 'Freies Spiel', story: 'Bewege die Figur, wohin du willst. Keine Eile!', task: 'Hole die Süßigkeiten!' } },
-    hi: { title: 'बच्चों का मोड', subtitle: 'खेलो और शतरंज सीखो!', map: 'स्तर का नक्शा', freePlay: 'मुक्त खेल', listen: 'सुनो', soundOn: 'ध्वनि चालू', soundOff: 'ध्वनि बंद', back: 'वापस', again: 'फिर खेलो', next: 'अगला स्तर', wellDone: 'बहुत बढ़िया!', tryAgain: 'फिर कोशिश करो। तुम कर सकते हो!', tapPiece: 'अपने मोहरे पर टैप करो।', tapDest: 'रंगीन खाने पर टैप करो।', collected: 'मिल गया!', captured: 'छोटा मोहरा पकड़ लिया!', allCollected: 'सब कुछ मिल गया! बधाई हो!', checkMsg: 'शह! आपने राजा पर हमला किया!', mateMsg: 'शह-मात! आपने राजा को पकड़ लिया!', choosePiece: 'खेलने के लिए मोहरा चुनो:', moreSweets: 'और मिठाइयाँ', boardLabel: 'बच्चों के मोड का बोर्ड', soon: 'जल्द आ रहा है', locked: 'इसे खोलने के लिए पिछला स्तर पूरा करो।', memory: 'याद का खेल', memoryTask: 'दो कार्ड पलटो और जोड़ा ढूँढो!', memoryWin: 'जोड़ा मिला!', memoryDone: 'आपने सारे जोड़े ढूँढ लिए! बधाई हो!', diploma: 'मेरा प्रमाणपत्र', diplomaMsg: 'बधाई हो! आपने बच्चों का नक्शा पूरा कर लिया!', diplomaBtn: 'मेरा प्रमाणपत्र देखो', starsWord: 'तारे', pieceNames: { p: 'बहादुर प्यादा', n: 'कूदने वाला घोड़ा', r: 'सीधा हाथी', b: 'तिरछा ऊँट', q: 'शक्तिशाली वज़ीर', k: 'संरक्षित राजा' }, lessons: {
+            free: { name: 'Freies Spiel', story: 'Bewege die Figur, wohin du willst. Keine Eile!', task: 'Hole die Süßigkeiten!' } } },
+    hi: { title: 'बच्चों का मोड', subtitle: 'खेलो और शतरंज सीखो!', map: 'स्तर का नक्शा', freePlay: 'मुक्त खेल', listen: 'सुनो', stop: 'रोको', soundOn: 'ध्वनि चालू', soundOff: 'ध्वनि बंद', back: 'वापस', again: 'फिर खेलो', next: 'अगला स्तर', wellDone: 'बहुत बढ़िया!', tryAgain: 'फिर कोशिश करो। तुम कर सकते हो!', tapPiece: 'अपने मोहरे पर टैप करो।', tapDest: 'रंगीन खाने पर टैप करो।', collected: 'मिल गया!', captured: 'छोटा मोहरा पकड़ लिया!', allCollected: 'सब कुछ मिल गया! बधाई हो!', checkMsg: 'शह! आपने राजा पर हमला किया!', mateMsg: 'शह-मात! आपने राजा को पकड़ लिया!', choosePiece: 'खेलने के लिए मोहरा चुनो:', moreSweets: 'और मिठाइयाँ', boardLabel: 'बच्चों के मोड का बोर्ड', soon: 'जल्द आ रहा है', locked: 'इसे खोलने के लिए पिछला स्तर पूरा करो।', memory: 'याद का खेल', memoryTask: 'दो कार्ड पलटो और जोड़ा ढूँढो!', memoryWin: 'जोड़ा मिला!', memoryDone: 'आपने सारे जोड़े ढूँढ लिए! बधाई हो!', diploma: 'मेरा प्रमाणपत्र', diplomaMsg: 'बधाई हो! आपने बच्चों का नक्शा पूरा कर लिया!', diplomaBtn: 'मेरा प्रमाणपत्र देखो', starsWord: 'तारे', pieceNames: { p: 'बहादुर प्यादा', n: 'कूदने वाला घोड़ा', r: 'सीधा हाथी', b: 'तिरछा ऊँट', q: 'शक्तिशाली वज़ीर', k: 'संरक्षित राजा' }, lessons: {
       pawn: { name: 'बहादुर प्यादा', story: 'प्यादा धीरे-धीरे चलता है, एक खाना एक बार, हमेशा आगे।', task: 'तीनों मिठाइयाँ लो!' },
       knight: { name: 'कूदने वाला घोड़ा', story: 'घोड़ा सबके ऊपर से कूदता है: दो खाने और एक बगल में।', task: 'मिठाइयाँ और छोटा मोहरा लो!' },
-      rook: { name: 'सीधा हाथी', story: 'हाथी सीधी रेखा में चलता है, आगे और बगल में।', task: 'तीनों मिठाइयाँ लो!' } },
-bishop: { name: 'तिरछा ऊँट', story: 'ऊँट तिरछा चलता है, जैसे टेढ़ी सीढ़ी।', task: 'मिठाइयाँ और छोटा मोहरा लो!' },
+      rook: { name: 'सीधा हाथी', story: 'हाथी सीधी रेखा में चलता है, आगे और बगल में।', task: 'तीनों मिठाइयाँ लो!' },
+      bishop: { name: 'तिरछा ऊँट', story: 'ऊँट तिरछा चलता है, जैसे टेढ़ी सीढ़ी।', task: 'मिठाइयाँ और छोटा मोहरा लो!' },
       queen: { name: 'शक्तिशाली वज़ीर', story: 'वज़ीर आगे, बगल में और तिरछा चलती है। वह सब कर सकती है!', task: 'मिठाइयाँ और छोटा मोहरा लो!' },
       king: { name: 'संरक्षित राजा', story: 'राजा एक खाना एक बार, किसी भी दिशा में चलता है। राजा का ध्यान रखो!', task: 'मिठाइयाँ और छोटा मोहरा लो!' },
       check: { name: 'वज़ीर से शह', story: 'शक्तिशाली वज़ीर राजा पर दूर से हमला करती है। वज़ीर को ऐसे खाने पर रखो जहाँ से वह राजा पर हमला करे!', task: 'राजा को शह दो!' },
       mate: { name: 'शह-मात!', story: 'काला राजा कोने में है। वज़ीर और सफ़ेद राजा मदद करते हैं: कोना बंद करो!', task: 'शह-मात दो!' },
-            free: { name: 'मुक्त खेल', story: 'मोहरा जहाँ चाहो वहाँ ले जाओ। कोई जल्दी नहीं!', task: 'मिठाइयाँ लो!' } },
-    zh: { title: '儿童模式', subtitle: '一起玩国际象棋吧！', map: '关卡地图', freePlay: '自由玩', listen: '听一听', soundOn: '声音开', soundOff: '声音关', back: '返回', again: '再玩一次', next: '下一关', wellDone: '太棒了！', tryAgain: '再试一次，你可以的！', tapPiece: '点一点你的棋子。', tapDest: '点一个彩色格子。', collected: '拿到了！', captured: '抓到小棋子啦！', allCollected: '全拿到了！真棒！', checkMsg: '将军！你攻击了国王！', mateMsg: '将杀！你抓到国王啦！', choosePiece: '选一个棋子来玩：', moreSweets: '更多糖果', boardLabel: '儿童模式棋盘', soon: '马上就来', locked: '先完成上一关才能打开这一关。', memory: '记忆游戏', memoryTask: '翻开两张牌，找到一样的一对！', memoryWin: '找到一对啦！', memoryDone: '你找到所有牌啦！真棒！', diploma: '我的奖状', diplomaMsg: '恭喜！你完成了儿童地图！', diplomaBtn: '看我的奖状', starsWord: '星星', pieceNames: { p: '勇敢的小兵', n: '跳跳马', r: '直线车', b: '斜线主教', q: '强大的女王', k: '受保护的国王' }, lessons: {
+            free: { name: 'मुक्त खेल', story: 'मोहरा जहाँ चाहो वहाँ ले जाओ। कोई जल्दी नहीं!', task: 'मिठाइयाँ लो!' } } },
+    zh: { title: '儿童模式', subtitle: '一起玩国际象棋吧！', map: '关卡地图', freePlay: '自由玩', listen: '听一听', stop: '停止', soundOn: '声音开', soundOff: '声音关', back: '返回', again: '再玩一次', next: '下一关', wellDone: '太棒了！', tryAgain: '再试一次，你可以的！', tapPiece: '点一点你的棋子。', tapDest: '点一个彩色格子。', collected: '拿到了！', captured: '抓到小棋子啦！', allCollected: '全拿到了！真棒！', checkMsg: '将军！你攻击了国王！', mateMsg: '将杀！你抓到国王啦！', choosePiece: '选一个棋子来玩：', moreSweets: '更多糖果', boardLabel: '儿童模式棋盘', soon: '马上就来', locked: '先完成上一关才能打开这一关。', memory: '记忆游戏', memoryTask: '翻开两张牌，找到一样的一对！', memoryWin: '找到一对啦！', memoryDone: '你找到所有牌啦！真棒！', diploma: '我的奖状', diplomaMsg: '恭喜！你完成了儿童地图！', diplomaBtn: '看我的奖状', starsWord: '星星', pieceNames: { p: '勇敢的小兵', n: '跳跳马', r: '直线车', b: '斜线主教', q: '强大的女王', k: '受保护的国王' }, lessons: {
       pawn: { name: '勇敢的小兵', story: '小兵走得很慢，一次走一格，一直往前走。', task: '拿走三个糖果！' },
       knight: { name: '跳跳马', story: '马能跳过所有棋子：走两格，再横走一格。', task: '拿走糖果和小棋子！' },
       rook: { name: '直线车', story: '车走直线：往前走，也可以横着走。', task: '拿走三个糖果！' },
@@ -95,7 +95,7 @@ bishop: { name: 'तिरछा ऊँट', story: 'ऊँट तिरछा �
       check: { name: '女王将军', story: '强大的女王从远处攻击国王。把女王放到能攻击国王的格子上！', task: '给国王将军！' },
       mate: { name: '将杀！', story: '黑国王在角落里。女王和白国王来帮忙：堵住角落！', task: '将杀！' },
       free: { name: '自由玩', story: '把棋子移到你想去的地方。不用着急！', task: '拿走糖果！' } } },
-    uk: { title: 'Дитячий режим', subtitle: 'Грай і вивчай шахи!', map: 'Карта рівнів', freePlay: 'Вільна гра', listen: 'Слухати', soundOn: 'Звук увімкнено', soundOff: 'Звук вимкнено', back: 'Назад', again: 'Грати ще', next: 'Наступний рівень', wellDone: 'Чудово!', tryAgain: 'Спробуй ще раз. У тебе вийде!', tapPiece: 'Торкнися своєї фігури.', tapDest: 'Торкнися кольорової клітинки.', collected: 'Ти взяв!', captured: 'Ти впіймав фігурку!', allCollected: 'Ти зібрав усе! Вітаю!', checkMsg: 'Шах! Ти атакував короля!', mateMsg: 'Мат! Ти впіймав короля!', choosePiece: 'Обери фігуру для гри:', moreSweets: 'Ще солодощів', boardLabel: 'Дошка дитячого режиму', soon: 'Скоро', locked: 'Заверши попередній рівень, щоб відкрити цей.', memory: 'Гра на пам’ять', memoryTask: 'Переверни дві картки й знайди пару!', memoryWin: 'Знайшов пару!', memoryDone: 'Ти знайшов усі пари! Вітаю!', diploma: 'Мій диплом', diplomaMsg: 'Вітаю! Ти пройшов Дитячу карту!', diplomaBtn: 'Дивитися мій диплом', starsWord: 'зірок', pieceNames: { p: 'Хоробрий пішак', n: 'Стрибаючий кінь', r: 'Пряма тура', b: 'Діагональний слон', q: 'Потужний ферзь', k: 'Захищений король' }, lessons: {
+    uk: { title: 'Дитячий режим', subtitle: 'Грай і вивчай шахи!', map: 'Карта рівнів', freePlay: 'Вільна гра', listen: 'Слухати', stop: 'Стоп', soundOn: 'Звук увімкнено', soundOff: 'Звук вимкнено', back: 'Назад', again: 'Грати ще', next: 'Наступний рівень', wellDone: 'Чудово!', tryAgain: 'Спробуй ще раз. У тебе вийде!', tapPiece: 'Торкнися своєї фігури.', tapDest: 'Торкнися кольорової клітинки.', collected: 'Ти взяв!', captured: 'Ти впіймав фігурку!', allCollected: 'Ти зібрав усе! Вітаю!', checkMsg: 'Шах! Ти атакував короля!', mateMsg: 'Мат! Ти впіймав короля!', choosePiece: 'Обери фігуру для гри:', moreSweets: 'Ще солодощів', boardLabel: 'Дошка дитячого режиму', soon: 'Скоро', locked: 'Заверши попередній рівень, щоб відкрити цей.', memory: 'Гра на пам’ять', memoryTask: 'Переверни дві картки й знайди пару!', memoryWin: 'Знайшов пару!', memoryDone: 'Ти знайшов усі пари! Вітаю!', diploma: 'Мій диплом', diplomaMsg: 'Вітаю! Ти пройшов Дитячу карту!', diplomaBtn: 'Дивитися мій диплом', starsWord: 'зірок', pieceNames: { p: 'Хоробрий пішак', n: 'Стрибаючий кінь', r: 'Пряма тура', b: 'Діагональний слон', q: 'Потужний ферзь', k: 'Захищений король' }, lessons: {
       pawn: { name: 'Хоробрий пішак', story: 'Пішак іде повільно, по одній клітинці, завжди вперед.', task: 'Збери всі три солодощі!' },
       knight: { name: 'Стрибаючий кінь', story: 'Кінь стрибає через усе: дві клітинки й одна вбік.', task: 'Збери солодощі та фігурку!' },
       rook: { name: 'Пряма тура', story: 'Тура ходить по прямій лінії, вперед і вбік.', task: 'Збери всі три солодощі!' },
@@ -105,7 +105,7 @@ bishop: { name: 'तिरछा ऊँट', story: 'ऊँट तिरछा �
       check: { name: 'Шах ферзем', story: 'Потужний ферзь атакує короля здалека. Постав ферзя на клітинку, звідки він атакує короля!', task: 'Постав королю шах!' },
       mate: { name: 'Мат!', story: 'Чорний король у кутку. Ферзь і білий король допомагають: закрий кут!', task: 'Постав мат!' },
       free: { name: 'Вільна гра', story: 'Рухай фігуру куди хочеш. Не поспішай!', task: 'Збери солодощі!' } } },
-    tr: { title: 'Çocuk Modu', subtitle: 'Oyna ve satrancı öğren!', map: 'Seviye Haritası', freePlay: 'Serbest Oyun', listen: 'Dinle', soundOn: 'Ses açık', soundOff: 'Ses kapalı', back: 'Geri', again: 'Tekrar Oyna', next: 'Sonraki Seviye', wellDone: 'Aferin!', tryAgain: 'Tekrar dene. Yapabilirsin!', tapPiece: 'Taşına dokun.', tapDest: 'Renkli bir kareye dokun.', collected: 'Aldın!', captured: 'Küçük taşı yakaladın!', allCollected: 'Hepsini topladın! Harikasın!', checkMsg: 'Şah! Krala saldırdın!', mateMsg: 'Mat! Kralı yakaladın!', choosePiece: 'Oynamak için bir taş seç:', moreSweets: 'Daha fazla şeker', boardLabel: 'Çocuk Modu tahtası', soon: 'Yakında', locked: 'Bunu açmak için önceki seviyeyi bitir.', memory: 'Hafıza Oyunu', memoryTask: 'İki kart çevir ve çifti bul!', memoryWin: 'Çifti buldun!', memoryDone: 'Tüm çiftleri buldun! Harikasın!', diploma: 'Diplomam', diplomaMsg: 'Tebrikler! Çocuk Haritasını bitirdin!', diplomaBtn: 'Diplomamı gör', starsWord: 'yıldız', pieceNames: { p: 'Cesur Piyon', n: 'Zıplayan At', r: 'Düz Kale', b: 'Çapraz Fil', q: 'Güçlü Vezir', k: 'Korunan Kral' }, lessons: {
+    tr: { title: 'Çocuk Modu', subtitle: 'Oyna ve satrancı öğren!', map: 'Seviye Haritası', freePlay: 'Serbest Oyun', listen: 'Dinle', stop: 'Durdur', soundOn: 'Ses açık', soundOff: 'Ses kapalı', back: 'Geri', again: 'Tekrar Oyna', next: 'Sonraki Seviye', wellDone: 'Aferin!', tryAgain: 'Tekrar dene. Yapabilirsin!', tapPiece: 'Taşına dokun.', tapDest: 'Renkli bir kareye dokun.', collected: 'Aldın!', captured: 'Küçük taşı yakaladın!', allCollected: 'Hepsini topladın! Harikasın!', checkMsg: 'Şah! Krala saldırdın!', mateMsg: 'Mat! Kralı yakaladın!', choosePiece: 'Oynamak için bir taş seç:', moreSweets: 'Daha fazla şeker', boardLabel: 'Çocuk Modu tahtası', soon: 'Yakında', locked: 'Bunu açmak için önceki seviyeyi bitir.', memory: 'Hafıza Oyunu', memoryTask: 'İki kart çevir ve çifti bul!', memoryWin: 'Çifti buldun!', memoryDone: 'Tüm çiftleri buldun! Harikasın!', diploma: 'Diplomam', diplomaMsg: 'Tebrikler! Çocuk Haritasını bitirdin!', diplomaBtn: 'Diplomamı gör', starsWord: 'yıldız', pieceNames: { p: 'Cesur Piyon', n: 'Zıplayan At', r: 'Düz Kale', b: 'Çapraz Fil', q: 'Güçlü Vezir', k: 'Korunan Kral' }, lessons: {
       pawn: { name: 'Cesur Piyon', story: 'Piyon yavaş yürür, her seferinde bir kare, hep ileri.', task: 'Üç şekeri de al!' },
       knight: { name: 'Zıplayan At', story: 'At her şeyin üstünden atlar: iki kare ve bir yana.', task: 'Şekerleri ve küçük taşı al!' },
       rook: { name: 'Düz Kale', story: 'Kale düz çizgide yürür, ileri ve yana.', task: 'Üç şekeri de al!' },
@@ -115,7 +115,7 @@ bishop: { name: 'तिरछा ऊँट', story: 'ऊँट तिरछा �
       check: { name: 'Vezirle Şah', story: 'Güçlü vezir krala uzaktan saldırır. Veziri krala saldıracağı kareye koy!', task: 'Krala şah ver!' },
       mate: { name: 'Mat!', story: 'Siyah kral köşede. Vezir ve beyaz kral yardım eder: köşeyi kapat!', task: 'Mat yap!' },
       free: { name: 'Serbest Oyun', story: 'Taşı istediğin yere götür. Acele yok!', task: 'Şekerleri al!' } } },
-    ar: { title: 'وضع الأطفال', subtitle: 'العب وتعلّم الشطرنج!', map: 'خريطة المستويات', freePlay: 'لعب حر', listen: 'استمع', soundOn: 'الصوت يعمل', soundOff: 'الصوت متوقف', back: 'رجوع', again: 'العب مرة أخرى', next: 'المستوى التالي', wellDone: 'أحسنت!', tryAgain: 'حاول مرة أخرى. أنت تستطيع!', tapPiece: 'المس القطعة الخاصة بك.', tapDest: 'المس مربعًا ملوّنًا.', collected: 'أخذتها!', captured: 'أمسكت بالقطعة الصغيرة!', allCollected: 'جمعت كل شيء! أحسنت!', checkMsg: 'كش! هاجمت الملك!', mateMsg: 'كش مات! أمسكت بالملك!', choosePiece: 'اختر قطعة للعب:', moreSweets: 'المزيد من الحلوى', boardLabel: 'لوحة وضع الأطفال', soon: 'قريبًا', locked: 'أنهِ المستوى السابق لفتح هذا.', memory: 'لعبة الذاكرة', memoryTask: 'اقلب بطاقتين واعثر على الزوج!', memoryWin: 'وجدت الزوج!', memoryDone: 'وجدت كل الأزواج! أحسنت!', diploma: 'شهادتي', diplomaMsg: 'مبروك! أكملت خريطة الأطفال!', diplomaBtn: 'عرض شهادتي', starsWord: 'نجوم', pieceNames: { p: 'البيدق الشجاع', n: 'الحصان القافز', r: 'القلعة المستقيمة', b: 'الفيل القطري', q: 'الوزير القوي', k: 'الملك المحمي' }, lessons: {
+    ar: { title: 'وضع الأطفال', subtitle: 'العب وتعلّم الشطرنج!', map: 'خريطة المستويات', freePlay: 'لعب حر', listen: 'استمع', stop: 'إيقاف', soundOn: 'الصوت يعمل', soundOff: 'الصوت متوقف', back: 'رجوع', again: 'العب مرة أخرى', next: 'المستوى التالي', wellDone: 'أحسنت!', tryAgain: 'حاول مرة أخرى. أنت تستطيع!', tapPiece: 'المس القطعة الخاصة بك.', tapDest: 'المس مربعًا ملوّنًا.', collected: 'أخذتها!', captured: 'أمسكت بالقطعة الصغيرة!', allCollected: 'جمعت كل شيء! أحسنت!', checkMsg: 'كش! هاجمت الملك!', mateMsg: 'كش مات! أمسكت بالملك!', choosePiece: 'اختر قطعة للعب:', moreSweets: 'المزيد من الحلوى', boardLabel: 'لوحة وضع الأطفال', soon: 'قريبًا', locked: 'أنهِ المستوى السابق لفتح هذا.', memory: 'لعبة الذاكرة', memoryTask: 'اقلب بطاقتين واعثر على الزوج!', memoryWin: 'وجدت الزوج!', memoryDone: 'وجدت كل الأزواج! أحسنت!', diploma: 'شهادتي', diplomaMsg: 'مبروك! أكملت خريطة الأطفال!', diplomaBtn: 'عرض شهادتي', starsWord: 'نجوم', pieceNames: { p: 'البيدق الشجاع', n: 'الحصان القافز', r: 'القلعة المستقيمة', b: 'الفيل القطري', q: 'الوزير القوي', k: 'الملك المحمي' }, lessons: {
       pawn: { name: 'البيدق الشجاع', story: 'البيدق يمشي ببطء، مربعًا واحدًا في كل مرة، دائمًا إلى الأمام.', task: 'اجمع الحلوى الثلاث!' },
       knight: { name: 'الحصان القافز', story: 'الحصان يقفز فوق كل شيء: مربعان وواحد إلى الجانب.', task: 'اجمع الحلوى والقطعة الصغيرة!' },
       rook: { name: 'القلعة المستقيمة', story: 'القلعة تمشي في خط مستقيم، إلى الأمام وإلى الجانب.', task: 'اجمع الحلوى الثلاث!' },
@@ -249,20 +249,9 @@ bishop: { name: 'तिरछा ऊँट', story: 'ऊँट तिरछा �
     return LESSONS.every(function (l) { return !!progress.done[l.id]; });
   }
 
-  // --- Guia capivara em SVG desenhado (sem emoji, sem foto) ---
+  // --- Guia: Camargo de boina (Beta 290; antes era a capivara) ---
   function guideSvg() {
-    return '<svg class="kids-guide-svg" viewBox="0 0 120 110" aria-hidden="true">' +
-      '<ellipse cx="60" cy="78" rx="42" ry="28" fill="#8a5a33"/>' +
-      '<ellipse cx="60" cy="82" rx="30" ry="18" fill="#a9713f"/>' +
-      '<circle cx="86" cy="52" r="24" fill="#9c683c"/>' +
-      '<ellipse cx="98" cy="58" rx="13" ry="10" fill="#b3804d"/>' +
-      '<circle cx="88" cy="48" r="3" fill="#2b1a0c"/><circle cx="102" cy="52" r="2.4" fill="#2b1a0c"/>' +
-      '<path d="M92 66 q8 5 14 0" stroke="#2b1a0c" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
-      '<path d="M64 30 a24 12 0 0 1 44 0 z" fill="#3f4a5a"/>' +
-      '<rect x="62" y="28" width="48" height="5" rx="2.5" fill="#2e3745"/>' +
-      '<circle cx="86" cy="22" r="4" fill="#2e3745"/>' +
-      '<path d="M30 62 q-12 8 -8 22" stroke="#8a5a33" stroke-width="9" fill="none" stroke-linecap="round"/>' +
-      '<path d="M44 100 v8 M78 100 v8" stroke="#6e4525" stroke-width="8" stroke-linecap="round"/></svg>';
+    return '<img class="kids-guide-svg" src="/static/camargo-guide.svg?v=beta291" alt="" draggable="false">';
   }
   function candySvg() {
     return '<svg class="kids-candy" viewBox="0 0 48 48" aria-hidden="true">' +
@@ -341,26 +330,58 @@ bishop: { name: 'तिरछा ऊँट', story: 'ऊँट तिरछा �
       }
     }
   } catch (e) { /* opcional */ }
+  // Beta 290: Ouvir e toggle de verdade -- segundo toque para a
+  // fala na hora e o botao mostra tocando/parado (aria-pressed).
+  var speaking = false;
+  var speakGen = 0;
+  function paintListen() {
+    if (!root) return;
+    var btn = root.querySelector('[data-action="listen"]');
+    if (!btn) return;
+    btn.textContent = speaking ? t().stop : t().listen;
+    btn.setAttribute('aria-pressed', speaking ? 'true' : 'false');
+    btn.classList.toggle('speaking', speaking);
+  }
   function speak(text) {
     try {
       if (!('speechSynthesis' in window)) return;
+      if (speaking) { stopSpeech(); return; }
       window.speechSynthesis.cancel();
       var wanted = SPEECH_LANGS[lang()] || 'pt-BR';
       var voice = pickSpeechVoice(wanted);
       var rate = SPEECH_RATES[lang()] || 0.95;
-      // uma fala por frase: pausa natural na pontuação
-      var parts = String(text || '').match(/[^.!?]+[.!?]*\s*/g) || [String(text || '')];
-      parts.forEach(function (part) {
-        var clean = part.trim();
-        if (!clean) return;
-        var u = new SpeechSynthesisUtterance(clean);
+      // Beta 291 (checklist Claude): fila ENCADEADA, uma frase por
+      // vez via onend, e atraso apos o cancel() -- no Android o
+      // cancel() falha/engasga com varias frases enfileiradas de
+      // uma vez, e a narracao continuava mesmo apos o Parar.
+      var parts = (String(text || '').match(/[^.!?]+[.!?]*\s*/g) || [])
+        .map(function (part) { return part.trim(); })
+        .filter(function (part) { return !!part; });
+      if (!parts.length) return;
+      var gen = ++speakGen;
+      speaking = true;
+      paintListen();
+      var index = 0;
+      function speakNext() {
+        if (gen !== speakGen) return;
+        if (index >= parts.length) { speaking = false; paintListen(); return; }
+        var u = new SpeechSynthesisUtterance(parts[index]);
+        index += 1;
         u.lang = wanted;
         if (voice) u.voice = voice;
         u.rate = rate;
         u.pitch = 1.0;
+        u.onend = u.onerror = function () { speakNext(); };
         window.speechSynthesis.speak(u);
-      });
-    } catch (e) { /* opcional */ }
+      }
+      setTimeout(speakNext, 90);
+    } catch (e) { speaking = false; paintListen(); }
+  }
+  function stopSpeech() {
+    speakGen += 1;
+    speaking = false;
+    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+    paintListen();
   }
 
   // --- Regras simples de movimento (mesma lógica nos dois módulos) ---
@@ -433,7 +454,7 @@ bishop: { name: 'तिरछा ऊँट', story: 'ऊँट तिरछा �
     // mapa completo (allDone), nunca antes.
     html += '<button type="button" class="kids-big-btn free wide" data-action="memory">' + L.memory + '</button>';
     if (allDone()) html += '<button type="button" class="kids-big-btn next wide" data-action="diploma">' + L.diplomaBtn + '</button>';
-    root.innerHTML = guideBubble(L.subtitle) + html;
+    root.innerHTML = '<div class="kids-topbar"><button type="button" class="kids-big-btn back small" data-action="studies">' + L.back + '</button></div>' + guideBubble(L.subtitle) + html;  // Beta 290: voltar aos Estudos
   }
 
   function startLesson(lessonId) {
@@ -543,6 +564,7 @@ bishop: { name: 'तिरछा ऊँट', story: 'ऊँट तिरछा �
     // na string da tag, que as auditorias estruturais reprovam).
     var soundBtn = root.querySelector('[data-action="sound"]');
     if (soundBtn) soundBtn.setAttribute('aria-pressed', progress.sound ? 'true' : 'false');
+    paintListen();  // Beta 290: estado do Ouvir apos re-render
   }
 
   // --- Jogo de memória das peças (fatia 4, Beta 234) ---
@@ -644,16 +666,17 @@ bishop: { name: 'तिरछा ऊँट', story: 'ऊँट तिरछा �
     var action = target.getAttribute('data-action');
     if (!action) return;
     var L = t();
+    if (action === 'studies') { stopSpeech(); if (window.showLobbyArea) window.showLobbyArea('studies', true); return; }
     if (action === 'free') { startFree(); return; }
     if (action === 'memory') { startMemory(); return; }
     if (action === 'diploma') { if (allDone()) renderDiploma(); return; }
-    if (action === 'back') { state = null; renderMap(); return; }
+    if (action === 'back') { stopSpeech(); state = null; renderMap(); return; }
     if (!state) return;
     var info = L.lessons[state.lesson.id] || L.lessons.free;
     if (action === 'listen') { speak(info.story + ' ' + info.task); }
     else if (action === 'sound') {
       progress.sound = !progress.sound; saveProgress();
-      if (!progress.sound && 'speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      if (!progress.sound) stopSpeech();  // Beta 290: toggle coerente
       renderBoard();
     } else if (action === 'again') { startLesson(state.lesson.id); }
     else if (action === 'next') {
@@ -769,9 +792,7 @@ bishop: { name: 'तिरछा ऊँट', story: 'ऊँट तिरछा �
     renderMap();
     loadProgressFromServer();  // Beta 289: funde o progresso da conta
   }
-  function pause() {
-    try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
-  }
+  function pause() { stopSpeech(); }  // Beta 290
   function refreshLanguage() {
     if (!root) return;
     loadProgress();

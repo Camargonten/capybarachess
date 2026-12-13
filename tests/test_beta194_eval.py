@@ -43,7 +43,7 @@ from core.analysis import (  # noqa: E402
     _quiet_cross_defense_threat, _quiet_discovered_cross_defense_threat,
     _quiet_discovered_threat)
 
-check(PRECISION_VERSION == 87, 'PRECISION_VERSION 59')
+check(PRECISION_VERSION == 88, 'PRECISION_VERSION 59')
 with open(os.path.join(ROOT, 'core', 'config.py'),
           encoding='utf-8') as config_file:
     config_text = config_file.read()

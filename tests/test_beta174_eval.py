@@ -44,7 +44,7 @@ from core.analysis import (  # noqa: E402
     PRECISION_VERSION, _heuristic_evaluation,
     _quiet_promotion_cross_en_passant_clearance_threat)
 
-check(PRECISION_VERSION == 87, 'PRECISION_VERSION 39')
+check(PRECISION_VERSION == 88, 'PRECISION_VERSION 39')
 
 
 def helper(fen, uci, white=True):

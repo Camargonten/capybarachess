@@ -35,7 +35,7 @@ from core.analysis import (  # noqa: E402
     PRECISION_VERSION, _build_contexts, _heuristic_evaluation,
     _position_features, classify_move, effective_loss)
 
-check(PRECISION_VERSION == 87, 'PRECISION_VERSION 12 (beta147) invalida cache antigo')
+check(PRECISION_VERSION == 88, 'PRECISION_VERSION 12 (beta147) invalida cache antigo')
 
 
 def context_of(fen, uci):

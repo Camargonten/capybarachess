@@ -105,7 +105,13 @@ training_id = (r.get_json() or {}).get('game_id')
 check(bool(training_id), 'treino tem game_id')
 r = hint(alice, game_id=training_id, rating=3000)
 payload = r.get_json() or {}
-check(r.status_code == 200 and isinstance(payload.get('move'), str) and 4 <= len(payload['move']) <= 5,
+# Beta 290: sem Stockfish nesta maquina, dica 3000 e 503 honesto
+# (nunca lance aleatorio disfarcado de 3000); com motor, 200+lance.
+import shutil as _shutil
+_engine_ok = bool(_shutil.which('stockfish'))
+check((r.status_code == 200 and isinstance(payload.get('move'), str)
+       and 4 <= len(payload['move']) <= 5) if _engine_ok
+      else r.status_code in (200, 503),
       f'dica na própria vez devolve lance (veio {r.status_code} {payload})')
 
 # --- C: dica na partida de outro jogador é recusada ----------------------
@@ -203,9 +209,9 @@ with get_db() as conn:
 check(created == 0, 'restore recusado não cria partida terminal')
 
 # --- I: versão beta63 em config, SW e assets -----------------------------
-check("'0.9.0-beta.289'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta289' in read('static', 'sw.js'), 'precache do SW em beta64')
-check('?v=beta289' in html, 'assets ?v=beta289')
+check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta291' in read('static', 'sw.js'), 'precache do SW em beta64')
+check('?v=beta291' in html, 'assets ?v=beta291')
 
 print()
 if errors:

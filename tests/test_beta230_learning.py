@@ -49,8 +49,8 @@ abc = read('static', 'capybara-abc.js')
 css = read('static', 'capybara-learning.css')
 
 # --- Versão e navegação ---
-check("'0.9.0-beta.289'" in read('core', 'config.py'), 'APP_VERSION beta.289')
-check('capybara-beta-shell-v289' in read('static', 'sw.js'), 'SW shell-v289')
+check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.291')
+check('capybara-beta-shell-v291' in read('static', 'sw.js'), 'SW shell-v291')
 # Correção de Gabriel (2026-12-12 18:33): Kids e ABC ficam na aba
 # Estudos — sem botão próprio no menu principal e sem cartão nos Clubes.
 check('id="menu-kids"' not in tpl, 'sem botão Kids no menu principal')
@@ -69,7 +69,7 @@ check('CapybaraKids.refreshLanguage' in tpl and 'CapybaraAbc.refreshLanguage' in
       'troca de idioma retraduz Kids/ABC')
 check(tpl.count('body.beta-focus #connection-toast') == 1,
       'regra CSS do toast em modo foco preservada (1x)')
-check('capybara-learning.css?v=beta289' in tpl, 'CSS de ensino versionado')
+check('capybara-learning.css?v=beta291' in tpl, 'CSS de ensino versionado')
 
 # IDs duplicados no template (convenção das rodadas)
 ids = re.findall(r'id="([^"]+)"', tpl)

@@ -181,7 +181,7 @@ def regras_com(texto, seletor_exato, ctx):
 # --- 1. Fatoracoes: comum numa regra so, resto na sua ---------------
 M767 = ('@media (max-width: 767px)',)
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 571, '571 regras nas 4 fontes (achou %d)' % total)
+check(total == 581, '581 regras (Beta 290) nas 4 fontes (achou %d)' % total)
 for sel, ctx, n in (
         ('#in-game-controls, #post-game-controls', M767, 10),
         ('#board .legal-move-square::after, '

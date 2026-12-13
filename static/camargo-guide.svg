@@ -1,0 +1,32 @@
+<!-- Capybara Chess: asset original assinado (ver NOTICE.md). Beta 290: Camargo guia (bonequinho de boina e camiseta azul) em todos os lugares do tutorial/guia. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 140"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Capybara Chess</dc:creator><dc:rights>Capybara Chess - asset original do jogo</dc:rights></metadata>
+  <ellipse cx="60" cy="133" rx="30" ry="5" fill="rgba(0,0,0,.35)"/>
+  <path d="M47 92h12l-2 32H46z" fill="#2f3a4a" stroke="#1d2531" stroke-width="2.5" stroke-linejoin="round"/>
+  <ellipse cx="50" cy="128" rx="10" ry="5" fill="#171c24" stroke="#0c0f14" stroke-width="2"/>
+  <path d="M61 92h12l3 32H65z" fill="#36445a" stroke="#1d2531" stroke-width="2.5" stroke-linejoin="round"/>
+  <ellipse cx="72" cy="128" rx="10" ry="5" fill="#171c24" stroke="#0c0f14" stroke-width="2"/>
+  <path d="M40 60 25 72l9 12 8-9z" fill="#5b84ad" stroke="#33506e" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M30 80 25 99" fill="none" stroke="#c98a64" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="24" cy="102" r="5.5" fill="#c98a64" stroke="#8a5a3c" stroke-width="2"/>
+  <path d="M38 57q22-8 44 0l6 41q-28 7-56 0z" fill="#6d97bd" stroke="#33506e" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M50 54q10 7 20 0l-3 7q-7 4-14 0z" fill="#527da3" stroke="#33506e" stroke-width="2" stroke-linejoin="round"/>
+  <g fill="#d69629" stroke="#8a5c10" stroke-width="1.6"><circle cx="60" cy="73" r="4"/><path d="M55 84q5-6 10 0z"/><rect x="53" y="84" width="14" height="4" rx="2"/></g>
+  <path d="M80 57l15-9 6 12-13 9z" fill="#5b84ad" stroke="#33506e" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M97 53 108 41" fill="none" stroke="#c98a64" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="109" cy="39" r="6" fill="#c98a64" stroke="#8a5a3c" stroke-width="2"/>
+  <path d="M112 35l5-6" fill="none" stroke="#c98a64" stroke-width="4.5" stroke-linecap="round"/>
+  <rect x="54" y="48" width="12" height="11" rx="4" fill="#b87a54"/>
+  <circle cx="36" cy="39" r="6" fill="#c98a64" stroke="#8a5a3c" stroke-width="2"/>
+  <circle cx="84" cy="39" r="6" fill="#c98a64" stroke="#8a5a3c" stroke-width="2"/>
+  <ellipse cx="60" cy="36" rx="24" ry="26" fill="#c98a64" stroke="#8a5a3c" stroke-width="2.5"/>
+  <g fill="#2b211c"><circle cx="38" cy="26" r="5"/><circle cx="37" cy="34" r="4.5"/><circle cx="82" cy="26" r="5"/><circle cx="83" cy="34" r="4.5"/><circle cx="46" cy="21" r="5"/><circle cx="56" cy="18" r="5"/><circle cx="66" cy="18" r="5"/><circle cx="75" cy="21" r="5"/></g>
+  <path d="M33 21q3-17 28-18 26 1 29 17-28 8-57 1z" fill="#24282f" stroke="#11141a" stroke-width="2.5" stroke-linejoin="round"/>
+  <ellipse cx="64" cy="23" rx="28" ry="5.5" transform="rotate(-3 64 23)" fill="#2e333c" stroke="#11141a" stroke-width="2.5"/>
+  <circle cx="61" cy="5" r="3" fill="#3a404a" stroke="#11141a" stroke-width="1.6"/>
+  <path d="M45 31q6-3 12 0M63 31q6-3 12 0" fill="none" stroke="#2b211c" stroke-width="3" stroke-linecap="round"/>
+  <ellipse cx="51" cy="38" rx="3" ry="4.2" fill="#241a14"/><ellipse cx="69" cy="38" rx="3" ry="4.2" fill="#241a14"/>
+  <circle cx="52" cy="36.5" r="1" fill="#fff"/><circle cx="70" cy="36.5" r="1" fill="#fff"/>
+  <path d="M60 40q3 6-1 8" fill="none" stroke="#8a5a3c" stroke-width="2.2" stroke-linecap="round"/>
+  <circle cx="45" cy="49" r="4" fill="#e0a184" opacity=".55"/><circle cx="75" cy="49" r="4" fill="#e0a184" opacity=".55"/>
+  <path d="M50 53q10 8 20 0" fill="none" stroke="#7c4a2d" stroke-width="2.6" stroke-linecap="round"/>
+</svg>

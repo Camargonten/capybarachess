@@ -32,9 +32,9 @@ tpl = read('templates', 'index.html', 'index.html')
 kids = read('static', 'capybara-kids.js')
 
 # --- Versão consistente (config, SW, template) ---
-check("'0.9.0-beta.289'" in read('core', 'config.py'), 'APP_VERSION beta.289')
-check('capybara-beta-shell-v289' in read('static', 'sw.js'), 'SW shell-v289')
-check('capybara-kids.js?v=beta289' in tpl and 'capybara-abc.js?v=beta289' in tpl,
+check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.291')
+check('capybara-beta-shell-v291' in read('static', 'sw.js'), 'SW shell-v291')
+check('capybara-kids.js?v=beta291' in tpl and 'capybara-abc.js?v=beta291' in tpl,
       'loaders Kids/ABC versionados beta253')
 check(tpl.count('body.beta-focus #connection-toast') == 1,
       'regra CSS do toast em modo foco preservada (1x)')

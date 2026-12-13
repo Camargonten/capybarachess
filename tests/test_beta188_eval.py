@@ -40,7 +40,7 @@ from core.analysis import (  # noqa: E402
     PRECISION_VERSION, _heuristic_evaluation,
     _quiet_trapped_defender_removal_threat)
 
-check(PRECISION_VERSION == 87, 'PRECISION_VERSION 53')
+check(PRECISION_VERSION == 88, 'PRECISION_VERSION 53')
 with open(os.path.join(ROOT, 'core', 'config.py'),
           encoding='utf-8') as config_file:
     config_text = config_file.read()

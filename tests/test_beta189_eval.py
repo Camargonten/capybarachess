@@ -42,7 +42,7 @@ from core.analysis import (  # noqa: E402
     _quiet_defender_removal_king_discovered_threat,
     _quiet_defender_removal_king_threat)
 
-check(PRECISION_VERSION == 87, 'PRECISION_VERSION 54')
+check(PRECISION_VERSION == 88, 'PRECISION_VERSION 54')
 with open(os.path.join(ROOT, 'core', 'config.py'),
           encoding='utf-8') as config_file:
     config_text = config_file.read()

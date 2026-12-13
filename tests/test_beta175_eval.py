@@ -48,7 +48,7 @@ from core.analysis import (  # noqa: E402
 
 # A integracao da Beta 175 sobe a precisao para 40; nesta
 # frente so se exige que ela nao volte atras da Beta 174.
-check(PRECISION_VERSION == 87, 'PRECISION_VERSION 39 (sobe na integracao)')
+check(PRECISION_VERSION == 88, 'PRECISION_VERSION 39 (sobe na integracao)')
 # Versao do app e da integracao: so o formato e conferido.
 with open(os.path.join(ROOT, 'core', 'config.py'),
           encoding='utf-8') as config_file:

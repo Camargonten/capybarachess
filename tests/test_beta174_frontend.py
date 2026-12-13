@@ -168,7 +168,7 @@ def regras_com(texto, seletor_exato):
 
 # --- 1. Fusoes: uma regra so, gemeo avulso fora ---------------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 571, '571 regras nas 4 fontes (achou %d)' % total)
+check(total == 581, '581 regras (Beta 290: idioma/pos-jogo/queda) nas 4 fontes (achou %d)' % total)
 for texto, sel in (
         (css, '#board .square-55d63, #replay-moves'),
         (css, '#beta-highlights:empty, #beta-exit-focus, '
@@ -229,7 +229,7 @@ for sel, prop, valor, ctx in (
          'none', RM),
         # A queda (especificidade maior) intacta fora do RM.
         ('body.beta-loser-white .board-piece[data-piece="P"]',
-         'animation', 'beta-piece-fall .9s ease-in forwards', ()),
+         'animation', 'beta-piece-fall 1.9s ease-in forwards', ()),
         ('#gambit-guide-capy', 'animation',
          'gambit-capy-bob 2.2s ease-in-out infinite', ()),
         ('.menu-badge.hidden', 'display', 'none', ()),

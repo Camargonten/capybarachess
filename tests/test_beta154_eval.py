@@ -35,7 +35,7 @@ from core.analysis import (  # noqa: E402
     PRECISION_VERSION, _build_contexts, _heuristic_evaluation,
     _position_features, _quiet_mate_threat, classify_move)
 
-check(PRECISION_VERSION == 87,
+check(PRECISION_VERSION == 88,
       'PRECISION_VERSION 19 invalida cache da heuristica antiga')
 
 

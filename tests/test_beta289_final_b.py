@@ -20,7 +20,7 @@ descartavel), nao so no texto do fonte:
 - 352 threads/hash da analise limitados no agregado do pool.
 
 Rode contra um banco VAZIO/descartavel:
-    DATABASE_PATH=/tmp/beta289-final-b.db \\
+    DATABASE_PATH=/tmp/beta291-final-b.db \\
         python3 tests/test_beta289_final_b.py
 """
 import datetime

@@ -16,9 +16,9 @@ def read(*p):
 
 tpl = read('templates', 'index.html', 'index.html')
 cfg = read('core', 'config.py'); sw = read('static', 'sw.js')
-check("'0.9.0-beta.289'" in cfg, 'APP_VERSION beta.204')
-check('capybara-beta-shell-v289' in sw and '?v=beta289' in sw and '?v=beta289' in tpl, 'SW/assets beta137')
-check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.289'), 'changelog beta137')
+check("'0.9.0-beta.291'" in cfg, 'APP_VERSION beta.204')
+check('capybara-beta-shell-v291' in sw and '?v=beta291' in sw and '?v=beta291' in tpl, 'SW/assets beta137')
+check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.291'), 'changelog beta137')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 xz = read('xadrez.py'); sec = read('core', 'security.py')
 mig = read('tools', 'migrate_sqlite_to_postgres.py')

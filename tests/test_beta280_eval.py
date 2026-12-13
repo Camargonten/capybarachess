@@ -63,9 +63,9 @@ def main():
     from eval_benchmark import CASES, heuristic_candidate
 
     check(len(CASES) == 328, 'bateria com 328 casos')
-    check("'0.9.0-beta.289'" in read('core', 'config.py'),
-          'APP_VERSION beta.289')
-    check('PRECISION_VERSION = 87' in read('core', 'analysis.py'),
+    check("'0.9.0-beta.291'" in read('core', 'config.py'),
+          'APP_VERSION beta.291')
+    check('PRECISION_VERSION = 88' in read('core', 'analysis.py'),
           'PRECISION_VERSION segue 87 (sem padrao novo)')
     novos = {
         'torre branca toma cavalo pendurado fileira 2 coluna d':

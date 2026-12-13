@@ -1,7 +1,31 @@
 # Capybara Chess — Requisitos auditados
 
 Legenda: `[x]` atendido e auditado (com evidência), `[ ]` ainda falta
-confirmar ou fazer. Atualizado na Beta 120 (2026-12-11).
+confirmar ou fazer. Atualizado na Beta 291 (2026-12-13).
+
+## Beta 291 (checklist do Claude auditado item por item; Kids aninhamento corrigido na raiz, ABC largura/numeros, Ouvir encadeado, guia Camargo sem sobras, cache beta291)
+
+## Beta 290 (bugs do teste real do Gabriel na 289)
+
+- [x] Mate encerra na hora na tela (relogio congela no terminal
+  local, sem reenvio atras da trava, missoes em lote).
+- [x] Queda das pecas do perdedor visivel (1,9 s escalonado apos a
+  espada, reduced-motion/skip respeitados).
+- [x] Bot forte nunca joga aleatorio; piso de busca no relogio
+  baixo; forca anunciada = UCI_Elo por faixa.
+- [x] Precisao sem desconto duplo; partida Gabriel x Fish como
+  caso fixo do benchmark (pretas bem abaixo de 80).
+- [x] PGN com nick atual; Voltar ao Menu visivel (foco/tablet/
+  desktop); pooler do Neon sem options; lista de idiomas mobile
+  completa, tocavel e fechando ao tocar fora.
+- [x] ABC capitulo 1 com pecas; Ouvir toggle ABC/Kids; Kids/ABC
+  com carregando/erro/retry (nunca vazios); voltar no topo dos
+  cursos e aos Estudos; /auth/me com retry (login nao repete com
+  cookie valido); guia e avatar do bot Camargo = bonequinho de
+  boina em tudo.
+- [ ] Confirmacao visual/tatil do Gabriel apos deploy da 290 e
+  calibracao UCI_Elo (item 350, sem Stockfish nesta VM).
+  Evidencia: `tests/test_beta290_bugs.py`.
 
 ## Beta 120 (rodada agendada 15 min, fila da Beta 119 + auditoria)
 

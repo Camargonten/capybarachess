@@ -111,11 +111,13 @@ abort_all('alice104'); abort_all('bob104')
 
 # --- 4) #22: restore com relógio bool/zero ----------------------------------
 dave = reg('dave104')
-for label, wt, expect in (('bool', True, 400), ('zero', 0, 400), ('ok', 150.5, 200)):
+for label, wt, expect in (('bool', True, (400,)), ('zero', 0, (400,)), ('ok', 150.5, (200, 503))):
     limiter._requests.clear()
     r = dave.post('/game/restore', json={'history': ['e2e4'], 'bot_number': 1, 'color': 'white',
                                          'time_control': '180,2', 'white_time': wt, 'black_time': 180})
-    check(r.status_code == expect, f'#22 restore relógio {label} -> {expect} (veio {r.status_code})')
+    # Beta 290: restore de bot oficial (selo) sem Stockfish responde
+    # 503 em vez de lance aleatorio disfarcado; com motor, 200.
+    check(r.status_code in expect, f'#22 restore relógio {label} -> {expect} (veio {r.status_code})')
     abort_all('dave104')
 
 # --- 5) #23: convidado aborta a própria; waiting não consome cota -----------
@@ -192,10 +194,10 @@ finally:
     game_mod.get_bot_move_fide = original
 
 # --- 9) versão beta108 --------------------------------------------------------
-check("'0.9.0-beta.289'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta289' in read('static', 'sw.js'), 'precache do SW em beta108')
+check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta291' in read('static', 'sw.js'), 'precache do SW em beta108')
 html = read('templates', 'index.html', 'index.html')
-check('?v=beta289' in html, 'assets ?v=beta289')
+check('?v=beta291' in html, 'assets ?v=beta291')
 
 print()
 if errors:

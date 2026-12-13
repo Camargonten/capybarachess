@@ -155,7 +155,10 @@ check(r.status_code == 200 and body.get('draw_offered_by') == 'alice168'
 # Lance com lag corrompido: orcamento esgotado, sem 500 e sem credito.
 r = cli.post(f'/game/{gid}/move', json={'move': 'e2e4'})
 body = r.get_json() or {}
-check(r.status_code == 200 and body.get('success') is True,
+# Beta 290: bot oficial (selo) sem Stockfish responde 503 tratavel
+# em vez de lance aleatorio; com motor, 200. Nunca 500.
+check(r.status_code in (200, 503)
+      and (r.status_code == 503 or body.get('success') is True),
       f'lance com lag_credit texto/negativo nao quebra ({r.status_code})')
 check(body.get('draw_offered_by') in (None, 'alice168'),
       'payload do lance mantem draw_offered_by saneado')

@@ -104,15 +104,15 @@ def read(*parts):
         return handle.read()
 
 
-check(re.search(r"APP_VERSION = '0\.9\.0-beta.289'",
+check(re.search(r"APP_VERSION = '0\.9\.0-beta.291'",
                 read('core', 'config.py')) is not None,
       'APP_VERSION beta.217')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v289' in sw, 'SW cache v217')
+check('capybara-beta-shell-v291' in sw, 'SW cache v217')
 tpl = read('templates', 'index.html', 'index.html')
-check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta289'},
+check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta291'},
       'precache do SW todo em beta222')
-check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta289'},
+check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta291'},
       'assets do template todos em beta222')
 
 regra_toast = ('body.beta-focus #connection-toast { bottom: '
@@ -121,7 +121,7 @@ check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
 
 ids = re.findall(r'\bid="([^"]+)"', tpl)
-check(len(ids) == 502, f'502 ids estaticos no template ({len(ids)})')
+check(len(ids) == 504, f'504 ids (Beta 290: voltar no topo) estaticos no template ({len(ids)})')
 check(len(ids) == len(set(ids)), 'nenhum id duplicado no template')
 
 # --- auditoria GGG (Beta 208): id referenciado pelo JS resolve -------
@@ -166,7 +166,7 @@ seletores = {s for s in seletores
              if not re.fullmatch(
                  r'[0-9a-fA-F]{3}|[0-9a-fA-F]{4}'
                  r'|[0-9a-fA-F]{6}|[0-9a-fA-F]{8}', s)}
-check(len(seletores) == 117,
+check(len(seletores) == 118,  # Beta 290
       f'seletores #id distintos auditados ({len(seletores)})')
 # Ids de markup montado pelo JS em string (innerHTML) tambem
 # existem de verdade: o cartao beta-more-card nasce assim em
@@ -225,7 +225,7 @@ check(not faltando_handlers,
 
 # --- auditoria V (Beta 212): asset local referenciado existe ---------
 refs_tpl = set(re.findall(r'(?:src|href)="(/static/[^"?]+)', tpl))
-check(len(refs_tpl) == 15,
+check(len(refs_tpl) == 16,  # Beta 290: camargo-guide.svg
       f'assets locais do template auditados ({len(refs_tpl)})')
 faltando_tpl = sorted(r for r in refs_tpl
                       if not os.path.exists(
@@ -245,7 +245,7 @@ if skins_sw is not None:
     for skin in re.findall(r"'([a-z]+)'", skins_sw.group(1)):
         refs_sw.add(f'/static/skins/{skin}/wN.svg')
         refs_sw.add(f'/static/skins/{skin}/bQ.svg')
-check(len(refs_sw) == 48,
+check(len(refs_sw) == 49,  # Beta 290: camargo-guide.svg
       f'assets locais do SW auditados ({len(refs_sw)})')
 faltando_sw = sorted(r for r in refs_sw
                      if not os.path.exists(
@@ -263,7 +263,7 @@ check(not faltando_sw,
 # texto o dialogo de UI define em runtime (textContent de
 # okText/cancelText), entao nascem vazios de proposito.
 botoes = re.findall(r'<button\b([^>]*)>(.*?)</button>', tpl, re.S)
-check(len(botoes) == 295,  # Beta 240: +8 botoes dos +4 idiomas
+check(len(botoes) == 297,  # Beta 290: voltar no topo x2  # Beta 240: +8 botoes dos +4 idiomas
       f'botoes estaticos auditados ({len(botoes)})')
 
 

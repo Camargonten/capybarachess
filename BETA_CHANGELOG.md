@@ -1,3 +1,97 @@
+# Capybara Chess Beta 0.9.0-beta.291 — checklist do Claude, item por item
+
+Gabriel cobrou fazer exatamente tudo que o Claude diagnosticou.
+Auditoria contra a Beta 290, corrigindo o que faltava:
+
+1. **Kids vazio (causa raiz do Claude, NAO estava na 290)**: em 7
+   idiomas (pt/en/es/fr/ru/de/hi) bispo/dama/rei/xeque/mate/livre
+   estavam FORA de `lessons` em capybara-kids.js; o mapa quebrava
+   ao abrir. Aninhamento corrigido; teste Node carrega a estrutura
+   e prova 11 idiomas x 9 fases dentro de lessons.
+2. **Camargo**: guia corpo inteiro (boina + camiseta azulada) ja
+   existia; avatar do bot refeito com enquadramento de busto.
+3. **ABC**: capitulo 1 com posicao inicial (32 pecas, ja na 290) +
+   largura min(100%,520px) sem cortar a coluna h + numeros 1-8.
+4. **Ouvir**: toggle (290) + fila encadeada uma frase por vez e
+   atraso pos-cancel (Android), ABC e Kids.
+5. **Voltar**: topo do curso + Estudos no Kids/ABC (confirmado).
+6. **Login**: retry /auth/me, so 401/403 encerra (confirmado).
+7. **Guia capivara escondida**: textos do popup global nos idiomas,
+   fala da Rafachess e traducoes de gambito viraram Camargo.
+8. **Cache**: service worker e ?v= em beta291.
+
+# Capybara Chess Beta 0.9.0-beta.290 — bugs do teste real na 289
+
+Relatos de Gabriel testando a 289 no PC e no celular (2026-12-13),
+corrigidos com causa raiz reproduzida no codigo:
+
+1. **Delay do mate (~30 s, relogio do bot descendo)**: o cliente nao
+   reconhecia o mate local e a resposta do lance terminal pagava a
+   liquidacao inteira (missoes: 102 INSERTs + ~10 SELECTs em
+   round-trips Render<->Neon) dentro da transacao; o abort de 9 s
+   reenviava o /move atras da trava. Agora: relogio congela no
+   terminal local, recuperacao terminal so consulta estado, abort
+   de 20 s no lance terminal e missoes em lote (1 INSERT com VALUES
+   + 1 SELECT de prefetch).
+2. **Pecas do perdedor caindo**: era 0,9 s escondida atras do overlay
+   da espada (2,8 s). Agora 1,9 s escalonado por peca, comecando
+   depois da espada; skip_animation pula; reduced-motion mantido.
+3. **Forca dos bots (Fish 3000 jogando como aleatorio)**: modo rapido
+   buscava 1 ms com relogio <= 20 s e qualquer falha do Stockfish
+   caia em lance aleatorio silencioso. Agora piso de busca por faixa
+   (250/120/30 ms), bot forte nunca joga aleatorio (503/resgate),
+   timeout de protocolo com margem sobre a busca, sono limitado
+   pelo relogio, UCI_Elo antes do LimitStrength e Skill Level
+   resetado no pool. Forca anunciada = UCI_Elo real por faixa;
+   calibracao fina segue item 350 aberto.
+4. **Precisao das pretas (80% levando mate em 12)**: desconto duplo
+   em posicao perdida, forcado nao jogado fora da media, peso
+   invertido e harmonica fraca. Agora perda bruta com pisos de mate
+   (mineral segue na efetiva), forcado so sai se jogado, peso minimo
+   p/ perda grande, mate sofrido em 1 pesa 35% e 50/50
+   aritmetica/harmonica. PRECISION_VERSION 88. Partida virou caso
+   fixo no benchmark (heuristica: brancas 100, pretas 74,6; em
+   producao o Stockfish baixa mais os lances triviais).
+5. **Nick antigo no PGN**: replay usa display_name atual (LEFT JOIN
+   com fallback p/ bot/conta excluida); payload ganha *_display sem
+   quebrar a comparacao por username.
+6. **Voltar ao Menu sumido no fim**: o botao existia desde a Beta 36,
+   mas o modo foco escondia o painel, o tablet nao tinha barra fixa
+   e o desktop cortava o fundo do painel. Fim de partida sai do
+   foco, barra fixa ate 1023px, painel desktop rola por dentro e a
+   seta ganhou traducao zh/uk/tr/ar.
+7. **Pooler do Neon**: host -pooler nao recebe mais options de
+   startup (statement_timeout derrubava o boot); direta mantem tetos.
+8. **Lista de idiomas cortada no celular**: overflow hidden do
+   cabecalho cortava a lista (so o 1o idioma aparecia). Cabecalho
+   visivel, lista com teto de 70dvh + rolagem, alvo de 44px e
+   fecha ao tocar fora.
+9. **ABC sem pecas (capitulo 1)**: a posicao era vazia por desenho;
+   agora mostra a posicao inicial completa, centralizada como no
+   online (mesmo CSS/offsets).
+10. **Botao Ouvir nao parava**: virou toggle de verdade no ABC e
+    no Kids (segundo toque cancela a fala, botao mostra Parar +
+    aria-pressed, stop traduzido nos 11 idiomas).
+11. **Modo Kids vazio**: falha/lentidao do script era silenciosa e
+    sobrava so o cartao. Agora mostra Carregando e, em erro,
+    mensagem + Tentar de novo (idem ABC).
+12. **Sem voltar aos cursos**: voltar existia so embaixo do
+    tabuleiro. Agora tem botao visivel no topo do gambito e do
+    puzzle, e voltar aos Estudos no indice do ABC e no mapa Kids.
+13. **Login Google repetido ao recarregar**: cookies estavam certos
+    (sessao 30d + remember 180d, __Host-/Secure); o /auth/me
+    desistia na primeira falha (servidor acordando no Render free)
+    e a tela pedia login com cookie valido. Agora tenta de novo
+    com espera crescente; so 401/403 definitivo encerra.
+14. **Guia errado + bot Camargo sem avatar**: a capivara ainda era
+    a guia no gambito, na bolha e no Kids, e o avatar do bot
+    Camargo era uma capivara de coroa. Agora tudo e o bonequinho
+    azul de boina (static/camargo-guide.svg + avatar refeito).
+
+Contagens inalteradas (nenhum item de lista fechado nesta beta):
+MELHORIAS_500 482/18, MELHORIAS_300 255/45. Evidencia:
+tests/test_beta290_bugs.py + benchmark --strict (328 casos + partida).
+
 # Capybara Chess Beta 0.9.0-beta.289 — PACOTE FINAL ÚNICO
 
 Pedido de Gabriel em 2026-12-13: todos os requisitos de uma vez só, um arquivo final (sem beta a beta). Construído a partir da Beta 288 em três lotes paralelos (A/B/C) fundidos, com conferência 5x em cada modificação e decisão racional delegada registrada item a item.

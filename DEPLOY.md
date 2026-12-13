@@ -29,7 +29,7 @@ Contêineres gratuitos (Render Free) **apagam arquivos locais** quando o serviç
 
 Passo a passo (Neon, gratuito; Supabase funciona igual):
 
-1. Crie o projeto em https://neon.tech e copie a *connection string* (`postgresql://usuario:senha@host/banco?sslmode=require`).
+1. Crie o projeto em https://neon.tech e copie a *connection string* (`postgresql://usuario:senha@host/banco?sslmode=require`). Direta ou pooled (`-pooler` no host) funcionam desde a Beta 290 — o pooler recusa `options` de startup e o app omite os timeouts nesse caso.
 2. No Render: *Environment* → adicione `DATABASE_URL` com essa string (e `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`). A `SECRET_KEY` é gerada uma vez pelo `render.yaml` e permanece estável (mantém as sessões entre reinícios).
 3. No primeiro start o app cria as tabelas sozinho.
 4. Para levar os dados atuais do SQLite: no seu computador, `DATABASE_URL='postgresql://...' python3 tools/migrate_sqlite_to_postgres.py capybara.db`. O script não altera o arquivo SQLite e pode ser repetido.

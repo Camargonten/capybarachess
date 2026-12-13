@@ -476,13 +476,22 @@ class PostgresPool:
             max_connections = 6
         max_connections = max(1, min(50, max_connections))
         self._max_connections = max_connections
+        # Beta 290: o pooler do Neon (PgBouncer, host com -pooler)
+        # recusa startup parameters via options e o boot morria com
+        # "unsupported startup parameter: statement_timeout" (foi o
+        # que derrubou o primeiro deploy da 289). Na conexao pooled
+        # os tetos via options saem -- o pooler ja limita a sessao --
+        # e na direta seguem como na Beta 129 (500#394).
+        _connect_kwargs = dict(
+            cursor_factory=psycopg2.extras.DictCursor,
+            keepalives=1, keepalives_idle=30, keepalives_interval=10,
+            keepalives_count=3, connect_timeout=15)
+        if not _is_pooled_dsn(self._dsn):
+            _connect_kwargs['options'] = (
+                '-c statement_timeout=30000 -c lock_timeout=10000 '
+                '-c idle_in_transaction_session_timeout=60000')
         self._pool = psycopg2.pool.ThreadedConnectionPool(
-            1, max_connections, self._dsn, cursor_factory=psycopg2.extras.DictCursor,
-            keepalives=1, keepalives_idle=30, keepalives_interval=10, keepalives_count=3, connect_timeout=15,
-            # Beta 129 (500#394): tetos no servidor — consulta/trava
-            # esquecida nao segura conexao do pool para sempre.
-            options='-c statement_timeout=30000 -c lock_timeout=10000 '
-                    '-c idle_in_transaction_session_timeout=60000')
+            1, max_connections, self._dsn, **_connect_kwargs)
         self._last_used = {}
         self._released_ids = set()  # Beta 129 (500#393)
         # Beta 72: o getconn() do psycopg2 levanta PoolError NA HORA quando
@@ -554,6 +563,23 @@ class PostgresPool:
                 self._slots.release()
             except ValueError:
                 pass
+
+
+def _is_pooled_dsn(url: str) -> bool:
+    """Beta 290: host efetivo (hostname ou ?host=) de pooler.
+
+    Neon pooled usa sufixo -pooler no endpoint; Supabase pooler usa
+    host pooler.* -- nos dois, startup parameter via options e
+    recusado/ignorado pelo PgBouncer em transaction pooling.
+    """
+    try:
+        parts = urlsplit(url)
+        query = parse_qs(parts.query)
+        host = ((query.get('host') or [''])[0]
+                or (parts.hostname or '')).lower()
+    except Exception:
+        return False
+    return '-pooler' in host or host.startswith('pooler.')
 
 
 def normalize_dsn(url: str) -> str:

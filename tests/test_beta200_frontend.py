@@ -37,15 +37,15 @@ def read(*parts):
         return handle.read()
 
 
-check(re.search(r"APP_VERSION = '0\.9\.0-beta.289'",
+check(re.search(r"APP_VERSION = '0\.9\.0-beta.291'",
                 read('core', 'config.py')) is not None,
       'APP_VERSION beta.204')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v289' in sw, 'SW cache v200')
+check('capybara-beta-shell-v291' in sw, 'SW cache v200')
 tpl = read('templates', 'index.html', 'index.html')
-check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta289'},
+check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta291'},
       'precache do SW todo em beta200')
-check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta289'},
+check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta291'},
       'assets do template todos em beta200')
 
 regra_toast = ('body.beta-focus #connection-toast { bottom: '
@@ -54,7 +54,7 @@ check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
 
 ids = re.findall(r'\bid="([^"]+)"', tpl)
-check(len(ids) == 502, f'502 ids estaticos no template ({len(ids)})')
+check(len(ids) == 504, f'504 ids (Beta 290: voltar no topo) estaticos no template ({len(ids)})')
 check(len(ids) == len(set(ids)), 'nenhum id duplicado no template')
 
 # --- auditoria XX: eventos literais de addEventListener conhecidos -----
@@ -90,7 +90,7 @@ chamadas = re.findall(
 desconhecidos = sorted(set(chamadas) - EVENTOS_CONHECIDOS)
 check(not desconhecidos,
       f'todo evento literal e conhecido (desconhecidos: {desconhecidos})')
-check(len(chamadas) == 83,  # Beta 230: +addEventListener Kids/ABC
+check(len(chamadas) == 87,  # Beta 290: +retry Kids/ABC  # Beta 230: +addEventListener Kids/ABC
       f'chamadas literais auditadas ({len(chamadas)})')
 check(len(set(chamadas)) == 27,  # Beta 225: +1 evento distinto (pagehide)
       f'eventos distintos auditados ({len(set(chamadas))})')

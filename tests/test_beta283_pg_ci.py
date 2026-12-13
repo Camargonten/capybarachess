@@ -70,7 +70,7 @@ def test_coverage_gate_still_wired():
 def test_version_is_beta283():
     with open(os.path.join(ROOT, 'core/config.py'),
               encoding='utf-8') as fh:
-        assert "APP_VERSION = '0.9.0-beta.289'" in fh.read()
+        assert "APP_VERSION = '0.9.0-beta.291'" in fh.read()
 
 
 if __name__ == '__main__':

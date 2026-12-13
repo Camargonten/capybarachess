@@ -15,10 +15,10 @@ def check(c, l):
 def read(*p):
     with open(os.path.join(ROOT, *p), encoding='utf-8') as f: return f.read()
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.289'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v289' in sw and '?v=beta289' in sw and '?v=beta289' in tpl, 'SW/assets beta138')
-check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.289'), 'changelog beta138')
+check('capybara-beta-shell-v291' in sw and '?v=beta291' in sw and '?v=beta291' in tpl, 'SW/assets beta138')
+check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.291'), 'changelog beta138')
 check('body.beta-focus #connection-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }' in tpl, 'regra CSS do Gabriel preservada')
 game = read('blueprints', 'game.py'); const = read('core', 'constants.py')
 check('OFFICIAL_BOTS' in const and 'Rafachess' not in game, 'bots fonte unica (500#216/217)')

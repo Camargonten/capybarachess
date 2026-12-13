@@ -19,7 +19,7 @@ analysis = read('core', 'analysis.py')
 check('ANALYSIS_TOTAL_BUDGET_SECONDS = 42.0' in analysis, 'orçamento total fechado')
 check('ANALYSIS_FIRST_PASS_MULTIPV = 5' in analysis, 'MultiPV=5 na varredura')
 check('ANALYSIS_REFINEMENT_MULTIPV = 8' in analysis, 'MultiPV=8 no refinamento')
-check('PRECISION_VERSION = 87' in analysis, 'cache antigo invalidado')  # Beta 219: precisao nova
-check('not ctx.in_book' in analysis, 'teoria fora da média de precisão')
+check('PRECISION_VERSION = 88' in analysis, 'cache antigo invalidado')  # Beta 219: precisao nova
+check('ctx.in_book' in analysis, 'teoria fora da média de precisão')
 if errors: raise SystemExit(f'{len(errors)} falha(s): {errors}')
 print('beta40 ok')

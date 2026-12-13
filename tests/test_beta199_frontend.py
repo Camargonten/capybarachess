@@ -37,15 +37,15 @@ def read(*parts):
         return handle.read()
 
 
-check(re.search(r"APP_VERSION = '0\.9\.0-beta.289'",
+check(re.search(r"APP_VERSION = '0\.9\.0-beta.291'",
                 read('core', 'config.py')) is not None,
       'APP_VERSION beta.204')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v289' in sw, 'SW cache v198')
+check('capybara-beta-shell-v291' in sw, 'SW cache v198')
 tpl = read('templates', 'index.html', 'index.html')
-check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta289'},
+check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta291'},
       'precache do SW todo em beta199')
-check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta289'},
+check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta291'},
       'assets do template todos em beta199')
 
 regra_toast = ('body.beta-focus #connection-toast { bottom: '
@@ -54,7 +54,7 @@ check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
 
 ids = re.findall(r'\bid="([^"]+)"', tpl)
-check(len(ids) == 502, f'502 ids estaticos no template ({len(ids)})')
+check(len(ids) == 504, f'504 ids (Beta 290: voltar no topo) estaticos no template ({len(ids)})')
 check(len(ids) == len(set(ids)), 'nenhum id duplicado no template')
 
 # --- auditoria XIX: leituras dataset.* literais resolvem --------------
@@ -77,7 +77,7 @@ mortas = sorted(p for p in leituras
                 if _kebab(p) not in atributos and p not in escritas)
 check(not mortas,
       f'toda leitura dataset literal resolve (mortas: {mortas})')
-check(len(leituras) == 23,
+check(len(leituras) == 24,  # Beta 290: retryFn
       f'leituras dataset auditadas ({len(leituras)})')
 check(not re.findall(r'\.dataset\[', fontes_js),
       'sem leitura dataset por colchetes')

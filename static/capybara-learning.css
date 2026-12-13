@@ -43,7 +43,7 @@
   /* Beta 241: tabuleiro sempre LTR (a-h nunca espelha, mesmo com a
      pagina em RTL no arabe; mesmo cuidado do tabuleiro principal). */
   direction: ltr;
-  display: grid; grid-template-columns: repeat(8, 1fr); width: min(92vw, 520px);
+  display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, 520px) /* Beta 291: 92vw estourava o contêiner com padding e cortava a coluna h */;
   border-radius: 18px; overflow: hidden; border: 4px solid #ff8fb3; margin: .4rem auto;
 }
 .kids-sq {
@@ -94,7 +94,7 @@
 .kids-big-btn.wide { width: 100%; margin-top: .6rem; }
 .kids-memory-grid {
   display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem;
-  width: min(92vw, 520px); margin: .4rem auto;
+  width: min(100%, 520px) /* Beta 291: 92vw estourava o contêiner com padding e cortava a coluna h */; margin: .4rem auto;
 }
 .kids-card {
   min-height: 72px; border-radius: 18px; border: 3px solid #ff8fb3;
@@ -143,7 +143,7 @@
 .abc-btn:hover { background: #b45309; }
 .abc-btn.ghost { background: #334155; }
 .abc-btn.small { min-height: 44px; font-size: .9rem; padding: .45rem .9rem; margin-top: 0; }
-.abc-board-holder { position: relative; width: min(92vw, 520px); margin: 0 auto; }
+.abc-board-holder { position: relative; width: min(100%, 520px) /* Beta 291: 92vw estourava o contêiner com padding e cortava a coluna h */; margin: 0 auto; }
 .abc-board {
   /* Beta 241: idem Kids — coordenadas do ABC nunca espelham em RTL. */
   direction: ltr;
@@ -189,3 +189,10 @@
   .kids-guide-svg, .kids-candy { animation: none; }
   .kids-big-btn:active { transform: none; }
 }
+
+/* Beta 290: Ouvir tocando fica destacado (toggle). */
+.abc-btn.speaking, .kids-big-btn.speaking { outline: 3px solid #22c55e; outline-offset: 2px; }
+
+/* Beta 291: número da fileira dentro da casa a (coordenadas completas do ABC). */
+.abc-rank { position: absolute; left: 3px; top: 1px; font-size: .68rem; font-weight: 700; color: #334155; pointer-events: none; }
+.abc-sq.dark .abc-rank { color: #eeeed2; }

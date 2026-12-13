@@ -101,7 +101,7 @@ check(move_accuracy(50, 50) > move_accuracy(50, 45) > move_accuracy(50, 20),
       'precisão do lance cai com a perda')
 check(overall_accuracy([(100.0, 1.0)] * 9 + [(10.0, 1.0)]) < 90.0,
       'uma capivarada não some entre lances triviais')
-check(PRECISION_VERSION == 87, 'cache de algoritmo antigo invalidado')  # Beta 145
+check(PRECISION_VERSION == 88, 'cache de algoritmo antigo invalidado')  # Beta 145
 check(expected_white(mate_white=1) > expected_white(mate_white=10) > 97.0,
       'mate curto vale mais que mate longo')
 check(expected_white(mate_white=-1) < expected_white(mate_white=-10) < 3.0,

@@ -44,7 +44,7 @@ from core.analysis import (  # noqa: E402
     _quiet_double_attack_threat, _quiet_fork_threat,
     _recapture_possible)
 
-check(PRECISION_VERSION == 87, 'PRECISION_VERSION 64')
+check(PRECISION_VERSION == 88, 'PRECISION_VERSION 64')
 with open(os.path.join(ROOT, 'core', 'config.py'),
           encoding='utf-8') as config_file:
     config_text = config_file.read()

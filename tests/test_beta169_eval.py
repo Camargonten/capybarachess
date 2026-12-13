@@ -48,7 +48,7 @@ from core.analysis import (  # noqa: E402
     _position_features, _quiet_promotion_interference_threat,
     classify_move)
 
-check(PRECISION_VERSION == 87,
+check(PRECISION_VERSION == 88,
       'PRECISION_VERSION 34 da interferencia na casa de promocao')
 # Versao do app e da integracao do pai: so o formato e conferido,
 # sem pinar o numero da beta.

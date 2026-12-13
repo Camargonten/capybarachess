@@ -58,13 +58,13 @@ for wf in ('deploy.yml', 'codeql.yml'):
 
 # --- versao beta226 consistente ----------------------------------------
 config = read('core', 'config.py')
-check("APP_VERSION = '0.9.0-beta.289'" in config,
+check("APP_VERSION = '0.9.0-beta.291'" in config,
       'APP_VERSION beta226 no config')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v289' in sw and '?v=beta289' in sw,
+check('capybara-beta-shell-v291' in sw and '?v=beta291' in sw,
       'SW v226 + precache beta226')
 tpl = read('templates', 'index.html', 'index.html')
-check('?v=beta289' in tpl and '?v=beta222' not in tpl,
+check('?v=beta291' in tpl and '?v=beta222' not in tpl,
       'template so com assets beta226')
 
 if errors:

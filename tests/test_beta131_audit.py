@@ -26,8 +26,8 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.289'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v289' in read('static', 'sw.js') and '?v=beta289' in tpl, 'SW/assets beta131')
+check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v291' in read('static', 'sw.js') and '?v=beta291' in tpl, 'SW/assets beta131')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 for phrase in ('Aguarde pelo menos dois meios-lances após a recusa para propor empate de novo.',
                'Este pedido de entrada expirou.', 'Guerra inválida.'):
