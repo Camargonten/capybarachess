@@ -1,3 +1,158 @@
+# Capybara Chess Beta 0.9.0-beta.294 — nome/capa/moldura em tudo + relogio do bot
+
+Relatos do Gabriel (2026-12-13 18:04/18:09/18:13/18:29/18:41/18:54/18:56/19:01/19:06/19:07/19:10/19:12/19:29/19:31/19:36/19:37/19:40/19:49/19:51/19:53). Kids intocado
+(so bump de cache), offline preservado, listas honestas
+MELHORIAS_500 482/18 e MELHORIAS_300 255/45 (nada fechado no papel).
+
+1. **Relogio do bot devolvia o tempo pensado** (prioridade maxima):
+   10+5, bot pensou 10 s, relogio descia a 9:50 e saltava pra
+   10:05. Causa: o desconto ignorava o think_ms, tinha teto de
+   10 s na parede e teto de 5 s no resgate do /state. Agora
+   desconta o maior entre parede e pensamento, sem teto, nos tres
+   caminhos (lance normal, primeiro lance, restore) e no resgate
+   (espera inteira, bandeira sem incremento salvando). Conta
+   provada em todos os ritmos prontos e personalizados:
+   novo = anterior - pensado + incremento (10+5 -> 9:55).
+2. **Renomear propaga pra tudo**: a causa do "nome velho" era
+   telas/payloads exibindo o username cru em vez do display_name
+   atual (clube, Bermuda, chat, amigos, partida). Novo
+   core/identity.py resolve nome/capa/moldura atuais em lote;
+   payloads de clube (membros/lider/chat/desafios/pedidos/extra/
+   guerra), ranks, amigos, busca, DM, desafios, notificacoes,
+   ao vivo, partida/espectador, replay/PGN, bloqueados/silenciados
+   e convites leem a identidade atual. Saneamento idempotente no
+   boot (display vazio/espacos, capa fora do formato, apelido de
+   clube redundante). Alterar nome/capa/moldura/avatar reflete na
+   hora nas telas abertas (refreshIdentityViews), sem relogar.
+3. **Capa em todos os lugares**: linhas dos ranks online e
+   Bermuda (Bermuda agora lista os jogadores reais), clube
+   (membros/lider/desafios/pedidos/rankings internos/guerra/
+   torneios/bans/convites), amigos, busca, DM, ao vivo, historico
+   do perfil, replay e cabecalhos da partida. Capa e id curto do
+   item (nunca base64); id invalido = sem capa.
+4. **Moldura tambem na partida**: cabecalhos dos dois jogadores
+   (online, bot/Bermuda e espectador) com nome atual, capa de
+   fundo da barra e moldura no avatar, atualizando no poll.
+5. **Perfil clicavel no clube e na partida**: membro do clube
+   (foto/nome), chat/desafios/pedidos/rankings internos do clube
+   e os dois cabecalhos da partida (oponente, voce e, no
+   espectador, brancas e pretas) abrem o perfil como botao de
+   verdade (teclado), modal por cima sem travar relogio/poll.
+6. **Voltar ao Menu sempre visivel no pos-partida** (relato
+   18:29, regrediu de novo): o botao ja era o primeiro, mas no PC
+   o painel lateral rola por dentro e ficava rolado na notacao,
+   com o Voltar acima da area visivel; no celular a barra fixa
+   guardava a rolagem interna. Agora o fim da partida revela o
+   botao, zera as rolagens e o pos-jogo/Voltar ficam grudados no
+   topo (sticky) no PC e no celular, em todos os modos/fins
+   (todos passam por handleGameOverState). Regressao travada em
+   test_beta294_identity.py (ordem, tamanho, sticky, i18n).
+7. **Tela de resultado da analise** (relato 18:41): no fim da
+   avaliacao, cartao Capybara com precisao por fase (abertura/
+   meio-jogo/final + total) dos dois jogadores, performance
+   estimada pela precisao (ancoras documentadas, nao muda
+   rating), contagem de lances por mineral dos dois lados com
+   os icones SVG de forma distinta e descricao de cada mineral
+   ao tocar (11 idiomas, ex.: carvao = erro gravissimo).
+8. **Missoes em tres areas + missoes do dia** (relato 18:54,
+   desenho do Gabriel): Missões (concluida resgatavel sobe pro
+   topo) | Missões concluídas (resgatadas saem da principal) |
+   Missões do dia (5/dia, poucas moedas, conjunto diferente por
+   dia da semana seg-dom, reset diario no servidor
+   America/Sao_Paulo, resgate 1x/dia com guarda; progresso so
+   por evento real de partida/Estudos/gambitos). PC em 3
+   colunas, celular empilhado. Textos nos 11 idiomas.
+9. **Reajuste de precos da loja** (auditoria de economia,
+   relato 18:56): impressao confirmada. Fontes: missoes unicas
+   6.019 no total, missoes do dia ~38/dia, vitoria bot blitz 5,
+   PvP blitz 30, conta nova 100. Loja antes: 28 itens, total
+   5.700, mediana 190, teto 450 — jogador ativo (~50/dia)
+   comprava o teto em ~9 dias e a loja inteira so com missoes.
+   Reajuste por faixa (<100 x1,5; 100-199 x2; 200-299 x2,5;
+   >=300 x3): total 14.410, mediana 430, teto 1.350
+   (banner_grandmaster 450->1.350, frame_crown 400->1.200,
+   skin_gold 300->900, banner_pawn 20->30). Saldo de ninguem
+   zerado, item comprado nao muda, recompensa ja resgatada
+   nao muda retroativamente.
+10. **Conquistas em 3 abas** (relato 19:01): Titulos (selos de
+    bots, conquistado/bloqueado e como conquista) | Diplomas
+    (30 novos de formacao/marcos com raridade e recompensa:
+    ABC/Kids/estudos/gambitos/analise/clube/amizades/selos/
+    rating; progresso real do servidor, resgate uma vez,
+    nomes/descricoes nos 11 idiomas) | Vitrine (fixa ate 3
+    selos/diplomas conquistados, exibidos no perfil publico).
+    Dados de missoes removidos da tela de Conquistas e contador
+    recalculado (selos + diplomas, sem missoes).
+11. **Pentacoin** (relatos 19:06/19:07/19:10/19:12/19:29/19:31/19:36/19:37/19:40/19:49/19:51/19:53): moeda rara com simbolo
+    P espelhado em gradiente (SVG proprio). Catalogo premium so
+    com pentacoin: 10 capas animadas (SVG animado), 10 conjuntos
+    de pecas e 10 molduras com animacao constante leve (pausa na
+    partida, respeita prefers-reduced-motion) + nome brilhante,
+    aura de perfil, slot extra da Vitrine e adesivos de chat
+    (sem pay-to-win). Pacotes com dinheiro real prontos mas
+    DESLIGADOS (proposta R$4,90=5 ... R$79,90=150); gratis raro
+    uma vez: diploma lendario +2, selo Stockfish +3, selo Super
+    GM +2; sem conversao de moeda comum. Saldo junto das moedas,
+    compra atomica. Conta ADM recebe o catalogo premium completo
+    automaticamente (idempotente; resgate do codigo ADM pelo
+    Gabriel segue pendente).
+12. **Pedido de amizade sem aceite automatico** (relato 19:10):
+    causa era o pedido reciproco aceitar sozinho no servidor.
+    Agora fica pendente persistido ate aceitar/recusar nas
+    notificacoes (guardado no servidor, aparece ao logar).
+13. **Presentes com miniatura** (relato 19:12): seletor em grade
+    de cartoes com previa real (capa banner, moldura no avatar,
+    pecas mini), abas Capas|Molduras|Pecas|Premium, preco com
+    moeda; presente premium cobra pentacoin (+1 taxa, estorno na
+    mesma moeda). Modal de presente recebido e notificacao com
+    a imagem do item.
+14. **Pos-partida sem sobreposicao** (relato 19:29): banner de
+    resultado antes do historico, no fluxo; pos-jogo nao gruda
+    mais inteiro sobre a notacao (so o Voltar ao Menu gruda).
+    Relogio do print conferido: historico marca o restante no
+    lance; relogio final menor e o tempo pensado ate desistir.
+15. **Rating Bermuda contra bot oficial + selo + pesquisa** (19:31/19:36/19:37/19:40/19:49/19:51/19:53):
+    bot oficial fora da aba Bermuda nao liquidava rating (classic_mode
+    vazio) -- agora vale Bermuda do ritmo (10+5=Rapidas, classe unica
+    base+40x incremento). Selo mostra progresso X de 3 vitorias limpas;
+    pos-partida explica rating que nao mexeu. Pesquisa de nick nos
+    ranks online/Bermuda com posicao e perfil clicavel. Amigos com
+    avatar/moldura/capa/nome/rating/online clicavel.
+16. **Personalizado so nas duas ocasoes** (19:37): HTML da linha
+    removido dos outros modos (entra no DOM so no Desafio por
+    Link; convite direto tem o seu no modal). Servidor recusa fora.
+17. **Performance/lag** (19:40/19:49/19:51/19:53): pool PostgreSQL ja existia;
+    tamanho padrao 10->20, gunicorn 64->32 threads, indices novos
+    nas rotas sociais quentes. Local: health 2,5ms, notificacoes
+    4,4ms, amigos 4,5ms, rank online 9,3ms, missoes 8,4ms.
+    Lag em producao e infra: cada query paga RTT Render<->Neon;
+    usar connection string -pooler do Neon e regiao do Render
+    perto de Sao Paulo; Render free dorme 15min (~1min p/ acordar).
+18. **Calibracao em 3 partidas** (19:49/19:51/19:53), qualquer bot (mesmo bot
+    so importa pro selo): K alto nas 3 primeiras por classe,
+    expectativa Elo. 400 vs 500: V+128 E+28 D-72; vs 1800/3000:
+    V+182 E+82 D-18. Retroativo uma vez no boot: partidas antigas
+    contra bot oficial sem liquidacao Bermuda ingressam
+    (idempotente, sem moeda). Novo bot Mendes, rei deles (1967,
+    selo MD, cavanhaque+oculos, falas 11 idiomas).
+19. **6 ratings** (19:51/19:53): Bermuda bullet/blitz/rapid (ja era) +
+    online bullet/blitz/rapid separados (online_profiles, semeado
+    do rating atual sem perder historico; users.rating vira
+    espelho legado). Rank online e pesquisa por classe.
+20. **Logo nova** (19:53): capivara 3/4 com chapeu amarelo,
+    focinho/dente/bochecha, pata segurando peao, casas de xadrez
+    ao fundo (static/capybara-icon.svg); icones PWA 48-512 e
+    maskable regenerados da mesma arte; favicon/splash/manifest
+    usam a mesma logo.
+21. Bug achado no caminho: jogos ao vivo/recentes do clube
+   perdiam o white_user (comentario engolia a chave na mesma
+   linha) e o detalhe quebrava com partida ativa de membro.
+
+Testes novos: tests/test_beta294_identity.py e
+tests/test_beta294_clock.py e
+tests/test_beta294_analysis.py e
+tests/test_beta294_missions.py.
+
 # Capybara Chess Beta 0.9.0-beta.293 — fluidez e carregamento (lista de 6 itens do Gabriel)
 
 Ordem do Gabriel: 1, 2, 3, 4, 5 e 6 por ultimo. Cada item foi

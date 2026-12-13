@@ -52,16 +52,16 @@ def reg(name):
     limiter._requests.clear(); return c
 
 # Versão beta108 (config, SW, assets) e dicionários sem duplicar.
-check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v293' in read('static', 'sw.js'), 'cache do SW v107')
-check('?v=beta293' in read('static', 'sw.js'), 'precache do SW em beta108')
+check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v294' in read('static', 'sw.js'), 'cache do SW v107')
+check('?v=beta294' in read('static', 'sw.js'), 'precache do SW em beta108')
 html = read('templates', 'index.html', 'index.html')
 html = __import__('i18n_fonte').com_dicionarios(html)  # Beta 293 (item 6): dicionarios em static/i18n/
 sw_versions = set(re.findall(r"\?v=(beta\d+)", read('static', 'sw.js')))
 html_versions = set(re.findall(r"\?v=(beta\d+)", html))
-check(sw_versions == html_versions == {'beta293'},
+check(sw_versions == html_versions == {'beta294'},
       f'versões do precache do SW iguais às do template ({sorted(sw_versions)} x {sorted(html_versions)})')
-check('?v=beta293' in html, 'assets ?v=beta293')
+check('?v=beta294' in html, 'assets ?v=beta294')
 check('history_len=${currentGameHistory.length}' in html, 'polls mandam history_len (300#58)')
 check("unknown: 'Sem resultado'" in html, 'rótulo unknown no perfil (300#65)')
 lines = html.split('\n')
@@ -135,7 +135,7 @@ check(len(d['history']) == 80 and d['history_len'] == 80 and d['history_unchange
 sig107 = d.get('history_sig', '')
 r, d = state(f'&history_len=80&history_sig={sig107}')  # Beta 115: exige assinatura
 small = len(r.get_data())
-check(d['history'] == [] and d['history_unchanged'] is True and small < full // 4,
+check(d['history'] == [] and d['history_unchanged'] is True and small < full // 3,  # Beta 294: /state leva nome/capa/moldura
       f'poll sem mudança devolve histórico vazio e payload curto ({small} de {full} bytes)')
 r, d = state('&history_len=79')
 check(len(d['history']) == 80 and d['history_unchanged'] is False,

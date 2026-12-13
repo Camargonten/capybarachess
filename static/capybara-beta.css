@@ -51,6 +51,7 @@
   --z-ui-toasts: 90;         /* pilha de avisos do app */
   --z-ui-dialog: 95;         /* dialogo do app sobre os avisos */
   --z-boot: 9999;            /* tela de carregamento inicial */
+  --z-return-menu: 3;        /* Voltar ao Menu grudado na barra (Beta 294) */
 }
 * { -webkit-tap-highlight-color: transparent; }
 body {
@@ -1142,4 +1143,46 @@ body.beta-loser-black .board-piece[data-piece="k"] {
 }
 @media (min-width: 1024px) {
   #game-screen > .surface { overflow-y: auto; overflow-x: hidden; }
+  /* Beta 294: pos-jogo grudado no topo do painel lateral. O painel
+     rola por dentro (notacao longa) e o Voltar ao Menu, primeiro
+     botao, ficava acima da area visivel no PC. Sticky mantem a
+     lista inteira do pos-jogo alcancavel sem rolar de volta. */
+  /* Beta 294 (19:29): pos-jogo no fluxo, sem sobrepor historico;
+     so o Voltar ao Menu gruda no topo do painel. */
+  #post-game-controls { position: static; }
+  #btn-return-menu {
+    position: sticky; top: 0; z-index: var(--z-return-menu);
+  }
+}
+/* Beta 294: no celular/tablet a barra pos-jogo e fixa embaixo e rola
+   por dentro (max-height 46dvh); o Voltar ao Menu fica grudado no
+   topo dela, sempre visivel mesmo rolando os demais botoes. */
+@media (max-width: 1023px) {
+  #btn-return-menu { position: sticky; top: 0; z-index: var(--z-return-menu); }
+}
+
+/* Beta 294: Pentacoin premium animado (molduras/pecas/nome/aura).
+   Animacao leve de brilho/aurora; pausa na partida para fluidez
+   (body.beta-in-game) e respeita prefers-reduced-motion. */
+@keyframes penta-shine { 0% { filter: hue-rotate(0deg) brightness(1); } 50% { filter: hue-rotate(40deg) brightness(1.25); } 100% { filter: hue-rotate(0deg) brightness(1); } }
+@keyframes penta-pulse { 0%,100% { box-shadow: 0 0 6px 2px rgba(167,139,250,.55); } 50% { box-shadow: 0 0 16px 6px rgba(34,211,238,.75); } }
+[class*="frame-frame_penta_"] { border: 3px solid #a78bfa; animation: penta-shine 3s ease-in-out infinite, penta-pulse 2.4s ease-in-out infinite; }
+.frame-frame_penta_aurora { border-color: #22d3ee; }
+.frame-frame_penta_nebula { border-color: #ec4899; }
+.frame-frame_penta_solar { border-color: #f59e0b; }
+.frame-frame_penta_ocean { border-color: #0ea5e9; }
+.frame-frame_penta_ember { border-color: #f97316; }
+.frame-frame_penta_frost { border-color: #bae6fd; }
+.frame-frame_penta_prism { border-color: #f472b6; }
+.frame-frame_penta_void { border-color: #7c3aed; }
+.frame-frame_penta_bloom { border-color: #f9a8d4; }
+.frame-frame_penta_storm { border-color: #facc15; }
+[class*="piece-skin-penta-"] .board-piece, [class*="piece-skin-penta-"] img { animation: penta-shine 4s ease-in-out infinite; }
+.penta-name-effect { background: linear-gradient(90deg,#22d3ee,#a78bfa,#ec4899,#facc15,#22d3ee); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: penta-name-flow 3s linear infinite; }
+@keyframes penta-name-flow { to { background-position: 200% 0; } }
+.penta-aura { animation: penta-pulse 2.4s ease-in-out infinite; border-radius: 9999px; }
+body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piece-skin-penta-"] .board-piece { animation: penta-shine 3s ease-in-out infinite; animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) {
+  [class*="frame-frame_penta_"], [class*="piece-skin-penta-"] .board-piece,
+  .penta-name-effect, .penta-aura { animation: none; }
 }

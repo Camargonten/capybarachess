@@ -3,7 +3,7 @@
 - 500#497: restante das mensagens do servidor traduzido nos 10
   idiomas nao-PT (236 faltas em en/es/fr/ru/de/hi e 296 em
   zh/uk/tr/ar -> zero nos 10, extracao normalizada dos gates
-  test_beta286/test_beta293). Mensagens com valor dinamico
+  test_beta286/test_beta294). Mensagens com valor dinamico
   (f-string) sao traduzidas no cliente por serverMessagePatterns
   sobre modelos com placeholder; este teste executa o
   localizeStaticPhrase real do template via Node com textos ja
@@ -46,8 +46,8 @@ def main():
     tpl = read('templates', 'index.html', 'index.html')
     tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
 
-    check("'0.9.0-beta.293'" in read('core', 'config.py'),
-          'APP_VERSION beta.293 (sem bump no pacote final)')
+    check("'0.9.0-beta.294'" in read('core', 'config.py'),
+          'APP_VERSION beta.294 (sem bump no pacote final)')
     # Beta 293 (item 6): blocos viraram static/i18n/<idioma>.js;
     # as frases do lote sao provadas via Node nos 10 idiomas abaixo.
     check('/static/i18n/en.js?v=' in tpl and 'loadI18nLanguage' in tpl,

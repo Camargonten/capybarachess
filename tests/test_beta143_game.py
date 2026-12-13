@@ -33,11 +33,11 @@ from core.rating import compute_update  # noqa: E402
 # Fim da calibracao (9 partidas): fator 40. Contra forca igual o
 # piso +20 segue; contra 400 abaixo rende so o raw pequeno (4),
 # nao +20 garantidos farmando fraco.
-igual = compute_update(1200, 400, 9, 1200, 1.0)['delta']
-fraco = compute_update(1200, 400, 9, 800, 1.0)['delta']
-forte = compute_update(1200, 400, 9, 1600, 1.0)['delta']
-check(igual == 20, f'vitoria vs igual no fim da calibracao rende +20 ({igual})')
-check(fraco == 4, f'vitoria vs 400 abaixo rende +4, sem piso fixo ({fraco})')
+igual = compute_update(1200, 400, 2, 1200, 1.0)['delta']
+fraco = compute_update(1200, 400, 2, 800, 1.0)['delta']
+forte = compute_update(1200, 400, 2, 1600, 1.0)['delta']
+check(igual == 80,  # Beta 294 calibracao 3 f'vitoria vs igual no fim da calibracao rende +80 ({igual})')
+check(fraco == 15, f'vitoria vs 400 abaixo rende +15, sem piso fixo ({fraco})')
 check(forte > igual, f'vitoria vs mais forte rende mais ({forte} > {igual})')
 # Inicio da calibracao segue ganhando muito (decisao de Gabriel):
 # primeira partida vs igual rende +100; vs fraco, o raw (18).
@@ -46,12 +46,12 @@ check(compute_update(400, 400, 0, 400, 1.0)['delta'] == 100,
 check(compute_update(1200, 400, 0, 800, 1.0)['delta'] == 18,
       'primeira partida vs 400 abaixo rende o raw +18')
 # Monotonico em toda a faixa: adversario mais forte nunca rende menos.
-deltas = [compute_update(1200, 400, 9, opp, 1.0)['delta']
+deltas = [compute_update(1200, 400, 2, opp, 1.0)['delta']
           for opp in range(400, 2401, 100)]
 check(deltas == sorted(deltas) and min(deltas) > 0,
       f'delta de vitoria monotonico e positivo ({deltas})')
 # Derrota/empate intactos.
-check(compute_update(1200, 400, 9, 800, 0.0)['delta'] < 0,
+check(compute_update(1200, 400, 2, 800, 0.0)['delta'] < 0,
       'derrota vs fraco segue perdendo')
 check('min_win' in read('core', 'rating.py'), 'piso proporcional no codigo')
 

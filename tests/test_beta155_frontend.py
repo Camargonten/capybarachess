@@ -73,8 +73,8 @@ esperados = [
     '${escapeHtml(war.status)}',
     'html += `<span class="text-xs text-slate-400">'
     '${escapeHtml(String(war.ends_at)',
-    '`<span class="text-xs px-1.5 py-0.5 rounded bg-slate-800 '
-    'text-slate-300">${escapeHtml(m.username)}',
+    'class="min-h-[44px] text-xs px-1.5 py-0.5 rounded bg-slate-800 '
+    'text-slate-200 hover:text-amber-300">${escapeHtml(m.display_name || m.username)}',
     '`<span class="text-xs px-1.5 py-0.5 rounded ${a.unlocked',
 ]
 for trecho in esperados:

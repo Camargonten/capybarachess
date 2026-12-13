@@ -231,8 +231,8 @@ check('.board-piece[data-piece="P"], .board-piece[data-piece="p"] '
       'translate base fica (zero da meme anula ele, nao e no-op)')
 
 # Seguranca intacta: nenhum JS/template alterado nesta frente.
-check(tpl.count('escapeHtml(') == 232, 'escapeHtml intacto (232)')
-check(tpl.count('innerHTML') == 69, 'innerHTML sem novo uso (69)')
+check(tpl.count('escapeHtml(') == 286, 'escapeHtml intacto (286, Beta 294)')
+check(tpl.count('innerHTML') == 81, 'innerHTML auditado (81, Beta 294)')
 
 # Integracao Beta 164 (300#11): consentimento de outro ritmo na tela,
 # desligado por padrao e enviado no join; frase nos 7 idiomas.

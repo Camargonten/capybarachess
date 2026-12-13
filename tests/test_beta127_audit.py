@@ -26,8 +26,8 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl,
+check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v294' in read('static', 'sw.js') and '?v=beta294' in tpl,
       'SW/assets beta128')
 check('body.beta-focus #connection-toast' in tpl,
       'regra CSS do Gabriel preservada')
@@ -214,7 +214,7 @@ check('max-age=31536000' in r.headers.get('Strict-Transport-Security', ''),
       'HSTS so em https (500#53)')
 check(ana.get('/static/sw.js').headers.get('Cache-Control')
       == 'public, max-age=3600'
-      and 'immutable' in ana.get('/static/sw.js?v=beta293')
+      and 'immutable' in ana.get('/static/sw.js?v=beta294')
       .headers.get('Cache-Control', ''),
       'cache static sem/com ?v= (500#53)')
 r = ana.get('/.well-known/assetlinks.json')
@@ -225,7 +225,7 @@ check(r.status_code in (200, 404)
 
 limiter._requests.clear()
 r = ana.get('/health')
-check(r.status_code == 200 and '0.9.0-beta.293' in r.get_data(as_text=True),
+check(r.status_code == 200 and '0.9.0-beta.294' in r.get_data(as_text=True),
       'health beta128')
 check(ana.get('/').status_code == 200, 'home 200')
 

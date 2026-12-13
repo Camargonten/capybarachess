@@ -28,8 +28,8 @@ def read(*parts):
 
 tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
-check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl, 'SW/assets beta129')
+check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v294' in read('static', 'sw.js') and '?v=beta294' in tpl, 'SW/assets beta129')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 for phrase in ('Você não pode curtir a própria mensagem.', 'Membro não encontrado.',
                'Mensagem inválida.'):
@@ -41,7 +41,7 @@ check('if (!res.ok) throw' in tpl, 'logoutAll so recarrega com ok (500#479)')
 check('profileNameBusy' in tpl and 'profileBioBusy' in tpl
       and 'profileSaveBusy' not in tpl, 'busy separado perfil (500#484)')
 check('_normLang' in tpl, 'idioma normalizado no boot (500#496)')
-check('white_display_name || activeGame.white_user' in tpl, 'display amigo (500#256)')
+check('state.white_display_name || state.white_user' in tpl, 'display amigo (500#256)')
 check(not os.path.exists(os.path.join(ROOT, 'settings.json')), 'settings.json fora da raiz (500#418)')
 check('code_challenge_method' in read('xadrez.py'), 'PKCE S256 (500#61)')
 check('ADMIN_USERS' in read('render.yaml') and 'ADM_PROMO_CODE' in read('render.yaml'),
@@ -477,7 +477,7 @@ check('statement_timeout=30000' in read('core', 'db_postgres.py'),
 
 limiter._requests.clear()
 r = ana.get('/health')
-check(r.status_code == 200 and '0.9.0-beta.293' in r.get_data(as_text=True), 'health beta131')
+check(r.status_code == 200 and '0.9.0-beta.294' in r.get_data(as_text=True), 'health beta131')
 check(ana.get('/').status_code == 200, 'home 200')
 
 print()

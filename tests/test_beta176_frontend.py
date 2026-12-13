@@ -171,7 +171,7 @@ def regras_com(texto, seletor_exato):
 
 # --- 1. Fatoracoes: comum numa regra so, resto na sua ---------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 582, '582 regras (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 607, '607 regras (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 for sel in ('.bot-card-name, .bot-card-rating',
             '.study-theme-card, .study-gambit-card',
             '#study-arrow, #gambit-arrow, .board-arrow-svg'):
@@ -280,6 +280,8 @@ PINADAS = {
         '#beta-immersion, #illegal-warning',
         ],  # Beta 187: gemea do padding fundida, nao e mais gemea
     ('beta', ()): [
+        '.frame-frame_penta_solar',
+        '.study-promotion-piece:hover, .study-promotion-piece:focus-visible',
         '#study-board, #gambit-board', 'button, select, input',  # Beta 183: gemeas touch-action
         'body.beta-hide-coords #board .notation-322f9',
         'body.beta-focus #game-screen > .surface, body.beta-focus #beta-immersion',  # Beta 185: fundido
@@ -300,7 +302,8 @@ PINADAS = {
         '#gambit-guide-capy, #gambit-guide-capy.gambit-walking',
         'body.beta-loser-white .board-piece, '
         'body.beta-loser-black .board-piece',
-        ],
+        '[class*="frame-frame_penta_"], [class*="piece-skin-penta-"] .board-piece, .penta-name-effect, .penta-aura',
+        ],  # Beta 294: premium reduced-motion
 }
 gemeas = defaultdict(list)
 for nome, texto in fontes:

@@ -27,6 +27,9 @@ from core.constants import (
     CLASSIC_LEGENDS, CLASSIC_OFFICIAL_BOTS, CLASSIC_BONUS_BOTS, CLASSIC_STYLES
 )
 from core.bot_identity import classic_bot_country, classic_bot_identity
+from core.daily_missions import add_daily_progress, daily_payload, daily_definitions, server_today, _ensure_rows as _ensure_daily_rows  # Beta 294: missoes do dia
+from core.diplomas import DIPLOMAS, diplomas_payload  # Beta 294: diplomas/vitrine
+from core.pentacoin import PENTACOIN_ITEMS, grant_pentacoins  # Beta 294: pentacoin
 from core.security import DUMMY_PASSWORD_HASH, check_password_limited, is_reserved_name, confusable_skeleton, google_sub_sane, name_has_unsafe_chars, promo_failures, rate_limit, parse_bounded_integer, verify_password  # Beta 136: dummy/promo lockout  # Beta 129 (500#5); Beta 120: esqueleto confusável
 from core.engine import elo_expected
 from blueprints.auth import is_user_admin
@@ -1325,7 +1328,7 @@ def profile_equip():
             else: current_piece_skin = ''
             return jsonify({"success": True, "active_frame": current_frame, "active_banner": current_banner, "active_piece_skin": current_piece_skin})
 
-        if item_id not in inventory_items or (item_id not in SHOP_ITEMS and item_id not in MISSION_ITEMS):
+        if item_id not in inventory_items or (item_id not in SHOP_ITEMS and item_id not in MISSION_ITEMS and item_id not in PENTACOIN_ITEMS):
             return jsonify({"error": "Você ainda não possui este item."}), 400
 
         equip_column = {'frame_': 'active_frame', 'banner_': 'active_banner', 'skin_': 'active_piece_skin'}
@@ -1651,6 +1654,38 @@ def purchase():
 
     if item in MISSION_ITEMS:
         return jsonify({"error": "Este item é exclusivo de missão: complete a missão para desbloquear."}), 403
+    if price is None and item in PENTACOIN_ITEMS:
+        # Beta 294: catalogo premium so com pentacoin (atomico).
+        penta_price = PENTACOIN_ITEMS[item]
+        with get_db() as conn:
+            begin_scoped_transaction(conn, f"user:{username}")
+            user = conn.execute(
+                "SELECT pentacoins, inventory FROM users WHERE CAST(username AS TEXT) = ?",
+                (username,)).fetchone()
+            if not user:
+                return jsonify({"error": "Conta não encontrada."}), 404
+            inventory = parse_inventory(user['inventory'])
+            balance = _safe_int(user['pentacoins'])
+            if item in inventory:
+                return jsonify({"success": True, "already_owned": True,
+                                "pentacoins": balance,
+                                "inventory": sorted(inventory)})
+            if balance < penta_price:
+                return jsonify({"error": "Pentacoins insuficientes."}), 400
+            inventory.add(item)
+            updated = conn.execute(
+                "UPDATE users SET pentacoins = COALESCE(CAST(pentacoins AS INTEGER), 0) - ?, "
+                "inventory = ? WHERE CAST(username AS TEXT) = ? "
+                "AND COALESCE(CAST(pentacoins AS INTEGER), 0) >= ?",
+                (penta_price, json.dumps(sorted(inventory)), username, penta_price))
+            if updated.rowcount != 1:
+                return jsonify({"error": "Pentacoins insuficientes."}), 400
+            row = conn.execute(
+                "SELECT pentacoins FROM users WHERE CAST(username AS TEXT) = ?",
+                (username,)).fetchone()
+            balance = _safe_int(row['pentacoins']) if row else balance - penta_price
+        return jsonify({"success": True, "pentacoins": balance,
+                        "inventory": sorted(inventory)})
     if price is None:
         return jsonify({"error": "Item inválido."}), 400
 
@@ -2066,6 +2101,18 @@ def sync_study_progress():
                 return jsonify({"error": "Progresso de Estudos inválido."}), 400
         conn.executemany(
             "INSERT OR IGNORE INTO study_solved (username, puzzle_id, theme) VALUES (?, ?, ?)", valid)
+        # Beta 294: problemas NOVOS de hoje contam pras missoes do dia
+        # (delta real do sync, nunca o total acumulado).
+        _new_study = sum(1 for _u, pid, theme in valid
+                         if pid not in already_recorded
+                         and not str(theme).startswith(GAMBIT_THEME_PREFIX)
+                         and theme != 'study_fast')
+        _new_gambit = sum(1 for _u, pid, theme in valid
+                          if pid not in already_recorded
+                          and str(theme).startswith(GAMBIT_THEME_PREFIX))
+        add_daily_progress(conn, username,
+                           {'study_solved': _new_study,
+                            'gambit_solved': _new_gambit})
         conn.executemany(
             # Beta 119: missao em BLOB nao casa a PK do INSERT OR IGNORE
             # e duplicava (claim queimava as duas sem pagar). Mesmo
@@ -2393,7 +2440,9 @@ def list_missions():
                 outcome = 'vitória' if _as_text(award['winner']) == side else ('empate' if _as_text(award['winner']) == 'draw' else 'derrota')
                 earned_notes[award_mission_id] = f"Conquistada contra {opponent} · {outcome} · {_as_text(award['awarded_at'])[:MISSION_EARNED_DAY_LENGTH]}"
 
-    return jsonify({"missions": [{
+    with get_db() as _daily_conn:
+        _daily = daily_payload(_daily_conn, username)
+    return jsonify({"daily": _daily, "missions": [{
         "id": mission.id, "title": mission[1], "target": mission.target,
         "reward": mission.reward, "difficulty": mission[4],
         # Beta 72: progress/completed/claimed corrompidos viram número.
@@ -2498,6 +2547,146 @@ def claim_mission():
         coins = _stored_coins(conn, username, coins + mission.reward)  # Beta 109 (300#132)
 
     return jsonify({"success": True, "coins": coins, "reward": mission.reward, "items": granted, "inventory": inventory_now})
+
+@user_bp.route('/achievements', methods=['GET'])
+def achievements_area():
+    """Beta 294: conquistas em 3 abas. Acesso: logado (so a propria conta). -- titulos (selos), diplomas
+    (30, progresso real) e vitrine (ate 3 fixados). Missoes sairam
+    daqui: missao so na aba Missoes."""
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({'error': 'Nao autenticado.'}), 401
+    with get_db() as conn:
+        seals = [r[0] for r in conn.execute(
+            "SELECT CAST(seal AS TEXT) FROM achievements "
+            "WHERE CAST(username AS TEXT) = ? ORDER BY earned_at", (username,)).fetchall()]
+        diplomas = diplomas_payload(conn, username)
+        # Beta 294 (19:31): progresso do selo (vitorias limpas/3).
+        seal_progress = {}
+        for row in conn.execute(
+                "SELECT CAST(bot_seal AS TEXT) AS seal, "
+                "substr(CAST(updated_at AS TEXT), 1, 10) AS day, COUNT(*) AS n "
+                "FROM games WHERE CAST(game_type AS TEXT) = 'bot' "
+                "AND COALESCE(CAST(bot_seal AS TEXT), '') != '' "
+                "AND COALESCE(CAST(restored AS INTEGER), 0) = 0 "
+                "AND COALESCE(CAST(assisted AS INTEGER), 0) = 0 "
+                "AND ((CAST(white_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'white') "
+                "OR (CAST(black_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'black')) "
+                "GROUP BY CAST(bot_seal AS TEXT), substr(CAST(updated_at AS TEXT), 1, 10)",
+                (username, username)).fetchall():
+            seal_progress[row[0]] = seal_progress.get(row[0], 0) + min(2, int(row[2] or 0))
+        showcase = [r[0] for r in conn.execute(
+            "SELECT CAST(item_key AS TEXT) FROM user_showcase "
+            "WHERE CAST(username AS TEXT) = ? ORDER BY position", (username,)).fetchall()]
+    return jsonify({'seals': seals, 'diplomas': diplomas, 'showcase': showcase,
+                    'seal_progress': seal_progress, 'seal_required': 3})
+
+
+@user_bp.route('/achievements/diplomas/claim', methods=['POST'])
+@rate_limit(max_requests=MISSION_CLAIM_RATE_LIMIT,
+            window_seconds=STUDY_MISSIONS_RATE_WINDOW_SECONDS)
+def claim_diploma():
+    """Beta 294: resgata diploma uma vez. Acesso: logado (so a propria conta)."""
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({'error': 'Nao autenticado.'}), 401
+    data = _json_dict(request.get_json(silent=True))
+    key = _as_text(data.get('key')).strip()
+    diploma = next((d for d in DIPLOMAS if d[0] == key), None)
+    if diploma is None:
+        return jsonify({'error': 'Diploma nao encontrado.'}), 404
+    with get_db() as conn:
+        begin_scoped_transaction(conn, f"user:{username}")
+        current = next(d for d in diplomas_payload(conn, username)
+                       if d['key'] == key)
+        if not current['completed'] or current['claimed']:
+            return jsonify({'error': 'Diploma ainda nao concluido ou ja resgatado.'}), 409
+        conn.execute(
+            "INSERT INTO diploma_claims (username, diploma_key) VALUES (?, ?)",
+            (username, key))
+        conn.execute(
+            "UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ? "
+            "WHERE CAST(username AS TEXT) = ?", (diploma[4], username))
+        penta = grant_pentacoins(conn, username, 'diploma_lendario') \
+            if diploma[3] == 'lendario' else 0  # Beta 294: raro, 1x
+        coins = _stored_coins(conn, username, diploma[4])
+    return jsonify({'success': True, 'reward': diploma[4], 'coins': coins,
+                    'pentacoins_granted': penta})
+
+
+@user_bp.route('/achievements/showcase', methods=['POST'])
+@rate_limit(max_requests=MISSION_CLAIM_RATE_LIMIT,
+            window_seconds=STUDY_MISSIONS_RATE_WINDOW_SECONDS)
+def save_showcase():
+    """Beta 294: vitrine. Acesso: logado (so a propria conta)."""
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({'error': 'Nao autenticado.'}), 401
+    data = _json_dict(request.get_json(silent=True))
+    items = data.get('items')
+    if not isinstance(items, list) or len(items) > 4:
+        return jsonify({'error': 'Escolha ate 3 itens.'}), 400
+    items = list(dict.fromkeys(_as_text(i).strip() for i in items))
+    with get_db() as conn:
+        begin_scoped_transaction(conn, f"user:{username}")
+        _inv_row = conn.execute(
+            "SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?",
+            (username,)).fetchone()
+        _limit = 4 if 'showcase_slot_penta' in parse_inventory(
+            _inv_row['inventory'] if _inv_row else '') else 3
+        if len(items) > _limit:
+            return jsonify({'error': 'Escolha ate 3 itens.'}), 400
+        seals = {r[0] for r in conn.execute(
+            "SELECT CAST(seal AS TEXT) FROM achievements "
+            "WHERE CAST(username AS TEXT) = ?", (username,)).fetchall()}
+        earned = {d['key'] for d in diplomas_payload(conn, username)
+                  if d['completed']}
+        for item in items:
+            kind, _, ident = item.partition(':')
+            if (kind == 'seal' and ident in seals) or \
+                    (kind == 'diploma' and ident in earned):
+                continue
+            return jsonify({'error': 'Item nao conquistado.'}), 409
+        conn.execute("DELETE FROM user_showcase WHERE CAST(username AS TEXT) = ?",
+                     (username,))
+        for position, item in enumerate(items):
+            conn.execute(
+                "INSERT INTO user_showcase (username, item_key, position) "
+                "VALUES (?, ?, ?)", (username, item, position))
+    return jsonify({'success': True, 'showcase': items})
+
+
+@user_bp.route('/missions/daily/claim', methods=['POST'])
+@rate_limit(max_requests=MISSION_CLAIM_RATE_LIMIT,
+            window_seconds=STUDY_MISSIONS_RATE_WINDOW_SECONDS)
+def claim_daily_mission():
+    """Resgata missao do dia. Acesso: logado (so a propria conta)."""
+    data = _json_dict(request.get_json(silent=True))
+    username = session.get('username') or ''
+    key = _as_text(data.get('key')).strip()
+    if not username or not key:
+        return jsonify({"error": "Missão inválida."}), 400
+    definition = next((d for d in daily_definitions() if d[0] == key), None)
+    if not definition:
+        return jsonify({"error": "Missão do dia não encontrada."}), 404
+    _key, _event, target, reward = definition
+    day = server_today().isoformat()
+    with get_db() as conn:
+        begin_scoped_transaction(conn, f"user:{username}")
+        _ensure_daily_rows(conn, username, server_today())  # linhas de hoje
+        cursor = conn.execute(
+            "UPDATE daily_missions SET claimed = 1 "
+            "WHERE CAST(username AS TEXT) = ? AND CAST(day AS TEXT) = ? "
+            "AND CAST(mission_key AS TEXT) = ? "
+            "AND COALESCE(CAST(progress AS INTEGER), 0) >= ? "
+            "AND COALESCE(CAST(claimed AS INTEGER), 0) <= 0",
+            (username, day, key, target))
+        if cursor.rowcount < 1:
+            return jsonify({"error": "Esta recompensa já foi resgatada ou ainda não está pronta."}), 409
+        conn.execute("UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ? WHERE CAST(username AS TEXT) = ?", (reward, username))
+        coins = _stored_coins(conn, username, reward)
+    return jsonify({"success": True, "coins": coins, "reward": reward})
+
 
 @user_bp.route('/missions/claim_all', methods=['POST'])
 @rate_limit(max_requests=MISSION_CLAIM_RATE_LIMIT,
@@ -2625,14 +2814,42 @@ def classic_ranking():
             # Beta 131 (500#340): JOIN users com CAST — perfil sem
             # conta (fantasma de conta excluida/corrompido) fora do
             # ranking publico.
-            "SELECT CAST(cp.username AS TEXT) AS username, MAX(CAST(cp.rating AS INTEGER)) AS rating "
+            # Beta 294: nome ATUAL + capa/moldura de cada jogador
+            # (antes ia so o username = nome velho, sem capa). MAX
+            # nas colunas de identidade: gemea TEXT+BLOB do mesmo
+            # jogador agrupa igual e a identidade e a mesma conta.
+            # Avatar base64 fica fora (100 linhas); a tela usa a
+            # letra + capa, e o perfil abre no clique.
+            "SELECT CAST(cp.username AS TEXT) AS username, MAX(CAST(cp.rating AS INTEGER)) AS rating, "
+            "MAX(CAST(u.display_name AS TEXT)) AS display_name, "
+            "MAX(CAST(u.active_banner AS TEXT)) AS active_banner, "
+            "MAX(CAST(u.active_frame AS TEXT)) AS active_frame, "
+            "MAX(CAST(u.country_code AS TEXT)) AS country_code "
             "FROM classic_profiles cp "
             "JOIN users u ON CAST(u.username AS TEXT) = CAST(cp.username AS TEXT) "
             "WHERE CAST(cp.mode AS TEXT) = ? "
             f"GROUP BY CAST(cp.username AS TEXT) ORDER BY rating DESC LIMIT {CLASSIC_RANKING_PLAYERS_LIMIT}",  # Beta 87 (C9)
             (mode,)).fetchall()
-    players = [{"rank": i, "name": _as_text(r['username']), "rating": _safe_int(r['rating'], CLASSIC_SEED_RATING)} for i, r in enumerate(player_rows, 1)]  # Beta 86/94: BLOB não derruba o ranking clássico
-    return jsonify({"mode": mode, "player": {"name": username, "rating": player_rating, "rank": player_rank}, "bots": bots, "players": players})
+        _me = conn.execute(
+            "SELECT display_name, active_banner, active_frame FROM users "
+            "WHERE CAST(username AS TEXT) = CAST(? AS TEXT)", (username,)).fetchone()
+    players = [{"rank": i, "username": _as_text(r['username']),
+                "display_name": _as_text(r['display_name']) or _as_text(r['username']),
+                # Beta 294: 'name' e o nome de exibicao atual.
+                "name": _as_text(r['display_name']) or _as_text(r['username']),
+                "active_banner": _as_text(r['active_banner']),
+                "active_frame": _as_text(r['active_frame']),
+                "country_code": _as_text(r['country_code']),
+                "rating": _safe_int(r['rating'], CLASSIC_SEED_RATING)}
+               for i, r in enumerate(player_rows, 1)]  # Beta 86/94: BLOB não derruba o ranking clássico
+    return jsonify({"mode": mode,
+                    "player": {"username": username,
+                               "display_name": (_as_text(_me['display_name']) if _me else '') or username,
+                               "name": (_as_text(_me['display_name']) if _me else '') or username,
+                               "active_banner": _as_text(_me['active_banner']) if _me else '',
+                               "active_frame": _as_text(_me['active_frame']) if _me else '',
+                               "rating": player_rating, "rank": player_rank},
+                    "bots": bots, "players": players})
 
 @user_bp.route('/classic/matchmake', methods=['POST'])
 @rate_limit(max_requests=CLASSIC_MATCH_RATE_LIMIT,

@@ -82,7 +82,7 @@ check(m is not None, 'bloco JS Beta 148 presente')
 block = m.group(1) if m else ''
 check('setInterval' not in block, 'sem polling novo')
 check('.innerHTML' not in block, 'sem innerHTML (nome so via textContent)')
-check('label.textContent = name' in block
+check('label.textContent = detail.display_name || name' in block
       and 'button.addEventListener' in block,
       'lista montada com textContent + addEventListener')
 check('blockBusyUsers.has(target)' in block
@@ -106,7 +106,7 @@ check('profileBaseActions' in block and 'blocked || !profileBaseActions.add' in 
 check(not re.search(r'[\U0001F300-\U0001FAFF☀-➿]', block),
       'sem emoji no bloco novo')
 check('loadBlockedUsers().catch' in tpl.split('function openFriends')[1][:400]
-      and 'loadBlockedUsers().catch' in tpl.split('function openChat(')[1][:1200],
+      and 'loadBlockedUsers().catch' in tpl.split('function openChat(')[1][:2600],  # Beta 294: cabecalho DM maior
       'busca ao abrir Amigos/conversa (sem polling)')
 
 # IDs novos sem duplicar.
@@ -141,6 +141,10 @@ check('applyI18nData' in tpl, 'i18n aplicado (Beta 293)')
 # --- Harness Node: executa as funcoes extraidas ------------------------
 harness = r'''
 'use strict';
+// Beta 294: helpers de identidade fora do bloco extraido.
+const safeArray = v => Array.isArray(v) ? v : [];
+const validBannerId = id => !!id;
+const shopItemImageUrl = id => '/static/' + id + '.svg';
 // DOM falso minimo: so o que o bloco Beta 148 usa.
 class El {
   constructor(tag) {

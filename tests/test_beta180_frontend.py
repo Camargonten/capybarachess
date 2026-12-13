@@ -186,11 +186,11 @@ def regras_com(texto, seletor_exato, ctx):
 # --- 1. Fatoracoes -----------------------------------------------
 M767 = ('@media (max-width: 767px)',)
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 582, '582 regras (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 607, '607 regras (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 total_decls = sum(len(decls(r[2])) for _nome, texto in fontes
                   for r in parse(texto))
-check(total_decls == 1559,  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
-      '1559 declaracoes textuais (Beta 290) (achou %d)' % total_decls)
+check(total_decls == 1597,  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
+      '1597 declaracoes textuais (Beta 290) (achou %d)' % total_decls)
 for texto, sel, n in (
         (css, '#beta-bottom-nav button, .beta-more-grid button', 5),
         (inlines[1], '.menu-badge, #ui-toast-stack', 3),
@@ -347,6 +347,8 @@ PINADAS = {
         '#beta-immersion, #illegal-warning',
         ],  # Beta 187: gemea do padding fundida, nao e mais gemea
     ('beta', ()): [
+        '.frame-frame_penta_solar',
+        '.study-promotion-piece:hover, .study-promotion-piece:focus-visible',
         '#study-board, #gambit-board', 'button, select, input',  # Beta 183: gemeas touch-action
         'body.beta-hide-coords #board .notation-322f9',
         'body.beta-focus #game-screen > .surface, body.beta-focus #beta-immersion',  # Beta 185: fundido
@@ -366,7 +368,8 @@ PINADAS = {
         '#gambit-guide-capy, #gambit-guide-capy.gambit-walking',
         'body.beta-loser-white .board-piece, '
         'body.beta-loser-black .board-piece',
-        ],
+        '[class*="frame-frame_penta_"], [class*="piece-skin-penta-"] .board-piece, .penta-name-effect, .penta-aura',
+        ],  # Beta 294
 }
 gemeas = defaultdict(list)
 for nome, texto in fontes:
@@ -502,7 +505,7 @@ dinamicas = re.findall(
     r"setAttribute\('aria-(?:labelledby|describedby|controls)',"
     r"\s*`([^`$]*)\$\{", html)
 check(dinamicas == ['tab-shop-'] and sum(
-    1 for i in ids_conhecidos if i.startswith('tab-shop-')) == 3,
+    1 for i in ids_conhecidos if i.startswith('tab-shop-')) == 4,  # Beta 294: premium
     'referencia aria dinamica so tab-shop-${categoria} (%s)'
     % dinamicas)
 fors = re.findall(r'<label\b[^>]*\bfor="([^"]+)"', html)
@@ -560,9 +563,9 @@ check(len(blank) >= 5 and all(
 check(tpl.count('escapeHtml(') > 200,
       'escapeHtml presente (%d usos)' % tpl.count('escapeHtml('))
 ids_lista = re.findall(r' id="([^"]+)"', tpl)
-check(len(ids_lista) == 511  # Beta 292
+check(len(ids_lista) == 536  # Beta 292
       and len(ids_lista) == len(set(ids_lista)),
-      '511 IDs no index.html (Beta 292), sem duplicar (achou %d)'
+      '537 IDs no index.html (Beta 294), sem duplicar (achou %d)'
       % len(ids_lista))
 
 print()

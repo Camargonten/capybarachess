@@ -22,7 +22,7 @@ from core.db import sql_placeholders
 check(sql_placeholders(0) == '' and sql_placeholders(1) == '?'
       and sql_placeholders(3) == '?,?,?', 'placeholders unicos (300#102)')
 social_src = read('blueprints', 'social.py')
-check(social_src.count("UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ?") == 1
+check(social_src.count('AS INTEGER), 0) + ? WHERE CAST(username AS TEXT)') == 1  # Beta 294: coluna dinamica coins/pentacoins, fonte unica
       and social_src.count('_refund_gift_to_sender(conn') >= 6,
       'estorno de presente numa fonte so (300#94)')
 check("join(['?']" not in social_src and "join(['?']" not in read('blueprints', 'user.py'),

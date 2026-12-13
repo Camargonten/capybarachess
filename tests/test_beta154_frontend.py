@@ -69,10 +69,10 @@ esperados = [
     "escapeHtml(localizeStaticPhrase('Senha'))",
     '<span class="text-xs text-slate-400 truncate">'
     '${escapeHtml(c.description',
-    '<span class="text-xs text-slate-400">'
-    '${escapeHtml(translateFeaturePhrase(',
-    '<span class="text-xs text-slate-400 font-bold">'
-    '${escapeHtml(m.sender)}: </span>',
+    'class="min-h-[44px] min-w-0 truncate text-left text-slate-200 '
+    'hover:text-amber-300">${escapeHtml(translateFeaturePhrase(',
+    'class="min-h-[44px] text-xs text-slate-300 font-bold '
+    'hover:text-amber-300">${escapeHtml(m.sender_display_name || m.sender)}: </button>',
     'bg-amber-600 text-white font-bold shrink-0">'
     '${escapeHtml(clubRoleLabel(m.role))}',
     'bg-slate-700 text-slate-200 shrink-0">'

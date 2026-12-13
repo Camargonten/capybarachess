@@ -315,6 +315,10 @@ dinamicas = {'white-1e1d7', 'black-3c85d', 'notation-322f9',
 dinamicas.update('frame-frame_' + n for n in (
     'oak', 'bronze', 'steel', 'marble', 'royal', 'ruby', 'emerald',
     'sapphire', 'obsidian', 'crown'))
+dinamicas.update({'penta-aura', 'penta-name-effect'})  # Beta 294
+dinamicas.update('frame-frame_penta_' + n for n in (
+    'aurora', 'nebula', 'solar', 'ocean', 'ember', 'frost',
+    'prism', 'void', 'bloom', 'storm'))
 for nome, texto in fontes:
     classes, ids = set(), set()
     for _ctx, sel, _body in parse(texto):

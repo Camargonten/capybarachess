@@ -12,7 +12,7 @@
    sempre; logout invalida sessao; duas contas Google (mock)
    isoladas, sem auto-login apos logout manual.
 
-DATABASE_PATH=/tmp/beta293.db python3 tests/test_beta293_bugs.py
+DATABASE_PATH=/tmp/beta294.db python3 tests/test_beta294_bugs.py
 """
 import os
 import subprocess
@@ -40,7 +40,7 @@ tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 abc = read('static', 'capybara-abc.js')
 css = read('static', 'capybara-beta.css')
-check("'0.9.0-beta.293'" in read('core', 'config.py'), 'versao beta.293')
+check("'0.9.0-beta.294'" in read('core', 'config.py'), 'versao beta.294')
 
 # --- 1) ABC estrutural + cliques reais no Node -------------------------
 check(abc.count('continueStep:') == 11, 'ABC continueStep nos 11 idiomas')
@@ -94,7 +94,7 @@ for (const [id, seq] of cases) {
 console.log(fail ? 'FALHAS ' + fail : 'ABC TODOS OK');
 process.exit(fail ? 1 : 0);
 '''
-probe = os.path.join(ROOT, 'tests', '_probe_beta293_abc.js')
+probe = os.path.join(ROOT, 'tests', '_probe_beta294_abc.js')
 try:
     with open(probe, 'w', encoding='utf-8') as fh:
         fh.write(harness)

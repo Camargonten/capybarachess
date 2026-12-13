@@ -209,7 +209,7 @@ check(user_rating('ana161') == 1010 and user_rating('bia161') == 990,
 
 # 3 anteriores em 24h (cor trocada conta): 4a vale metade, simetrico.
 # ana/bia ja tem 1 (g161a); soma mais 2 com cores trocadas.
-ex("UPDATE users SET rating = 1000 WHERE username IN ('ana161', 'bia161')")
+ex("UPDATE users SET rating = 1000 WHERE username IN ('ana161', 'bia161')"); ex("UPDATE online_profiles SET rating = 1000, calib2_games = 99 WHERE username IN ('ana161', 'bia161')")
 prior_settlement('g161p1', 'bia161', 'ana161', stamp(hours=-2))
 prior_settlement('g161p2', 'ana161', 'bia161', stamp(hours=-1))
 settle('g161b', 'ana161', 'bia161')
@@ -217,7 +217,7 @@ check(user_rating('ana161') == 1005 and user_rating('bia161') == 995,
       '4a do par em 24h vale metade (+-5)')
 
 # 6+ anteriores: um quarto (delta 10 -> 3 pelo arredondamento)
-ex("UPDATE users SET rating = 1000 WHERE username IN ('ana161', 'bia161')")
+ex("UPDATE users SET rating = 1000 WHERE username IN ('ana161', 'bia161')"); ex("UPDATE online_profiles SET rating = 1000, calib2_games = 99 WHERE username IN ('ana161', 'bia161')")
 for i in range(3):
     prior_settlement(f'g161q{i}', 'ana161', 'bia161', stamp(minutes=-30))
 settle('g161c', 'bia161', 'ana161')  # bia de brancas vence
@@ -240,7 +240,7 @@ check(user_rating('caio161') == 1010 and user_rating('duda161') == 990,
       'par com historico velho volta ao integral')
 
 # carimbo podre/futuro conta como recente (fail-closed)
-ex("UPDATE users SET rating = 1000 WHERE username IN ('caio161', 'duda161')")
+ex("UPDATE users SET rating = 1000 WHERE username IN ('caio161', 'duda161')"); ex("UPDATE online_profiles SET rating = 1000, calib2_games = 99 WHERE username IN ('caio161', 'duda161')")
 for i, when in enumerate(('lixo', stamp(days=3), None)):
     prior_settlement(f'g161bad{i}', 'caio161', 'duda161', when)
 settle('g161e', 'caio161', 'duda161')
@@ -248,7 +248,7 @@ check(user_rating('caio161') == 1005 and user_rating('duda161') == 995,
       'carimbo podre/futuro/NULL conta no antifarm (metade)')
 
 # outro adversario nao herda o historico do par
-ex("UPDATE users SET rating = 1000 WHERE username IN ('ana161', 'caio161')")
+ex("UPDATE users SET rating = 1000 WHERE username IN ('ana161', 'caio161')"); ex("UPDATE online_profiles SET rating = 1000, calib2_games = 99 WHERE username IN ('ana161', 'caio161')")
 settle('g161f', 'ana161', 'caio161')
 check(user_rating('ana161') == 1010 and user_rating('caio161') == 990,
       'adversario diferente liquida integral')
@@ -267,7 +267,7 @@ for i in range(2):
            "old_rating, new_rating, delta, phase, created_at) "
            "VALUES (?, ?, ?, 1000, 1010, 10, 'fide', ?)",
            (gid.encode(), user, b'online', stamp(hours=-1).encode()))
-ex("UPDATE users SET rating = 1000 WHERE username IN ('ana161', 'caio161')")
+ex("UPDATE users SET rating = 1000 WHERE username IN ('ana161', 'caio161')"); ex("UPDATE online_profiles SET rating = 1000, calib2_games = 99 WHERE username IN ('ana161', 'caio161')")
 settle('g161g', 'ana161', 'caio161')
 check(user_rating('ana161') == 1005 and user_rating('caio161') == 995,
       'historico em BLOB conta no antifarm (metade)')

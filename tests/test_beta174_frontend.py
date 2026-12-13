@@ -168,7 +168,7 @@ def regras_com(texto, seletor_exato):
 
 # --- 1. Fusoes: uma regra so, gemeo avulso fora ---------------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 582, '582 regras (Beta 292: picker-menu-up) (Beta 290: idioma/pos-jogo/queda) nas 4 fontes (achou %d)' % total)
+check(total == 607, '607 regras (Beta 292: picker-menu-up) (Beta 290: idioma/pos-jogo/queda) nas 4 fontes (achou %d)' % total)
 for texto, sel in (
         (css, '#board .square-55d63, #replay-moves'),
         (css, '#beta-highlights:empty, #beta-exit-focus, '
@@ -185,8 +185,8 @@ check(len([r for r in regras_com(
         css, '#config-tabs::-webkit-scrollbar, #beta-tip')
         if r[0] == M767]) == 1,
       'fusao mobile numa regra so: scrollbar + #beta-tip')
-check(css.count('prefers-reduced-motion') == 6,
-      'beta: 6 blocos reduced-motion (contagem Beta 161)')
+check(css.count('prefers-reduced-motion') == 8,
+      'beta: 8 blocos reduced-motion (Beta 294: premium)')
 for texto, sel in (
         (css, '#board .square-55d63'), (css, '#replay-moves'),
         (css, '#beta-highlights:empty'), (css, '#beta-exit-focus'),
@@ -250,7 +250,9 @@ SEM_NEGATIVO = {
     'line-height'}
 # Propriedades conhecidas das 4 fontes (typo = morta silenciosa).
 CONHECIDAS = {
-    'accent-color', 'align-items', 'animation',
+    'accent-color', 'align-items', 'animation', 'animation-play-state',
+    'background-clip', '-webkit-background-clip', 'background-size',
+    'background-position',  # Beta 294: pentacoin
     'animation-delay', 'animation-duration', 'backdrop-filter',
     'animation-iteration-count', 'aspect-ratio', 'background',
     'background-color', 'border', 'border-bottom',

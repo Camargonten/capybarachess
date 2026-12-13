@@ -56,9 +56,9 @@ def _postgres_pool():
                 # Beta 72: DB_POOL_SIZE inválido cai no padrão (10) em vez
                 # de derrubar o boot com ValueError; fora do intervalo, limita.
                 try:
-                    pool_size = int(os.environ.get('DB_POOL_SIZE', 10))
+                    pool_size = int(os.environ.get('DB_POOL_SIZE', 20))  # Beta 294: menos espera no pool
                 except (TypeError, ValueError):
-                    pool_size = 10
+                    pool_size = 20
                 pool_size = max(1, min(50, pool_size))
                 _pg_pool = PostgresPool(DATABASE_URL, max_connections=pool_size)
     return _pg_pool
@@ -921,6 +921,20 @@ def init_db():
                 if col == 'last_login':
                     cursor.execute("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE last_login IS NULL")
         cursor.execute("UPDATE users SET display_name = username WHERE display_name IS NULL OR display_name = ''")
+        # Beta 294: saneamento da identidade exibida (idempotente,
+        # SQLite e PostgreSQL): nome com espaco nas pontas apara e
+        # capa fora do formato de item da loja (legado/corrompido)
+        # limpa em vez de virar imagem errada nas listas.
+        cursor.execute(
+            "UPDATE users SET display_name = TRIM(CAST(display_name AS TEXT)) "
+            "WHERE CAST(display_name AS TEXT) <> TRIM(CAST(display_name AS TEXT))")
+        cursor.execute(
+            "UPDATE users SET display_name = username "
+            "WHERE TRIM(CAST(display_name AS TEXT)) = ''")
+        cursor.execute(
+            "UPDATE users SET active_banner = '' WHERE active_banner IS NOT NULL "
+            "AND CAST(active_banner AS TEXT) <> '' "
+            "AND CAST(active_banner AS TEXT) NOT LIKE 'banner_%'")
         # Beta 72: coins/auth_version NULL (dado corrompido) são curados no
         # boot para nenhum fluxo precisar tratar NULL em coluna inteira.
         cursor.execute("UPDATE users SET coins = 0 WHERE coins IS NULL")
@@ -1389,6 +1403,15 @@ def init_db():
             ON game_chat(game_id, id)
         ''')
         cursor.execute('''
+            CREATE TABLE IF NOT EXISTS online_profiles (
+                username TEXT NOT NULL, mode TEXT NOT NULL,
+                rating INTEGER NOT NULL DEFAULT 400,
+                games_played INTEGER NOT NULL DEFAULT 0,
+                calib_base_rating INTEGER DEFAULT 0,
+                calib2_games INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (username, mode)
+            )''')
+        cursor.execute('''
             CREATE TABLE IF NOT EXISTS classic_profiles (
                 username TEXT NOT NULL,
                 mode TEXT NOT NULL DEFAULT 'blitz',
@@ -1523,6 +1546,48 @@ def init_db():
                 completed INTEGER DEFAULT 0,
                 claimed INTEGER DEFAULT 0,
                 PRIMARY KEY (username, mission_id)
+            )
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS daily_missions (
+                username TEXT NOT NULL,
+                day TEXT NOT NULL,
+                mission_key TEXT NOT NULL,
+                progress INTEGER DEFAULT 0,
+                claimed INTEGER DEFAULT 0,
+                PRIMARY KEY (username, day, mission_key)
+            )
+        ''')
+        # Beta 294: diplomas resgatados (uma vez) e vitrine do perfil
+        # (ate 3 selos/diplomas fixados, parte da identidade).
+        # Beta 294: pentacoin (moeda rara) + concessoes uma-vez.
+        try:
+            cursor.execute("ALTER TABLE users ADD COLUMN pentacoins INTEGER DEFAULT 0")
+        except Exception:
+            pass
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS pentacoin_grants (
+                username TEXT NOT NULL,
+                grant_key TEXT NOT NULL,
+                amount INTEGER NOT NULL DEFAULT 0,
+                granted_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (username, grant_key)
+            )
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS diploma_claims (
+                username TEXT NOT NULL,
+                diploma_key TEXT NOT NULL,
+                claimed_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (username, diploma_key)
+            )
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS user_showcase (
+                username TEXT NOT NULL,
+                item_key TEXT NOT NULL,
+                position INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (username, item_key)
             )
         ''')
         cursor.execute('''
@@ -1726,6 +1791,17 @@ def init_db():
             "UPDATE clubs SET featured_member = '' WHERE CAST(featured_member AS TEXT) <> '' AND NOT EXISTS "
             "(SELECT 1 FROM club_members cm WHERE cm.club_id = clubs.id "
             " AND CAST(cm.username AS TEXT) = CAST(clubs.featured_member AS TEXT))")
+        # Beta 294: apelido de clube igual ao username ou ao nome
+        # atual e copia redundante do nome — limpa para o nome atual
+        # da conta ser o que aparece (apelido de verdade, diferente,
+        # fica). Sem isto, renomear deixava o nome velho como
+        # "apelido" fantasma no clube.
+        cursor.execute(
+            "UPDATE club_members SET nickname = '' "
+            "WHERE COALESCE(CAST(nickname AS TEXT), '') <> '' AND EXISTS ("
+            "SELECT 1 FROM users u WHERE CAST(u.username AS TEXT) = CAST(club_members.username AS TEXT) "
+            "AND (LOWER(CAST(club_members.nickname AS TEXT)) = LOWER(CAST(u.username AS TEXT)) "
+            "OR LOWER(CAST(club_members.nickname AS TEXT)) = LOWER(CAST(u.display_name AS TEXT))))")
         # Cargo 'leader' só de quem é o líder; cargos desconhecidos voltam
         # para membro (dados antigos).
         # Beta 289 (500#202): so grava quem diverge — antes todo boot
@@ -1802,6 +1878,11 @@ def init_db():
             "CREATE INDEX IF NOT EXISTS club_join_requests_club_idx ON club_join_requests (club_id, status)",
             # Beta 72: ranking clássico filtra por mode e ordena por rating.
             "CREATE INDEX IF NOT EXISTS classic_profiles_mode_rating_idx ON classic_profiles (mode, rating DESC)",
+            # Beta 294: indices das rotas quentes sociais.
+            "CREATE INDEX IF NOT EXISTS friend_requests_sender_idx ON friend_requests (sender, status)",
+            "CREATE INDEX IF NOT EXISTS gift_requests_sender_idx ON gift_requests (sender, status)",
+            "CREATE INDEX IF NOT EXISTS classic_profiles_username_idx ON classic_profiles (username, mode)",
+            "CREATE INDEX IF NOT EXISTS idx_users_display_lower ON users (LOWER(display_name))",
         ):
             cursor.execute(statement)
         # Beta 135 (500#197-201/208/200, parcial): as consultas reais
@@ -1844,6 +1925,18 @@ def init_db():
                 logger.warning("Indice de expressao pulado no boot: %s", statement)
             cursor.execute("RELEASE SAVEPOINT beta135_index")
         revoke_unearned_seals(conn)
+        # Beta 294: retroativo Bermuda (uma vez, marcador proprio).
+        try:
+            if not cursor.execute("SELECT 1 FROM schema_migrations WHERE version = ?",
+                                  ("beta294_retro_bermuda_v1",)).fetchone():
+                from core.rating import retroactive_bermuda_settlement
+                from core.constants import CLASSIC_MODES
+                _n = retroactive_bermuda_settlement(cursor, CLASSIC_MODES)
+                cursor.execute("INSERT INTO schema_migrations (version) VALUES (?)",
+                               ("beta294_retro_bermuda_v1",))
+                logger.info("Retroativo Bermuda Beta 294: %d partidas ingressadas.", _n)
+        except Exception:
+            logger.exception("Retroativo Bermuda falhou; boot segue.")
 
 
 HEARTBEAT_KEY = 'last_heartbeat'

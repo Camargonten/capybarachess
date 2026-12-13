@@ -46,8 +46,8 @@ def main():
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.293'" in read('core', 'config.py'),
-          'APP_VERSION beta.293')
+    check("'0.9.0-beta.294'" in read('core', 'config.py'),
+          'APP_VERSION beta.294')
     # Bug da fatia 5: allLabels completo nos 11 idiomas + guarda.
     inicio = tpl.index('const allLabels = {')
     trecho = tpl[inicio:tpl.index('};', inicio)]

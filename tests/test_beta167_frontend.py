@@ -75,6 +75,7 @@ CAMADAS = {
     '--z-study-promotion': 80, '--z-guide-character': 82,
     '--z-guide-panel': 83, '--z-ui-toasts': 90, '--z-ui-dialog': 95,
     '--z-boot': 9999,
+    '--z-return-menu': 3,  # Beta 294
 }
 inline = ''.join(re.findall(r'<style[^>]*>(.*?)</style>', tpl, re.S))
 definicoes = re.findall(r'(--z-[a-z-]+)\s*:\s*(-?\d+)\s*;',
@@ -83,7 +84,7 @@ check(Counter(nome for nome, _ in definicoes)
       == Counter({nome: 1 for nome in CAMADAS}),
       'cada --z-* definida exatamente 1x nos CSS cobertos')
 check({nome: int(valor) for nome, valor in definicoes} == CAMADAS,
-      'valores das camadas iguais aos de antes (27 camadas)')
+      'valores das camadas iguais aos de antes (29 camadas, Beta 294)')
 check(all(nome in css for nome in CAMADAS),
       'definicoes todas no capybara-beta.css (lugar unico)')
 
@@ -96,7 +97,7 @@ for nome, fonte in (('capybara-beta.css', css),
     check(not literais, 'sem z-index literal em ' + nome)
 usos = re.findall(r'z-index\s*:\s*var\((--z-[a-z-]+)\)(\s*!important)?',
                   css + custom + tpl)
-check(len(usos) == 35, '35 usos tokenizados (25 beta + 8 inline + 2 style=)')  # Beta 186: setas fundidas (300#292)
+check(len(usos) == 37, '37 usos tokenizados (Beta 294)')  # Beta 186: setas fundidas (300#292)
 check(all(nome in CAMADAS for nome, _ in usos),
       'todo uso aponta para camada definida')
 check(sum(1 for _, imp in usos if imp) == 1,
@@ -179,6 +180,8 @@ ESPERADO = [
     ('beta', '@media (max-width: 767px) :: #notifications-panel',
      70, False),
     ('beta', '.study-promotion-overlay', 80, False),
+    ('beta', '@media (min-width: 1024px) :: #btn-return-menu', 3, False),  # Beta 294
+    ('beta', '@media (max-width: 1023px) :: #btn-return-menu', 3, False),  # Beta 294
     ('inline', '#boot-loading', 9999, False),
     ('inline', '#connection-toast', 58, False),
     ('inline', '#ui-toast-stack', 90, False),
@@ -193,7 +196,7 @@ ESPERADO = [
 obtido = mapa()
 check(obtido == ESPERADO,
       'mapa seletor->z-index resolvido identico ao de antes '
-      '(35 entradas, ordem e important incluidos)%s'
+      '(34 entradas, ordem e important incluidos)%s'
       % ('' if obtido == ESPERADO else
          ' difere: %r' % ([(a, b) for a, b in zip(obtido, ESPERADO)
                            if a != b],)))

@@ -9,14 +9,14 @@ Fases de um rating (Beta 155, MELHORIAS_300 #44):
   1) INICIAL: conta nova nasce com rating 400 e nada fica bloqueado
      por calibracao (a calibracao 1 contra bots foi removida do
      codigo, nao so desligada; o rating calibra jogando).
-  2) SEGUNDA CALIBRACAO: CALIB2_GAMES=10 partidas (online ranqueado e
+  2) SEGUNDA CALIBRACAO: CALIB2_GAMES=3 partidas (online ranqueado e
      cada modo Bermuda). Fator max(40, 200-20*partidas) sobre
      (score - expectativa); o piso de vitoria CALIB2_MIN_WIN=+20 vale
      contra adversario de forca parecida ou maior e encolhe contra
      adversario muito mais fraco (Beta 143, 500#128: vencer quem esta
      400+ abaixo nao rende +20 garantidos no fim da calibracao).
      A variacao por partida e limitada a CALIB2_MAX_STEP=200.
-  3) FIDE: depois das 10 partidas, ganho/perda proporcional a diferenca
+  3) FIDE: depois das 3 partidas, ganho/perda proporcional a diferenca
      de rating (expectativa FIDE de 400 pontos), K=20 (K=10 a partir
      de 2400). Rating sempre entre MIN_RATING e MAX_RATING.
 """
@@ -54,7 +54,7 @@ MIN_RATING = 100            # nenhum jogador tem menos que isso
 # seguem literais de propósito, como os LIMIT.
 INITIAL_RATING = 400        # rating de nascimento de toda conta
 MAX_RATING = 10000          # teto plausível: acima disso é dado corrompido
-CALIB2_GAMES = 10
+CALIB2_GAMES = 3  # Beta 294: calibracao em 3 partidas (decisao Gabriel 19:49), qualquer bot
 # Beta 136 (300#43): K da calibracao 2 nomeado (valores iguais):
 # comeca 200, cai 20/partida, piso 40.
 CALIB2_FACTOR_START = 200
@@ -306,7 +306,7 @@ def _pair_settlements_last_day(conn, game_id, white_user, black_user) -> int:
     return max(0, _safe_int(row['n'], 0)) if row else 0
 
 
-def settle_pvp_ratings(conn, game_id, white_user, black_user, winner):
+def settle_pvp_ratings(conn, game_id, white_user, black_user, winner, mode='blitz'):
     """Rating online das duas pessoas de uma partida ranqueada entre humanos."""
     # Beta 116: sem game_id não há idempotência; não liquida.
     game_id, white_user, black_user = _as_text(game_id), _as_text(white_user), _as_text(black_user)
@@ -339,6 +339,20 @@ def settle_pvp_ratings(conn, game_id, white_user, black_user, winner):
     # Beta 78: rating NULL/texto saneado já no snapshot (a guarda rating = ?
     # nunca casaria com NULL e compute_update derrubava a liquidação).
     ratings = {name: (_safe_int(rows[name]['rating'], INITIAL_RATING) or INITIAL_RATING) for name in rows}
+    # Beta 294: online separado por classe (bullet/blitz/rapid).
+    mode = mode if mode in ('bullet', 'blitz', 'rapid') else 'blitz'
+    for name in rows:
+        conn.execute(
+            "INSERT INTO online_profiles (username, mode, rating, calib_base_rating, calib2_games) "
+            "SELECT ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM online_profiles "
+            "WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?)",
+            (name, mode, ratings[name], _safe_int(rows[name]['calib_base_rating'], 0),
+             max(0, _safe_int(rows[name]['calib2_games'], 0)), name, mode))
+        prof = conn.execute(
+            "SELECT rating FROM online_profiles WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?",
+            (name, mode)).fetchone()
+        if prof:
+            ratings[name] = _safe_int(prof['rating'], ratings[name]) or ratings[name]
     # Beta 161 (500#140): fator do par calculado uma vez, antes dos
     # dois lados — ganho e perda encolhem pelo mesmo fator e o
     # retry parcial (um lado já registrado) não muda o fator,
@@ -380,7 +394,8 @@ def settle_pvp_ratings(conn, game_id, white_user, black_user, winner):
             if _already_recorded(conn, game_id, name, 'online'):
                 break
             row = conn.execute(
-                "SELECT rating, calib_base_rating, calib2_games FROM users WHERE CAST(username AS TEXT) = ?", (name,)
+                "SELECT rating, calib_base_rating, calib2_games FROM online_profiles "
+                "WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?", (name, mode)
             ).fetchone()
             if not row:
                 break
@@ -401,10 +416,8 @@ def settle_pvp_ratings(conn, game_id, white_user, black_user, winner):
             # valor cru no CAST abaixo).
             if not isinstance(row['rating'], int) or not isinstance(row['calib2_games'], int) or row['calib2_games'] < 0:  # Beta 90: BLOB/NULL/float também curam
                 conn.execute(
-                    "UPDATE users SET rating = ?, calib2_games = ? WHERE CAST(username AS TEXT) = ? "
-                    "AND COALESCE(CAST(rating AS TEXT), '') = COALESCE(CAST(? AS TEXT), '') "
-                    "AND COALESCE(CAST(calib2_games AS TEXT), '') = COALESCE(CAST(? AS TEXT), '')",
-                    (old_rating, old_calib2, name, row['rating'], row['calib2_games']))
+                    "UPDATE online_profiles SET rating = ?, calib2_games = ? WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?",
+                    (old_rating, old_calib2, name, mode))
                 continue
             result = compute_update(old_rating, row['calib_base_rating'] or 0, old_calib2,
                                     ratings[opponent], _player_score(winner, color))
@@ -416,13 +429,19 @@ def settle_pvp_ratings(conn, game_id, white_user, black_user, winner):
                 result['new_rating'] - result['delta']
                 + _round(result['delta'] * pair_factor)))
             updated = conn.execute(
-                "UPDATE users SET rating = ?, calib_base_rating = ?, calib2_games = ? "
-                "WHERE CAST(username AS TEXT) = ? AND COALESCE(rating, 400) = ? AND COALESCE(calib2_games, 0) = ?",
-                (new_rating, result['base_rating'], result['calib2_games'], name,
+                "UPDATE online_profiles SET rating = ?, calib_base_rating = ?, calib2_games = ?, "
+                "games_played = COALESCE(games_played, 0) + 1 "
+                "WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ? AND COALESCE(rating, 400) = ? AND COALESCE(calib2_games, 0) = ?",
+                (new_rating, result['base_rating'], result['calib2_games'], name, mode,
                  old_rating, old_calib2)
             )
             if updated.rowcount >= 1:
-                record_result(conn, game_id, name, 'online', '', old_rating, new_rating,
+                # users.rating segue como espelho legado da ultima classe jogada.
+                conn.execute("UPDATE users SET rating = ?, calib_base_rating = ?, calib2_games = ? "
+                             "WHERE CAST(username AS TEXT) = ?",
+                             (new_rating, result['base_rating'], result['calib2_games'], name))
+            if updated.rowcount >= 1:
+                record_result(conn, game_id, name, 'online', mode, old_rating, new_rating,
                               result['phase'], result['step'], result['total'])
                 recorded = True
                 break
@@ -780,3 +799,42 @@ def get_rating_summary(conn, game_id, username, prefer_kind=None):
         "phase": _as_text(chosen['phase']),
         "step": _safe_int(chosen['step']), "total": _safe_int(chosen['total']),
     }
+
+
+def retroactive_bermuda_settlement(conn, valid_modes):
+    """Beta 294: ingressa partidas antigas contra bot oficial que nunca
+    liquidaram Bermuda (classic_mode vazio fora da aba Bermuda).
+    Idempotente: game_rating_results e o claim; quem ja liquidou nao
+    liquida de novo. Assistida/restaurada/abortada fora. Sem moeda."""
+    from core.engine import categorize_time_control
+    rows = conn.execute(
+        "SELECT id, white_user, black_user, winner, bot_number, bot_rating, "
+        "bot_seal, classic_mode, classic_bot_number, time_initial, time_increment "
+        "FROM games WHERE CAST(game_type AS TEXT) = 'bot' "
+        "AND CAST(winner AS TEXT) IN ('white', 'black', 'draw') "
+        "AND COALESCE(CAST(restored AS INTEGER), 0) = 0 "
+        "AND COALESCE(CAST(assisted AS INTEGER), 0) = 0 "
+        "ORDER BY created_at ASC, id ASC").fetchall()
+    settled = 0
+    for row in rows:
+        seal = _as_text(row['bot_seal'])
+        number = _safe_int(row['classic_bot_number'], 0) or _safe_int(row['bot_number'], 0)
+        if not seal and not number:
+            continue
+        mode = _as_text(row['classic_mode'])
+        if mode not in valid_modes:
+            mode = categorize_time_control(row['time_initial'], row['time_increment'])
+        if mode not in valid_modes:
+            continue
+        if _already_recorded(conn, _as_text(row['id']),
+                             _as_text(row['black_user']) if _is_bot(row['white_user']) else _as_text(row['white_user']),
+                             'bermuda'):
+            continue
+        conn.execute(
+            "UPDATE games SET classic_mode = ?, classic_bot_number = ? WHERE CAST(id AS TEXT) = ?",
+            (mode, number or 1, _as_text(row['id'])))
+        delta = settle_bermuda_rating(
+            conn, row['id'], 'bot', mode, number or 1, row['bot_rating'],
+            row['white_user'], row['black_user'], row['winner'], valid_modes)
+        settled += 1
+    return settled

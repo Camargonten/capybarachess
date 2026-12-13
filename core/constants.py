@@ -54,6 +54,7 @@ OFFICIAL_BOTS = (
     (7, 'Dill', 2400, 'FM'), (8, 'Erick', 2500, 'IM'),
     (9, 'Anonimus', 2700, 'GM'), (10, 'Camargo', 2850, 'SP'),
     (11, 'Fish', 3000, 'ST'), (12, 'Rafachess', 1900, 'RF'),
+    (13, 'Mendes, rei deles', 1967, 'MD'),  # Beta 294
 )
 OFFICIAL_BOT_NAMES = {number: name for number, name, _r, _s in OFFICIAL_BOTS}
 OFFICIAL_BOT_RATINGS = {number: rating for number, _n, rating, _s in OFFICIAL_BOTS}
@@ -61,14 +62,21 @@ BOT_SEAL_BY_NUMBER = {number: seal for number, _n, _r, seal in OFFICIAL_BOTS}
 BOT_NUMBER_BY_SEAL = {seal: number for number, _n, _r, seal in OFFICIAL_BOTS}
 BOT_SEALS = {seal: name for _number, name, _r, seal in OFFICIAL_BOTS}
 
+# Beta 294 (auditoria de economia, relato do Gabriel 18:56):
+# impressao confirmada -- loja inteira custava 5.700 e so as
+# missoes unicas pagam 6.019; jogador ativo (~50/dia: missoes do
+# dia ~38 + vitorias) comprava o item mais caro (450) em ~9 dias.
+# Reajuste proporcional por faixa: <100 x1,5; 100-199 x2;
+# 200-299 x2,5; >=300 x3 (raros sobem mais). Novo total 14.410,
+# mediana 430, teto 1.350. Saldo e itens ja comprados intactos.
 SHOP_ITEMS = {
-    'frame_oak': 60, 'frame_bronze': 80, 'frame_steel': 100, 'frame_marble': 130,
-    'frame_royal': 160, 'frame_ruby': 200, 'frame_emerald': 240, 'frame_sapphire': 280,
-    'frame_obsidian': 340, 'frame_crown': 400, 'banner_pawn': 20, 'banner_knight': 50,
-    'banner_bishop': 80, 'banner_rook': 130, 'banner_queen': 180, 'banner_king': 220,
-    'banner_check': 280, 'banner_mate': 320, 'banner_knights': 380, 'banner_grandmaster': 450,
-    'skin_emerald': 120, 'skin_ice': 160, 'skin_sunset': 200,
-    'skin_wood': 140, 'skin_candy': 180, 'skin_neon': 240, 'skin_pixel': 260, 'skin_gold': 300,
+    'frame_oak': 90, 'frame_bronze': 120, 'frame_steel': 200, 'frame_marble': 260,
+    'frame_royal': 320, 'frame_ruby': 500, 'frame_emerald': 600, 'frame_sapphire': 700,
+    'frame_obsidian': 1020, 'frame_crown': 1200, 'banner_pawn': 30, 'banner_knight': 80,
+    'banner_bishop': 120, 'banner_rook': 260, 'banner_queen': 360, 'banner_king': 550,
+    'banner_check': 700, 'banner_mate': 960, 'banner_knights': 1140, 'banner_grandmaster': 1350,
+    'skin_emerald': 240, 'skin_ice': 320, 'skin_sunset': 500,
+    'skin_wood': 280, 'skin_candy': 360, 'skin_neon': 600, 'skin_pixel': 650, 'skin_gold': 900,
 }
 
 # Ritmos de jogo aceitos pelo servidor: "inicial,incremento" (segundos) -> (inicial, incremento).

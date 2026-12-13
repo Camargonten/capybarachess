@@ -18,8 +18,8 @@ def read(*p):
 
 tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
-check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl, 'SW/assets beta135')
+check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v294' in read('static', 'sw.js') and '?v=beta294' in tpl, 'SW/assets beta135')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 sec = read('core', 'security.py'); auth = read('blueprints', 'auth.py')
 game = read('blueprints', 'game.py'); social = read('blueprints', 'social.py')

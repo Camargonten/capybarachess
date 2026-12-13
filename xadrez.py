@@ -58,7 +58,7 @@ PUBLIC_ENDPOINTS = {
     "index", "health", "service_worker", "static", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info", "robots_txt", "csp_report",  # Beta 136 (500#417); Beta 141 (500#48) relatorio CSP publico
     "auth.register", "auth.login", "auth.logout", "auth.auth_me", "auth.auth_config",
     "google_login", "google_callback",
-    "social.ranking_online",
+    "social.ranking_online", "social.ranking_search",  # Beta 294
     "game.game_state", "game.game_create", "game.game_join", "game.game_move",
     "game.game_resign", "game.game_draw_offer", "game.game_takeback", "game.game_claim_timeout",
     "game.game_claim_draw",  # Beta 99: convidado reivindica empate como nas rotas irmãs

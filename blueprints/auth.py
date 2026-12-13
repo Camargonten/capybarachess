@@ -207,7 +207,7 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
     with get_db() as conn:
         user = conn.execute("""
                  SELECT id, username, display_name, display_name_changes, bio, coins, rating, inventory, avatar, google_sub, google_email, country_code, country_locked, is_admin,  -- Beta 144 (300#36): calibrated nao era lido (payload devolve True fixo)
-                     active_frame, active_banner, active_piece_skin, calibration_games, colorblind_mode, skip_animation, bgm_choice, confirm_moves, show_seal
+                     active_frame, active_banner, active_piece_skin, calibration_games, colorblind_mode, skip_animation, bgm_choice, confirm_moves, show_seal, pentacoins
             FROM users WHERE CAST(username AS TEXT) = ?
         """, (username,)).fetchone()  # Beta 110: username em BLOB não derruba o /auth/me
         if not user:
@@ -227,6 +227,11 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
         ).fetchall()))
         # Beta 93: selo em BLOB era o único campo cru do payload — 500 no /auth/me.
         achievements = [_as_text(r['seal']) for r in achievements_rows]
+        # Beta 294 (19:07): ADM ganha catalogo premium completo.
+        _inventory = _inventory_list(user['inventory'])
+        if str(user['is_admin']).strip() == '1':  # is_admin saneado
+            from core.pentacoin import grant_admin_premium
+            _inventory = grant_admin_premium(conn, username, _inventory)
         
         # Calibração obrigatória foi excluída: rating começa em 400 e ajusta jogando.
         # Os campos abaixo ficam só por compatibilidade com clientes antigos.
@@ -261,8 +266,9 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
             "display_name_changes": _safe_number(user['display_name_changes']),
             "bio": _as_text(user['bio']),  # Beta 92
             "coins": _safe_number(user['coins']),
+            "pentacoins": _safe_number(user['pentacoins']) if 'pentacoins' in user.keys() else 0,  # Beta 294
             "rating": _safe_number(user['rating'], NEW_ACCOUNT_RATING),  # Beta 181 (300#100): reserva = rating inicial
-            "inventory": _inventory_list(user['inventory']),  # Beta 110 (300#155): lista, não string JSON
+            "inventory": _inventory,  # Beta 110/294: lista; ADM com premium
             "achievements": achievements,
             "achievements_total": _safe_number(achievements_total),  # Beta 110 (300#155)
             "achievements_truncated": _safe_number(achievements_total) > len(achievements),

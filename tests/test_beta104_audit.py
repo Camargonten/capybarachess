@@ -78,7 +78,7 @@ abort_all('alice104')
 # --- 2) #14: join de bot só para jogadores ----------------------------------
 limiter._requests.clear()
 r = alice.post('/game/create', json={'mode': 'bot', 'color': 'white', 'time_control': '180,2',
-                                     'bot_number': 1, 'bot_rating': 500, 'rated': False})
+                                     'bot_number': 1, 'bot_rating': 501, 'rated': False})  # Beta 294: treino personalizado (oficial vale Bermuda, sem dica)
 bot_gid = r.get_json()['game_id']
 guest = app.test_client()
 r_guest = guest.post(f'/game/{bot_gid}/join', json={})
@@ -124,14 +124,14 @@ for label, wt, expect in (('bool', True, (400,)), ('zero', 0, (400,)), ('ok', 15
 limiter._requests.clear()
 g2 = app.test_client()
 r = g2.post('/game/create', json={'mode': 'bot', 'color': 'white', 'time_control': '180,2',
-                                  'bot_number': 1, 'bot_rating': 500, 'rated': False})
+                                  'bot_number': 1, 'bot_rating': 501, 'rated': False})  # Beta 294: treino personalizado (oficial vale Bermuda, sem dica)
 guest_gid = (r.get_json() or {}).get('game_id')
 r_abort = g2.post(f'/game/{guest_gid}/abort', json={}) if guest_gid else None
 check(r_abort is not None and r_abort.status_code == 200,
       f'#23 convidado aborta a própria partida de bot ({None if r_abort is None else r_abort.status_code})')
 limiter._requests.clear()
 r = alice.post('/game/create', json={'mode': 'pvp', 'color': 'random', 'time_control': '180,2',
-                                     'bot_number': 1, 'bot_rating': 500, 'rated': False})
+                                     'bot_number': 1, 'bot_rating': 501, 'rated': False})  # Beta 294: treino personalizado (oficial vale Bermuda, sem dica)
 wait_gid = (r.get_json() or {}).get('game_id')
 with get_db() as conn:
     aborts_before = conn.execute("SELECT COUNT(*) n FROM game_aborts WHERE username='alice104'").fetchone()[0]
@@ -151,8 +151,8 @@ check(res_ok['delta'] > 0, f'#28 base normal segue intacta (vitória delta {res_
 
 # --- 7) #27 estrutural -------------------------------------------------------
 rating_src = read('core', 'rating.py')
-check(rating_src.count('COALESCE(games_played, 0) + 1') == 2,
-      '#27 games_played soma com COALESCE nos dois UPDATEs Bermuda')
+check(rating_src.count('COALESCE(games_played, 0) + 1') == 3,
+      '#27 games_played soma com COALESCE nos UPDATEs Bermuda/online')
 db_src = read('core', 'db.py')
 check('MIN(games_played, 10)' in db_src and 'MIN(games_played, 5)' not in db_src,
       '#27 teto da migração clássica = CALIB2_GAMES (10)')
@@ -161,7 +161,7 @@ check('MIN(games_played, 10)' in db_src and 'MIN(games_played, 5)' not in db_src
 abort_all('alice104')
 limiter._requests.clear()
 r = alice.post('/game/create', json={'mode': 'bot', 'color': 'white', 'time_control': '180,2',
-                                     'bot_number': 1, 'bot_rating': 500, 'rated': False})
+                                     'bot_number': 1, 'bot_rating': 501, 'rated': False})  # Beta 294: treino personalizado (oficial vale Bermuda, sem dica)
 hint_gid = r.get_json()['game_id']
 seen = {}
 original = game_mod.get_bot_move_fide
@@ -172,7 +172,7 @@ game_mod.get_bot_move_fide = fake
 try:
     limiter._requests.clear()
     r = alice.post('/bot_move', json={'game_id': hint_gid, 'rating': 3000})
-    check(r.status_code == 200 and seen.get('rating') == 500,
+    check(r.status_code == 200 and seen.get('rating') == 501,
           f'#17 dica usa bot_rating do banco, não o do cliente (motor {seen.get("rating")})')
     def fake2(board, rating, remaining_time=None, **kw):
         with get_db() as conn:
@@ -194,10 +194,10 @@ finally:
     game_mod.get_bot_move_fide = original
 
 # --- 9) versão beta108 --------------------------------------------------------
-check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta293' in read('static', 'sw.js'), 'precache do SW em beta108')
+check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta294' in read('static', 'sw.js'), 'precache do SW em beta108')
 html = read('templates', 'index.html', 'index.html')
-check('?v=beta293' in html, 'assets ?v=beta293')
+check('?v=beta294' in html, 'assets ?v=beta294')
 
 print()
 if errors:

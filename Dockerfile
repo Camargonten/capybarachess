@@ -61,4 +61,4 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 # throttle, semaforo scrypt) pelo numero de processos; p/ escalar
 # de verdade, mover esses limites p/ Redis antes. Limites de linha
 # e campos do request cortam header gigante/DoS de parsing.
-CMD ["sh", "-c", "exec gunicorn --workers 1 --threads 64 --keep-alive 5 --timeout 60 --max-requests 10000 --max-requests-jitter 500 --limit-request-line 4094 --limit-request-fields 100 --worker-tmp-dir /dev/shm --bind 0.0.0.0:${PORT:-10000} app:app"]
+CMD ["sh", "-c", "exec gunicorn --workers 1 --threads 32 --keep-alive 5 --timeout 60 --max-requests 10000 --max-requests-jitter 500 --limit-request-line 4094 --limit-request-fields 100 --worker-tmp-dir /dev/shm --bind 0.0.0.0:${PORT:-10000} app:app"]

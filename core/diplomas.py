@@ -1,0 +1,153 @@
+"""Diplomas (Beta 294, pedido do Gabriel 19:01).
+
+30 diplomas de formação/marcos — diferentes das missões (não são
+tarefa repetitiva): ABC, Kids, temas de estudo, gambitos,
+análise, clube, amizades, selos, rating. Só condições que o jogo
+mede de verdade no banco; progresso calculado no servidor,
+resgate uma vez, recompensa proporcional à economia reajustada
+(comum 40-60, raro 120-180, épico 300-400, lendário 800-1000).
+"""
+
+# (chave, métrica, meta, raridade, recompensa)
+DIPLOMAS = [
+    ('abc_start', 'abc', 1, 'comum', 40),
+    ('abc_half', 'abc', 10, 'raro', 120),
+    ('abc_full', 'abc', 20, 'epico', 300),
+    ('kids_start', 'kids', 1, 'comum', 40),
+    ('kids_full', 'kids', 9, 'epico', 300),
+    ('kids_stars', 'kids_stars', 20, 'raro', 150),
+    ('study_50', 'study', 50, 'comum', 60),
+    ('study_250', 'study', 250, 'raro', 150),
+    ('study_1000', 'study', 1000, 'epico', 400),
+    ('study_all', 'study', 2500, 'lendario', 1000),
+    ('mate_100', 'study_mate', 100, 'raro', 180),
+    ('themes_each', 'study_each', 10, 'raro', 180),
+    ('gambit_50', 'gambit', 50, 'raro', 120),
+    ('gambit_250', 'gambit', 250, 'epico', 350),
+    ('gambit_each', 'gambit_each', 10, 'epico', 300),
+    ('games_50', 'games', 50, 'comum', 60),
+    ('games_200', 'games', 200, 'raro', 180),
+    ('wins_50', 'wins', 50, 'raro', 180),
+    ('mates_25', 'checkmates', 25, 'epico', 300),
+    ('friends_5', 'friends', 5, 'comum', 50),
+    ('friends_20', 'friends', 20, 'raro', 150),
+    ('club_member', 'club', 1, 'comum', 50),
+    ('club_voice', 'club_messages', 20, 'raro', 120),
+    ('analyst_10', 'analyses', 10, 'raro', 120),
+    ('analyst_50', 'analyses', 50, 'epico', 300),
+    ('seals_6', 'seals', 6, 'epico', 300),
+    ('seals_all', 'seals', 13, 'lendario', 800),
+    ('rating_1500', 'rating', 1500, 'epico', 350),
+    ('bermuda_1500', 'classic_rating', 1500, 'epico', 350),
+    ('daily_20', 'daily_claimed', 20, 'raro', 180),
+]
+
+_STUDY_THEMES = ('attack', 'defense', 'mate1', 'mate2', 'mate3',
+                 'pawn', 'knight', 'bishop', 'queen', 'king')
+
+
+def _count(conn, sql, params):
+    row = conn.execute(sql, params).fetchone()
+    if not row:
+        return 0
+    try:
+        return int(row[0] or 0)
+    except (TypeError, ValueError, IndexError):
+        return 0
+
+
+def diploma_metrics(conn, username):
+    """Métricas reais da conta (uma passada, consultas agregadas)."""
+    u = (username,)
+    metrics = {}
+    metrics['abc'] = _count(conn,
+        "SELECT COUNT(DISTINCT CAST(puzzle_id AS TEXT)) FROM study_solved "
+        "WHERE CAST(username AS TEXT) = ? AND CAST(puzzle_id AS TEXT) LIKE 'abc:%'", u)
+    metrics['kids'] = _count(conn,
+        "SELECT COUNT(DISTINCT CAST(puzzle_id AS TEXT)) FROM study_solved "
+        "WHERE CAST(username AS TEXT) = ? AND CAST(puzzle_id AS TEXT) LIKE 'kids:%'", u)
+    stars = 0
+    for row in conn.execute(
+            "SELECT CAST(theme AS TEXT) AS theme FROM study_solved "
+            "WHERE CAST(username AS TEXT) = ? AND CAST(puzzle_id AS TEXT) LIKE 'kids:%'", u):
+        theme = row[0] or ''
+        if theme.startswith('kids:'):
+            try:
+                stars += max(0, min(3, int(theme[5:])))
+            except ValueError:
+                pass
+    metrics['kids_stars'] = stars
+    theme_counts = {t: 0 for t in _STUDY_THEMES}
+    gambit_counts = {}
+    for row in conn.execute(
+            "SELECT CAST(theme AS TEXT) AS theme, "
+            "COUNT(DISTINCT CAST(puzzle_id AS TEXT)) AS n FROM study_solved "
+            "WHERE CAST(username AS TEXT) = ? GROUP BY CAST(theme AS TEXT)", u):
+        theme, n = row[0] or '', int(row[1] or 0)
+        if theme in theme_counts:
+            theme_counts[theme] += n
+        elif theme.startswith('gambit_'):
+            gambit_counts[theme] = gambit_counts.get(theme, 0) + n
+    metrics['study'] = sum(theme_counts.values())
+    metrics['study_mate'] = (theme_counts['mate1'] + theme_counts['mate2']
+                             + theme_counts['mate3'])
+    metrics['study_each'] = min(theme_counts.values()) if theme_counts else 0
+    metrics['gambit'] = sum(gambit_counts.values())
+    metrics['gambit_each'] = (min(gambit_counts.values())
+                              if len(gambit_counts) >= 10 else 0)
+    metrics['games'] = _count(conn,
+        "SELECT COUNT(*) FROM games WHERE (CAST(white_user AS TEXT) = ? "
+        "OR CAST(black_user AS TEXT) = ?) AND CAST(winner AS TEXT) IN ('white','black','draw')",
+        (username, username))
+    metrics['wins'] = _count(conn,
+        "SELECT COUNT(*) FROM games WHERE "
+        "(CAST(white_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'white') OR "
+        "(CAST(black_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'black')",
+        (username, username))
+    metrics['checkmates'] = _count(conn,
+        "SELECT COUNT(*) FROM games WHERE CAST(termination_reason AS TEXT) LIKE '%mate%' AND "
+        "((CAST(white_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'white') OR "
+        "(CAST(black_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'black'))",
+        (username, username))
+    metrics['friends'] = _count(conn,
+        "SELECT COUNT(*) FROM friend_requests WHERE CAST(status AS TEXT) = 'accepted' "
+        "AND (CAST(sender AS TEXT) = ? OR CAST(recipient AS TEXT) = ?)",
+        (username, username))
+    metrics['club'] = _count(conn,
+        "SELECT COUNT(*) FROM club_members WHERE CAST(username AS TEXT) = ?", u)
+    metrics['club_messages'] = _count(conn,
+        "SELECT COUNT(*) FROM club_messages WHERE CAST(sender AS TEXT) = ?", u)
+    metrics['analyses'] = _count(conn,
+        "SELECT COUNT(*) FROM game_analysis a JOIN games g ON g.id = a.game_id "
+        "WHERE CAST(g.white_user AS TEXT) = ? OR CAST(g.black_user AS TEXT) = ?",
+        (username, username))
+    metrics['seals'] = _count(conn,
+        "SELECT COUNT(DISTINCT CAST(seal AS TEXT)) FROM achievements "
+        "WHERE CAST(username AS TEXT) = ?", u)
+    metrics['rating'] = _count(conn,
+        "SELECT rating FROM users WHERE CAST(username AS TEXT) = ?", u)
+    metrics['classic_rating'] = _count(conn,
+        "SELECT MAX(CAST(rating AS INTEGER)) FROM classic_profiles "
+        "WHERE CAST(username AS TEXT) = ?", u)
+    metrics['daily_claimed'] = _count(conn,
+        "SELECT COUNT(*) FROM daily_missions WHERE CAST(username AS TEXT) = ? "
+        "AND COALESCE(CAST(claimed AS INTEGER), 0) >= 1", u)
+    return metrics
+
+
+def diplomas_payload(conn, username):
+    metrics = diploma_metrics(conn, username)
+    claimed = {r[0] for r in conn.execute(
+        "SELECT CAST(diploma_key AS TEXT) FROM diploma_claims "
+        "WHERE CAST(username AS TEXT) = ?", (username,)).fetchall()}
+    result = []
+    for key, metric, target, rarity, reward in DIPLOMAS:
+        progress = int(metrics.get(metric, 0))
+        result.append({
+            'key': key, 'metric': metric, 'target': target,
+            'rarity': rarity, 'reward': reward,
+            'progress': min(progress, target),
+            'completed': 1 if progress >= target else 0,
+            'claimed': 1 if key in claimed else 0,
+        })
+    return result

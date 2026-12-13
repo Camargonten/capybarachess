@@ -167,7 +167,6 @@ VALS.update({
     'GAME_BOT_RESCUE_LOW_CLOCK_SECONDS': 2.0,
     'GAME_BOT_RESCUE_LOW_CLOCK_THRESHOLD_SECONDS': 15,
     'GAME_BOT_RESCUE_IDLE_SECONDS': 7.0,
-    'GAME_BOT_RESCUE_CLOCK_DISCOUNT_MAX_SECONDS': 5.0,
     'GAME_ANALYSIS_MAX_PLIES': 1000,  # Beta 194 (300#100)
     'GAME_CHAT_PAGE_SIZE': 100,
     'GAME_ID_TOKEN_BYTES': 12,
@@ -218,7 +217,6 @@ DEFS_REMOVIDAS = set(ESPERADAS) | {
     'GAME_BOT_RESCUE_LOW_CLOCK_SECONDS',
     'GAME_BOT_RESCUE_LOW_CLOCK_THRESHOLD_SECONDS',
     'GAME_BOT_RESCUE_IDLE_SECONDS',
-    'GAME_BOT_RESCUE_CLOCK_DISCOUNT_MAX_SECONDS',
     'GAME_COIN_AWARD_MAX_AMOUNT', 'GAME_BOT_COINS_BY_MODE',  # Beta 189
     'GAME_PVP_COINS_BY_MODE',
     'GAME_BOT_OFFICIAL_MAX_NUMBER', 'GAME_BOT_BONUS_MIN_NUMBER',  # Beta 190
@@ -289,8 +287,8 @@ def _hash_normalizado():
 # dia), nao foi extracao de constante. A trava segue valendo daqui
 # para frente: mudanca de comportamento nova re-trava com motivo.
 check(_hash_normalizado()
-      == '7b9620d0c19c3175bab12ec000bc1efc7643c29a45c564c1ddc03e99e5d25f0e',  # Beta 289 final: fusao Lotes B+C
-      'AST normalizado identico ao da Beta 292 (re-travado: tempo so desafio) (Lotes B+C)')
+      == '0e44cdf356a25b75f0aac413defea5694609831c13f660e3907b261f43e62c81',  # Beta 289 final: fusao Lotes B+C
+      'AST normalizado identico ao da Beta 294 (re-travado: tempo so desafio) (Lotes B+C)')
 
 # --- constantes no modulo real ------------------------------------------
 import blueprints.game as game  # noqa: E402

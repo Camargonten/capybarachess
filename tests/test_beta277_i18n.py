@@ -62,11 +62,11 @@ def read(*parts):
 def main():
     tpl = read('templates', 'index.html', 'index.html')
 
-    check("'0.9.0-beta.293'" in read('core', 'config.py'),
-          'APP_VERSION beta.293')
-    check('capybara-beta-shell-v293' in read('static', 'sw.js'),
-          'SW shell-v293')
-    check('?v=beta293' in tpl, 'assets ?v=beta293 no template')
+    check("'0.9.0-beta.294'" in read('core', 'config.py'),
+          'APP_VERSION beta.294')
+    check('capybara-beta-shell-v294' in read('static', 'sw.js'),
+          'SW shell-v294')
+    check('?v=beta294' in tpl, 'assets ?v=beta294 no template')
     check('beta276' not in tpl, 'sem resto de beta276 no template')
     # Fatia 38 (1): selos em fr com fallback nos 3 sites.
     check("(sealDescriptionsFr[seal] || localizeSealDescription(description))" in tpl,

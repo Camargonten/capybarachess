@@ -61,7 +61,7 @@ for trecho in [
         '/friends?username=${encodeURIComponent(userData.username)}'
         '&${avatarHashesQuery()}',
         '/players/${encodeURIComponent(username)}?${avatarHashesQuery()}',
-        '/ranking/online?username=${encodeURIComponent(userData.username)}'
+        '/ranking/online?mode=${encodeURIComponent(selectedRankMode || \'blitz\')}&username=${encodeURIComponent(userData.username)}'
         '&t=${Date.now()}&${avatarHashesQuery()}',
         'members_limit=${clubMembersLimit}'
         '&messages_limit=${CLUB_MESSAGES_PAGE}&${avatarHashesQuery()}',
@@ -196,7 +196,7 @@ finally:
 
 # --- 500#499: lote 11px -> 12px fora da partida ----------------------
 for trecho in [
-        "watchButton.className = 'shrink-0 rounded bg-sky-700 px-3 py-2 "
+        "watchButton.className = 'min-h-[44px] shrink-0 rounded bg-sky-700 px-3 py-2 "
         "text-[12px] font-bold",
         "detail.className = 'mt-0.5 text-[12px] text-slate-400';",
         'rounded-lg bg-slate-700 px-3 text-[12px] font-semibold',

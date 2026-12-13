@@ -113,7 +113,7 @@ for literal in ("donated / 100", "timedelta(days=6)", "range(6, -1, -1)",
 # dessas duas formas (Beta 179 registrou 1 COALESCE restante).
 check(social_src.count('COALESCE(u.rating, 400)') == 0,
       'payload extra sem rating 400 literal no SQL')
-check(social_src.count("_safe_int(r['rating'], 400)") == 0,
+check(social_src.count("_safe_int(r['rating'], 400)") == 1  # Beta 294 pesquisa ranks,
       'payload extra sem rating 400 literal no saneamento')
 # Definicao + usos anteriores + os 2 usos novos do payload + a
 # mencao no comentario do bloco da Beta 180.
@@ -180,7 +180,7 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(social_src) ==
-      '7acb2dc31eb5bc7ea8c4593ec3aa2fce18831f99bfb26b4cc33a04be2e85ffbf',
+      'c8605d0a78cf25743abad14bfad9fd6dc4c07d8caa695fd9d614a6f8fd5a8147',  # Beta 294: identidade/relogio
       'AST normalizado identico ao da Beta 292 (re-travado: tempo so desafio) (re-travado; antes Beta 179 (hash travado)')
 _backup = '/tmp/social-beta179-original.py'
 if os.path.exists(_backup):
@@ -426,7 +426,8 @@ check(selos == {'members5': True, 'members10': True, 'members25': False,
 tabela = extra['tournaments'][0]['standings']
 check(extra['tournaments'][0]['name'] == 'atual180'
       and len(tabela) == 10
-      and tabela[0] == {'username': 'alice180', 'points': 1.0}
+      and tabela[0]['username'] == 'alice180' and tabela[0]['points'] == 1.0
+      and 'display_name' in tabela[0] and 'active_banner' in tabela[0]  # Beta 294
       and all(linha['points'] == 0.5 for linha in tabela[1:]),
       'tabela do torneio: vitoria 1,0, empates 0,5, cortada em 10')
 check(extra['activity'][-1]['games'] == 6,

@@ -25,7 +25,7 @@
 14. Guia Camargo de boina em tudo; avatar do bot Camargo idem.
 
 Rode contra um banco VAZIO/descartavel:
-    DATABASE_PATH=/tmp/beta293.db python3 tests/test_beta293_bugs.py
+    DATABASE_PATH=/tmp/beta294.db python3 tests/test_beta294_bugs.py
 """
 import json
 import os
@@ -263,7 +263,7 @@ history = [{'uci': u, 'san': s, 'turn': t} for u, s, t in [
     ('b5a4', 'Ba4', 'w'), ('g8f6', 'Nf6', 'b'), ('e1g1', 'O-O', 'w'),
     ('f8e7', 'Be7', 'b')]]
 with get_db() as conn:
-    game_id = 'beta293-pgn-game'
+    game_id = 'beta294-pgn-game'
     cursor = conn.execute(
         "INSERT INTO games (id, creator_user, white_user, black_user, game_type, fen, history, "
         "status, winner, termination_reason, time_initial, time_increment) "
@@ -349,7 +349,7 @@ check('camargo-guide.svg' in tpl and 'camargo-guide.svg' in beta_js
 avatar = open(os.path.join(BASE_DIR, 'static/avatars/camargo.svg'),
               encoding='utf-8').read()
 check('SUPER GM' in avatar and '#6d97bd' in avatar
-      and 'avatars/camargo.svg?v=beta293' in tpl,
+      and 'avatars/camargo.svg?v=beta294' in tpl,
       'avatar do bot Camargo = bonequinho de boina, sem cache velho')
 check(os.path.exists(os.path.join(BASE_DIR, 'static/camargo-guide.svg')),
       'asset camargo-guide.svg existe')
@@ -357,4 +357,4 @@ check(os.path.exists(os.path.join(BASE_DIR, 'static/camargo-guide.svg')),
 
 if errors:
     raise SystemExit(f'{len(errors)} falha(s): {errors}')
-print('beta293 ok')
+print('beta294 ok')

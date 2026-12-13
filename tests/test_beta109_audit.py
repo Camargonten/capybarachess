@@ -56,8 +56,8 @@ def get(c, path):
 def sql(q, args=()):
     with get_db() as conn: return conn.execute(q, args).fetchall()
 
-check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v293' in read('static', 'sw.js'), 'SW v109')
+check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v294' in read('static', 'sw.js'), 'SW v109')
 
 # --- #120 WebP flags/truncado -------------------------------------------
 vp8x = b'VP8X' + struct.pack('<I', 10) + bytes([0x2C]) + b'\x00\x00\x00' + (99).to_bytes(3, 'little') + (99).to_bytes(3, 'little')
@@ -142,9 +142,9 @@ with get_db() as conn:
     conn.execute("""CREATE TRIGGER beta109_bonus AFTER UPDATE OF coins ON users
                     WHEN NEW.username='beta109b' AND NEW.coins < OLD.coins
                     BEGIN UPDATE users SET coins = coins + 7 WHERE username='beta109b'; END""")
-r = post(c2, '/purchase', {'item': 'banner_pawn'})  # 20 moedas
+r = post(c2, '/purchase', {'item': 'banner_pawn'})  # 30 moedas (Beta 294: reajuste)
 stored = sql("SELECT coins FROM users WHERE username='beta109b'")[0]['coins']
-check(r.status_code == 200 and stored == 987 and r.get_json()['coins'] == stored,
+check(r.status_code == 200 and stored == 977 and r.get_json()['coins'] == stored,
       '#132 coins da compra relido do banco (trigger +7 refletido)')
 with get_db() as conn:
     conn.execute("DROP TRIGGER beta109_bonus")

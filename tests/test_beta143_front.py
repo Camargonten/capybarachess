@@ -37,7 +37,7 @@ tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 # Regra do ZIP corrigido do Gabriel preservada; versao nao muda aqui.
 check('body.beta-focus #connection-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }' in tpl,
       'regra CSS toast modo foco preservada')
-check("APP_VERSION = '0.9.0-beta.293'" in read('core', 'config.py'),
+check("APP_VERSION = '0.9.0-beta.294'" in read('core', 'config.py'),
       'APP_VERSION beta.204')
 
 # --- 500#270/#469: tela do clube pede paginas e navega nelas ---

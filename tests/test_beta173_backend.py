@@ -73,9 +73,9 @@ for nome, valor in (('STUDY_FAST_SUFFIX', "':fast'"),
                     ('GAMBIT_THEME_PREFIX', "'gambit_'")):
     check(f'{nome} = {valor} ' in user_src, f'constante {nome} = {valor}')
     check(user_src.count(nome) >= 4, f'{nome} usada nos pontos do dominio')
-check(user_src.count('STUDY_MISSIONS_RATE_WINDOW_SECONDS') == 8,
+check(user_src.count('STUDY_MISSIONS_RATE_WINDOW_SECONDS') == 11,  # Beta 294: +diplomas/vitrine/diaria
       'janela de 60s nas 7 rotas de Estudos/missoes/Kids-ABC + definicao')  # Beta 289
-check(user_src.count('MISSION_CLAIM_RATE_LIMIT') == 3,
+check(user_src.count('MISSION_CLAIM_RATE_LIMIT') == 6,  # Beta 294
       'teto de resgate no claim e no claim_all + definicao')
 check(user_src.count('STUDY_PROGRESS_RATE_LIMIT') == 5,
       'teto de Estudos/Kids-ABC nos GETs e POSTs + definicao')  # Beta 289

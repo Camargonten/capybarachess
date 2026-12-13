@@ -49,6 +49,8 @@ from core.rating import (
     BOT_RATING_MIN, BOT_RATING_MAX,  # Beta 186 (300#100): faixa valida unica do rating de bot (200..3000)
 )
 from core.sanitize import safe_float as _safe_float, safe_int as _safe_int, as_text as _as_text, json_dict as _json_dict, text_field as _text_field  # Beta 99: text_field  # Beta 95: helpers únicos (antes copiados em 6 módulos)
+from core.identity import player_identities, display_name_of, banner_of, frame_of  # Beta 294: nome/capa/moldura atuais
+from core.daily_missions import add_daily_progress  # Beta 294: missoes do dia
 
 game_bp = Blueprint('game', __name__)
 
@@ -170,11 +172,12 @@ GAME_CLOCK_DISPLAY_DECIMALS = 1  # casas do relogio exibido no payload
 # no /state numa fonte so, com os MESMOS valores de antes. Bot
 # parado ha mais de 7 s joga na consulta; com o relogio dele em
 # ate 15 s o resgate espera so 2 s (7 s podia custar a bandeira);
-# o desconto do relogio dele pela espera real tem teto de 5 s.
+# Beta 294: o desconto do relogio do bot NAO tem teto -- teto
+# devolvia tempo pensado (10+5: pensou 10 s, relogio saltava de
+# 9:50 pra 10:05 em vez de fechar 9:55; relato do Gabriel).
 GAME_BOT_RESCUE_LOW_CLOCK_SECONDS = 2.0  # espera do resgate com relogio baixo
 GAME_BOT_RESCUE_LOW_CLOCK_THRESHOLD_SECONDS = 15  # relogio do bot ate aqui e baixo
 GAME_BOT_RESCUE_IDLE_SECONDS = 7.0  # bot parado ha mais que isto e resgatado
-GAME_BOT_RESCUE_CLOCK_DISCOUNT_MAX_SECONDS = 5.0  # teto do desconto pela espera
 
 # Beta 197 (MELHORIAS_300 #100, parcial): teto da varredura de
 # partidas ativas da guarda de analise e padrao de ritmo dos
@@ -979,21 +982,25 @@ def _engine_global_budget_response(cost):
 
 
 def _bot_clock_elapsed(started_at, think_ms):
-    """Beta 289 (500#110): tempo que sai do relogio do bot.
+    """Tempo que sai do relogio do bot: o pensamento INTEIRO.
 
-    Antes o desconto era limitado a ~5 s (pensamento previsto + 1 s
-    de graca): fila do motor + busca acima disso era presenteada ao
-    bot, que ganhava relogio que o humano nao ganha. Agora sai o
-    tempo REAL decorrido, com teto de sanidade de 10 s
-    (GAME_BOT_THINK_MAX_MS): o caminho legitimo mais lento do motor
-    (espera de vaga 2 s + busca 4,5 s + sono minimo) cabe nele, e
-    alem disso e falha do servidor (thread parada), nao do bot —
-    nao flagra o bot por pane nossa. ``think_ms`` segue no payload
-    como tempo de pensamento exibido; quem manda no relogio e o
-    relogio de parede medido aqui.
+    Beta 294 (relato do Gabriel, 10+5): o desconto ignorava o
+    ``think_ms`` e tinha teto de 10 s na parede (resgate: 5 s) --
+    pensou 10 s, o relogio descia ate 9:50 na tela e saltava pra
+    10:05 (so o incremento), em vez de 10:00 - 0:10 + 0:05 = 9:55.
+    Agora desconta o MAIOR entre o tempo de parede decorrido e o
+    tempo de pensamento do motor, sem teto: relogio novo =
+    anterior - pensado + incremento, em qualquer ritmo.
     """
-    return min(max(0.0, time.time() - started_at),
-               GAME_BOT_THINK_MAX_MS / GAME_MS_PER_SECOND)
+    try:
+        thought_ms = float(think_ms)
+    except (TypeError, ValueError, OverflowError):
+        thought_ms = 0.0
+    if thought_ms != thought_ms or thought_ms in (float('inf'), float('-inf')):
+        thought_ms = 0.0
+    thought_ms = min(max(0.0, thought_ms), GAME_BOT_THINK_MAX_MS)
+    return max(max(0.0, time.time() - started_at),
+               thought_ms / GAME_MS_PER_SECOND)
 
 
 def _validated_bot_result(board, result):
@@ -1490,7 +1497,11 @@ def claim_result_settlement(conn, kind: str, game_id=None) -> bool:
 
 
 def update_pvp_rating_transaction(conn, white_user: str, black_user: str, winner: str, game_id=None):
-    return settle_pvp_ratings(conn, _resolve_game_id(game_id), white_user, black_user, winner)
+    # Beta 294: classe da partida decide o rating online (bullet/blitz/rapid).
+    _row = conn.execute("SELECT time_initial, time_increment FROM games WHERE CAST(id AS TEXT) = ?",
+                        (_resolve_game_id(game_id),)).fetchone()
+    _mode = categorize_time_control(_row['time_initial'], _row['time_increment']) if _row else 'blitz'
+    return settle_pvp_ratings(conn, _resolve_game_id(game_id), white_user, black_user, winner, _mode)
 
 def _release_claim_if_unrecorded(conn, kind, game_id, rating_kind, expected_users=()):
     # Beta 117 (#42): settle que nao gravou registro (winner/conta/modo
@@ -1925,6 +1936,8 @@ def update_missions_progress(
         'no_capture_wins': int(_win and captures == 0),
         'black_wins_2000': int(_win and player_color == 'black' and bot_rating >= GAME_MISSION_RATING_2000),
     }
+    # Beta 294: os mesmos eventos reais alimentam as missoes do dia.
+    add_daily_progress(conn, username, events)
     newly_completed = []
     # Beta 290: prefetch de todas as missoes em 1 SELECT (era 1 SELECT
     # por missao com evento, ~10 round-trips no fim da partida). A
@@ -2101,7 +2114,13 @@ def award_bot_seal_if_earned(conn, username: str, seal: str) -> bool:
         "SELECT 1 FROM achievements WHERE CAST(username AS TEXT) = ? AND CAST(seal AS TEXT) = ? LIMIT 1",
         (username, seal)).fetchone():
         return False
-    return conn.execute("INSERT OR IGNORE INTO achievements (username, seal) VALUES (?, ?)", (username, seal)).rowcount >= 1
+    earned = conn.execute("INSERT OR IGNORE INTO achievements (username, seal) VALUES (?, ?)", (username, seal)).rowcount >= 1
+    if earned and seal in ('ST', 'SP'):
+        # Beta 294: pentacoin raro uma vez (Fish +3, Camargo +2).
+        from core.pentacoin import grant_pentacoins
+        grant_pentacoins(conn, username,
+                         'seal_stockfish' if seal == 'ST' else 'seal_super_gm')
+    return earned
 
 
 def update_bot_missions_for_result(
@@ -2362,6 +2381,13 @@ def game_create():
                 bot_name = f"Bot: {bot_names.get(bot_number, f'Capy_{bot_rating}')}"
                 seal = bot_seals.get(bot_number, "C")
                 opponent_country = OFFICIAL_BOT_COUNTRIES.get(bot_number, '')
+                # Beta 294 (19:31): bot oficial vale rating Bermuda
+                # do ritmo (10+5 = Rapidas) mesmo fora da aba Bermuda;
+                # antes classic_mode vazio nao liquidava nada.
+                _mode = categorize_time_control(time_initial, time_increment)
+                if _mode in CLASSIC_MODES:
+                    classic_mode = _mode
+                    classic_opponent = True
 
         assigned_color = color_choice
         if assigned_color == 'random':
@@ -2965,7 +2991,7 @@ def ranked_queue_join():
                         if _auto_no_moves:
                             pass
                         elif _safe_int(old_game['rated'], 0):  # Beta 89: rated texto saneado
-                            settle_pvp_ratings(conn, old_game['id'], _as_text(old_game['white_user']), _as_text(old_game['black_user']), winner)  # Beta 115: BLOB
+                            settle_pvp_ratings(conn, old_game['id'], _as_text(old_game['white_user']), _as_text(old_game['black_user']), winner, categorize_time_control(old_game['time_initial'], old_game['time_increment']))
                         elif _as_text(old_game['classic_mode']):  # Beta 100
                             settle_bermuda_pvp_rating(conn, old_game['id'], _as_text(old_game['classic_mode']),
                                                       _as_text(old_game['white_user']), _as_text(old_game['black_user']), winner, CLASSIC_MODES)
@@ -4091,12 +4117,20 @@ def game_active():
     # Beta 93: opponent/game_type em BLOB decodificam em vez de 500 no jsonify.
     # Beta 116: turn corrompido ('x') invertia your_turn; a vez
     # efetiva cai para o FEN e, sem FEN válido, your_turn é False.
+    with get_db() as conn:
+        _active_ids = player_identities(conn, [
+            _as_text(r['black_user']) if _as_text(r['white_user']) == username
+            else _as_text(r['white_user']) for r in rows])  # Beta 294
     games = []
     for r in rows:
         effective_turn = _effective_turn(r)
         games.append({
             "game_id": _as_text(r['id']),
             "opponent": _as_text(r['black_user']) if _as_text(r['white_user']) == username else _as_text(r['white_user']),
+            # Beta 294: nome/capa atuais do oponente ao retomar.
+            "opponent_display_name": display_name_of(_active_ids, _as_text(r['black_user']) if _as_text(r['white_user']) == username else _as_text(r['white_user'])),
+            "opponent_banner": banner_of(_active_ids, _as_text(r['black_user']) if _as_text(r['white_user']) == username else _as_text(r['white_user'])),
+            "opponent_frame": frame_of(_active_ids, _as_text(r['black_user']) if _as_text(r['white_user']) == username else _as_text(r['white_user'])),  # Beta 294
             "game_type": _as_text(r['game_type']), "time_initial": _clamp_time_initial(r['time_initial'], GAME_PAYLOAD_DEFAULT_TIME_INITIAL_SECONDS),
             "time_increment": _clamp_time_increment(r['time_increment'], GAME_PAYLOAD_DEFAULT_TIME_INCREMENT_SECONDS),  # Beta 121: clamp
             "your_turn": (effective_turn == 'w') == (_as_text(r['white_user']) == username)
@@ -4339,6 +4373,20 @@ def game_state(game_id):
         classic_rating_change = 0
         opponent_country = ''
         opponent_avatar = ''
+        # Beta 294: nome/capa ATUAIS dos dois lados (o cabecalho da
+        # partida mostrava o username cru = nome velho apos renomear;
+        # a capa nao aparecia). Uma consulta em lote p/ os dois, no
+        # lugar da consulta que ja existia so p/ o oponente: o poll
+        # nao ganha consulta nova.
+        white_display_name = white_user
+        black_display_name = black_user
+        white_banner = ''
+        black_banner = ''
+        white_frame = ''  # Beta 294: moldura do avatar no cabecalho
+        black_frame = ''
+        opponent_display_name = ''
+        opponent_banner = ''
+        opponent_frame = ''
         display_ratings = None
 
         # Beta 134 (500#143/#192): autorizacao (participante/amigo, 403)
@@ -4365,13 +4413,46 @@ def game_state(game_id):
                 classic_bot_country(classic_bot_number or bot_number) if (classic_bot_number or bot_number > GAME_BOT_OFFICIAL_MAX_NUMBER)
                 else OFFICIAL_BOT_COUNTRIES.get(bot_number, '')
             )
-        else:
-            # Partida entre jogadores: a bandeira do adversário (vem do país da conta Google dele).
+        if game_type != 'bot':
+            # Partida entre jogadores: bandeira/avatar do adversario
+            # (pais da conta Google dele) + nome/capa atuais dos dois
+            # lados, numa consulta so. Espectador tambem recebe os
+            # dois (o topo mostra os dois nomes clicaveis).
             opponent_name = black_user if current_user == white_user else white_user
-            if opponent_name:
-                opponent_row = conn.execute("SELECT country_code, avatar FROM users WHERE CAST(username AS TEXT) = ?", (opponent_name,)).fetchone()
-                opponent_country = _as_text(opponent_row['country_code']) if opponent_row else ''  # Beta 93 (conf. 5x)
-                opponent_avatar = _as_text(opponent_row['avatar']) if opponent_row else ''  # Beta 93 (conf. 5x)
+            _id_rows = conn.execute(
+                "SELECT username, display_name, active_banner, active_frame, country_code, avatar "
+                "FROM users WHERE CAST(username AS TEXT) IN (?, ?)",
+                (white_user, black_user)).fetchall()
+            _by_user = {_as_text(r['username']): r for r in _id_rows}
+            _w = _by_user.get(white_user)
+            _b = _by_user.get(black_user)
+            if _w:
+                white_display_name = _as_text(_w['display_name']) or white_user
+                white_banner = _as_text(_w['active_banner'])
+                white_frame = _as_text(_w['active_frame'])
+            if _b:
+                black_display_name = _as_text(_b['display_name']) or black_user
+                black_banner = _as_text(_b['active_banner'])
+                black_frame = _as_text(_b['active_frame'])
+            opponent_row = _by_user.get(opponent_name)
+            opponent_country = _as_text(opponent_row['country_code']) if opponent_row else ''  # Beta 93 (conf. 5x)
+            opponent_avatar = _as_text(opponent_row['avatar']) if opponent_row else ''  # Beta 93 (conf. 5x)
+            opponent_display_name = (black_display_name if current_user == white_user
+                                     else white_display_name)
+            opponent_banner = black_banner if current_user == white_user else white_banner
+            opponent_frame = black_frame if current_user == white_user else white_frame
+        else:
+            # Contra bot: o lado humano tambem mostra nome/capa atuais.
+            _human = black_user if white_user.startswith('Bot:') else white_user
+            _h_ids = player_identities(conn, [_human])
+            if _human == white_user:
+                white_display_name = display_name_of(_h_ids, _human)
+                white_banner = banner_of(_h_ids, _human)
+                white_frame = frame_of(_h_ids, _human)
+            else:
+                black_display_name = display_name_of(_h_ids, _human)
+                black_banner = banner_of(_h_ids, _human)
+                black_frame = frame_of(_h_ids, _human)
         display_ratings = describe_ratings(
             conn, game_type, classic_mode, bot_number, bot_rating, white_user, black_user, current_user
         )
@@ -4471,19 +4552,14 @@ def game_state(game_id):
                 board = None
             if board is not None and not board.is_game_over():
                 bot_clock = float(white_time) if turn == 'w' else float(black_time)
-                # Beta 72: bandeira do bot no resgate. Se o relógio dele
-                # menos o desconto limitado (5 s) já zerou e nem o
-                # incremento salva, liquida timeout em vez de mover —
-                # antes o resgate movia e resetava o relógio, apagando a
-                # bandeira. Liquidação espelha o timeout do /state.
-                # Beta 131 (500#107): mesma graça de bandeira do jogador
-                # (clock_expired) sobre o desconto limitado de 5 s +
-                # incremento — antes <= 0 caía sem a graça.
-                # Beta 133 (500#109): desconto proporcional a espera real
-                # (teto 5 s) — esperar 3 s nao custa 5 s do relogio.
+                # Beta 294: bandeira do bot no resgate com a espera
+                # INTEIRA descontada e sem o incremento salvando quem
+                # ja estourou (antes teto de 5 s + incremento
+                # devolvia tempo pensado: 10+5 fechava 10:00/10:05 em
+                # vez de 9:55). Mesma graca do jogador (clock_expired).
                 rescue_elapsed = max(0.0, time.time() - float(last_move_time))
-                rescue_discount = min(GAME_BOT_RESCUE_CLOCK_DISCOUNT_MAX_SECONDS, rescue_elapsed)
-                if time_initial > 0 and clock_expired(bot_clock - rescue_discount + float(time_increment or 0)):
+                rescue_discount = rescue_elapsed
+                if time_initial > 0 and clock_expired(bot_clock - rescue_discount):
                     flag_winner, flag_reason = check_timeout_fide(
                         board, 'white' if turn == 'w' else 'black')
                     flag_column = 'white_time' if turn == 'w' else 'black_time'
@@ -4578,9 +4654,13 @@ def game_state(game_id):
                         board.push(bot_obj)
                         fen = board.fen()
                         turn = 'w' if board.turn == chess.WHITE else 'b'
-                        # Desconto proporcional com teto (Beta 133, 500#109):
-                        # espera + tempo de calculo, nunca acima de 5 s.
-                        _discount = min(GAME_BOT_RESCUE_CLOCK_DISCOUNT_MAX_SECONDS, rescue_discount + max(0, _think) / GAME_MS_PER_SECOND)
+                        # Beta 294: desconto = espera inteira ate agora
+                        # (inclui o calculo do resgate) ou o pensamento
+                        # do motor, o maior -- sem teto devolvendo tempo.
+                        _discount = max(
+                            max(0.0, time.time() - float(last_move_time)),
+                            rescue_discount,
+                            max(0, _think) / GAME_MS_PER_SECOND)
                         if history[-1]['turn'] == 'w':
                             white_time = max(0.0, float(white_time) - _discount) + float(time_increment or 0)
                         else:
@@ -4791,6 +4871,17 @@ def game_state(game_id):
         "game_id": gid,
         "white_user": white_user or 'Aguardando...',
         "black_user": black_user or 'Aguardando...',
+        # Beta 294: exibicao sempre com nome atual + capa dos dois
+        # lados (white/black_user seguem username p/ comparacoes).
+        "white_display_name": white_display_name or white_user or 'Aguardando...',
+        "black_display_name": black_display_name or black_user or 'Aguardando...',
+        "white_banner": white_banner,
+        "black_banner": black_banner,
+        "white_frame": white_frame,
+        "black_frame": black_frame,
+        "opponent_display_name": opponent_display_name,
+        "opponent_banner": opponent_banner,
+        "opponent_frame": opponent_frame,
         "player_color": player_color,
         # Beta 132 (500#179): criador aguardando cor aleatoria nao e espectador.
         "waiting_creator": bool(status == 'waiting' and current_user and current_user == creator_user),
@@ -5742,7 +5833,9 @@ def game_replay(game_id):
             "SELECT games.id, games.white_user, games.black_user, games.game_type, games.time_initial, "
             "games.time_increment, games.history, games.status, games.winner, "
             "games.termination_reason, games.rated, games.classic_mode, games.created_at, "
-            "white_acc.display_name AS white_display, black_acc.display_name AS black_display "
+            "white_acc.display_name AS white_display, black_acc.display_name AS black_display, "
+            "white_acc.active_banner AS white_banner, black_acc.active_banner AS black_banner, "
+            "white_acc.active_frame AS white_frame, black_acc.active_frame AS black_frame "
             "FROM games "
             "LEFT JOIN users white_acc ON CAST(white_acc.username AS TEXT) = CAST(games.white_user AS TEXT) "
             "LEFT JOIN users black_acc ON CAST(black_acc.username AS TEXT) = CAST(games.black_user AS TEXT) "
@@ -5791,6 +5884,11 @@ def game_replay(game_id):
             # com userData.username p/ orientacao); o titulo usa *_display.
             "white_display": _as_text(game['white_display'] or game['white_user']),
             "black_display": _as_text(game['black_display'] or game['black_user']),
+            # Beta 294: capa atual dos dois no replay.
+            "white_banner": _as_text(game['white_banner']),
+            "black_banner": _as_text(game['black_banner']),
+            "white_frame": _as_text(game['white_frame']),
+            "black_frame": _as_text(game['black_frame']),
             "winner": _as_text(game['winner']), "status": _as_text(game['status']),
             "termination_reason": _as_text(game['termination_reason']), "played_at": _as_text(game['created_at']),
             "time_initial": _clamp_time_initial(game['time_initial'], GAME_PAYLOAD_DEFAULT_TIME_INITIAL_SECONDS), "time_increment": _clamp_time_increment(game['time_increment'], GAME_PAYLOAD_DEFAULT_TIME_INCREMENT_SECONDS),  # Beta 89/121: clamp
@@ -6396,8 +6494,12 @@ def game_chat_list(game_id):
         ).fetchall()
     has_more = len(rows) > GAME_CHAT_PAGE_SIZE
     rows = rows[:GAME_CHAT_PAGE_SIZE]
+    with get_db() as conn:
+        _chat_ids = player_identities(conn, [row['sender'] for row in rows])  # Beta 294
     messages = [
-        {"id": _safe_int(row['id'], 0), "sender": _as_text(row['sender']), "message": _strip_unsafe_chat_chars(_as_text(row['message'])), "created_at": _as_text(row['created_at'])}  # Beta 94/120; Beta 138: legado bidi nao volta
+        {"id": _safe_int(row['id'], 0), "sender": _as_text(row['sender']),
+         "sender_display_name": display_name_of(_chat_ids, row['sender']),  # Beta 294
+         "message": _strip_unsafe_chat_chars(_as_text(row['message'])), "created_at": _as_text(row['created_at'])}  # Beta 94/120; Beta 138: legado bidi nao volta
         for row in rows
     ]
     return jsonify({"messages": messages, "has_more": has_more,

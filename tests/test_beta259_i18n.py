@@ -72,8 +72,8 @@ def main():
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.293'" in read('core', 'config.py'),
-          'APP_VERSION beta.293')
+    check("'0.9.0-beta.294'" in read('core', 'config.py'),
+          'APP_VERSION beta.294')
     # featurePhrases.en: base da fatia (581 chaves).
     feat_en = pares(bloco(tpl, 'featurePhrases', 'en'))
     check(len(feat_en) == 1122,  # Beta 293: feature mesclado

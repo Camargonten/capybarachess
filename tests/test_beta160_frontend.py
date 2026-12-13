@@ -72,19 +72,20 @@ for rotulo in ("ct('declare')", "ct('donate')", "ct('checkin')",
 # Texto longo nao estoura: quebra nas linhas rotulo/valor e nos blocos
 # de mensagem do usuario; nome banido trunca; campo de gestao com teto.
 for trecho in (
-        '<span class="min-w-0 break-words">${escapeHtml(r[0])}</span>'
+        'class="min-h-[44px] min-w-0 break-words text-left font-semibold '
+        'text-slate-200 hover:text-amber-300">${escapeHtml(r[0])}</button>',
         '<span class="min-w-0 break-words text-right">',
         '<p class="text-xs break-words text-slate-300">'
         '<b>${escapeHtml(ct(\'pinned\'))}:</b>',
-        '<span class="min-w-0 truncate">${escapeHtml(b.username)}</span>',
+        'min-w-0 truncate text-left font-semibold hover:text-amber-300">${escapeHtml(b.display_name || b.username)}</button>',
         'text-slate-100 w-full min-w-0"></label>',
         'max-w-full break-words">${escapeHtml(ct(\'level\'))}'):
     check(trecho in tpl, f'guarda de largura: {trecho[:52]}')
 
 # Seguranca intacta: nenhum escapeHtml/innerHTML a mais ou a menos
 # (contagens da Beta 159), sem texto novo para traduzir.
-check(tpl.count('escapeHtml(') == 232, 'escapeHtml intacto (232)')
-check(tpl.count('innerHTML') == 69, 'innerHTML sem novo uso (69)')
+check(tpl.count('escapeHtml(') == 286, 'escapeHtml intacto (286, Beta 294)')
+check(tpl.count('innerHTML') == 81, 'innerHTML auditado (81, Beta 294)')
 
 scripts = re.findall(r'<script>(.*?)</script>', tpl, re.S)
 big = max(scripts, key=len)

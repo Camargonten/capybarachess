@@ -94,7 +94,7 @@ for nome, valor in ESPERADAS.items():
     check(f'{nome} = {valor}\n' in social_src,
           f'constante {nome} = {valor}')
     check(social_src.count(nome) >= 2, f'{nome} usada alem da definicao')
-check(social_src.count('SOCIAL_RATE_WINDOW_SECONDS') == 68,  # Beta 179: +16 rotas chat/desafio/enquete/evento/torneio/export
+check(social_src.count('SOCIAL_RATE_WINDOW_SECONDS') == 69,  # Beta 179: +16 rotas chat/desafio/enquete/evento/torneio/export
       'janela de 60s nas 14 rotas do dominio + 10 do dominio da '
       'Beta 176 + mencao no comentario + definicao')
 check(social_src.count('GIFT_TTL_DAYS') == 5,
@@ -217,10 +217,10 @@ r = alice.post('/gifts', json={'recipient': 'bob175',
                                'item_id': 'banner_pawn',
                                'message': 'x' * 200})
 d = r.get_json()
-check(r.status_code == 200 and d['total_charged'] == 70
+check(r.status_code == 200 and d['total_charged'] == 80
       and um("SELECT coins FROM users WHERE username='alice175'")
-      == saldo0 - 70,
-      f'recado de 200 aceito, cobra 20+50=70 ({d})')
+      == saldo0 - 80,
+      f'recado de 200 aceito, cobra 30+50=80 (Beta 294) ({d})')
 gift1 = d['gift_id']
 r = alice.post('/gifts', json={'recipient': 'bob175',
                                'item_id': 'banner_pawn'})
@@ -233,9 +233,9 @@ check(r.status_code == 403, 'presente p/ nao-amigo recusado')
 limpa_limites()
 r = alice.post('/gifts/cancel', json={'gift_id': gift1})
 d = r.get_json()
-check(r.status_code == 200 and d['refunded'] == 70
+check(r.status_code == 200 and d['refunded'] == 80
       and um("SELECT coins FROM users WHERE username='alice175'") == saldo0,
-      f'cancelamento estorna os 70 exatos ({d})')
+      f'cancelamento estorna os 80 exatos ({d})')
 r = alice.post('/gifts/cancel', json={'gift_id': gift1})
 check(r.status_code == 404
       and um("SELECT coins FROM users WHERE username='alice175'") == saldo0,
@@ -260,8 +260,8 @@ saldo1 = um("SELECT coins FROM users WHERE username='alice175'")
 r = bob.post('/gifts/respond', json={'gift_id': gift3, 'accept': False})
 check(r.status_code == 200
       and um("SELECT coins FROM users WHERE username='alice175'")
-      == saldo1 + 180,
-      'recusa estorna preco+taxa (130+50)')
+      == saldo1 + 310,
+      'recusa estorna preco+taxa (260+50, Beta 294)')
 
 # Presente vencido (8 dias), futuro distante e data ilegivel expiram
 # na resposta com estorno unico; dentro da validade (6 dias) aceita.

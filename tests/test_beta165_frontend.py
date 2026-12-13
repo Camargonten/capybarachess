@@ -117,8 +117,8 @@ check('Beta 165 (300#297)' in custom,
 # --- 3. 300#293: contagens ------------------------------------------
 check(css_nc.count('!important') == 20,
       '!important no beta.css: 67 -> 20 (Beta 166)')
-check(len(re.findall(r'z-index\s*:', css_nc)) == 25,  # Beta 186: setas fundidas (300#292)
-      'z-index no beta.css intacto (25)')
+check(len(re.findall(r'z-index\s*:', css_nc)) == 27,  # Beta 294: sticky pos-jogo (antes Beta 186)
+      'z-index no beta.css intacto (27, Beta 294)')
 check(custom_nc.count('!important') == 0,
       'custom.css sem !important')
 # Nenhuma outra declaracao de position para os botoes de iniciar
@@ -286,7 +286,12 @@ fontes = sem_style + fontes_js
 # chessboardjs. Qualquer outra classe sem uso e seletor morto.
 dinamicas = {'piece-skin-capy', 'piece-skin-meme', 'piece-skin-pixel',
              'capybara-guide-party', 'capybara-guide-support',
-             'notation-322f9'}
+             'notation-322f9', 'penta-aura', 'penta-name-effect',
+             'frame-frame_penta_aurora', 'frame-frame_penta_bloom',
+             'frame-frame_penta_ember', 'frame-frame_penta_frost',
+             'frame-frame_penta_nebula', 'frame-frame_penta_ocean',
+             'frame-frame_penta_prism', 'frame-frame_penta_solar',
+             'frame-frame_penta_storm', 'frame-frame_penta_void'}  # Beta 294: premium dinamico
 for nome, texto in (('beta.css', css_nc), ('custom.css', custom_nc)):
     classes = set()
     for ctx, sel, body in parse(texto):
@@ -299,8 +304,8 @@ check('piece-skin-' in fontes and "capybara-guide-' + (mood" in fontes_js,
       'prefixos dinamicos piece-skin-/capybara-guide- provam as vivas')
 
 # Seguranca intacta: nenhum JS/template alterado nesta frente.
-check(tpl.count('escapeHtml(') == 232, 'escapeHtml intacto (232)')
-check(tpl.count('innerHTML') == 69, 'innerHTML sem novo uso (69)')
+check(tpl.count('escapeHtml(') == 286, 'escapeHtml intacto (286, Beta 294)')
+check(tpl.count('innerHTML') == 81, 'innerHTML auditado (81, Beta 294)')
 
 print()
 if errors:

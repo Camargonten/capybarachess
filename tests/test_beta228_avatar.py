@@ -71,8 +71,8 @@ def make_image(fmt, size, color=(200, 60, 60)):
     return buf.getvalue()
 
 
-check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta253')
-check('shell-v293' in read('static', 'sw.js'), 'SW v228')
+check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta253')
+check('shell-v294' in read('static', 'sw.js'), 'SW v228')
 check('Pillow==13.0.0' in read('requirements.txt'), 'Pillow pinado no requirements (Beta 292: pip-audit)')
 check('Pillow==13.0.0' in read('requirements.lock.txt'), 'Pillow pinado no lock (Beta 292)')
 

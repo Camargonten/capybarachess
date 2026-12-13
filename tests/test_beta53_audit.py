@@ -155,8 +155,8 @@ check(offers['draw_offer_count'] in (0, None) and offers['status'] == 'active',
       f"cancel contra bot não consome proposta (count={offers['draw_offer_count']}, status={offers['status']})")
 
 # --- versão -----------------------------------------------------------------
-check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v293' in read('static', 'sw.js'), 'service worker v63')
+check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v294' in read('static', 'sw.js'), 'service worker v63')
 
 if errors:
     print(f'\n{len(errors)} falha(s): {errors}')

@@ -89,7 +89,7 @@ check(m is not None, 'bloco JS Beta 149 presente')
 block = m.group(1) if m else ''
 check('setInterval' not in block, 'sem polling novo')
 check('.innerHTML' not in block, 'sem innerHTML (nome so via textContent)')
-check('label.textContent = name' in block
+check('label.textContent = detail.display_name || name' in block
       and 'button.addEventListener' in block,
       'lista montada com textContent + addEventListener')
 check('directChallengesOptOutBusy' in block
@@ -161,6 +161,10 @@ check('applyI18nData' in tpl, 'i18n aplicado (Beta 293)')
 # --- Harness Node: executa as funcoes extraidas ------------------------
 harness = r'''
 'use strict';
+// Beta 294: helpers de identidade fora do bloco extraido.
+const safeArray = v => Array.isArray(v) ? v : [];
+const validBannerId = id => !!id;
+const shopItemImageUrl = id => '/static/' + id + '.svg';
 // DOM falso minimo: so o que o bloco Beta 149 usa.
 class El {
   constructor(tag) {

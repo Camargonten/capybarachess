@@ -100,7 +100,6 @@ VALS = {
     'GAME_BOT_RESCUE_LOW_CLOCK_SECONDS': 2.0,
     'GAME_BOT_RESCUE_LOW_CLOCK_THRESHOLD_SECONDS': 15,
     'GAME_BOT_RESCUE_IDLE_SECONDS': 7.0,
-    'GAME_BOT_RESCUE_CLOCK_DISCOUNT_MAX_SECONDS': 5.0,
     'GAME_BOT_RATING_DEFAULT': 500,
     'GAME_ACTIVE_GAMES_MAX': 3,
     'GAME_CREATION_PENDING_MAX': 10,
@@ -222,7 +221,7 @@ def _hash_normalizado():
     return hashlib.sha256(ast.dump(tree).encode()).hexdigest()
 
 check(_hash_normalizado()
-      == 'a2d7dc81ccb7c625763d4ecec90cd1e2e90037c3e6c503a97fb0256466eb2423',
+      == 'a1546a3a5f853d1c1391da36e1b57ff478b0e40952fd10c2eb12695cedaabf2b',
       'AST normalizado identico ao da Beta 185 (mesmos valores)')
 
 # --- constantes no modulo real ------------------------------------------

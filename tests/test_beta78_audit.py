@@ -254,7 +254,7 @@ check('timeoutClaimInFlight' in tpl, 'claim de timeout com trava em voo')
 
 # --- 9. Versão ------------------------------------------------------------------
 config_py = read('core', 'config.py')
-check("'0.9.0-beta.293'" in config_py, 'APP_VERSION beta.204')
+check("'0.9.0-beta.294'" in config_py, 'APP_VERSION beta.204')
 
 if errors:
     raise SystemExit(f'Beta 78 audit: {len(errors)} falha(s): {errors}')

@@ -62,7 +62,6 @@ ESPERADAS = {
     'GAME_BOT_RESCUE_LOW_CLOCK_SECONDS': (2.0, 2),
     'GAME_BOT_RESCUE_LOW_CLOCK_THRESHOLD_SECONDS': (15, 3),  # Beta 197: +1 uso no resgate
     'GAME_BOT_RESCUE_IDLE_SECONDS': (7.0, 2),
-    'GAME_BOT_RESCUE_CLOCK_DISCOUNT_MAX_SECONDS': (5.0, 3),
 }
 for nome, (valor, usos) in ESPERADAS.items():
     check(f'{nome} = {valor}  #' in game_src,
@@ -204,8 +203,8 @@ def _hash_normalizado():
 
 
 check(_hash_normalizado()
-      == '46944c1c2d495343762ae0434b67929ec42fcf2eab7c05a14c6d102c3f2e0839',
-      'AST normalizado identico ao da Beta 292 (re-travado: tempo so desafio) (re-travado; antes Beta 185 (hash repinnado)')
+      == 'aee3562bbda6aa3bf60165e5ce13905f94c6a18380d91822ca7a8d89045db856',
+      'AST normalizado identico ao da Beta 294 (re-travado: tempo so desafio) (re-travado; antes Beta 185 (hash repinnado)')
 
 # --- constantes no modulo real ------------------------------------------
 import blueprints.game as game  # noqa: E402
@@ -216,14 +215,12 @@ check(game.GAME_BOT_RESCUE_LOW_CLOCK_THRESHOLD_SECONDS == 15,
       'modulo: limiar 15')
 check(game.GAME_BOT_RESCUE_IDLE_SECONDS == 7.0,
       'modulo: espera normal 7.0')
-check(game.GAME_BOT_RESCUE_CLOCK_DISCOUNT_MAX_SECONDS == 5.0,
-      'modulo: teto do desconto 5.0')
+# Beta 294: teto do desconto removido (devolvia tempo pensado).
+check(not hasattr(game, 'GAME_BOT_RESCUE_CLOCK_DISCOUNT_MAX_SECONDS'),
+      'modulo: sem teto de desconto do bot (Beta 294)')
 check(game.GAME_BOT_RESCUE_LOW_CLOCK_SECONDS
       < game.GAME_BOT_RESCUE_IDLE_SECONDS,
       'espera baixa menor que a normal (relogio nao pode custar bandeira)')
-check(game.GAME_BOT_RESCUE_CLOCK_DISCOUNT_MAX_SECONDS
-      < game.GAME_BOT_RESCUE_IDLE_SECONDS,
-      'desconto nunca maior que a espera que o originou')
 
 print()
 if errors:

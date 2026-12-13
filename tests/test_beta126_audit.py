@@ -27,8 +27,8 @@ def read(*parts):
 
 tpl = read('templates', 'index.html', 'index.html')
 studies_js = read('static', 'capybara-studies.js')
-check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl,
+check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v294' in read('static', 'sw.js') and '?v=beta294' in tpl,
       'SW/assets beta128')
 check('body.beta-focus #connection-toast' in tpl,
       'regra CSS do Gabriel preservada')
@@ -36,8 +36,8 @@ check('body.beta-focus #connection-toast' in tpl,
 # 1. Falas dos bots: 12 bots x (start+catch) x 7 idiomas.
 block = tpl[tpl.index('const botPersonalities'):tpl.index('const botEventLines')]
 for lang in ('pt', 'en', 'es', 'fr', 'ru', 'de', 'hi'):
-    check(block.count(lang + ":'") == 24,
-          f'botPersonalities {lang} em 24 falas ({block.count(lang + chr(58) + chr(39))})')
+    check(block.count(lang + ":'") == 26,
+          f'botPersonalities {lang} em 26 falas ({block.count(lang + chr(58) + chr(39))})')
 check('emoji:' not in block, 'campo emoji morto removido (300#267)')
 check('function toggleBotList' not in tpl
       and 'function syncBotSelection' not in tpl,
@@ -136,7 +136,7 @@ check(r.status_code == 200 and '[Black "b126_bia"]' in ok_pgn
 # 5. HTTP vivo.
 limiter._requests.clear()
 r = ana.get('/health')
-check(r.status_code == 200 and '0.9.0-beta.293' in r.get_data(as_text=True),
+check(r.status_code == 200 and '0.9.0-beta.294' in r.get_data(as_text=True),
       'health beta128')
 check(ana.get('/').status_code == 200, 'home 200')
 

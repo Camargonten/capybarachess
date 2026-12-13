@@ -1,7 +1,35 @@
 # Capybara Chess — Requisitos auditados
 
 Legenda: `[x]` atendido e auditado (com evidência), `[ ]` ainda falta
-confirmar ou fazer. Atualizado na Beta 293 (2026-12-13).
+confirmar ou fazer. Atualizado na Beta 294 (2026-12-13).
+
+## Beta 294 (nome/capa/moldura em tudo + relogio do bot)
+
+- [x] Relogio do bot: desconto = pensamento inteiro (parede ou
+  think_ms, o maior), sem teto; resgate idem; 10+5 pensou 10 s
+  fecha 9:55 em todos os ritmos (tests/test_beta294_clock.py).
+- [x] Renomear propaga: exibicao le display_name atual em clube,
+  ranks, amigos, chat/DM, desafios, partida/espectador, replay.
+- [x] Capa nos ranks (online/Bermuda), clube, amigos, partida.
+- [x] Moldura nos cabecalhos da partida (online/bot/espectador).
+- [x] Perfil clicavel no clube e na partida (botao/teclado).
+- [x] Voltar ao Menu primeiro, grande e sempre visivel no
+  pos-partida (sticky + rolagem zerada no fim; regressao em
+  test_beta294_identity.py).
+- [x] Resultado da analise: fases, total, performance estimada,
+  contagem por mineral e descricao ao tocar (11 idiomas;
+  test_beta294_analysis.py).
+- [x] Missoes: resgatavel no topo, resgatada nas concluidas,
+  missoes do dia 5/dia com rotacao seg-dom e resgate 1x/dia
+  (test_beta294_missions.py).
+- [x] Economia auditada e precos reajustados por faixa
+  (total 5.700 -> 14.410, mediana 190 -> 430, teto 450 -> 1.350).
+- [x] Conquistas 3 abas: Titulos | Diplomas (30) | Vitrine (ate 3
+  no perfil); missoes fora da tela e do contador.
+- [x] Pentacoin: catalogo 10/10/10 animado + utilidades, pacotes
+  desligados, concessao rara 1x, ADM com premium automatico.
+- [ ] Teste visual do Gabriel no PC/celular (clube, ranks, partida,
+  pos-partida com Voltar ao Menu).
 
 ## Beta 293 (fluidez e carregamento, 6 itens)
 
