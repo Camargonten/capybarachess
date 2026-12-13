@@ -35,12 +35,13 @@ def read(*parts):
 
 def main():
     tpl = read('templates', 'index.html', 'index.html')
+    tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
     kids = read('static', 'capybara-kids.js')
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.291'" in read('core', 'config.py'),
-          'APP_VERSION beta.291')
+    check("'0.9.0-beta.293'" in read('core', 'config.py'),
+          'APP_VERSION beta.293')
     for code, nome in [('zh', '中文（简体）'), ('uk', 'Українська'),
                        ('tr', 'Türkçe'), ('ar', 'العربية')]:
         check("%s: '%s'" % (code, nome) in tpl,
@@ -60,7 +61,7 @@ def main():
     check("featurePhrases.en?.[source]" in tpl
           and "currentLanguage === 'zh'" in tpl,
           'localize cai para o ingles nos +4 idiomas (fatia 1)')
-    check(tpl.count("['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar']") == 2,
+    check(tpl.count("['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar']") == 3,  # Beta 293: +loader i18n
           'whitelist de boot (salvo + navegador) com os 11 idiomas')
     check("document.documentElement.dir = currentLanguage === 'ar' ? 'rtl' : 'ltr';" in tpl,
           'setLanguage liga RTL so no arabe')

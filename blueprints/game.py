@@ -35,6 +35,7 @@ from core.bot_identity import OFFICIAL_BOT_COUNTRIES, classic_bot_country
 from core.constants import (
     CLASSIC_BONUS_BOTS, CLASSIC_BOT_NUMBER_MAX, CLASSIC_MODES, MISSION_DEFINITIONS,
     TIME_CONTROLS, DEFAULT_TIME_CONTROL, parse_time_control, canonical_time_control,
+    is_preset_time_control,  # Beta 292: personalizado so em desafio
     SEAL_WINS_REQUIRED, BOT_SEALS, OFFICIAL_BOT_NAMES,
     OFFICIAL_BOT_RATINGS, BOT_SEAL_BY_NUMBER, BOT_NUMBER_BY_SEAL,
     NEW_ACCOUNT_RATING,  # Beta 185 (300#100): rating reserva unico (400)
@@ -265,7 +266,10 @@ GAME_RANKED_MIN_OFFSET_CEILING = 200  # teto aceito do min_offset
 GAME_RANKED_MAX_OFFSET_FLOOR = -300  # piso aceito do max_offset
 GAME_RANKED_MAX_OFFSET_CEILING = 100000  # teto aceito do max_offset
 GAME_RANKED_OPEN_OFFSET_THRESHOLD = 9999  # |offset| ate aqui e faixa aberta
-# Beta 289 (500#120): a fila ranqueada so aceita os ritmos prontos
+# Beta 292 (regra do Gabriel): tempo personalizado SO em convite
+# de desafio direto e em desafio por link. Bot/Bermuda/fila/clube/
+# restore so ritmo pronto (is_preset_time_control); a fila ja era
+# assim desde a Beta 289 (500#120), agora vale para todo o resto.
 # (TIME_CONTROLS). Ritmo personalizado obscuro (ex.: 173,7) era um
 # canal privado: duas contas combinadas entravam no mesmo ritmo raro
 # e se encontravam na fila valendo rating/moedas, sem enfrentar
@@ -2235,6 +2239,11 @@ def game_create():
         time_control = random.choice(_pool)
     if not isinstance(time_control, str) or parse_time_control(time_control) is None:
         return jsonify({"error": "Controle de tempo inválido."}), 400
+    # Beta 292 (regra do Gabriel): contra bot (inclui Bermuda) so
+    # ritmo pronto; personalizado so no desafio por link (mode
+    # pvp aqui) e no convite direto (blueprints/social.py).
+    if mode == 'bot' and not is_preset_time_control(time_control):
+        return jsonify({"error": "Controle de tempo inválido."}), 400
 
     if mode == 'pvp' and (rated or bermuda_value):
         authenticated_username = session.get('username')
@@ -2299,10 +2308,20 @@ def game_create():
         bonus_index = bot_number - GAME_BOT_BONUS_MIN_NUMBER
         if 0 <= bonus_index < len(CLASSIC_BONUS_BOTS) and not classic_mode:
             # Bots extras: podem ser desafiados na aba Bots, mas não calibram nem dão selo.
-            bonus_name, bot_rating = CLASSIC_BONUS_BOTS[bonus_index]
-            bot_name = f"Bot: {bonus_name}"
+            bonus_name, bonus_rating = CLASSIC_BONUS_BOTS[bonus_index]
+            # Beta 292: slider diferente do rating do bonus vira
+            # personalizado (antes o slider era ignorado em silencio
+            # e o bot jogava com a forca do catalogo, nao a escolhida).
+            if bot_rating != bonus_rating:
+                bot_name = f"Bot: Personalizado {bot_rating}"
+                bot_number = 0
+                seal = ''
+                opponent_country = ''
+            else:
+                bot_name = f"Bot: {bonus_name}"
             seal = ''
-            opponent_country = classic_bot_country(bot_number)
+            if bot_number:
+                opponent_country = classic_bot_country(bot_number)
         elif classic_mode or bot_number > GAME_BOT_OFFICIAL_MAX_NUMBER:
             # Beta 130 (500#181): erro diz o que falta — bot 13-700 sem
             # classic_mode nao e "ritmo invalido", e bot do Bermuda que
@@ -4108,7 +4127,7 @@ def game_restore():
     time_control = _text_field(data.get('time_control', ''))
     color = data.get('color')
     if (not username or not isinstance(history_uci, list) or len(history_uci) > GAME_RESTORE_MAX_HISTORY_ITEMS
-            or color not in ('white', 'black') or parse_time_control(time_control) is None
+            or color not in ('white', 'black') or not is_preset_time_control(time_control)
             or not all(has_uci_format(move) for move in history_uci)):
         return jsonify({"error": "Dados da partida inválidos."}), 400
     if bot_number is None or not (1 <= bot_number <= GAME_BOT_OFFICIAL_MAX_NUMBER or GAME_BOT_BONUS_MIN_NUMBER <= bot_number <= CLASSIC_BOT_NUMBER_MAX):

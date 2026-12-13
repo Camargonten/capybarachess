@@ -34,6 +34,7 @@ def read(*parts):
 
 
 tpl = read('templates', 'index.html', 'index.html')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 css = read('static', 'capybara-beta.css')
 
 check(re.search(r"APP_VERSION = '0\.9\.0-beta\.\d+'",
@@ -131,7 +132,7 @@ check('if (guideTourActive) renderTutorialStep();' in tpl,
 passos_pt = next(l for l in tpl.splitlines()
                  if 'const tutorialSteps =' in l)
 inicio = tpl.index('const languageText = {')
-fim = tpl.index('const pagePhrases = {')
+fim = tpl.index('const pagePhrases = Object.create')  # Beta 293
 bloco = tpl[inicio:fim]
 pos_inicio = tpl.index('function positionGuideCapy()')
 pos_fim = tpl.index('function renderTutorialStep()')

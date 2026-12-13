@@ -26,8 +26,8 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v291' in read('static', 'sw.js') and '?v=beta291' in tpl, 'SW/assets beta125')
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl, 'SW/assets beta125')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 check('classic_rematch_decisions' not in read('blueprints', 'user.py'),
       'rematch sem dict de sessao rerrolavel')
@@ -241,7 +241,7 @@ check('b124hist' in hist_ids, f'historico legitimo na 1a pagina ({hist_ids[:3]})
 # 5. HTTP vivo.
 limiter._requests.clear()
 r = ana.get('/health')
-check(r.status_code == 200 and '0.9.0-beta.291' in r.get_data(as_text=True),
+check(r.status_code == 200 and '0.9.0-beta.293' in r.get_data(as_text=True),
       'health beta125')
 check(ana.get('/').status_code == 200, 'home 200')
 

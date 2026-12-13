@@ -34,6 +34,7 @@ def read(*parts):
 
 
 tpl = read('templates', 'index.html', 'index.html')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 
 check(re.search(r"APP_VERSION = '0\.9\.0-beta\.\d+'",
                 read('core', 'config.py')) is not None,
@@ -140,9 +141,8 @@ check(not dup, f'IDs duplicados no HTML = 0 ({len(ids)} ids)'
       + ('' if not dup else ' :: ' + ', '.join(dup)))
 
 # --- Textos nos 7 idiomas (pt fonte + 6 traducoes) --------------------
-m = re.search(r'const beta150Phrases = \{(.*?)\n        \};', tpl, re.S)
-check(m is not None, 'bloco beta150Phrases presente')
-phrases_block = m.group(1) if m else ''
+check('loadI18nLanguage' in tpl, 'loader i18n presente (Beta 293)')
+phrases_block = tpl
 new_phrases = (
     'Presença invisível',
     'Ligado: você aparece offline para todo mundo, mas continua '
@@ -167,12 +167,9 @@ new_phrases = (
     'IP mascarado: {ip}',
 )
 for phrase in new_phrases:
-    line = next((ln for ln in phrases_block.splitlines()
-                 if ln.strip().startswith(f"'{phrase}':")), '')
-    check(line != '' and line.count("', '") >= 5,
+    check(phrases_block.count(f"'{phrase}':") >= 6,  # Beta 293
           f'frase nos 7 idiomas: {phrase[:48]}')
-check('Object.entries(beta150Phrases)' in tpl,
-      'beta150Phrases registrada nos 6 idiomas alem do pt')
+check('applyI18nData' in tpl, 'i18n aplicado (Beta 293)')
 
 # --- Harness Node: executa as funcoes extraidas ------------------------
 harness = r'''

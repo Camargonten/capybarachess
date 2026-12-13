@@ -41,12 +41,13 @@ def read(*parts):
 
 def main():
     tpl = read('templates', 'index.html', 'index.html')
+    tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
     kids = read('static', 'capybara-kids.js')
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.291'" in read('core', 'config.py'),
-          'APP_VERSION beta.291')
+    check("'0.9.0-beta.293'" in read('core', 'config.py'),
+          'APP_VERSION beta.293')
     # Bug da fatia 5: allLabels completo nos 11 idiomas + guarda.
     inicio = tpl.index('const allLabels = {')
     trecho = tpl[inicio:tpl.index('};', inicio)]
@@ -82,13 +83,13 @@ def main():
     for lang in ('zh', 'uk', 'tr', 'ar'):
         bloco = seg[seg.index('            %s: {' % lang):]
         bloco = bloco[:bloco.index('\n            }')]
-        chaves = re.findall(r'^                "(.*?)": ', bloco, re.M)
-        check(len(chaves) == 1246,  # Beta 290
-              'additionalPagePhrases %s: 1246 frases centrais (Beta 290) (%d)'
+        chaves = re.findall(r"^                '(.*?)': ", bloco, re.M)  # Beta 293: helper aspas simples
+        check(len(chaves) == 1246,  # Beta 293: mesclado, sem duplicada
+              'additionalPagePhrases %s: 1246 frases centrais (Beta 293) (%d)'
               % (lang, len(chaves)))
-    check('"Tier Stockfish {level}/16": "Stockfish 等级 {level}/16"' in seg,
+    check("'Tier Stockfish {level}/16': 'Stockfish 等级 {level}/16'" in seg,
           'placeholder {level} preservado em zh')
-    check('"Tier Stockfish {level}/16": "Рівень Stockfish {level}/16"' in seg,
+    check("'Tier Stockfish {level}/16': 'Рівень Stockfish {level}/16'" in seg,
           'placeholder {level} preservado em uk')
     for frag in ('探索', '准备开始', '胜利！',
                  'Готово до гри', 'Перемога!',

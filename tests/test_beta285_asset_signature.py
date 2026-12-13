@@ -8,7 +8,7 @@ o gate scripts/check_asset_signatures.py reprova os dois desvios e
 roda no CI a cada push.
 
 Rode contra um banco VAZIO/descartavel:
-    DATABASE_PATH=/tmp/beta291.db python3 tests/test_beta285_asset_signature.py
+    DATABASE_PATH=/tmp/beta293.db python3 tests/test_beta285_asset_signature.py
 """
 import glob
 import importlib.util
@@ -93,13 +93,13 @@ notice = read('NOTICE.md')
 check('check_asset_signatures.py' in notice and 'cburnett' in notice,
       'NOTICE.md documenta assinatura + cburnett')
 
-# 8) Pinos de versao beta291.
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.291')
-check('capybara-beta-shell-v291' in read('static', 'sw.js'), 'SW shell-v291')
-check('?v=beta291' in read('templates', 'index.html', 'index.html'),
-      'template ?v=beta291')
-check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.291'),
-      'changelog no topo beta.291')
+# 8) Pinos de versao beta293.
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.293')
+check('capybara-beta-shell-v293' in read('static', 'sw.js'), 'SW shell-v293')
+check('?v=beta293' in read('templates', 'index.html', 'index.html'),
+      'template ?v=beta293')
+check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.293'),
+      'changelog no topo beta.293')
 
 print(f'\n{len(errors)} falha(s)')
 sys.exit(1 if errors else 0)

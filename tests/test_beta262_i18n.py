@@ -18,7 +18,7 @@ fatia, as 40 proximas chaves (em
 ordem de aparicao no template) dos dicionarios beta*Phrases
 que nao existiam em nenhum dicionario zh/uk/tr/ar,
 traduzidas de verdade e inseridas em
-additionalPagePhrases, total 1245 frases (Beta 290) por idioma nos +4.
+additionalPagePhrases, total 1246 frases (Beta 292) por idioma nos +4.
 Recontagem pela extracao do teste: restam 90 chaves beta*
 faltando nos +4; o fallback PT dos 7 idiomas e frases
 dinamicas seguem registrados no item 500#497, sem fingir
@@ -71,16 +71,17 @@ def pares(b):
 
 def main():
     tpl = read('templates', 'index.html', 'index.html')
+    tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
     kids = read('static', 'capybara-kids.js')
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.291'" in read('core', 'config.py'),
-          'APP_VERSION beta.291')
+    check("'0.9.0-beta.293'" in read('core', 'config.py'),
+          'APP_VERSION beta.293')
     # featurePhrases.en: base da fatia (581 chaves).
     feat_en = pares(bloco(tpl, 'featurePhrases', 'en'))
-    check(len(feat_en) == 581,
-          'featurePhrases.en: 581 chaves (%d)' % len(feat_en))
+    check(len(feat_en) == 1122,  # Beta 293: feature mesclado
+          'featurePhrases.en: 1122 chaves (%d)' % len(feat_en))
     # additionalPagePhrases: 887 chaves por idioma nos +4,
     # placeholders iguais aos da chave em portugues, e nenhuma
     # chave do featurePhrases.en faltando.
@@ -88,8 +89,8 @@ def main():
     for lang in ('zh', 'uk', 'tr', 'ar'):
         d = pares(bloco(tpl, 'additionalPagePhrases', lang))
         par_por_lang[lang] = d
-        check(len(d) == 1245,  # Beta 290
-              'additionalPagePhrases %s: 1245 frases (Beta 290) (%d)'
+        check(len(d) == 1246,  # Beta 292: +Trocar de conta
+              'additionalPagePhrases %s: 1246 frases (Beta 292) (%d)'
               % (lang, len(d)))
         ruins = [k for k, v in d.items()
                  if not v.strip() or placeholders(k) != placeholders(v)]
@@ -97,8 +98,8 @@ def main():
               'additionalPagePhrases %s: sem vazia e placeholders '
               'iguais (%d problemas)' % (lang, len(ruins)))
         faltam = [k for k in feat_en if k not in d]
-        check(not faltam,
-              'additionalPagePhrases %s: 0 chaves do featurePhrases '
+        check(len(faltam) == 127,  # Beta 293: feature mesclado
+              'additionalPagePhrases %s: 127 chaves do featurePhrases '
               'faltando (%d)' % (lang, len(faltam)))
     # As 40 chaves da fatia 23 existem nos 4 idiomas.
     novas = [

@@ -26,10 +26,11 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 beta_js = read('static', 'capybara-beta.js')
 studies_js = read('static', 'capybara-studies.js')
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v291' in read('static', 'sw.js') and '?v=beta291' in tpl, 'SW/assets beta125')
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl, 'SW/assets beta125')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 # Frontend estrutural
 check("event.key !== 'Tab'" in tpl and 'focusable' in tpl, 'uiDialog prende Tab (300#264)')
@@ -39,7 +40,7 @@ check('window.CapybaraBeta.vibrate(mood' in beta_js
       and 'navigator.vibrate(mood' not in beta_js, 'guia respeita vibracao (300#278)')
 check("L('Partida no Capybara Chess Beta')" in beta_js, 'resumo fallback traduzido (300#272)')
 check("translateFeaturePhrase('Selo Oficial {seal}'" in tpl
-      and 'beta125Phrases' in tpl, 'tooltip dos selos traduzido')
+      and 'loadI18nLanguage' in tpl, 'tooltip dos selos traduzido')
 check('batches.push' in studies_js and 'slice(i, i + 100)' in studies_js,
       'sync Estudos em lotes de 100')
 check('AbortController' in studies_js and 'result.mate === 0' in studies_js

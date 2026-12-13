@@ -26,6 +26,7 @@ def read(*parts):
 
 
 html = read('templates', 'index.html', 'index.html')
+html = __import__('i18n_fonte').com_dicionarios(html)  # Beta 293 (item 6): dicionarios em static/i18n/
 
 # Frases novas da Beta 50 existem nos 6 blocos de featurePhrases.
 NEW_PHRASES = [
@@ -83,9 +84,9 @@ check('/game/${joinGid}/' not in html, 'joinGid sempre com encodeURIComponent')
 check('/game/${gid}/state' not in html, 'gid sempre com encodeURIComponent')
 
 # Versão 50 nos três lugares.
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v291' in read('static', 'sw.js'), 'service worker v63')
-check('?v=beta58' not in html and '?v=beta291' in html, 'assets na versão beta51')
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v293' in read('static', 'sw.js'), 'service worker v63')
+check('?v=beta58' not in html and '?v=beta293' in html, 'assets na versão beta51')
 
 if errors:
     raise SystemExit(f'{len(errors)} falha(s): {errors}')

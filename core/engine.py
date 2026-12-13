@@ -616,8 +616,13 @@ def categorize_time_control(time_initial: int, time_increment: int = 0) -> str:
 UCI_ELO_FLOOR = 1320
 
 def blunder_chance(rating: int) -> float:
-    """Chance of a random legal move below the UCI_Elo floor (300 -> 65%, 1320 -> 5%)."""
-    points = ((300, 0.65), (500, 0.50), (700, 0.38), (900, 0.27), (1100, 0.16), (1320, 0.05))
+    """Beta 292: chance de erro grosseiro ponderado abaixo do piso UCI.
+
+    A calibracao antiga somava blunder frequente com escolha quase
+    sempre boa no depth 2; o benchmark mostrou bot fraco forte demais
+    e descontinuidade perto de 1320. Agora o erro principal vem da
+    amostragem por perda (temperatura) e esta cauda e menor."""
+    points = ((300, 0.65), (500, 0.57), (700, 0.45), (900, 0.33), (1100, 0.20), (1320, 0.08))
     # Beta 96: rating texto/None/NaN nao derruba o bot.
     try:
         rating = float(rating)
@@ -630,6 +635,95 @@ def blunder_chance(rating: int) -> float:
         if rating <= r2:
             return p1 + (p2 - p1) * (rating - r1) / (r2 - r1)
     return points[-1][1]
+
+def _interpolate_points(points, rating):
+    rating = max(points[0][0], min(points[-1][0], float(rating)))
+    for (r1, v1), (r2, v2) in zip(points, points[1:]):
+        if rating <= r2:
+            return v1 + (v2 - v1) * (rating - r1) / (r2 - r1)
+    return points[-1][1]
+
+
+def bot_strength_parameters(bot_rating) -> dict:
+    """Beta 292: mapeamento unico rating -> parametros do Stockfish.
+
+    Monotonico por construcao: temperatura e blunder caem quando o
+    rating sobe; UCI_Elo sobe ate 2999; 3000 e forca total (teto real,
+    sem cap escondido). A faixa real do binario e aplicada em
+    _configure_bot_strength, porque producao (Debian bookworm) traz
+    Stockfish 15.1 com UCI_Elo maximo 2850 -- pedir 3000 levantava
+    EngineError no python-chess e o Fish nunca calculava lance."""
+    try:
+        rating = int(float(bot_rating))
+    except (TypeError, ValueError, OverflowError):
+        rating = 500
+    rating = max(100, min(3000, rating))
+    if rating >= 3000:
+        return {'rating': rating, 'mode': 'full', 'uci_elo': None,
+                'temperature_cp': 0.0, 'blunder_chance': 0.0,
+                'depth': None, 'multipv': 1}
+    if rating >= UCI_ELO_FLOOR:
+        return {'rating': rating, 'mode': 'uci_elo', 'uci_elo': rating,
+                'temperature_cp': 0.0, 'blunder_chance': 0.0,
+                'depth': None, 'multipv': 1}
+    temperature = _interpolate_points(
+        ((300, 900.0), (500, 620.0), (700, 480.0), (900, 360.0),
+         (1100, 250.0), (1320, 130.0)), rating)
+    return {'rating': rating, 'mode': 'weak', 'uci_elo': None,
+            'temperature_cp': temperature,
+            'blunder_chance': blunder_chance(rating),
+            'depth': 3, 'multipv': 8}
+
+
+def _configure_bot_strength(engine, rating: int) -> dict:
+    """Beta 292: configura respeitando min/max reais do binario.
+
+    - 3000: LimitStrength desligado + Skill maximo (forca total).
+    - Acima do maximo do binario (ex. 2900 no SF 15.1, max 2850):
+      forca total, nunca EngineError nem lance aleatorio.
+    - Abaixo do minimo do binario (ex. 1320-1349 no SF 15.1, min
+      1350): clamp para o minimo.
+    - Sem opcao UCI_Elo: Skill Level proporcional como fallback."""
+    params = bot_strength_parameters(rating)
+    supported = getattr(engine, 'options', None) or {}
+    skill_max = None
+    if 'Skill Level' in supported:
+        try:
+            skill_max = int(supported['Skill Level'].max)
+        except Exception:
+            skill_max = None
+    if params['mode'] == 'full':
+        options = {'UCI_LimitStrength': False}
+        if skill_max is not None:
+            options['Skill Level'] = skill_max
+        engine.configure(options)
+        return params
+    if 'UCI_Elo' not in supported:
+        if skill_max is not None:
+            # Fallback sem UCI_Elo: skill sobe monotonicamente.
+            frac = max(0.0, min(1.0, (rating - UCI_ELO_FLOOR) / (3000 - UCI_ELO_FLOOR)))
+            engine.configure({'UCI_LimitStrength': False,
+                              'Skill Level': int(round(frac * skill_max))})
+        else:
+            engine.configure({'UCI_LimitStrength': False})
+        return params
+    option = supported['UCI_Elo']
+    try:
+        elo_min, elo_max = int(option.min), int(option.max)
+    except Exception:
+        elo_min, elo_max = UCI_ELO_FLOOR, 3190
+    if rating > elo_max:
+        options = {'UCI_LimitStrength': False}
+        if skill_max is not None:
+            options['Skill Level'] = skill_max
+        engine.configure(options)
+        params = dict(params, mode='full', uci_elo=None)
+        return params
+    elo = max(elo_min, min(elo_max, rating))
+    # UCI_Elo antes de ligar LimitStrength (ordem dos setoption).
+    engine.configure({'UCI_Elo': elo, 'UCI_LimitStrength': True})
+    return dict(params, uci_elo=elo)
+
 
 _BLUNDER_PIECE_CP = {chess.PAWN: 100, chess.KNIGHT: 320,
                      chess.BISHOP: 330, chess.ROOK: 500,
@@ -692,32 +786,44 @@ def _pick_bot_move(engine, board: chess.Board, bot_rating: int, profile: dict, t
     except (TypeError, ValueError, OverflowError):
         rating = 500
     legal_moves = list(board.legal_moves)
-    if rating >= UCI_ELO_FLOOR:
-        # Beta 290: UCI_Elo ANTES de ligar o LimitStrength (ordem do dict
-        # e a ordem dos setoption); ligar antes aplicava o Elo padrao
-        # do motor reusado por um instante e, em binario estrito,
-        # podia recusar a combinacao.
-        engine.configure({'UCI_Elo': min(3190, rating), 'UCI_LimitStrength': True})
+    params = bot_strength_parameters(rating)
+    if params['mode'] in ('uci_elo', 'full'):
+        # Beta 292: clamp pela faixa real do binario / forca total no
+        # teto (ver _configure_bot_strength). Sem isso o Fish 3000
+        # quebrava no Stockfish 15.1 de producao (UCI_Elo max 2850).
+        _configure_bot_strength(engine, rating)
         result = engine.play(board, chess.engine.Limit(time=think_time_ms / 1000), info=chess.engine.INFO_NONE)
-        if result.move and board.is_legal(result.move):  # Beta 136 (500#193)
+        if result.move and board.is_legal(result.move):
             return result.move.uci()
         raise RuntimeError("Stockfish não retornou um lance legal para a posição.")
 
     if len(legal_moves) == 1:
         return legal_moves[0].uci()
-    if random.random() < blunder_chance(rating):
-        return _weighted_blunder_move(board, legal_moves)  # Beta 138 (500#349)
-    # Shallow search, then often pick a lower-ranked candidate, like a weak human would.
-    infos = engine.analyse(board, chess.engine.Limit(depth=2), multipv=min(4, len(legal_moves)))
-    # Beta 87 (D3): o ramo raso devolvia lance ilegal do motor sem
-    # conferir (o >=1320 já filtrava) — filtra contra os legais.
+    if random.random() < params['blunder_chance']:
+        return _weighted_blunder_move(board, legal_moves)
+    # Beta 292: amostragem por perda em centipeoes (softmax). O modelo
+    # antigo escolhia entre 4 candidatos do depth 2 com peso fixo,
+    # ignorando o tamanho do erro: bot de 1000 acertava como 1400+.
+    # Agora candidato muito pior tem chance muito menor, e a
+    # temperatura cai monotonicamente com o rating (erro humano).
+    infos = engine.analyse(board, chess.engine.Limit(depth=params['depth']),
+                           multipv=min(params['multipv'], len(legal_moves)))
     legal_set = set(legal_moves)
-    candidates = [info['pv'][0] for info in infos if info.get('pv') and info['pv'][0] in legal_set]
-    if not candidates:
+    scored = []
+    for info in infos:
+        pv = info.get('pv') or []
+        if not pv or pv[0] not in legal_set or 'score' not in info:
+            continue
+        cp = info['score'].pov(board.turn).score(mate_score=10000)
+        if cp is None:
+            continue
+        scored.append((pv[0], cp))
+    if not scored:
         return random.choice(legal_moves).uci()
-    best_weight = 0.30 + 0.55 * (rating - 300) / (UCI_ELO_FLOOR - 300)
-    weights = [best_weight] + [(1 - best_weight) / max(1, len(candidates) - 1)] * (len(candidates) - 1)
-    return random.choices(candidates, weights=weights[:len(candidates)])[0].uci()
+    best_cp = max(cp for _, cp in scored)
+    temperature = max(1.0, params['temperature_cp'])
+    weights = [math.exp(-max(0, best_cp - cp) / temperature) for _, cp in scored]
+    return random.choices([move for move, _ in scored], weights=weights)[0].uci()
 
 # O bot "pensa" pelo menos isso antes de jogar, exceto com o relógio quase no fim.
 # Beta 130 (500#348/#359): relacao com ritmos curtos — com 20 s ou menos

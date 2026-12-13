@@ -25,13 +25,14 @@ def read(*parts):
 
 
 tpl = read('templates', 'index.html', 'index.html')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
 studies = read('static', 'capybara-studies.js')
 css = read('static', 'capybara-beta.css')
 
 # Regra do ZIP corrigido do Gabriel preservada; versao nao muda aqui.
 check('body.beta-focus #connection-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }' in tpl,
       'regra CSS toast modo foco preservada')
-check("APP_VERSION = '0.9.0-beta.291'" in read('core', 'config.py'),
+check("APP_VERSION = '0.9.0-beta.293'" in read('core', 'config.py'),
       'APP_VERSION segue beta141 nesta frente')
 
 # 300#290: subpromocao existe nos dados e o seletor cobre puzzle+gambito.
@@ -85,9 +86,9 @@ check('Transferir a liderança do clube para {username}?' in tpl
 # Beta 257: a fatia 18 adicionou a mesma frase em additionalPagePhrases
 # (que vem antes no arquivo); a linha dos 7 idiomas e a do pagePhrases,
 # que comeca com 12 espacos + aspas simples.
-phrase_line = next(l for l in tpl.splitlines()
-                   if l.startswith("            'Transferir a liderança do clube para"))
-check(phrase_line.count('{username}') == 7, 'frase de transferencia nos 7 idiomas')
+# Beta 293 (item 6): frase vive nos arquivos i18n (10 idiomas).
+check(tpl.count('Transferir a liderança do clube para {username}?') >= 10,
+      'frase de transferencia nos 10 idiomas')
 
 # 500#55/#56 parcial + 500#499: libs atuais, SRI do jQuery, confetti reduced-motion.
 check('jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo="' in tpl,

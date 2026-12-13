@@ -48,6 +48,7 @@ def read(*parts):
 
 
 tpl = read('templates', 'index.html', 'index.html')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 css = read('static', 'capybara-beta.css')
 css_nc = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
 
@@ -127,7 +128,7 @@ for trecho in ('#beta-bottom-nav .beta-nav-row { display: grid; max-width: 560px
                '#bots-area { gap: .7rem; }',
                '#config-tabs button { padding-inline: 1rem; }',
                '#shop-items { gap: .65rem; }',
-               '#auth-screen { box-sizing: border-box; overflow: hidden; }',
+               '#auth-screen { box-sizing: border-box; overflow-x: clip; overflow-y: visible; }',  # Beta 292
                '#board-piece-layer, .board-piece { position: absolute; pointer-events: none; }',
                '#board-piece-layer { z-index: var(--z-board-pieces); }'):
     check(trecho in css_nc, 'resto vivo fica: ' + trecho[:52])

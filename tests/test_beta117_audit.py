@@ -34,8 +34,9 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v291' in read('static', 'sw.js') and '?v=beta291' in tpl, 'SW/assets beta118')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl, 'SW/assets beta118')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 for marker in ('function reversePhrase', 'function showTranslated',
                "showTranslated('gift-modal')", "showTranslated('promotion-modal')",
@@ -60,11 +61,24 @@ ok(scripts.length>=1,'inline sintaxe ok');
 const lines=html.split('\n');
 const find=(re,from=0)=>{for(let i=from;i<lines.length;i++)if(re.test(lines[i]))return i+1;throw new Error(String(re))};
 const seg=(a,b)=>lines.slice(a-1,b).join('\n');
-const dictStart=find(/const pagePhrases/);
-const revStart=find(/let _reversePhrases/);
+const dictCode = `
+const pagePhrases = {}; const additionalPagePhrases = {}; const featurePhrases = {};
+for (const lang of ['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar']) {
+  const sandbox = { window: {} };
+  require('vm').runInNewContext(fs.readFileSync('static/i18n/' + lang + '.js', 'utf8'), sandbox);
+  const dict = sandbox.window.__capybaraI18n[lang];
+  const idx = { en: 0, es: 1, fr: 2 }[lang];
+  if (idx !== undefined) for (const [src, tr] of Object.entries(dict.page || {})) {
+    if (!pagePhrases[src]) pagePhrases[src] = [];
+    pagePhrases[src][idx] = tr;
+  }
+  if (dict.additional && Object.keys(dict.additional).length) additionalPagePhrases[lang] = dict.additional;
+  if (dict.feature && Object.keys(dict.feature).length) featurePhrases[lang] = dict.feature;
+}`;
+const revStart=find(/function reversePhrase/);  // Beta 293: _reversePhrases mudou p/ bloco i18n
 const transStart=find(/function translateStaticPage/);
 const missionFn=find(/function localizeMissionTitle/);
-let code="let currentLanguage='en';\n"+seg(dictStart,missionFn-3)+"\n"+seg(revStart,transStart-2)
+let code="let currentLanguage='en'; let _reversePhrases=null;\n"+dictCode+"\n"+seg(revStart,transStart-2)
  +";globalThis.__x={reversePhrase,knownPhrasePT,featurePhrases};";
 eval(code);
 const x=globalThis.__x;

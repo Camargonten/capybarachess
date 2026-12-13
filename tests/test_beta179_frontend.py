@@ -175,11 +175,11 @@ def regras_com(texto, seletor_exato, ctx):
 # --- 1. Fatoracoes -----------------------------------------------
 M767 = ('@media (max-width: 767px)',)
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 581, '581 regras (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 582, '582 regras (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 total_decls = sum(len(decls(r[2])) for _nome, texto in fontes
                   for r in parse(texto))
-check(total_decls == 1554,  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
-      '1554 declaracoes textuais (Beta 290) (achou %d)' % total_decls)
+check(total_decls == 1559,  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
+      '1559 declaracoes textuais (Beta 290) (achou %d)' % total_decls)
 for sel, n in (
         ('.menu-icon, .header-icon', 3),
         ('.camargo-guide-svg .camargo-upper, '
@@ -394,7 +394,12 @@ check({s for s in com_z if not posicionado(s)} == EXC_Z,
       'z-index sem position so nas excecoes pinadas (%s)'
       % sorted({s for s in com_z if not posicionado(s)} ^ EXC_Z))
 EXC_OFFSET = {'#btn-start-bot', '#btn-start-game-flow',
-              'body.beta-focus #connection-toast'}
+              'body.beta-focus #connection-toast',
+              # Beta 292: picker-menu-up (base absoluta via Tailwind)
+              '#auth-language-menu.picker-menu-up',
+              '#color-menu.picker-menu-up',
+              '#lobby-language-menu.picker-menu-up',
+              '#time-menu.picker-menu-up'}
 com_offset = {s for s in por_seletor
               if props(s) & {'top', 'right', 'bottom', 'left',
                              'inset'}}

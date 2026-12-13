@@ -1,3 +1,175 @@
+# Capybara Chess Beta 0.9.0-beta.293 — fluidez e carregamento (lista de 6 itens do Gabriel)
+
+Ordem do Gabriel: 1, 2, 3, 4, 5 e 6 por ultimo. Cada item foi
+reproduzido antes de corrigir. Kids intocado (so bump de cache),
+offline preservado, sem mudanca em relogio/rating/moedas.
+
+1. **Consulta pesada na minha vez**: reproduzido por script —
+   `tickTakeback` e `pollFirstMoveState` chamavam `/state` sem
+   `history_len`/`history_sig`/`avatar_hash` (historico inteiro +
+   avatar base64 a cada 2 s/4 s). Agora usam `pollFetchState(gid)`
+   com checagem de `r.ok`; tamanho via `state.history_len` e,
+   com `history_unchanged`, historico exibido e o local
+   (`currentGameHistory`). `renderDrawUi` nao depende mais de
+   `state.history` (`renderTakebackUi` ja nao dependia).
+2. **Consulta sem tempo limite**: reproduzido — fetch cru sem
+   AbortController; pendurado, `tbBusy` travava empate/voltar
+   lance/desistencia. `pollFetchState` aborta em 5 s e o
+   `finally` libera `tbBusy` (confirmado por teste).
+3. **Fins de partida faltando**: reproduzido — faltavam
+   `insufficient_material`, `dead_position`, `seventy_five_moves`,
+   `fivefold_repetition`, `threefold_repetition`, `fifty_moves`,
+   `aborted` e `finished` (lista do servidor `FINISHED_STATUSES`).
+   Cliente usa a lista completa; `aborted` com o mesmo tratamento
+   de `applyFirstMoveState`.
+4. **FEN apos avanco duplo**: confirmado com chess.js 0.10.2 real
+   x python-chess — chess.js grava `e3`, python-chess grava `-`
+   quando nao ha captura legal; posicao igual parecia diferente e
+   o tabuleiro redesenhava cortando a animacao. Novo
+   `samePosition(fenA, fenB)` compara pecas/vez/roque e so conta
+   en passant com captura legal (testado: sem captura = igual,
+   captura legal = diferente, captura cravada = igual). Usado nas
+   4 comparacoes de poll/sync, em `applyServerMoveData` e na
+   recuperacao de lance; o FEN do servidor continua sendo
+   carregado no `game`.
+5. **Tailwind no navegador**: saiu o `cdn.tailwindcss.com`
+   (compilava no aparelho e observava o DOM na partida). CSS
+   estatico gerado com CLI Tailwind v3.4 sobre `templates/` +
+   `static/*.js`, com safelist das 5 classes arbitrarias com
+   virgula que o extrator nao captura (config em
+   `tools/tailwind.config.js`): `static/capybara-tailwind.css`
+   (34 KB), link no fim do head (mesma posicao do CSS injetado
+   pelo CDN, cascata igual), no precache obrigatorio do SW e fora
+   da CSP. `animate-fade-in` ja era classe morta com o CDN (sem
+   config nao gerava regra); segue igual.
+6. **Traducoes fora do HTML + gzip**: dicionarios
+   (`pagePhrases`/`additionalPagePhrases`/`featurePhrases`, ~995 KB
+   com merges) viraram `static/i18n/<idioma>.js` (11 arquivos,
+   81-149 KB). Boot carrega ingles (reserva) + idioma ativo antes
+   do script principal; troca de idioma baixa o arquivo sob
+   demanda e reaplica; os 11 vao no precache opcional do SW
+   (troca offline funciona). HTML: 2.209.490 -> 1.022.800 bytes.
+   Completude provada por contagem extraida da 292 (en/es/fr
+   268+1122; ru/de/hi 268+1122; zh/uk/tr/ar 1246+3) em
+   `tests/test_beta293_i18n.py`. Nem o app nem o gunicorn
+   comprimiam: gzip no Flask (`core/security.py`) so para texto
+   > 1 KB com `Accept-Encoding`, nunca streaming/SSE nem resposta
+   ja codificada; HTML sai ~251 KB gzip.
+
+Testes alterados e por que: testes antigos leem os dicionarios do
+texto do template. `tests/i18n_fonte.py` reconstroi esse texto a
+partir de `static/i18n/` para eles provarem o mesmo conteudo;
+contagens historicas foram atualizadas para os valores mesclados
+reais (additional +4 1247->1246 sem duplicada, featurePhrases.en
+->1122 mesclado, 127 chaves do feature sem additional nos +4,
+'Loja de Camarcoins' sem traducao nos +4 cai para o ingles).
+`sw_test.js`: shell 8->19 assets (Tailwind + 11 i18n).
+`i18n_coverage_test.js` e provas Node (286/289/116/117) carregam
+os arquivos i18n. Beta 113/290: comparacao de FEN virou
+`samePosition`. Beta 206: CSS gerado fora da auditoria de var().
+Betas 212-222: contagem de assets +1 (Tailwind).
+
+Conferencia 5x: (1) diff linha a linha dos patches 1-6;
+(2) bordas — history_unchanged vazio, en passant cravado, idioma
+offline sem arquivo (mantem reserva), gzip sem Accept-Encoding;
+(3) corrida — resposta de poll de partida antiga segue guardada
+por gid, troca de idioma reaplica so se ainda for o desejado;
+(4) seguranca — CSP sem CDN do Tailwind, gzip nao vaza em
+streaming, loader so aceita idioma da whitelist; (5) regressao —
+suite completa antes (483/483 + 8 Node), apos item 5 e apos
+item 6. Listas honestas sem mudanca: MELHORIAS_500 482/18,
+MELHORIAS_300 255/45.
+
+# Capybara Chess Beta 0.9.0-beta.292 — relatos do Gabriel no celular + correcao grave de conta
+
+Gabriel testou a 291 no celular (2026-12-13): Kids perfeito
+(intocado, so bump de cache), ABC com bolinhas e conclusao cedo,
+tempo personalizado no lugar errado, menu de ritmo cortado, bots
+fora da forca anunciada — e erro gravissimo de conta (sem botao de
+deslogar/trocar Google; outro e-mail voltava para a mesma conta).
+
+1. **ABC bolinhas**: `finishChapter()` nao limpava `view.selected`
+   e o render recalculava os alvos da origem mesmo com o capitulo
+   concluido. Agora limpa a selecao ao concluir E nao desenha
+   alvos/dica quando `done` (defesa em profundidade).
+2. **ABC exercicio completo**: passos = movimentos da demonstracao.
+   Torre d1-d5-h5, cavalo g1-f3-e5, dama d1xh5-h8 e rei e1-e2-f2 em
+   2 passos (status "Passo X de Y: continue..." nos 11 idiomas,
+   bolinhas da casa atual, erro nao avanca, so conclui no ultimo).
+   Peao/bispo/relogio seguem 1 lance (casas do meio eram caminho da
+   animacao; fatiar ensinaria errado). IDs/progresso inalterados.
+3. **Tempo personalizado SO em desafio** (correcao do Gabriel: nao
+   e "tambem", e somente convite direto ou link). Cliente: linha
+   personalizada so no link, reset ao sair dele, modal novo no
+   convite direto com ritmos prontos + personalizado, convidado ve
+   "Ritmo: ..." antes de aceitar. Servidor recusa personalizado em
+   bot/Bermuda/fila/clube (criar e aceitar legado)/restore
+   (`is_preset_time_control`); direto e link aceitam e a partida
+   nasce com o ritmo. Revanche PvP herda o ritmo do convite
+   original (extensao do mesmo acordo, sempre amistosa).
+4. **Menu de ritmo cortado**: dropdown abria sempre para baixo,
+   atras da bottom nav e clipado por `overflow-x:hidden` dos
+   ancestrais. Agora mede o espaco (reservando a nav), abre para
+   cima quando nao cabe, teto dinamico com rolagem propria contida
+   e ancestrais com `overflow-x:clip`. Vale p/ ritmo, cor e idioma.
+5. **Forca dos bots (causas raiz)**:
+   - Producao (Docker bookworm) tem Stockfish 15.1 com UCI_Elo
+     maximo 2850; pedir 3000 levantava EngineError e o Fish/slider
+     acima de 2850 nunca calculava lance. Agora o configure respeita
+     min/max reais do binario (clamp 1320->1350 no SF 15.1; acima do
+     maximo vira forca total) e 3000 e forca total sempre (teto
+     real, sem cap escondido).
+   - Escolher bot nao sincronizava `preMatchBot*`: iniciar por
+     Partidas mandava o bot velho (tela Fish 3000, payload 500).
+     Selecao agora sincroniza na hora; slider diferente do bot
+     bonus vira personalizado (antes era ignorado em silencio).
+   - Bot fraco jogava forte demais (benchmark ACPL 500=115,
+     1000=50, 1250=48, com 1250 acertando mais que o 1400). Novo
+     modelo: amostragem por perda em cp (softmax, temperatura
+     caindo com o rating) + cauda de blunder ponderado. Benchmark
+     mesma bateria (16 posicoes, SF 17.1, 80 lances/rating):
+     500 ACPL 136, 1000 71, 1250 42, 1400 34, 1800 26, 2200 19,
+     2500 20, 2850 16, 3000 forca total. Monotonico no geral
+     (2200/2500 dentro do ruido); nao e Elo medido contra humanos.
+6. **GRAVE — deslogar/trocar conta Google**: causa raiz de voltar
+   para a mesma conta era `prompt=select_account` so no vinculo;
+   deslogado, o Google reusava em silencio a conta do navegador.
+   Agora o seletor de contas e forcado sempre (login e vinculo).
+   Botoes grandes "Sair da conta" e "Trocar de conta do Google"
+   em Configuracoes > Seguranca da conta (11 idiomas). Trocar =
+   logout real no servidor (invalida sessao/remember, CSRF) +
+   limpeza do estado do cliente + seletor Google. Apos logout
+   manual nao ha auto-login. Teste com duas contas Google
+   simuladas (mock, sem credencial real) prova isolamento.
+
+7. **CI vermelho (run #41 da 291, etapa pip-audit + SBOM)**:
+   Pillow 11.3.0 tinha 76 vulnerabilidades conhecidas. Atualizado
+   para 13.0.0 (ultima estavel, wheels cp314 conferidas, uso de
+   avatar/miniatura compativel), lock regenerado com hashes
+   (scripts/generate_lockfile_hashes.py) e check_lockfile ok.
+   pip-audit local: "No known vulnerabilities found", exit 0.
+   Warning Node 20: actions repinadas por SHA em versoes node24
+   (checkout v7.0.1, setup-python v7.1.0, upload-artifact v7.0.2,
+   codeql v4.39.6; SHA e runtime conferidos na API/raw do GitHub
+   em 2026-12-13; inputs usados seguem existindo).
+
+Conferencia 5x (evidencia): (1) diff linha a linha pegou
+opponent_country sobrescrito no bonus personalizado e 2 checks
+estruturais errados no teste novo; (2) borda/corrompido: rating
+lixo, UCI_Elo fora da faixa, ritmo legado de clube, erro no ABC;
+(3) corrida/transacao: trava anti-duplo-envio no convite, logout
+aguardado antes do seletor Google; (4) permissoes/seguranca:
+servidor recusa personalizado fora de desafio, identidade so por
+sub, dados isolados entre contas; (5) regressao: suite completa
+Python + Node verde (ver REQUISITOS). Listas honestas sem mudanca:
+MELHORIAS_500 482/18, MELHORIAS_300 255/45.
+Finalizacao (CI/offline): diff so pins/workflows/docs; borda
+Pillow 13 miniatura PNG/JPEG/WebP + truncado recusado; hashes do
+lock conferidos por download --require-hashes; seguranca
+pip-audit exit 0 e SHA das actions conferidos na API; regressao
+suite completa 483/483 + 8 Node + pytest 4/4. Offline: shell
+capybara-beta-shell-v292, Kids/ABC no precache, sw_test verde.
+
 # Capybara Chess Beta 0.9.0-beta.291 — checklist do Claude, item por item
 
 Gabriel cobrou fazer exatamente tudo que o Claude diagnosticou.

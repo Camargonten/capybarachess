@@ -17,7 +17,8 @@ def read(*parts):
 
 
 html = read('templates', 'index.html', 'index.html')
-check('beta39Phrases' in html, 'dicionário de traduções da Beta 39 presente')
+html = __import__('i18n_fonte').com_dicionarios(html)  # Beta 293 (item 6)
+check('loadI18nLanguage' in html, 'dicionário de traduções da Beta 39 presente')
 for phrase in ['Selos de Bots', 'Estudos de gambitos', 'Revisar partida', 'Bloqueada']:
     check(phrase in html, f'texto traduzido: {phrase}')
 check('localizeMissionTitle' in html, 'missões traduzidas por padrão')

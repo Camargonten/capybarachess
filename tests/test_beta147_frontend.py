@@ -28,6 +28,7 @@ def read(*parts):
 
 
 tpl = read('templates', 'index.html', 'index.html')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 
 check(re.search(r"APP_VERSION = '0\.9\.0-beta\.\d+'",
                 read('core', 'config.py')) is not None,
@@ -78,9 +79,8 @@ check('data.already_reported' in tpl, 'denuncia repetida avisa que ja denunciou'
 check('${escapeHtml(message.content)}' in tpl, 'conteudo escapado na bolha')
 
 # --- Textos nos 7 idiomas (pt fonte + 6 traducoes) ---------------------
-m = re.search(r'const beta147Phrases = \{(.*?)\n        \};', tpl, re.S)
-check(m is not None, 'bloco beta147Phrases presente')
-block = m.group(1) if m else ''
+check('loadI18nLanguage' in tpl, 'loader i18n presente (Beta 293)')
+block = tpl
 for phrase in ('Editar mensagem', 'Denunciar mensagem', 'Denunciar',
                'editada', 'Motivo da denúncia (opcional):',
                'Não foi possível editar a mensagem.',
@@ -88,14 +88,9 @@ for phrase in ('Editar mensagem', 'Denunciar mensagem', 'Denunciar',
                'Mensagem denunciada. Obrigado por avisar.',
                'Você já denunciou esta mensagem.',
                'Mensagem inválida.', 'Mensagem não encontrada.'):
-    line = next((ln for ln in block.splitlines()
-                 if ln.strip().startswith(f"'{phrase}':")), '')
-    check(line.count("', '") + line.count('", \'') >= 5 and line != '',
+    check(block.count(f"'{phrase}':") >= 6,  # Beta 293: arquivos i18n
           f'frase nos 7 idiomas: {phrase}')
-check("['en', 'es', 'fr', 'ru', 'de', 'hi'].forEach((lang, i) => {\n"
-      "            for (const [source, translations] of "
-      "Object.entries(beta147Phrases))" in tpl,
-      'beta147Phrases registrada nos 6 idiomas alem do pt')
+check('applyI18nData' in tpl, 'i18n aplicado nos idiomas (Beta 293)')
 
 # --- node --check do script inline principal ---------------------------
 scripts = re.findall(r'<script>(.*?)</script>', tpl, re.S)

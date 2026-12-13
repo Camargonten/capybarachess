@@ -183,7 +183,7 @@ def regras_com(texto, seletor_exato, ctx):
 # --- 1. Fatoracoes e remocoes mortas ------------------------------
 M767 = ('@media (max-width: 767px)',)
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 581, '581 regras (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 582, '582 regras (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 for sel, n in (
         ('.study-theme-icon img, .study-gambits-icon img', 2),
         ('#guide-tour, #guide-capy', 2)):

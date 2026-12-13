@@ -27,8 +27,8 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v291' in read('static', 'sw.js') and '?v=beta291' in tpl, 'SW/assets beta133')
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl, 'SW/assets beta133')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 # Frontend estrutural
 check('function safeAvatarUrl' in tpl and tpl.count('safeAvatarUrl(') >= 6,
@@ -250,7 +250,7 @@ check(n1 > 0 and n2 == n1, f'ranking gemea BLOB nao duplica ({n1}->{n2})')
 # 500#432 restore teto fisico
 duda = reg('Duda133')
 limiter._requests.clear()
-r = duda.post('/game/restore', json={'history': [], 'bot_number': 1, 'time_control': '10,0',
+r = duda.post('/game/restore', json={'history': [], 'bot_number': 1, 'time_control': '60,0',  # Beta 292: restore so ritmo pronto
                                      'color': 'white', 'white_time': 9999, 'black_time': 9999})
 gid = (r.get_json() or {}).get('game_id')
 clocks = None
@@ -259,7 +259,7 @@ if gid:
         row = conn.execute("SELECT white_time, black_time FROM games WHERE id=?", (gid,)).fetchone()
         clocks = (row['white_time'], row['black_time'])
         conn.execute("UPDATE games SET status='aborted' WHERE id=?", (gid,))
-check(r.status_code == 200 and clocks and clocks[0] <= 10 and clocks[1] <= 10,
+check(r.status_code == 200 and clocks and clocks[0] <= 60 and clocks[1] <= 60,
       f'restore relogio teto fisico ({r.status_code}/{clocks}) (500#432)')
 
 # 500#109 resgate proporcional: espera 3s desconta ~3s, nao 5s

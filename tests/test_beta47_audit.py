@@ -26,6 +26,7 @@ def read(*parts):
 
 
 html = read('templates', 'index.html', 'index.html')
+html = __import__('i18n_fonte').com_dicionarios(html)  # Beta 293 (item 6)
 beta_js = read('static', 'capybara-beta.js')
 social_py = read('blueprints', 'social.py')
 
@@ -70,9 +71,9 @@ check('firstMoveGuardPolling || document.hidden' in html, 'primeiro lance não c
 check('setInterval(tick, 600)' not in beta_js, 'sem intervalo morto de 600 ms')
 
 # Versão 47 nos três lugares.
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204 (atualizada na Beta 48)')
-check('capybara-beta-shell-v291' in read('static', 'sw.js'), 'service worker v63')
-check('?v=beta58' not in html and '?v=beta291' in html, 'assets na versão beta49')
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204 (atualizada na Beta 48)')
+check('capybara-beta-shell-v293' in read('static', 'sw.js'), 'service worker v63')
+check('?v=beta58' not in html and '?v=beta293' in html, 'assets na versão beta49')
 
 # Presença: quem pingou há 60 s continua online (antes piscava offline).
 import xadrez  # noqa: E402

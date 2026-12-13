@@ -39,10 +39,11 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v291' in read('static', 'sw.js') and '?v=beta291' in tpl, 'SW/assets beta121')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl, 'SW/assets beta121')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
-for marker in ('board-kb-cursor', 'toggleTranslated', 'beta121Phrases',
+for marker in ('board-kb-cursor', 'toggleTranslated', 'loadI18nLanguage',
                'sessionGeneration', 'safeArray', 'renderActiveClubDetail',
                'nav.main-menu', 'safeStorageGet'):
     check(marker in tpl, f'template {marker}')

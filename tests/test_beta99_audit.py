@@ -50,7 +50,7 @@ limiter._requests.clear()
 r = app.test_client().get('/static/capybara-beta.css')
 check('immutable' not in r.headers.get('Cache-Control', ''), 'asset sem ?v= nao e immutable')
 limiter._requests.clear()
-r = app.test_client().get('/static/capybara-beta.css?v=beta291')
+r = app.test_client().get('/static/capybara-beta.css?v=beta293')
 check('immutable' in r.headers.get('Cache-Control', ''), 'asset com ?v= e immutable')
 
 # Cadastro com senha comum recusado; conta boa entra e hash é scrypt.
@@ -72,9 +72,10 @@ for name in ('game.py', 'social.py', 'user.py', 'auth.py'):
 
 # Frontend: banner localizado e chaves novas nos 6 idiomas.
 html = read('templates', 'index.html', 'index.html')
+html = __import__('i18n_fonte').com_dicionarios(html)  # Beta 293 (item 6)
 check("localizeStaticPhrase(reason ||" in html, 'banner motivo localizado')
 check("translateFeaturePhrase('{n} missão(ões) concluída(s)!'" in html, 'missoes banner traduzidas')
-for key in ('"Vitória!"', '"{n} missão(ões) concluída(s)!"', '"Copie abaixo:"'):
+for key in ("'Vitória!'", "'{n} missão(ões) concluída(s)!'", "'Copie abaixo:'"):
     check(html.count(key) >= 6, f'chave {key} nos 6 idiomas')
 check('respondClubInvite(${safeId(i.id)}' in html, 'convite com safeId')
 check('rankedJoinInFlight' in html, 'trava join fila ranqueada')
@@ -91,9 +92,9 @@ check(b'GPS' not in _strip_jpeg_exif(b'\xff\xd8' + _sof + b'LIXO' + _exif), 'EXI
 check(b'GPS' not in _strip_jpeg_exif(b'\xff\xd8' + _sof + b'\xff\xda\x00\x08\x01\x01\x00\x00\x3f\x00\xfb\xff\xd9' + _exif), 'EXIF apos EOI removido')
 
 # Versão beta100 em todo lugar.
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta100')
-check('?v=beta291' in html, 'assets beta100')
-check('capybara-beta-shell-v291' in read('static', 'sw.js'), 'SW v99')
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta100')
+check('?v=beta293' in html, 'assets beta100')
+check('capybara-beta-shell-v293' in read('static', 'sw.js'), 'SW v99')
 
 
 # --- Auditorias de backend entregues apos a primeira leva (Beta 99) ---

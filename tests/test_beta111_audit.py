@@ -50,8 +50,8 @@ def read(*parts):
     with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *parts), encoding='utf-8') as f:
         return f.read()
 
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v291' in read('static', 'sw.js'), 'SW v112')
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v293' in read('static', 'sw.js'), 'SW v112')
 
 # --- #209 username -------------------------------------------------------
 for bad in ['...', '---', '___', '-ana-', '.ana.', 'a..b', 'a--b', 'аna', 'a_b-']:

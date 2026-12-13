@@ -190,12 +190,14 @@ check(r.status_code == 409, f'JOSÉ100 gêmea recusada ({r.status_code})')
 
 # --- 9) frontend: dicionários sem duplicar, frases novas, travas, clipboard ---
 html = read('templates', 'index.html', 'index.html')
+html = __import__('i18n_fonte').com_dicionarios(html)  # Beta 293 (item 6): dicionarios em static/i18n/
 lines = html.split('\n')
 fstart = next(i for i, l in enumerate(lines) if 'const featurePhrases' in l)
 heads = {}
+_busca = next(i for i, l in enumerate(lines) if 'const featurePhrases = {' in l)  # Beta 293: blocos em ordem no texto reconstruido
 for lang in ('en', 'es', 'fr', 'ru', 'de', 'hi'):
     # Beta 289 final (500#497): featurePhrases cresceu, janela maior
-    heads[lang] = next(i for i in range(fstart, fstart + 4000) if re.match(rf'\s*{lang}: \{{', lines[i]))
+    heads[lang] = next(i for i in range(_busca, fstart + 14000) if re.match(rf'\s*{lang}: \{{', lines[i])); _busca = heads[lang] + 1
 order = ['en', 'es', 'fr', 'ru', 'de', 'hi']
 def block_keys(a, b):
     seen = {}
@@ -211,7 +213,7 @@ def block_keys(a, b):
 en_keys = None
 for idx, lang in enumerate(order):
     a = heads[lang]
-    b = heads[order[idx + 1]] if idx + 1 < len(order) else next(i for i in range(a, a + 900) if lines[i] == '        };')
+    b = heads[order[idx + 1]] if idx + 1 < len(order) else next(i for i in range(a + 1000, a + 4000) if lines[i] in ('            },', '        };'))
     ks, dups = block_keys(a, b)
     check(dups == 0, f'featurePhrases.{lang} sem chaves duplicadas ({dups})')
     if lang == 'en': en_keys = ks

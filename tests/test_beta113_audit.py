@@ -29,12 +29,13 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 beta = read('static', 'capybara-beta.js')
 studies = read('static', 'capybara-studies.js')
 
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v291' in read('static', 'sw.js') and 'beta291' in read('static', 'sw.js'), 'SW v113 + precache beta113')
-check('?v=beta291' in tpl and '?v=beta113' not in tpl, 'assets ?v=beta291 no template')
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v293' in read('static', 'sw.js') and 'beta293' in read('static', 'sw.js'), 'SW v113 + precache beta113')
+check('?v=beta293' in tpl and '?v=beta113' not in tpl, 'assets ?v=beta293 no template')
 # Regra CSS do Gabriel (toast de conexão em modo foco) preservada.
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 
@@ -64,7 +65,9 @@ check('missionsAutoReturnTimer' in show_only, '#236 sair do lobby cancela timer 
 # --- #249/#250 polls ----------------------------------------------------------
 check('function pollFetchState' in tpl and 'AbortController' in tpl
       and tpl.count('pollFetchState(gidAtFetch)  // Beta 113') == 2, '#249 polls PvP/espectador com timeout de 5 s')
-check('function isValidFen' in tpl and 'isValidFen(state.fen) && state.fen !== game.fen()' in tpl
+# Beta 293 (item 4): comparacao virou samePosition (en passant
+# chess.js x python-chess); a validacao do FEN continua a mesma.
+check('function isValidFen' in tpl and 'isValidFen(state.fen) && !samePosition(state.fen, game.fen())' in tpl
       and '!state || !isValidFen(state.fen)' in tpl, '#250 FEN validado antes do load nos dois polls')
 
 # --- #254/#255 revisão ---------------------------------------------------------

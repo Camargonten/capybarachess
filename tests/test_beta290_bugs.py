@@ -25,7 +25,7 @@
 14. Guia Camargo de boina em tudo; avatar do bot Camargo idem.
 
 Rode contra um banco VAZIO/descartavel:
-    DATABASE_PATH=/tmp/beta291.db python3 tests/test_beta291_bugs.py
+    DATABASE_PATH=/tmp/beta293.db python3 tests/test_beta293_bugs.py
 """
 import json
 import os
@@ -54,6 +54,7 @@ def read(*parts):
 
 
 tpl = read('templates', 'index.html', 'index.html')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 css = read('static', 'capybara-beta.css')
 
 # --- 1/2/6/8 cliente: estrutura e CSS -------------------------------
@@ -61,7 +62,8 @@ check('localTerminalFreeze = localBoardFinished()' in tpl,
       'mate local congela o relogio na hora')
 check('!clockEnabled || !matchActive || localTerminalFreeze' in tpl,
       'advanceClocks respeita o congelamento terminal')
-check('state.fen === fenBeforeLocal && localTerminalFreeze' in tpl,
+# Beta 293 (item 4): samePosition no lugar do FEN cru.
+check('samePosition(state.fen, fenBeforeLocal) && localTerminalFreeze' in tpl,
       'recuperacao terminal so consulta estado, nao reenvia /move')
 check('localTerminalFreeze ? 20000 : 9000' in tpl,
       'abort do lance terminal espera a liquidacao')
@@ -82,10 +84,10 @@ check('body.beta-game-over #post-game-controls' in css
       'barra pos-jogo fixa tambem no tablet')
 check('#game-screen > .surface { overflow-y: auto' in css,
       'painel desktop rola por dentro sem cortar o pos-jogo')
-for phrase in ('"← Voltar ao Menu": "← 返回菜单"',
-               '"← Voltar ao Menu": "← Повернутися в меню"',
-               '"← Voltar ao Menu": "← Menüye Dön"',
-               '"← Voltar ao Menu": "← العودة إلى القائمة"'):
+for phrase in ("'← Voltar ao Menu': '← 返回菜单'",
+               "'← Voltar ao Menu': '← Повернутися в меню'",
+               "'← Voltar ao Menu': '← Menüye Dön'",
+               "'← Voltar ao Menu': '← العودة إلى القائمة'"):
     check(phrase in tpl, f'seta Voltar ao Menu traduzida: {phrase[:30]}')
 check('#lobby-header-card { overflow: visible; }' in css,
       'cabecalho nao corta a lista de idiomas')
@@ -137,11 +139,11 @@ try:
     move, think_ms = get_bot_move_fide(board, 3000, remaining_time=10)
     check(seen['limit_time'] >= 0.25,
           f"Fish relogio baixo busca >=250ms (foi {seen['limit_time']})")
-    check(seen['configure'].get('UCI_Elo') == 3000
-          and seen['configure'].get('UCI_LimitStrength') is True,
-          'Fish configura UCI_Elo 3000 com LimitStrength')
-    check(list(seen['configure'])[0] == 'UCI_Elo',
-          'UCI_Elo configurado antes do LimitStrength')
+    # Beta 292: Fish 3000 e forca total. Pedir UCI_Elo=3000 quebrava
+    # no Stockfish 15.1 de producao (max 2850) e o Fish nao jogava.
+    check(seen['configure'].get('UCI_LimitStrength') is False
+          and 'UCI_Elo' not in seen['configure'],
+          'Fish 3000 configura forca total sem UCI_Elo')
     # Fish relogio cheio: busca nominal e timeout com margem.
     move, think_ms = get_bot_move_fide(board, 3000, remaining_time=600,
                                        min_think_seconds=0)
@@ -261,7 +263,7 @@ history = [{'uci': u, 'san': s, 'turn': t} for u, s, t in [
     ('b5a4', 'Ba4', 'w'), ('g8f6', 'Nf6', 'b'), ('e1g1', 'O-O', 'w'),
     ('f8e7', 'Be7', 'b')]]
 with get_db() as conn:
-    game_id = 'beta291-pgn-game'
+    game_id = 'beta293-pgn-game'
     cursor = conn.execute(
         "INSERT INTO games (id, creator_user, white_user, black_user, game_type, fen, history, "
         "status, winner, termination_reason, time_initial, time_increment) "
@@ -347,7 +349,7 @@ check('camargo-guide.svg' in tpl and 'camargo-guide.svg' in beta_js
 avatar = open(os.path.join(BASE_DIR, 'static/avatars/camargo.svg'),
               encoding='utf-8').read()
 check('SUPER GM' in avatar and '#6d97bd' in avatar
-      and 'avatars/camargo.svg?v=beta291' in tpl,
+      and 'avatars/camargo.svg?v=beta293' in tpl,
       'avatar do bot Camargo = bonequinho de boina, sem cache velho')
 check(os.path.exists(os.path.join(BASE_DIR, 'static/camargo-guide.svg')),
       'asset camargo-guide.svg existe')
@@ -355,4 +357,4 @@ check(os.path.exists(os.path.join(BASE_DIR, 'static/camargo-guide.svg')),
 
 if errors:
     raise SystemExit(f'{len(errors)} falha(s): {errors}')
-print('beta291 ok')
+print('beta293 ok')

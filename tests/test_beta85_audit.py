@@ -117,6 +117,7 @@ check(0.0 < elo_expected(GIANT, 400) < 1.0 and 0.0 < elo_expected('abc', 400) < 
 
 # --- 6. Frontend (estrutural) -------------------------------------------------
 index = read('templates', 'index.html', 'index.html')
+index = __import__('i18n_fonte').com_dicionarios(index)  # Beta 293 (item 6)
 check("toast.innerText = localizeStaticPhrase(message);" in index,
       'toast de conexão traduz pelo idioma escolhido')
 check('<button id="tutorial-action"' in index and '>Continuar o guia</button>' in index,
@@ -138,9 +139,9 @@ for phrase in ['Modo offline ativo.', 'Modo offline ativo. O servidor online nã
                'Continuar o guia', 'Excluir mensagem', 'Fechar enquete']:
     check(index.count("'%s':" % phrase) >= 6, 'frase nos 6 idiomas: %s' % phrase[:44])
 
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v291' in read('static', 'sw.js'), 'cache do SW v85')
-check('?v=beta291' in read('static', 'sw.js'), 'precache do SW em beta86')
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v293' in read('static', 'sw.js'), 'cache do SW v85')
+check('?v=beta293' in read('static', 'sw.js'), 'precache do SW em beta86')
 
 if errors:
     print('\n%d FALHA(S):' % len(errors))

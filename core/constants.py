@@ -105,6 +105,18 @@ def parse_time_control(value):
     return None
 
 
+def is_preset_time_control(value):
+    """True se o ritmo e um dos prontos (TIME_CONTROLS).
+
+    Beta 292 (regra do Gabriel): tempo PERSONALIZADO so existe em
+    convite de desafio direto (dentro do jogo) e em desafio por
+    link. Bot, Bermuda, fila ranqueada, clube e restore so aceitam
+    ritmo pronto -- o servidor recusa o personalizado fora dos
+    dois fluxos de desafio, sem confiar no cliente.
+    """
+    return canonical_time_control(value) in TIME_CONTROLS
+
+
 def canonical_time_control(value):
     """Forma unica do ritmo ('060,00' -> '60,0') ou None se invalido.
 

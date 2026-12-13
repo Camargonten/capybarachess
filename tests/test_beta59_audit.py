@@ -220,9 +220,9 @@ c1.close()
 c2.close()
 
 # --- versão -------------------------------------------------------------------
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v291' in read('static', 'sw.js'), 'service worker v63')
-check('?v=beta291' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta291')
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v293' in read('static', 'sw.js'), 'service worker v63')
+check('?v=beta293' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta293')
 
 if errors:
     print(f'\n{len(errors)} falha(s): {errors}')

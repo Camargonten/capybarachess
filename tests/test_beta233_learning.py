@@ -35,9 +35,9 @@ tpl = read('templates', 'index.html', 'index.html')
 abc = read('static', 'capybara-abc.js')
 
 # --- Versão consistente (config, SW, template) ---
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.291')
-check('capybara-beta-shell-v291' in read('static', 'sw.js'), 'SW shell-v291')
-check('capybara-kids.js?v=beta291' in tpl and 'capybara-abc.js?v=beta291' in tpl,
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.293')
+check('capybara-beta-shell-v293' in read('static', 'sw.js'), 'SW shell-v293')
+check('capybara-kids.js?v=beta293' in tpl and 'capybara-abc.js?v=beta293' in tpl,
       'loaders Kids/ABC versionados beta253')
 check(tpl.count('body.beta-focus #connection-toast') == 1,
       'regra CSS do toast em modo foco preservada (1x)')
@@ -60,13 +60,13 @@ check('Roque · En passant · Promoção' not in abc and 'Castling · En passant
 check('Valor das peças e trocas' in abc, 'lista em breve mantém os capítulos restantes')
 
 # --- Lógica do lance especial no módulo ---
-check('if (ch.rookFrom || ch.epSq) opts.targets[ch.targets[0]] = true;' in abc,
+check('if (ch.rookFrom || ch.epSq) opts.targets[currentTarget()] = true;' in abc,  # Beta 292 multi-passo
       'casa do roque/en passant aparece como alvo ao selecionar')
 check('if (ch.promoteTo) pieces[stepSq] = ch.promoteTo;' in abc,
       'demo: peão promovido vira dama no último passo')
 check('delete pieces[ch.from];' in abc,
       'concluído: peça sai da origem (sem duplicar no tabuleiro)')
-check('pieces[ch.targets[0]] = ch.promoteTo || ch.pieces[ch.from];' in abc,
+check('if (ch.promoteTo) pieces[steps[steps.length - 1]] = ch.promoteTo;' in abc,  # Beta 292
       'concluído: promoção pousa como a peça promovida')
 
 # --- Lances legais provados com python-chess ---

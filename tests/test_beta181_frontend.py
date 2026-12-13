@@ -181,11 +181,11 @@ def regras_com(texto, seletor_exato, ctx):
 # --- 1. Fatoracoes -----------------------------------------------
 M767 = ('@media (max-width: 767px)',)
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 581, '581 regras (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 582, '582 regras (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 total_decls = sum(len(decls(r[2])) for _nome, texto in fontes
                   for r in parse(texto))
-check(total_decls == 1554,  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
-      '1554 declaracoes textuais (Beta 290) (achou %d)' % total_decls)
+check(total_decls == 1559,  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
+      '1559 declaracoes textuais (Beta 290) (achou %d)' % total_decls)
 for texto, sel, n in (
         (css, '.bot-card, .study-theme-card, .study-gambit-card', 8),
         (css, '.study-gambits-card, .gambit-guide', 3),
@@ -590,9 +590,9 @@ check(len(data_nomes) >= 50 and all(
 check(tpl.count('escapeHtml(') > 200,
       'escapeHtml presente (%d usos)' % tpl.count('escapeHtml('))
 ids_lista = re.findall(r' id="([^"]+)"', tpl)
-check(len(ids_lista) == 504
+check(len(ids_lista) == 511  # Beta 292
       and len(ids_lista) == len(set(ids_lista)),
-      '504 IDs no index.html (Beta 290), sem duplicar (achou %d)'
+      '511 IDs no index.html (Beta 292), sem duplicar (achou %d)'
       % len(ids_lista))
 
 print()

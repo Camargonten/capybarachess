@@ -26,8 +26,8 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v291' in read('static', 'sw.js') and '?v=beta291' in tpl, 'SW/assets beta133')
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl, 'SW/assets beta133')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 # Frontend estrutural
 check('navigator.sendBeacon' not in tpl and "keepalive: true" in tpl, 'fila sai com CSRF keepalive (500#433)')

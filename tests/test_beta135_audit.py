@@ -17,8 +17,9 @@ def read(*p):
     with open(os.path.join(ROOT, *p), encoding='utf-8') as f: return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v291' in read('static', 'sw.js') and '?v=beta291' in tpl, 'SW/assets beta135')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl, 'SW/assets beta135')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 sec = read('core', 'security.py'); auth = read('blueprints', 'auth.py')
 game = read('blueprints', 'game.py'); social = read('blueprints', 'social.py')
@@ -41,10 +42,10 @@ check('hashtextextended' in db and 'CAST(creator_user AS TEXT)' in db.replace(' 
       'indices CAST + hashtextextended (500#198-201/208/212, 300#56)')
 check('CALIB2_MAX_DROP' not in read('core', 'rating.py'), 'piso calib2 morto fora (500#129)')
 check('_validate_mission_definitions' in read('core', 'constants.py'), 'missoes validadas (500#218)')
-check('lastGameOverKey' in tpl and 'clockExpiredShown' in tpl and 'beta135Phrases' in tpl,
+check('lastGameOverKey' in tpl and 'clockExpiredShown' in tpl and 'loadI18nLanguage' in tpl,
       'frontend idempotencia/premove/frases 7 idiomas (500#442/443/447/495)')
 for lang in ('en', 'es', 'fr', 'ru', 'de', 'hi'):
-    check(lang in tpl.split('beta135Phrases')[1][:4000], f'beta135Phrases {lang}')
+    check(lang in tpl.split('const featurePhrases = {')[1][:20000], f'beta135Phrases {lang}')
 
 # HTTP: cadastro/login/me + convidado cria partida de bot e pede dica
 os.environ.setdefault('DATABASE_PATH', '/tmp/beta135.db')

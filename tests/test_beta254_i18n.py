@@ -15,7 +15,7 @@ Nesta fatia, mais 40 frases literais usadas via
 localizeStaticPhrase/translateFeaturePhrase que nao existiam
 em nenhum dicionario zh/uk/tr/ar (abortar partida, perfil e
 pedidos, aparelhos/sessoes, conquistas com data, clube,
-desconectar aparelho e chats silenciados), total 1246 frases (Beta 290)
+desconectar aparelho e chats silenciados), total 1247 frases (Beta 292)
 por idioma nos +4 em additionalPagePhrases. Recontagem pela
 mesma extracao do teste de cobertura: restavam 145 frases
 na base da Beta 253 (nao 138 como registrado na fatia 14) —
@@ -51,12 +51,13 @@ def placeholders(texto):
 
 def main():
     tpl = read('templates', 'index.html', 'index.html')
+    tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
     kids = read('static', 'capybara-kids.js')
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.291'" in read('core', 'config.py'),
-          'APP_VERSION beta.291')
+    check("'0.9.0-beta.293'" in read('core', 'config.py'),
+          'APP_VERSION beta.293')
     # additionalPagePhrases: 436 chaves por idioma nos +4,
     # placeholders iguais aos da chave em portugues.
     inicio = tpl.index('const additionalPagePhrases = {')
@@ -66,11 +67,11 @@ def main():
     for lang in ('zh', 'uk', 'tr', 'ar'):
         bloco = seg[seg.index('            %s: {' % lang):]
         bloco = bloco[:bloco.index('\n            }')]
-        entradas = re.findall(r'^                "(.*?)": "(.*?)",?$',
+        entradas = re.findall(r"^                '(.*?)': '(.*?)',?$",  # Beta 293: helper
                               bloco, re.M)
         pares[lang] = dict(entradas)
-        check(len(entradas) == 1246,  # Beta 290
-              'additionalPagePhrases %s: 1246 frases (Beta 290) (%d)'
+        check(len(entradas) == 1246,  # Beta 293: mesclado
+              'additionalPagePhrases %s: 1246 frases (Beta 293) (%d)'
               % (lang, len(entradas)))
         ruins = [k for k, v in entradas
                  if not v.strip() or placeholders(k) != placeholders(v)]

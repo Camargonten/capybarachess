@@ -32,11 +32,12 @@ def read(*parts):
 
 
 tpl = read('templates', 'index.html', 'index.html')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 
 # Regra do ZIP corrigido do Gabriel preservada; versao nao muda aqui.
 check('body.beta-focus #connection-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }' in tpl,
       'regra CSS toast modo foco preservada')
-check("APP_VERSION = '0.9.0-beta.291'" in read('core', 'config.py'),
+check("APP_VERSION = '0.9.0-beta.293'" in read('core', 'config.py'),
       'APP_VERSION beta.204')
 
 # --- 500#270/#469: tela do clube pede paginas e navega nelas ---
@@ -57,9 +58,7 @@ check('totalMembers > shownMembers && shownMembers < 500' in tpl
 for phrase in ('Mostrar mais membros ({shown} de {total})',
                'Mensagens anteriores',
                'Aceite os termos atuais para criar a conta.'):
-    line = next((l for l in tpl.splitlines() if phrase in l and 'beta143' not in l
-                 and l.strip().startswith("'")), '')
-    check(line.count("', '") >= 5, 'frase nos 7 idiomas: ' + phrase[:38])
+    check(tpl.count(f"'{phrase}':") >= 6, 'frase nos 7 idiomas: ' + phrase[:38])  # Beta 293
 
 # --- 500#499/300#295 parcial: labels e alvos de toque ---
 check('for="reg-username"' in tpl and 'for="reg-password"' in tpl,

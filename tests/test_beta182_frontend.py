@@ -89,6 +89,7 @@ def read(*parts):
 
 
 tpl = read('templates', 'index.html', 'index.html')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 css = read('static', 'capybara-beta.css')
 custom = read('static', 'capybara-custom.css')
 inlines = re.findall(r'<style[^>]*>(.*?)</style>', tpl, re.S)
@@ -176,11 +177,11 @@ def regras_com(texto, seletor_exato, ctx):
 
 # --- 1. Fatoracoes -----------------------------------------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 581, '581 regras (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 582, '582 regras (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 total_decls = sum(len(decls(r[2])) for _nome, texto in fontes
                   for r in parse(texto))
-check(total_decls == 1554,  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
-      '1554 declaracoes textuais (Beta 290) (achou %d)' % total_decls)
+check(total_decls == 1559,  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
+      '1559 declaracoes textuais (Beta 290) (achou %d)' % total_decls)
 for sel, n in (
         ('.study-themes, .study-gambit-list, #shop-items', 2),
         ('#auth-screen #terms-label, .guide-panel-head, '
@@ -435,6 +436,7 @@ manifest = json.loads(read('static', 'manifest.webmanifest'))
 refs += [ic['src'] for ic in manifest.get('icons', [])]
 refs += re.findall(r"['\"](/static/[^'\"]+)['\"]",
                    read('static', 'sw.js'))
+refs = [r for r in refs if "'" not in r]  # Beta 293: loader i18n dinamico
 faltando = sorted({r for r in refs if not os.path.exists(
     os.path.join(ROOT, r.lstrip('/').split('?')[0]))})
 check(len(refs) >= 30 and not faltando,
@@ -541,9 +543,9 @@ check(len(estilos) >= 10 and not problemas,
 check(tpl.count('escapeHtml(') > 200,
       'escapeHtml presente (%d usos)' % tpl.count('escapeHtml('))
 ids_lista = re.findall(r' id="([^"]+)"', tpl)
-check(len(ids_lista) == 504
+check(len(ids_lista) == 511  # Beta 292
       and len(ids_lista) == len(set(ids_lista)),
-      '504 IDs no index.html (Beta 290), sem duplicar (achou %d)'
+      '511 IDs no index.html (Beta 292), sem duplicar (achou %d)'
       % len(ids_lista))
 
 print()

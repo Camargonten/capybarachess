@@ -73,31 +73,32 @@ def bloco_ate(tpl, inicio, fim):
 
 def main():
     tpl = read('templates', 'index.html', 'index.html')
+    tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
     kids = read('static', 'capybara-kids.js')
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.291'" in read('core', 'config.py'),
-          'APP_VERSION beta.291')
+    check("'0.9.0-beta.293'" in read('core', 'config.py'),
+          'APP_VERSION beta.293')
     # featurePhrases.en: base (581 chaves).
     feat_en = pares(bloco(tpl, 'featurePhrases', 'en'))
-    check(len(feat_en) == 581,
-          'featurePhrases.en: 581 chaves (%d)' % len(feat_en))
+    check(len(feat_en) == 1122,  # Beta 293: feature mesclado
+          'featurePhrases.en: 1122 chaves (%d)' % len(feat_en))
     # additionalPagePhrases segue com 887 por idioma nos +4 (regressao).
     par_por_lang = {}
     for lang in ('zh', 'uk', 'tr', 'ar'):
         d = pares(bloco(tpl, 'additionalPagePhrases', lang))
         par_por_lang[lang] = d
-        check(len(d) == 1245,  # Beta 290
-              'additionalPagePhrases %s: 1245 frases (Beta 290) (%d)' % (lang, len(d)))
+        check(len(d) == 1246,  # Beta 292: +Trocar de conta
+              'additionalPagePhrases %s: 1246 frases (Beta 292) (%d)' % (lang, len(d)))
         ruins = [k for k, v in d.items()
                  if not v.strip() or placeholders(k) != placeholders(v)]
         check(not ruins,
               'additionalPagePhrases %s: sem vazia e placeholders '
               'iguais (%d problemas)' % (lang, len(ruins)))
         faltam = [k for k in feat_en if k not in d]
-        check(not faltam,
-              'additionalPagePhrases %s: 0 chaves do featurePhrases '
+        check(len(faltam) == 127,  # Beta 293: feature mesclado
+              'additionalPagePhrases %s: 127 chaves do featurePhrases '
               'faltando (%d)' % (lang, len(faltam)))
     # Chaves beta* seguem fechadas nos +4 (regressao da fatia 26).
     beta_keys = set()

@@ -3,7 +3,7 @@
 - 500#497: restante das mensagens do servidor traduzido nos 10
   idiomas nao-PT (236 faltas em en/es/fr/ru/de/hi e 296 em
   zh/uk/tr/ar -> zero nos 10, extracao normalizada dos gates
-  test_beta286/test_beta291). Mensagens com valor dinamico
+  test_beta286/test_beta293). Mensagens com valor dinamico
   (f-string) sao traduzidas no cliente por serverMessagePatterns
   sobre modelos com placeholder; este teste executa o
   localizeStaticPhrase real do template via Node com textos ja
@@ -44,11 +44,14 @@ def read(*parts):
 
 def main():
     tpl = read('templates', 'index.html', 'index.html')
+    tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
 
-    check("'0.9.0-beta.291'" in read('core', 'config.py'),
-          'APP_VERSION beta.291 (sem bump no pacote final)')
-    check(tpl.count('Beta 289 final (500#497 lote A): restante') == 10,
-          'bloco do lote A presente nos 10 blocos de idioma')
+    check("'0.9.0-beta.293'" in read('core', 'config.py'),
+          'APP_VERSION beta.293 (sem bump no pacote final)')
+    # Beta 293 (item 6): blocos viraram static/i18n/<idioma>.js;
+    # as frases do lote sao provadas via Node nos 10 idiomas abaixo.
+    check('/static/i18n/en.js?v=' in tpl and 'loadI18nLanguage' in tpl,
+          'loader i18n presente (lote A nos arquivos por idioma)')
     check('const serverMessagePatterns' in tpl
           and 'function localizeServerMessagePattern' in tpl
           and 'localizeServerMessagePattern(source)' in tpl,
@@ -80,9 +83,18 @@ def main():
     script = r'''
 const fs = require('fs'); const vm = require('vm');
 const html = fs.readFileSync('templates/index.html/index.html', 'utf8');
-const s = html.indexOf('const pagePhrases = {');
-const e = html.indexOf('function localizeMissionTitle');
-const dicts = html.slice(s, e);
+const dicts = `
+const pagePhrases = {}; const additionalPagePhrases = {}; const featurePhrases = {};
+for (const lang of ['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar']) {
+  const dict = window.__capybaraI18n[lang];
+  const idx = { en: 0, es: 1, fr: 2 }[lang];
+  if (idx !== undefined) for (const [src, tr] of Object.entries(dict.page || {})) {
+    if (!pagePhrases[src]) pagePhrases[src] = [];
+    pagePhrases[src][idx] = tr;
+  }
+  if (dict.additional && Object.keys(dict.additional).length) additionalPagePhrases[lang] = dict.additional;
+  if (dict.feature && Object.keys(dict.feature).length) featurePhrases[lang] = dict.feature;
+}`;
 const s2 = html.indexOf('const missingPhrases = new Set();');
 const e2 = html.indexOf('function translateFeaturePhrase');
 const funcs = html.slice(s2, e2);
@@ -93,7 +105,11 @@ for (const lang of langs) {
   const code = 'let currentLanguage = ' + JSON.stringify(lang) + ';\n'
     + dicts + '\n' + funcs
     + '\n;casos.map(c => localizeStaticPhrase(c));';
-  out[lang] = vm.runInNewContext(code, { casos, console });
+  const win = {};
+  for (const l of ['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar']) {
+    vm.runInNewContext(fs.readFileSync('static/i18n/' + l + '.js', 'utf8'), { window: win });
+  }
+  out[lang] = vm.runInNewContext(code, { casos, console, window: win });
 }
 console.log(JSON.stringify(out));
 '''

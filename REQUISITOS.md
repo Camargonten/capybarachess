@@ -1,7 +1,47 @@
 # Capybara Chess — Requisitos auditados
 
 Legenda: `[x]` atendido e auditado (com evidência), `[ ]` ainda falta
-confirmar ou fazer. Atualizado na Beta 291 (2026-12-13).
+confirmar ou fazer. Atualizado na Beta 293 (2026-12-13).
+
+## Beta 293 (fluidez e carregamento, 6 itens)
+
+- [x] Poll leve na minha vez (tickTakeback/pollFirstMoveState via
+  pollFetchState, history_len, timeout 5 s, tbBusy liberado).
+- [x] Fins de partida completos no cliente (lista do servidor).
+- [x] samePosition: en passant chess.js x python-chess nao
+  redesenha o tabuleiro nem corta animacao.
+- [x] Tailwind estatico local (sem CDN), no SW, fora da CSP.
+- [x] Traducoes em static/i18n/<idioma>.js (en + ativo no boot,
+  troca sob demanda, precache offline); HTML 2,21 MB -> 1,02 MB.
+- [x] Gzip no Flask para texto grande (HTML ~251 KB).
+
+## Beta 292 (relatos do Gabriel no celular + correcao grave de conta)
+
+- [x] ABC sem bolinhas apos concluir; exercicio so conclui apos
+  todos os movimentos da demonstracao (2 passos torre/cavalo/
+  dama/rei), erro nao avanca, progresso por id intacto.
+- [x] Tempo personalizado somente em convite direto e link;
+  bot/Bermuda/fila/clube/restore recusam no servidor; convidado
+  ve o ritmo e a partida nasce com ele.
+- [x] Menu de ritmo/cor/idioma abre para cima quando nao cabe,
+  sem corte da bottom nav nem clip dos ancestrais.
+- [x] Bots: clamp pela faixa real do Stockfish (SF 15.1 max 2850
+  quebrava o Fish), Fish 3000 forca total, selecao sincronizada
+  com payload, slider vale p/ bonus, bot fraco recalibrado por
+  benchmark (ACPL monotonico no geral).
+- [x] GRAVE: Sair da conta + Trocar de conta do Google em
+  Configuracoes > Seguranca; prompt=select_account sempre;
+  logout invalida sessao sem auto-login; duas contas Google
+  (mock) isoladas. Evidencia: `tests/test_beta292_bugs.py`.
+- [x] CI: Pillow 11.3.0 (76 vulnerabilidades, pip-audit vermelho
+  no run #41 da 291) -> 13.0.0 com lock/hashes regenerados;
+  pip-audit exit 0; actions repinadas node24 por SHA conferido.
+- [x] Offline preservado (requisito do Gabriel): shell v292 no
+  service worker, Kids/ABC no precache, assets ?v=beta292,
+  sw_test verde (offline serve shell; fora da raiz nao disfarca).
+- [ ] Confirmacao do Gabriel no celular apos deploy da 292
+  (menu, ABC, convite personalizado, trocar de conta, Fish).
+  Listas: MELHORIAS_500 482/18, MELHORIAS_300 255/45.
 
 ## Beta 291 (checklist do Claude auditado item por item; Kids aninhamento corrigido na raiz, ABC largura/numeros, Ouvir encadeado, guia Camargo sem sobras, cache beta291)
 

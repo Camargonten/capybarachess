@@ -171,7 +171,7 @@ def regras_com(texto, seletor_exato):
 
 # --- 1. Fatoracoes: comum numa regra so, resto na sua ---------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 581, '581 regras (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 582, '582 regras (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 for sel in ('.bot-card-name, .bot-card-rating',
             '.study-theme-card, .study-gambit-card',
             '#study-arrow, #gambit-arrow, .board-arrow-svg'):

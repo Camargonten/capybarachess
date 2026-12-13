@@ -38,15 +38,15 @@ def read(*parts):
         return handle.read()
 
 
-check(re.search(r"APP_VERSION = '0\.9\.0-beta.291'",
+check(re.search(r"APP_VERSION = '0\.9\.0-beta.293'",
                 read('core', 'config.py')) is not None,
       'APP_VERSION beta.206')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v291' in sw, 'SW cache v207')
+check('capybara-beta-shell-v293' in sw, 'SW cache v207')
 tpl = read('templates', 'index.html', 'index.html')
-check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta291'},
+check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta293'},
       'precache do SW todo em beta216')
-check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta291'},
+check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta293'},
       'assets do template todos em beta216')
 
 regra_toast = ('body.beta-focus #connection-toast { bottom: '
@@ -55,7 +55,7 @@ check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
 
 ids = re.findall(r'\bid="([^"]+)"', tpl)
-check(len(ids) == 504, f'504 ids (Beta 290: voltar no topo) estaticos no template ({len(ids)})')
+check(len(ids) == 511, f'511 ids (Beta 292: modal convite + sair/trocar) estaticos no template ({len(ids)})')
 check(len(ids) == len(set(ids)), 'nenhum id duplicado no template')
 
 # --- auditoria EEE: var(--nome) resolve para definicao -----------------
@@ -63,10 +63,13 @@ fontes_js = tpl + ''.join(read('static', nome)
                           for nome in sorted(os.listdir(
                               os.path.join(ROOT, 'static')))
                           if nome.endswith('.js'))
+# Beta 293 (item 5): capybara-tailwind.css e gerado pelo CLI; as
+# variaveis --tw-* sao internas dele, fora da auditoria do projeto.
 fontes_css = tpl + ''.join(read('static', nome)
                            for nome in sorted(os.listdir(
                                os.path.join(ROOT, 'static')))
-                           if nome.endswith('.css'))
+                           if nome.endswith('.css')
+                           and nome != 'capybara-tailwind.css')
 refs = re.findall(r'var\(\s*(--[A-Za-z0-9_-]+)', fontes_css + fontes_js)
 usadas = set(refs)
 definidas = set(re.findall(r'(--[A-Za-z0-9_-]+)\s*:', fontes_css))

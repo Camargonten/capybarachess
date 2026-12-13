@@ -20,7 +20,7 @@ from werkzeug.security import generate_password_hash
 from core.db import begin_scoped_transaction, get_db, sql_placeholders, cleanup_ephemeral_sessions, lock_user_games_pair, IntegrityError, delete_club_completely, recalc_club_member_count, club_xp_ledger_key, club_xp_ledger_record, club_xp_ledger_seen, club_xp_ledger_day_totals, block_between, user_opted_out_direct_challenges, direct_challenges_opted_out_value, user_presence_invisible, presence_invisible_value, insert_game  # Beta 166 (300#41/#95): INSERT de partida unico  # Beta 137 (300#88/#93); Beta 146 (500#328): livro anti-farm; Beta 147 (500#265): bloqueio social; Beta 148 (500#244): opt-out de desafio  # Beta 116 (#78): só integridade vira 409
 from blueprints.auth import is_user_admin  # Beta 146 (500#258): fila de denuncias so p/ admin
 from core.engine import categorize_time_control
-from core.constants import CLASSIC_MODES, CLAN_BADGES, SHOP_ITEMS, DEFAULT_TIME_CONTROL, TIME_CONTROLS, parse_time_control, canonical_time_control
+from core.constants import CLASSIC_MODES, CLAN_BADGES, SHOP_ITEMS, DEFAULT_TIME_CONTROL, TIME_CONTROLS, parse_time_control, canonical_time_control, is_preset_time_control  # Beta 292
 from core.security import PASSWORD_HASH_METHOD, verify_password, RESERVED_NAME_SKELETONS, club_join_failures, confusable_skeleton, name_has_unsafe_chars, rate_limit, parse_bounded_integer, google_account_is_linked  # Beta 99: hash pinado; Beta 120: esqueleto confusável; Beta 134: lockout de entrada em clube
 from core.sanitize import safe_int as _safe_int, as_text as _as_text, text_field as _text_field, json_dict as _json_dict, gift_refund_amount as _gift_refund_amount  # Beta 95: helpers únicos (antes copiados em 6 módulos)
 
@@ -3063,7 +3063,9 @@ def clubs_challenge(club_id):
 
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
-    if parse_time_control(time_control) is None:
+    # Beta 292 (regra do Gabriel): desafio de clube nao e convite
+    # direto nem link -- so ritmo pronto, sem personalizado.
+    if not is_preset_time_control(time_control):
         return jsonify({"error": "Controle de tempo inválido."}), 400
     if mode not in {'bullet', 'blitz', 'rapid', 'classic'}:
         return jsonify({"error": "Modo de desafio inválido."}), 400
@@ -3179,7 +3181,7 @@ def clubs_accept_challenge(club_id):
         ).fetchone()
         if active:
             return jsonify({"error": "Um dos jogadores já está em uma partida ativa."}), 409
-        if parse_time_control(time_control) is None:
+        if not is_preset_time_control(time_control):  # Beta 292: clube so ritmo pronto
             return jsonify({"error": "Controle de tempo do desafio é inválido."}), 400
         if not _club_challenge_mode_ok(time_control, challenge_mode):
             # Beta 106 (300#85): defesa para desafio legado com modo e

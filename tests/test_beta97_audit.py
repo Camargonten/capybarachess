@@ -102,6 +102,7 @@ check(bob_row and bob_row[0]['online'] is False,'presenca futura nao online')
 root=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def read(*p): return open(os.path.join(root,*p),encoding='utf-8').read()
 html=read('templates','index.html','index.html')
+html=__import__('i18n_fonte').com_dicionarios(html)  # Beta 293
 for token in ['btn-download-pgn','btn-copy-fen','btn-copy-my-nick','btn-reset-local-prefs',
               'function downloadPGN','function copyFinalFen','function copyMyNick',
               'function resetLocalPreferences','Atalhos de teclado']:
@@ -110,8 +111,8 @@ for phrase in ['Baixar PGN','Copiar FEN final','Copiar meu nick']:
     check(html.count(phrase)>=7,f'traducao 7 idiomas: {phrase}')
 check("cleanParams.delete('google_error')" in html,'google_error preserva join')
 check('dailyOverrideId' in read('static','capybara-studies.js'),'puzzle do dia sem apagar continuar')
-check("'0.9.0-beta.291'" in read('core','config.py'),'APP_VERSION beta100')
-check('capybara-beta-shell-v291' in read('static','sw.js'),'SW v97')
-check('?v=beta291' in html,'assets beta100')
+check("'0.9.0-beta.293'" in read('core','config.py'),'APP_VERSION beta100')
+check('capybara-beta-shell-v293' in read('static','sw.js'),'SW v97')
+check('?v=beta293' in html,'assets beta100')
 if errors: print(f'\n{len(errors)} falha(s): {errors}'); sys.exit(1)
 print('\nBeta97 OK')

@@ -210,7 +210,7 @@ bots = [body for ctx, sel, body in parse(css)
         if sel == '#bots-area' and ctx == ()]
 check(len(bots) == 1, '#bots-area incondicional: 1 regra (era 2)')
 for prop, valor in (('max-width', '100%'),
-                    ('overflow-x', 'hidden'),
+                    ('overflow-x', 'clip'),  # Beta 292: menu nao clipa
                     ('box-sizing', 'border-box')):
     check(vencedor('#bots-area', prop) == valor,
           'vencedor #bots-area %s = %s' % (prop, valor))

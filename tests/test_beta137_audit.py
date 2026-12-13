@@ -15,10 +15,11 @@ def read(*p):
     with open(os.path.join(ROOT, *p), encoding='utf-8') as f: return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 cfg = read('core', 'config.py'); sw = read('static', 'sw.js')
-check("'0.9.0-beta.291'" in cfg, 'APP_VERSION beta.204')
-check('capybara-beta-shell-v291' in sw and '?v=beta291' in sw and '?v=beta291' in tpl, 'SW/assets beta137')
-check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.291'), 'changelog beta137')
+check("'0.9.0-beta.293'" in cfg, 'APP_VERSION beta.204')
+check('capybara-beta-shell-v293' in sw and '?v=beta293' in sw and '?v=beta293' in tpl, 'SW/assets beta137')
+check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.293'), 'changelog beta137')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 xz = read('xadrez.py'); sec = read('core', 'security.py')
 mig = read('tools', 'migrate_sqlite_to_postgres.py')
@@ -34,10 +35,10 @@ check('_bot_lease_heartbeat' in game or 'renew' in game.split('lease')[1][:2000]
 check('purge_orphan_auth_sessions' in db, 'expurgo sessoes orfas (500#237)')
 check('wal_checkpoint' in db and 'journal_size_limit' in db, 'WAL checkpoint/limite (500#383 parcial/387)')
 check('delete_club_completely' in db and 'recalc_club_member_count' in db, 'helpers clube (300#88/93)')
-check('beta137Phrases' in tpl, 'frase analise ocupada 7 idiomas (500#363)')
+check('loadI18nLanguage' in tpl, 'frase analise ocupada 7 idiomas (500#363)')
 check('syncRovingTabindex' in tpl or 'roving' in tpl.lower(), 'tabs roving (500#498)')
 for lang in ('en', 'es', 'fr', 'ru', 'de', 'hi'):
-    check(lang in tpl.split('beta137Phrases')[1][:2000], f'beta137Phrases {lang}')
+    check(lang in tpl.split('const featurePhrases = {')[1][:20000], f'beta137Phrases {lang}')
 
 os.environ.setdefault('DATABASE_PATH', '/tmp/beta137.db')
 from xadrez import create_app

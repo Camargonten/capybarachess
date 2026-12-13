@@ -232,8 +232,8 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(game_src) ==
-      '983bb06c40941cbcd20b15a997e2e3911cdadc889e6048df1984bba1103f3a43',  # Beta 197: retravado com LOW_CLOCK_THRESHOLD no _VALORES (dump igual ao da Beta 196 sob o mesmo _VALORES)
-      'AST normalizado identico ao da Beta 289 final (re-travado; antes Beta 185 (hash travado)')
+      '2a61a01edf180422a6b274fb6652818c850b2760b6aac4d335505c7c52f66b4d',  # Beta 197: retravado com LOW_CLOCK_THRESHOLD no _VALORES (dump igual ao da Beta 196 sob o mesmo _VALORES)
+      'AST normalizado identico ao da Beta 292 (re-travado: tempo so desafio) (re-travado; antes Beta 185 (hash travado)')
 _backup = '/tmp/game-beta184-original.py'
 if os.path.exists(_backup):
     with open(_backup, encoding='utf-8') as f:

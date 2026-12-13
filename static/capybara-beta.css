@@ -451,10 +451,10 @@ body.beta-no-glow .selected-square, body.beta-no-glow .premove-square { box-shad
 /* Beta 165 (300#292/#297): max-width: 100% do #lobby-screen fora
    (a regra posterior das telas fixa 1024px e sempre venceu);
    overflow-x dele e o max-width dos bots ficam. */
-#lobby-screen { overflow-x: hidden; }
+#lobby-screen { overflow-x: clip; } /* Beta 292: clip nao clipa o menu picker na vertical */
 /* Beta 168 (300#292): as duas regras adjacentes de #bots-area
    viraram uma so, na mesma posicao da cascata. */
-#bots-area { max-width: 100%; overflow-x: hidden; box-sizing: border-box; }
+#bots-area { max-width: 100%; overflow-x: clip; box-sizing: border-box; } /* Beta 292: idem lobby */
 /* Beta 146 (300#292): .flag-img nao e gerada em lugar nenhum; img cobre. */
 .bot-card-name img { max-width: 18px; height: auto; vertical-align: -2px; }
 @media (max-width: 767px) {
@@ -552,7 +552,7 @@ body.beta-no-glow .selected-square, body.beta-no-glow .premove-square { box-shad
 @media (min-width: 768px) { .study-themes, .study-gambit-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* Beta 23: login sem quebrar no celular */
-#auth-screen { box-sizing: border-box; overflow: hidden; }
+#auth-screen { box-sizing: border-box; overflow-x: clip; overflow-y: visible; } /* Beta 292: menu de idioma nao corta no card */
 #auth-screen #reg-username { width: 100%; box-sizing: border-box; }
 #auth-screen #reg-password { flex: 1 1 auto; min-width: 0; width: auto; box-sizing: border-box; }
 #auth-screen #password-visibility-toggle { flex: 0 0 auto; width: auto; white-space: nowrap; }
@@ -672,7 +672,15 @@ img, svg, video { max-width: 100%; }
 #btn-start-bot, #btn-start-game-flow { position: static; }
 #bots-area, #play-area { scroll-padding-bottom: 96px; }
 #time-picker, #color-picker { min-height: 52px; position: relative; z-index: var(--z-local-raised); }
-#time-menu, #color-menu { z-index: var(--z-picker-menu); max-height: 46dvh; overflow-y: auto; }
+#time-menu, #color-menu { z-index: var(--z-picker-menu); max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain; }
+/* Beta 292: menu picker que nao cabe abaixo abre para cima do
+   botao (positionPickerMenu decide medindo a tela); rolagem
+   interna contida nao arrasta a pagina nem some atras da
+   barra inferior. Vale ritmo, cor e idiomas. */
+#time-menu.picker-menu-up, #color-menu.picker-menu-up,
+#lobby-language-menu.picker-menu-up, #auth-language-menu.picker-menu-up {
+  top: auto; bottom: calc(100% + 4px); margin-top: 0;
+}
 
 /* Beta 25: peça exatamente no centro da casa, sem torto */
 #board-piece-layer { inset: auto; }

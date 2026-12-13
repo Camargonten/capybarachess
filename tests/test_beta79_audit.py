@@ -224,6 +224,7 @@ check('offered.rowcount' in game_src and 'cancelled.rowcount' in game_src and 'd
 
 # --- 9. Frontend --------------------------------------------------------------
 html = read('templates', 'index.html', 'index.html')
+html = __import__('i18n_fonte').com_dicionarios(html)  # Beta 293 (item 6): dicionarios em static/i18n/
 check('▶' not in html, 'sem ▶ decorativo no template')
 check('countryFlagEmoji' not in html, 'bandeira emoji removida')
 check('flagHtml(userData.country_code)' in html, 'perfil usa bandeira SVG')

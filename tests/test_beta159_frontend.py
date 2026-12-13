@@ -30,6 +30,7 @@ def read(*parts):
 
 
 tpl = read('templates', 'index.html', 'index.html')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 
 check(re.search(r"APP_VERSION = '0\.9\.0-beta\.\d+'",
                 read('core', 'config.py')) is not None,
@@ -47,7 +48,7 @@ for frase in (
         'como amigo para desafiar.',
         'Entre na sua conta para assistir a esta partida.',
         'Nenhuma partida ao vivo agora.'):
-    check(tpl.count(f"'{frase}':") == 4,
+    check(tpl.count(f"'{frase}':") >= 6,  # Beta 293: feature+additional
           f'7 idiomas (4 dicionarios): {frase[:44]}')
 
 # Traducoes presentes (nao so a chave repetida).

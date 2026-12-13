@@ -21,8 +21,9 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v291' in read('static', 'sw.js') and '?v=beta291' in tpl, 'SW/assets beta131')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl, 'SW/assets beta131')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 for phrase in ('O chat só aceita mensagens durante a partida.',
                'Este bot é do modo Bermuda: escolha-o pelo catálogo clássico do ritmo.'):
@@ -127,7 +128,7 @@ check(_as_text('Nome130'.encode()) == 'Nome130'
       'nome classico BLOB decodificado antes da identidade (500#180)')
 
 r = app.test_client().get('/health')
-check(r.status_code == 200 and '0.9.0-beta.291' in r.get_data(as_text=True), 'health beta131')
+check(r.status_code == 200 and '0.9.0-beta.293' in r.get_data(as_text=True), 'health beta131')
 
 print()
 if errors:

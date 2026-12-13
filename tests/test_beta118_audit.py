@@ -26,19 +26,20 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v291' in read('static', 'sw.js') and '?v=beta291' in tpl, 'SW/assets beta118')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl, 'SW/assets beta118')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 for marker in ('function classicModeName', 'classicModeName(classicMode)',
                'classicModeName(displayRatings.mode)', 'classicModeName(summary.mode)',
                'function postProfileSettings', 'profileSettingsQueue',
-               "localizeStaticPhrase(b.name)", 'beta118Phrases'):
+               "localizeStaticPhrase(b.name)", 'loadI18nLanguage'):
     check(marker in tpl, f'frontend {marker}')
 check('classicModeNames' not in tpl, 'classicModeNames fixo removido')
 check(tpl.count("fetch('/profile/settings'") == 1,
       'settings: um unico fetch, dentro da fila serial')
-for phrase in ('"Rápida"', '"Qualquer Elo para baixo"', '"Capivara Dourada"',
-               '"Leão Imperial"', '"{low} até {high}"'):
+for phrase in ("'Rápida'", "'Qualquer Elo para baixo'", "'Capivara Dourada'",
+               "'Leão Imperial'", "'{low} até {high}'"):
     check(phrase in tpl, f'frase beta118 {phrase}')
 
 # Gambitos: notes nos 7 idiomas, mesmo tamanho do PT.
@@ -79,11 +80,8 @@ eval(html.slice(start,end)+';globalThis.__post=postProfileSettings;');
   ok(sent.length===2 && sent[0].confirm_moves===true && sent[1].confirm_moves===false,
      'settings enviados na ordem dos cliques');
   // traducoes beta118 presentes nos 6 idiomas alem do PT
-  const m=html.match(/const beta118Phrases = (\{[\s\S]*?\n        \});/);
-  ok(!!m,'beta118Phrases extraivel');
-  if(m){const table=eval('('+m[1]+')');
-    ok(Object.values(table).every(v=>v.length===6 && v.every(x=>x)),
-       'beta118Phrases 6 traducoes por frase');}
+  const counts=['en','es','fr','ru','de','hi'].map(l=>{const sb={window:{}};require('vm').runInNewContext(require('fs').readFileSync('static/i18n/'+l+'.js','utf8'),sb);return Object.keys(sb.window.__capybaraI18n[l].feature).length;});
+  ok(counts.every(c=>c===1122),'feature 1122 chaves nos 6 idiomas (Beta 293)');
   process.exit(fails?1:0);
 })();
 """

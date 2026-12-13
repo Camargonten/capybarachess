@@ -121,10 +121,19 @@ def missing_by_lang(messages):
     script = r'''
 const fs = require('fs'); const vm = require('vm');
 const html = fs.readFileSync('templates/index.html/index.html', 'utf8');
-const s = html.indexOf('const pagePhrases = {');
-const e = html.indexOf('function localizeMissionTitle');
-const { pagePhrases, additionalPagePhrases, featurePhrases } =
-  vm.runInNewContext(html.slice(s, e) + '\n;({pagePhrases, additionalPagePhrases, featurePhrases});', Object.create(null));
+const pagePhrases = {}; const additionalPagePhrases = {}; const featurePhrases = {};
+for (const lang of ['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar']) {
+  const sandbox = { window: {} };
+  vm.runInNewContext(fs.readFileSync('static/i18n/' + lang + '.js', 'utf8'), sandbox);
+  const dict = sandbox.window.__capybaraI18n[lang];
+  const idx = { en: 0, es: 1, fr: 2 }[lang];
+  if (idx !== undefined) for (const [src, tr] of Object.entries(dict.page || {})) {
+    if (!pagePhrases[src]) pagePhrases[src] = [];
+    pagePhrases[src][idx] = tr;
+  }
+  if (dict.additional && Object.keys(dict.additional).length) additionalPagePhrases[lang] = dict.additional;
+  if (dict.feature && Object.keys(dict.feature).length) featurePhrases[lang] = dict.feature;
+}
 function has(source, lang) {
   if ((additionalPagePhrases[lang] || {})[source]) return true;
   if ((featurePhrases[lang] || {})[source]) return true;
@@ -149,12 +158,13 @@ console.log(JSON.stringify(out));
 
 def main():
     tpl = read('templates', 'index.html', 'index.html')
+    tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
 
-    check("'0.9.0-beta.291'" in read('core', 'config.py'),
-          'APP_VERSION beta.291')
-    check('capybara-beta-shell-v291' in read('static', 'sw.js'),
-          'SW shell-v291')
-    check('?v=beta291' in tpl, 'assets ?v=beta291 no template')
+    check("'0.9.0-beta.293'" in read('core', 'config.py'),
+          'APP_VERSION beta.293')
+    check('capybara-beta-shell-v293' in read('static', 'sw.js'),
+          'SW shell-v293')
+    check('?v=beta293' in tpl, 'assets ?v=beta293 no template')
     check('beta285' not in tpl, 'sem resto de beta285 no template')
 
     # (a) Datas do servidor via Intl nos dois pontos visiveis.

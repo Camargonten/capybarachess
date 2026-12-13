@@ -15,7 +15,7 @@ pagePhrases (252), 14 frases fora de dicionario (253),
 frases literais usadas via localizeStaticPhrase/
 translateFeaturePhrase que nao existiam em nenhum dicionario
 zh/uk/tr/ar (desvincular Google, erros de conexao, clube
-privado, foto grande, link copiado), total 1246 frases (Beta 290) por
+privado, foto grande, link copiado), total 1247 frases (Beta 292) por
 idioma nos +4 em additionalPagePhrases. Recontagem pela
 mesma extracao do teste de cobertura: restavam 105 frases
 na base da Beta 254 — 40 traduzidas aqui, restam 65 fora de
@@ -50,12 +50,13 @@ def placeholders(texto):
 
 def main():
     tpl = read('templates', 'index.html', 'index.html')
+    tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
     kids = read('static', 'capybara-kids.js')
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.291'" in read('core', 'config.py'),
-          'APP_VERSION beta.291')
+    check("'0.9.0-beta.293'" in read('core', 'config.py'),
+          'APP_VERSION beta.293')
     # additionalPagePhrases: 516 chaves por idioma nos +4,
     # placeholders iguais aos da chave em portugues.
     inicio = tpl.index('const additionalPagePhrases = {')
@@ -65,11 +66,11 @@ def main():
     for lang in ('zh', 'uk', 'tr', 'ar'):
         bloco = seg[seg.index('            %s: {' % lang):]
         bloco = bloco[:bloco.index('\n            }')]
-        entradas = re.findall(r'^                "(.*?)": "(.*?)",?$',
+        entradas = re.findall(r"^                '(.*?)': '(.*?)',?$",  # Beta 293: helper
                               bloco, re.M)
         pares[lang] = dict(entradas)
-        check(len(entradas) == 1246,  # Beta 290
-              'additionalPagePhrases %s: 1246 frases (Beta 290) (%d)'
+        check(len(entradas) == 1246,  # Beta 293: mesclado
+              'additionalPagePhrases %s: 1246 frases (Beta 293) (%d)'
               % (lang, len(entradas)))
         ruins = [k for k, v in entradas
                  if not v.strip() or placeholders(k) != placeholders(v)]
@@ -130,7 +131,8 @@ def main():
                  'Bağlantı panoya kopyalandı',
                  'إلغاء ربط حساب Google', 'خطأ في الاتصال أثناء إنشاء النادي',
                  'تم نسخ الرابط إلى الحافظة'):
-        check(frag in seg, 'frase da fatia 16 presente: %s' % frag[:28])
+        check(frag in seg or frag.replace("'", "\\'") in seg,  # Beta 293: escape do helper
+              'frase da fatia 16 presente: %s' % frag[:28])
     # Fatias anteriores seguem completas nos +4 (regressao).
     check('allLabels[currentLanguage] || allLabels.en' in tpl,
           'login com guarda de fallback (regressao)')

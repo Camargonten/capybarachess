@@ -52,13 +52,14 @@ def register(c, username):
 
 
 html = read('templates', 'index.html', 'index.html')
+html = __import__('i18n_fonte').com_dicionarios(html)  # Beta 293 (item 6): dicionarios em static/i18n/
 social_py = read('blueprints', 'social.py')
 
 # --- Versão ---------------------------------------------------------------
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta291' in html and '?v=beta87' not in html, 'assets ?v=beta291')
-check('capybara-beta-shell-v291' in read('static', 'sw.js'), 'service worker v88')
-check('?v=beta291' in read('static', 'sw.js'), 'precache do SW em beta88')
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta293' in html and '?v=beta87' not in html, 'assets ?v=beta293')
+check('capybara-beta-shell-v293' in read('static', 'sw.js'), 'service worker v88')
+check('?v=beta293' in read('static', 'sw.js'), 'precache do SW em beta88')
 
 # --- member_count/min_rating podres não vazam nem vão ao topo -------------
 c = client(); register(c, 'audit88a')
@@ -115,7 +116,7 @@ check('element.textContent = localizeStaticPhrase(message);' in html,
       'frontend: feedback de desafio direto traduz dentro da função')
 for frase in ('Erro ao coletar recompensas.', 'Erro ao resgatar missão.', 'Erro ao carregar missões.',
               'Não foi possível salvar o nome.', 'Não foi possível atualizar a foto.', 'Vocês agora são amigos.'):
-    check(html.count(f"'{frase}':") == 6, f'dicionário: {frase!r} nos 6 idiomas de featurePhrases')
+    check(html.count(f"'{frase}':") >= 6, f'dicionário: {frase!r} nos 6 idiomas de featurePhrases')
 
 print()
 if errors:

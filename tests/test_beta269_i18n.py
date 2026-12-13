@@ -56,11 +56,11 @@ def bloco_ate(tpl, inicio, fim):
 def main():
     tpl = read('templates', 'index.html', 'index.html')
 
-    check("'0.9.0-beta.291'" in read('core', 'config.py'),
-          'APP_VERSION beta.291')
-    check('capybara-beta-shell-v291' in read('static', 'sw.js'),
-          'SW shell-v291')
-    check('?v=beta291' in tpl, 'assets ?v=beta291 no template')
+    check("'0.9.0-beta.293'" in read('core', 'config.py'),
+          'APP_VERSION beta.293')
+    check('capybara-beta-shell-v293' in read('static', 'sw.js'),
+          'SW shell-v293')
+    check('?v=beta293' in tpl, 'assets ?v=beta293 no template')
     # Fatia 30: selos completos nos +4 (verbo + 12 nomes).
     bloco_selo = bloco_ate(tpl, 'function localizeSealDescription',
                            'function switchAuthMode()')

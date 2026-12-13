@@ -119,14 +119,14 @@ for _name, text in fontes:
             for k, v in decls.items():
                 winners[(ctx, one, k)] = v
 
-check(len(winners) == 1962, 'mapa de vencedores com 1962 entradas (Beta 290)')
+check(len(winners) == 1977, 'mapa de vencedores com 1977 entradas (Beta 292)')
 hash_map = hashlib.sha256(json.dumps(
     {str(k): v for k, v in sorted(winners.items())},
     sort_keys=True).encode()).hexdigest()
-check(hash_map.startswith('f028e06a'),
-      'mapa de vencedores identico ao da Beta 290')
-check(total_regras == 581, '581 regras nas 4 fontes (Beta 290)')
-check(total_decls == 1554, '1554 declaracoes nas 4 fontes (Beta 290)')
+check(hash_map.startswith('e808091e'),
+      'mapa de vencedores identico ao da Beta 292 (re-travado: menu/conta/tempo)')
+check(total_regras == 582, '582 regras nas 4 fontes (Beta 290)')
+check(total_decls == 1559, '1559 declaracoes (Beta 292) nas 4 fontes (Beta 290)')
 
 ctx_mobile = ('@media (max-width: 767px)',)
 for seletor in ('#ranks-area', '#clubs-area', '#missions-area',

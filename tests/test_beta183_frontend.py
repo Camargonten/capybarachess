@@ -155,11 +155,11 @@ def regras_com(texto, seletor_exato, ctx):
 
 # --- 1. Fatoracao ----------------------------------------------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 581, '581 regras (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 582, '582 regras (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 total_decls = sum(len(decls(r[2])) for _nome, texto in fontes
                   for r in parse(texto))
-check(total_decls == 1554,  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
-      '1554 declaracoes textuais (Beta 290) (achou %d)' % total_decls)
+check(total_decls == 1559,  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
+      '1559 declaracoes textuais (Beta 290) (achou %d)' % total_decls)
 COMUM = ('#study-board, #gambit-board, #study-arrow, #gambit-arrow, '
          '.board-arrow-svg')
 regras = regras_com(css, COMUM, ())
@@ -202,8 +202,8 @@ for _nome, texto in fontes:
         for s in split_sel(sel):
             for p, _v in decls(body):
                 chaves.add((c, s, p))
-check(len(chaves) == 1962,  # Beta 290
-      'mapa vencedor com 1962 entradas (Beta 290) (achou %d)' % len(chaves))
+check(len(chaves) == 1977,  # Beta 290
+      'mapa vencedor com 1977 entradas (Beta 292) (achou %d)' % len(chaves))
 # O resto dos tabuleiros e gemeo da regra de botoes (declaracao
 # unica touch-action): a dupla fica pinnada aqui e nas Betas
 # 175 a 182, que seguem travando o conjunto completo de gemeas.

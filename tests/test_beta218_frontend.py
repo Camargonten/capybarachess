@@ -112,15 +112,16 @@ def read(*parts):
         return handle.read()
 
 
-check(re.search(r"APP_VERSION = '0\.9\.0-beta.291'",
+check(re.search(r"APP_VERSION = '0\.9\.0-beta.293'",
                 read('core', 'config.py')) is not None,
       'APP_VERSION beta.217')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v291' in sw, 'SW cache v217')
+check('capybara-beta-shell-v293' in sw, 'SW cache v217')
 tpl = read('templates', 'index.html', 'index.html')
-check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta291'},
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
+check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta293'},
       'precache do SW todo em beta222')
-check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta291'},
+check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta293'},
       'assets do template todos em beta222')
 
 regra_toast = ('body.beta-focus #connection-toast { bottom: '
@@ -129,7 +130,7 @@ check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
 
 ids = re.findall(r'\bid="([^"]+)"', tpl)
-check(len(ids) == 504, f'504 ids (Beta 290: voltar no topo) estaticos no template ({len(ids)})')
+check(len(ids) == 511, f'511 ids (Beta 292: modal convite + sair/trocar) estaticos no template ({len(ids)})')
 check(len(ids) == len(set(ids)), 'nenhum id duplicado no template')
 
 # --- auditoria GGG (Beta 208): id referenciado pelo JS resolve -------
@@ -154,7 +155,7 @@ inexistentes = sorted(refs - ids_estaticos - criados)
 check(not inexistentes,
       f'todo id referenciado pelo JS resolve para o template ou '
       f'para criacao em runtime (inexistentes: {inexistentes})')
-check(len(refs) == 374,
+check(len(refs) == 379,
       f'ids distintos referenciados pelo JS auditados ({len(refs)})')
 check(criados == {'beta-bottom-nav', 'beta-more-sheet',
                   'capybara-guide', 'ui-dialog', 'ui-toast-stack'},
@@ -200,7 +201,7 @@ tokens_ctl = {t for v in controls for t in v.split()}
 check(len(fors) == 12 and len(tokens_for) == 12,
       f'for de label auditado ({len(fors)} attrs, '
       f'{len(tokens_for)} destinos)')
-check(len(labelledby) == 15 and len(tokens_lab) == 13,
+check(len(labelledby) == 16 and len(tokens_lab) == 14,  # Beta 292: modal convite
       f'aria-labelledby auditado ({len(labelledby)} attrs, '
       f'{len(tokens_lab)} tokens)')
 check(len(controls) == 15 and len(tokens_ctl) == 13,
@@ -209,7 +210,7 @@ check(len(controls) == 15 and len(tokens_ctl) == 13,
 check(len(describedby) == 0,
       'aria-describedby segue sem atributos (travado)')
 alvos = tokens_for | tokens_lab | tokens_ctl
-check(len(alvos) == 37,
+check(len(alvos) == 38,
       f'destinos distintos de label/aria auditados ({len(alvos)})')
 faltando = sorted(alvos - ids_estaticos)
 check(not faltando,
@@ -221,9 +222,9 @@ handlers = re.findall(r'onclick="([A-Za-z_$][\w$]*)\(', tpl)
 definidas = set(re.findall(r'function\s+([A-Za-z_$][\w$]*)\s*\(', fontes_js))
 definidas |= set(re.findall(r'(?:var|let|const)\s+([A-Za-z_$][\w$]*)\s*=', fontes_js))
 definidas |= set(re.findall(r'([A-Za-z_$][\w$]*)\s*=\s*function', fontes_js))
-check(len(handlers) == 279,  # Beta 240: +8 botoes dos +4 idiomas
+check(len(handlers) == 290,  # Beta 240: +8 botoes dos +4 idiomas
       f'atributos onclick auditados ({len(handlers)})')
-check(len(set(handlers)) == 149,
+check(len(set(handlers)) == 153,
       f'funcoes distintas chamadas por onclick ({len(set(handlers))})')
 faltando_handlers = sorted(set(handlers) - definidas)
 check(not faltando_handlers,
@@ -232,8 +233,8 @@ check(not faltando_handlers,
 
 
 # --- auditoria V (Beta 212): asset local referenciado existe ---------
-refs_tpl = set(re.findall(r'(?:src|href)="(/static/[^"?]+)', tpl))
-check(len(refs_tpl) == 16,  # Beta 290: camargo-guide.svg
+refs_tpl = {r for r in re.findall(r'(?:src|href)="(/static/[^"?]+)', tpl) if "'" not in r}  # Beta 293: loader i18n
+check(len(refs_tpl) == 18,  # Beta 293: +tailwind +i18n/en.js
       f'assets locais do template auditados ({len(refs_tpl)})')
 faltando_tpl = sorted(r for r in refs_tpl
                       if not os.path.exists(
@@ -253,7 +254,7 @@ if skins_sw is not None:
     for skin in re.findall(r"'([a-z]+)'", skins_sw.group(1)):
         refs_sw.add(f'/static/skins/{skin}/wN.svg')
         refs_sw.add(f'/static/skins/{skin}/bQ.svg')
-check(len(refs_sw) == 49,  # Beta 290: camargo-guide.svg
+check(len(refs_sw) == 50,  # Beta 293: +capybara-tailwind.css
       f'assets locais do SW auditados ({len(refs_sw)})')
 faltando_sw = sorted(r for r in refs_sw
                      if not os.path.exists(
@@ -271,7 +272,7 @@ check(not faltando_sw,
 # texto o dialogo de UI define em runtime (textContent de
 # okText/cancelText), entao nascem vazios de proposito.
 botoes = re.findall(r'<button\b([^>]*)>(.*?)</button>', tpl, re.S)
-check(len(botoes) == 297,  # Beta 290: voltar no topo x2  # Beta 240: +8 botoes dos +4 idiomas
+check(len(botoes) == 308,  # Beta 290: voltar no topo x2  # Beta 240: +8 botoes dos +4 idiomas
       f'botoes estaticos auditados ({len(botoes)})')
 
 
@@ -320,7 +321,7 @@ check(all(re.search(r'rel="[^"]*\bnoopener\b', a) for a in blank_anchors),
 
 # --- auditoria X (Beta 217): <input> com id --------------------------
 inputs = re.findall(r'<input\b([^>]*)>', tpl)
-check(len(inputs) == 42,
+check(len(inputs) == 44,
       f'inputs auditados ({len(inputs)})')
 check(all(re.search(r'\bid="[^"]+"', a) for a in inputs),
       'todo input tem atributo id')
@@ -349,7 +350,7 @@ check('function toggleMoveTimes()' in tpl
       'toggle do detalhe de tempos definido com aria-pressed')
 check("translateFeaturePhrase('usou {used} · restam {left}'" in tpl,
       'detalhe mostra tempo gasto e relogio restante')
-check("'Tempos': [" in tpl and "'usou {used} · restam {left}': [" in tpl,
+check(tpl.count("'Tempos':") >= 6 and tpl.count("'usou {used} · restam {left}':") >= 6,
       'frases do painel de tempos nos 7 idiomas')
 
 print()

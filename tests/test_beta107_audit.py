@@ -52,23 +52,25 @@ def reg(name):
     limiter._requests.clear(); return c
 
 # Versão beta108 (config, SW, assets) e dicionários sem duplicar.
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v291' in read('static', 'sw.js'), 'cache do SW v107')
-check('?v=beta291' in read('static', 'sw.js'), 'precache do SW em beta108')
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v293' in read('static', 'sw.js'), 'cache do SW v107')
+check('?v=beta293' in read('static', 'sw.js'), 'precache do SW em beta108')
 html = read('templates', 'index.html', 'index.html')
+html = __import__('i18n_fonte').com_dicionarios(html)  # Beta 293 (item 6): dicionarios em static/i18n/
 sw_versions = set(re.findall(r"\?v=(beta\d+)", read('static', 'sw.js')))
 html_versions = set(re.findall(r"\?v=(beta\d+)", html))
-check(sw_versions == html_versions == {'beta291'},
+check(sw_versions == html_versions == {'beta293'},
       f'versões do precache do SW iguais às do template ({sorted(sw_versions)} x {sorted(html_versions)})')
-check('?v=beta291' in html, 'assets ?v=beta291')
+check('?v=beta293' in html, 'assets ?v=beta293')
 check('history_len=${currentGameHistory.length}' in html, 'polls mandam history_len (300#58)')
 check("unknown: 'Sem resultado'" in html, 'rótulo unknown no perfil (300#65)')
 lines = html.split('\n')
 fstart = next(i for i, l in enumerate(lines) if 'const featurePhrases' in l)
 heads = {}
+_busca = next(i for i, l in enumerate(lines) if 'const featurePhrases = {' in l)  # Beta 293: blocos em ordem no texto reconstruido
 for lang in ('en', 'es', 'fr', 'ru', 'de', 'hi'):
     # Beta 289 final (500#497): featurePhrases cresceu, janela maior
-    heads[lang] = next(i for i in range(fstart, fstart + 4000) if re.match(rf'\s*{lang}: \{{', lines[i]))
+    heads[lang] = next(i for i in range(_busca, fstart + 14000) if re.match(rf'\s*{lang}: \{{', lines[i])); _busca = heads[lang] + 1
 order = ['en', 'es', 'fr', 'ru', 'de', 'hi']
 def block_keys(a, b):
     seen = {}
@@ -84,7 +86,7 @@ def block_keys(a, b):
 en_keys = None
 for idx, lang in enumerate(order):
     a = heads[lang]
-    b = heads[order[idx + 1]] if idx + 1 < len(order) else next(i for i in range(a, a + 900) if lines[i] == '        };')
+    b = heads[order[idx + 1]] if idx + 1 < len(order) else next(i for i in range(a + 1000, a + 4000) if lines[i] in ('            },', '        };'))
     ks, dups = block_keys(a, b)
     check(dups == 0, f'featurePhrases.{lang} sem chaves duplicadas ({dups})')
     if lang == 'en': en_keys = ks

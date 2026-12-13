@@ -27,14 +27,15 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v291' in read('static', 'sw.js') and '?v=beta291' in tpl, 'SW/assets beta129')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl, 'SW/assets beta129')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 for phrase in ('Você não pode curtir a própria mensagem.', 'Membro não encontrado.',
                'Mensagem inválida.'):
     check(phrase in tpl, f'frase beta129: {phrase[:30]}')
 check('maxlength="500"' in tpl and 'maxlength="400"' in tpl, 'maxlength chats (500#273)')
-check('async function logout()' in tpl and 'await Promise.allSettled' in tpl,
+check('async function logout(nextUrl' in tpl and 'await Promise.allSettled' in tpl,  # Beta 292
       'logout aguarda POSTs (500#478)')
 check('if (!res.ok) throw' in tpl, 'logoutAll so recarrega com ok (500#479)')
 check('profileNameBusy' in tpl and 'profileBioBusy' in tpl
@@ -476,7 +477,7 @@ check('statement_timeout=30000' in read('core', 'db_postgres.py'),
 
 limiter._requests.clear()
 r = ana.get('/health')
-check(r.status_code == 200 and '0.9.0-beta.291' in r.get_data(as_text=True), 'health beta131')
+check(r.status_code == 200 and '0.9.0-beta.293' in r.get_data(as_text=True), 'health beta131')
 check(ana.get('/').status_code == 200, 'home 200')
 
 print()

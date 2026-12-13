@@ -23,12 +23,13 @@ def read(*p):
     with open(os.path.join(ROOT, *p), encoding='utf-8') as f: return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 cfg = read('core', 'config.py'); sw = read('static', 'sw.js')
 # 300#299/#174: consistencia de versao APP_VERSION x SW x assets x changelog
-check("'0.9.0-beta.291'" in cfg, 'APP_VERSION beta.204')
-check('capybara-beta-shell-v291' in sw and '?v=beta291' in sw and '?v=beta291' in tpl,
+check("'0.9.0-beta.293'" in cfg, 'APP_VERSION beta.204')
+check('capybara-beta-shell-v293' in sw and '?v=beta293' in sw and '?v=beta293' in tpl,
       'SW/assets beta137 (300#299/174)')
-check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.291'),
+check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.293'),
       'changelog beta137 (300#299)')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 # auth/seguranca estrutural
@@ -90,7 +91,7 @@ check('game-screen' in tpl.split('function pollGameChat')[1][:500], 'poll chat s
 check('uiToastKind(message)' in tpl, 'toast kind original (300#263)')
 check('leaveRankedQueue(true)' in tpl, 'aviso sair da fila (500#487)')
 for lang in ('en', 'es', 'fr', 'ru', 'de', 'hi'):
-    check(lang in tpl.split('beta136Phrases')[1][:3000], f'beta136Phrases {lang}')
+    check(lang in tpl.split('const featurePhrases = {')[1][:20000], f'beta136Phrases {lang}')
 
 # --- funcional (banco descartavel) ---
 os.environ.setdefault('DATABASE_PATH', '/tmp/beta136.db')

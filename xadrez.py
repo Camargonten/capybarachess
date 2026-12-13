@@ -538,10 +538,13 @@ def create_app():
             "username": current if linking else None,
             "issued_at": time.time(),
         }
-        # Beta 129 (500#72): vinculo (ja logado) pede escolher a conta
-        # Google em vez de reusar em silencio a do navegador.
-        extra = {"prompt": "select_account"} if linking else {}
-        return google.authorize_redirect(url_for("google_callback", _external=True), **extra)
+        # Beta 292 (correcao grave): seletor de contas SEMPRE, login e
+        # vinculo. Antes so o vinculo forcava select_account; deslogado,
+        # o Google reusava em silencio a conta do navegador e o Gabriel
+        # entrava com outro e-mail e voltava para a mesma conta.
+        return google.authorize_redirect(
+            url_for("google_callback", _external=True),
+            prompt="select_account")
 
     @app.route("/auth/google/callback")
     # Beta 79: mesmo teto do início do fluxo (30/min) — cada hit dispara a

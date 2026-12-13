@@ -118,6 +118,7 @@ with get_db() as conn:
 
 # --- 6. Frontend (estrutural) ------------------------------------------------
 html = read('templates', 'index.html', 'index.html')
+html = __import__('i18n_fonte').com_dicionarios(html)  # Beta 293 (item 6)
 check('escapeHtml(player.seal)' in html, 'selo do ranking online escapado no innerHTML')
 check("escapeHtml(seal)" in html, 'selo do cartão de bot escapado no innerHTML')
 check("escapeHtml(String(ch.mode || '').toUpperCase())" in html, 'modo do desafio de clube escapado no innerHTML')
@@ -132,9 +133,9 @@ check('if (document.hidden) return;  // Beta 84: aba escondida não redesenha o 
       'tick do primeiro lance pausa com aba escondida')
 
 # --- Versão -------------------------------------------------------------------
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v291' in read('static', 'sw.js'), 'cache do SW v84')
-check('?v=beta291' in read('static', 'sw.js'), 'precache do SW em beta86')
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v293' in read('static', 'sw.js'), 'cache do SW v84')
+check('?v=beta293' in read('static', 'sw.js'), 'precache do SW em beta86')
 
 print()
 if errors:

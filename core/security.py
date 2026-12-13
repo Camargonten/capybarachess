@@ -4,6 +4,7 @@ política de senha/username e validação de formato (UCI/FEN/país).
 Rate-limit é por processo (Render 1 instância); não é barreira
 criptográfica, só anti-martelada.
 """
+import gzip
 import hmac
 import re
 import secrets
@@ -677,9 +678,9 @@ def apply_security_headers(response):
         "default-src 'self'; "
         # Beta 129 (500#47): caminhos exatos dos CDN conhecidos (antes
         # a origem inteira) e img-src sem https: aberto (avatar e
-        # data:, preview e blob:, pecas sao locais). Tailwind Play e
-        # raiz do host, nao estreita. unsafe-inline segue (divida).
-        "script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com "
+        # data:, preview e blob:, pecas sao locais). Beta 293: Tailwind
+        # virou CSS estatico local, saiu da CSP. unsafe-inline segue.
+        "script-src 'self' 'unsafe-inline' "
         "https://code.jquery.com/jquery-3.7.1.min.js "
         "https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js "
         "https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.2/chess.js "
@@ -738,6 +739,27 @@ def apply_security_headers(response):
             response.headers['Cache-Control'] = 'public, max-age=604800, immutable'
         else:
             response.headers['Cache-Control'] = 'public, max-age=3600'
+    # Beta 293 (item 6): gzip no Flask. Nem o app nem o gunicorn
+    # comprimiam; o HTML de ~1,2 MB e os i18n iam crus. So texto
+    # grande, so com Accept-Encoding, nunca streaming/SSE
+    # (direct_passthrough) nem resposta ja codificada.
+    if (response.status_code == 200
+            and not response.direct_passthrough
+            and 'gzip' in request.headers.get('Accept-Encoding', '')
+            and 'Content-Encoding' not in response.headers
+            and (response.mimetype.startswith('text/')
+                 or response.mimetype in ('application/json',
+                                          'application/javascript'))
+            and response.mimetype != 'text/event-stream'):
+        body = response.get_data()
+        if len(body) > 1024:
+            compressed = gzip.compress(body, compresslevel=6)
+            if len(compressed) < len(body):
+                response.set_data(compressed)
+                response.headers['Content-Encoding'] = 'gzip'
+                response.headers['Content-Length'] = str(len(compressed))
+                response.headers['Vary'] = 'Accept-Encoding'
+                response.headers.pop('ETag', None)
     return response
 
 # Beta 120: esqueleto confusável único (anti-homóglifo). NFKC dobra

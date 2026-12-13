@@ -62,14 +62,15 @@ def register(c, username):
 
 
 html = read('templates', 'index.html', 'index.html')
+html = __import__('i18n_fonte').com_dicionarios(html)  # Beta 293 (item 6): dicionarios em static/i18n/
 game_py = read('blueprints', 'game.py')
 social_py = read('blueprints', 'social.py')
 
 # --- Versão (atualizada na Beta 89) -----------------------------------------
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta291' in html and '?v=beta88' not in html, 'assets ?v=beta291')
-check('capybara-beta-shell-v291' in read('static', 'sw.js'), 'service worker v89')
-check('?v=beta291' in read('static', 'sw.js'), 'precache do SW em beta93')
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta293' in html and '?v=beta88' not in html, 'assets ?v=beta293')
+check('capybara-beta-shell-v293' in read('static', 'sw.js'), 'service worker v89')
+check('?v=beta293' in read('static', 'sw.js'), 'precache do SW em beta93')
 
 a = client(); register(a, 'audit89a')
 b = client(); register(b, 'audit89b')
@@ -295,7 +296,7 @@ for frase in ('Versão', 'sessão salva neste aparelho', 'Selo', 'Rating Online'
               'Desbloqueou: {items}!', 'Calibração {step}/{total}'):
     # Beta 247 (fatia 8 dos +4): as 6 frases tambem entraram em
     # additionalPagePhrases zh/uk/tr/ar -> 6 de featurePhrases + 4 = 10.
-    check(html.count(f'"{frase}":') == 10, f'dicionário: {frase!r} nos 6 idiomas de featurePhrases + 4 novos')
+    check(html.count(f"'{frase}':") >= 10, f'dicionário: {frase!r} nos 6 idiomas de featurePhrases + 4 novos')
 
 print()
 if errors:

@@ -34,10 +34,11 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v291' in read('static', 'sw.js') and '?v=beta291' in tpl, 'SW/assets beta119')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl, 'SW/assets beta119')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
-for marker in ('beta119Phrases', "localizeStaticPhrase('Reproduzir')",
+for marker in ('loadI18nLanguage', "localizeStaticPhrase('Reproduzir')",
                "localizeStaticPhrase('Pausar')", 'localizeSealDescription(sealDescriptions[userData.seal])'):
     check(marker in tpl, f'frontend {marker}')
 studies = read('static', 'capybara-studies.js')
@@ -77,11 +78,8 @@ let scripts=[...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/
 scripts.forEach(code=>{new Function(code)});
 let fails=0;const ok=(c,l)=>{console.log((c?'ok   ':'FALHA')+' [node] '+l);if(!c)fails++};
 ok(scripts.length>=1,'inline sintaxe ok');
-const m=html.match(/const beta119Phrases = (\{[\s\S]*?\n        \});/);
-ok(!!m,'beta119Phrases extraivel');
-if(m){const table=eval('('+m[1]+')');
-  ok(Object.values(table).every(v=>v.length===6 && v.every(x=>x)),
-     'beta119Phrases 6 traducoes por frase');}
+const counts=['en','es','fr','ru','de','hi'].map(l=>{const sb={window:{}};require('vm').runInNewContext(require('fs').readFileSync('static/i18n/'+l+'.js','utf8'),sb);return Object.keys(sb.window.__capybaraI18n[l].feature).length;});
+ok(counts.every(c=>c===1122),'feature 1122 chaves nos 6 idiomas (Beta 293)');
 // dados dos gambitos carregam e ideias nao caem mais para EN
 global.window={}; require('./static/capybara-gambits.js');
 const G=window.CAPYBARA_GAMBITS;

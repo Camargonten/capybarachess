@@ -135,7 +135,7 @@ def main():
     novo = processar(html)
     if novo != html:
         escrever_atomico(HTML, novo)
-    print("\nPronto. Tailwind (cdn.tailwindcss.com) não recebe SRI porque o script muda a cada acesso.")
+    print("\nPronto. Tailwind e CSS estatico local desde a Beta 293 (sem CDN).")
 
 
 if __name__ == "__main__":

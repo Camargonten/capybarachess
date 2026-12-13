@@ -14,19 +14,34 @@ const vm = require('vm');
 const html = fs.readFileSync(
   path.join(__dirname, '..', 'templates', 'index.html', 'index.html'), 'utf8');
 
-// Avalia a região inteira dos dicionários (pagePhrases até
-// localizeMissionTitle), incluindo os Object.assign que mesclam
-// dicionários de betas antigas em featurePhrases — é o estado final
-// que localizeStaticPhrase enxerga no cliente.
+// Beta 293 (item 6): dicionarios moram em static/i18n/<idioma>.js.
+// Carrega todos e monta as mesmas estruturas que applyI18nData
+// monta no cliente (pagePhrases com indices en/es/fr).
 function loadDictionaries() {
-  const start = html.indexOf('const pagePhrases = {');
-  const end = html.indexOf('function localizeMissionTitle');
-  if (start < 0 || end < 0 || end <= start) {
-    throw new Error('região dos dicionários não encontrada');
+  const pagePhrases = {};
+  const additionalPagePhrases = {};
+  const featurePhrases = {};
+  const pageIndex = { en: 0, es: 1, fr: 2 };
+  for (const lang of ['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar']) {
+    const code = fs.readFileSync(
+      path.join(__dirname, '..', 'static', 'i18n', lang + '.js'), 'utf8');
+    const sandbox = { window: {} };
+    vm.runInNewContext(code, sandbox);
+    const dict = sandbox.window.__capybaraI18n[lang];
+    if (lang in pageIndex) {
+      for (const [source, translated] of Object.entries(dict.page || {})) {
+        if (!pagePhrases[source]) pagePhrases[source] = [];
+        pagePhrases[source][pageIndex[lang]] = translated;
+      }
+    }
+    if (dict.additional && Object.keys(dict.additional).length) {
+      additionalPagePhrases[lang] = dict.additional;
+    }
+    if (dict.feature && Object.keys(dict.feature).length) {
+      featurePhrases[lang] = dict.feature;
+    }
   }
-  const code = html.slice(start, end)
-    + '\n;({ pagePhrases, additionalPagePhrases, featurePhrases });';
-  return vm.runInNewContext(code, Object.create(null));
+  return { pagePhrases, additionalPagePhrases, featurePhrases };
 }
 
 const { pagePhrases, additionalPagePhrases, featurePhrases } = loadDictionaries();

@@ -204,8 +204,8 @@ def _hash_normalizado():
 
 
 check(_hash_normalizado()
-      == '1fd9fd6fc3151cec4db9f7d9a40fb5cba4aa10f2821bbae4e11a7efbb29198ca',
-      'AST normalizado identico ao da Beta 289 final (re-travado; antes Beta 185 (hash repinnado)')
+      == '46944c1c2d495343762ae0434b67929ec42fcf2eab7c05a14c6d102c3f2e0839',
+      'AST normalizado identico ao da Beta 292 (re-travado: tempo so desafio) (re-travado; antes Beta 185 (hash repinnado)')
 
 # --- constantes no modulo real ------------------------------------------
 import blueprints.game as game  # noqa: E402

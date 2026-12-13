@@ -21,7 +21,7 @@ Prova, em banco descartavel:
 - 300#137 parcial (leitura de Estudos escopada), 300#182 (porque da
   copia do motor documentado), 300#300 parcial (estrutural Kids/ABC).
 
-DATABASE_PATH=/tmp/beta291c.db python3 tests/test_beta289_final_c.py
+DATABASE_PATH=/tmp/beta293c.db python3 tests/test_beta289_final_c.py
 """
 import json
 import os
@@ -155,8 +155,13 @@ def club_game(creator_client, accepter_client, time_control, mode):
 rated_flags = [club_game(ana, bia, '180,2', 'blitz') for _ in range(4)]
 check(rated_flags == [1, 1, 1, 0],
       f'275: 3 ranqueadas do par/dia, 4a amistosa ({rated_flags})')
-check(club_game(ana, bia, '173,7', 'blitz') == 0,
-      '275: ritmo custom no clube nasce amistoso')
+# Beta 292 (regra do Gabriel): personalizado so em convite direto/link;
+# clube recusa criar com ritmo custom (antes nascia amistoso).
+limiter._requests.clear()
+r = ana.post('/clubs/28901/challenge',
+             json={'time_control': '173,7', 'mode': 'blitz'})
+check(r.status_code == 400,
+      f'292: ritmo custom no clube recusado ({r.status_code})')
 
 # --- 500#312: amistoso sem XP/trofeu ---------------------------------------
 from blueprints.social import _club_finish_war  # noqa: E402
@@ -295,7 +300,7 @@ check(rates_kids == rates_abc and langs_kids == langs_abc,
 check('direction: ltr' in learning_css,
       'Kids/ABC: tabuleiro LTR (arabe RTL nao espelha)')
 for asset in ('capybara-learning.css', 'capybara-kids.js', 'capybara-abc.js'):
-    check(f'/static/{asset}?v=beta291' in sw_js,
+    check(f'/static/{asset}?v=beta293' in sw_js,
           f'500: precache offline de {asset}')
 check("classic-player-entry')?.scrollIntoView" not in html
       and 'bar.scrollIntoView' not in html,

@@ -7,7 +7,7 @@
 5 Voltar: topo do curso + Estudos no Kids/ABC.
 6 Login: retry /auth/me, so 401/403 encerra.
 7 Guia: zero "capivara guia" como guia; tudo Camargo.
-8 SW/cache em beta291.
+8 SW/cache em beta293.
 """
 import json
 import pathlib
@@ -62,9 +62,9 @@ check('viewBox="0 0 120 140"' in guide and "#6d97bd" in guide,
 check("scale(1.15)" in avatar and "boina" in avatar,
       "avatars/camargo.svg busto enquadrado com boina")
 tpl = read("templates", "index.html", "index.html")
-check("/static/avatars/camargo.svg?v=beta291" in tpl,
+check("/static/avatars/camargo.svg?v=beta293" in tpl,
       "bot Camargo mapeado para o avatar de boina")
-check('id="gambit-guide-capy" src="/static/camargo-guide.svg?v=beta291"' in tpl,
+check('id="gambit-guide-capy" src="/static/camargo-guide.svg?v=beta293"' in tpl,
       "imagem do guia no gambito e o Camargo")
 
 # 3. ABC capitulo 1 com 32 pecas, largura e numeros de fileira.
@@ -98,13 +98,13 @@ beta_js = read("static", "capybara-beta.js")
 for bad in ("capivara guia", "capybara guide", "capybara guide."):
     check(bad not in beta_js.lower(), f"sem '{bad}' no popup global")
 check("Eu sou o Camargo, seu guia" in beta_js, "popup global se apresenta como Camargo")
-check("guideSvg" in kids and "camargo-guide.svg?v=beta291" in kids,
+check("guideSvg" in kids and "camargo-guide.svg?v=beta293" in kids,
       "guideSvg() do Kids e o Camargo")
 check("capivara guia também compete" not in tpl, "fala da Rafachess sem capivara guia")
 
-# 8. Versao e cache beta291.
-check("APP_VERSION = '0.9.0-beta.291'" in read("core", "config.py"), "APP_VERSION beta.291")
+# 8. Versao e cache beta293.
+check("APP_VERSION = '0.9.0-beta.293'" in read("core", "config.py"), "APP_VERSION beta.293")
 sw = read("static", "sw.js")
-check("capybara-beta-shell-v291" in sw and "?v=beta291" in sw, "SW cache beta291")
+check("capybara-beta-shell-v293" in sw and "?v=beta293" in sw, "SW cache beta293")
 
-print("test_beta291_claude_checklist: tudo verde")
+print("test_beta293_claude_checklist: tudo verde")

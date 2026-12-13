@@ -31,8 +31,9 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.291'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v291' in read('static', 'sw.js') and '?v=beta291' in tpl, 'SW/assets beta116')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
+check("'0.9.0-beta.293'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v293' in read('static', 'sw.js') and '?v=beta293' in tpl, 'SW/assets beta116')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 check('localizeMissionTitle(mission.title)' in tpl and 'localizeEarnedNote(mission.earned_note)' in tpl,
       'F1 loadMissions localiza titulo/earned_note')
@@ -55,7 +56,20 @@ let scripts=[...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/
 scripts.forEach(code=>{new Function(code)});
 let fails=0;const ok=(c,l)=>{console.log((c?'ok   ':'FALHA')+' [node] '+l);if(!c)fails++};
 ok(scripts.length>=1,'inline sintaxe ok');
-const dictStart=find(/const pagePhrases/);
+const dictCode = `
+const pagePhrases = {}; const additionalPagePhrases = {}; const featurePhrases = {};
+for (const lang of ['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar']) {
+  const sandbox = { window: {} };
+  require('vm').runInNewContext(fs.readFileSync('static/i18n/' + lang + '.js', 'utf8'), sandbox);
+  const dict = sandbox.window.__capybaraI18n[lang];
+  const idx = { en: 0, es: 1, fr: 2 }[lang];
+  if (idx !== undefined) for (const [src, tr] of Object.entries(dict.page || {})) {
+    if (!pagePhrases[src]) pagePhrases[src] = [];
+    pagePhrases[src][idx] = tr;
+  }
+  if (dict.additional && Object.keys(dict.additional).length) additionalPagePhrases[lang] = dict.additional;
+  if (dict.feature && Object.keys(dict.feature).length) featurePhrases[lang] = dict.feature;
+}`;
 const missionFn=find(/function localizeMissionTitle/);
 const earnedFn=find(/function localizeEarnedNote/);
 const sealFn=find(/function localizeSealDescription/);
@@ -63,7 +77,7 @@ const staticFn=find(/function localizeStaticPhrase/);
 const featureFn=find(/function translateFeaturePhrase/);
 const helpLine=find(/const HELP_ITEMS/);
 const shopLine=find(/const shopCatalog/);
-let code="let currentLanguage='en';\n"+seg(dictStart,missionFn-3)+"\n"+seg(missionFn,earnedFn-4)
+let code="let currentLanguage='en';\n"+dictCode+"\n"+seg(missionFn,earnedFn-4)
  +"\n"+seg(earnedFn,sealFn-2)+"\n"+seg(staticFn,featureFn+7)+"\n"+seg(helpLine,helpLine)
  +"\n"+seg(shopLine,shopLine+9)
  +";globalThis.__x={featurePhrases,additionalPagePhrases,pagePhrases,localizeMissionTitle,localizeEarnedNote,HELP_ITEMS,shopCatalog,setLang:l=>currentLanguage=l};";

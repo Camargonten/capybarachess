@@ -225,7 +225,7 @@ check(fontes_js.count('style.display') == 2
       and fontes_js.count("previousElementSibling.style.display")
       == 2, 'style.display so no fallback de skin')
 for prop in ('touchAction', 'gridTemplateColumns', 'alignItems',
-             'flexWrap', 'justifyContent', 'maxHeight', 'minHeight',
+             'flexWrap', 'justifyContent', 'minHeight',  # Beta 292: maxHeight so no picker
              'fontSize', 'overflow'):
     check(('style.' + prop) not in fontes_js,
           'JS nao escreve style.' + prop)

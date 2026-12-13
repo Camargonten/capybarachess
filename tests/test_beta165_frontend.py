@@ -92,9 +92,9 @@ for trecho in ('#ranks-area, #clubs-area, #missions-area, '
                '#shop-panel { padding-bottom: 1.25rem; }',
                '#friends-screen { padding: 1rem; }',
                '#config-screen { padding: 1rem; gap: 1rem; }',
-               '#lobby-screen { overflow-x: hidden; }',
+               '#lobby-screen { overflow-x: clip; }',  # Beta 292: clip nao corta menu picker
                # Beta 168: regra fundida com a adjacente box-sizing.
-               '#bots-area { max-width: 100%; overflow-x: hidden; '
+               '#bots-area { max-width: 100%; overflow-x: clip; '  # Beta 292
                'box-sizing: border-box; }',
                '#lobby-screen, #friends-screen, #config-screen '
                '{ max-width: 1024px; }'):
@@ -272,8 +272,8 @@ esperados = [
     ('#lobby-screen', 'max-width', 320, '1024px'),
     ('#lobby-screen', 'max-width', 1280, '1024px'),
     ('#bots-area', 'max-width', 320, '100%'),
-    ('#lobby-screen', 'overflow-x', 320, 'hidden'),
-    ('#bots-area', 'overflow-x', 320, 'hidden'),
+    ('#lobby-screen', 'overflow-x', 320, 'clip'),  # Beta 292
+    ('#bots-area', 'overflow-x', 320, 'clip'),  # Beta 292
 ]
 for sel, prop, largura, valor in esperados:
     check(vencedor(sel, prop, largura) == valor,

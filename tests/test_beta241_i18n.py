@@ -41,8 +41,8 @@ def main():
     kids = read('static', 'capybara-kids.js')
     abc = read('static', 'capybara-abc.js')
 
-    check("'0.9.0-beta.291'" in read('core', 'config.py'),
-          'APP_VERSION beta.291')
+    check("'0.9.0-beta.293'" in read('core', 'config.py'),
+          'APP_VERSION beta.293')
     # Kids nos 11 idiomas: conjunto de codigos e contagens por chave.
     langs = set(re.findall(
         r"^\s{4}(pt|en|es|fr|ru|de|hi|zh|uk|tr|ar): \{", kids, re.M))

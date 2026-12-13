@@ -34,6 +34,7 @@ def read(*parts):
 
 
 tpl = read('templates', 'index.html', 'index.html')
+tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 
 check(re.search(r"APP_VERSION = '0\.9\.0-beta\.\d+'",
                 read('core', 'config.py')) is not None,
@@ -119,8 +120,8 @@ check('loadDirectChallengesOptOut().catch'
       'busca ao abrir Configuracoes/Amigos/chat (sem polling)')
 check('updateGameChatMuteButton(); // Beta 149'
       in tpl.split('function updateChatBar')[1][:400]
-      and 'renderDirectChallengesOptOut()' in tpl.split('function setLanguage')[1][:6000]
-      and 'renderMutedUsers()' in tpl.split('function setLanguage')[1][:6000],
+      and 'renderDirectChallengesOptOut()' in tpl.split('function setLanguage')[1][:9000]
+      and 'renderMutedUsers()' in tpl.split('function setLanguage')[1][:9000],
       'estado acompanha barra do chat e troca de idioma')
 
 # IDs novos sem duplicar.
@@ -133,9 +134,8 @@ for new_id in ('toggle-direct-challenges-opt-out',
     check(ids.count(new_id) == 1, f'id unico: {new_id}')
 
 # --- Textos nos 7 idiomas (pt fonte + 6 traducoes) ---------------------
-m = re.search(r'const beta149Phrases = \{(.*?)\n        \};', tpl, re.S)
-check(m is not None, 'bloco beta149Phrases presente')
-phrases_block = m.group(1) if m else ''
+check('loadI18nLanguage' in tpl, 'loader i18n presente (Beta 293)')
+phrases_block = tpl
 for phrase in ('Não receber desafios diretos',
                'Ligado: ninguém pode te desafiar direto e convites '
                'pendentes são recusados. Desafios por link e partidas '
@@ -154,12 +154,9 @@ for phrase in ('Não receber desafios diretos',
                'Não foi possível silenciar o chat.',
                'Não foi possível dessilenciar o chat.',
                'Não foi possível carregar os chats silenciados.'):
-    line = next((ln for ln in phrases_block.splitlines()
-                 if ln.strip().startswith(f"'{phrase}':")), '')
-    check(line != '' and line.count("', '") >= 5,
+    check(phrases_block.count(f"'{phrase}':") >= 6,  # Beta 293
           f'frase nos 7 idiomas: {phrase[:48]}')
-check('Object.entries(beta149Phrases)' in tpl,
-      'beta149Phrases registrada nos 6 idiomas alem do pt')
+check('applyI18nData' in tpl, 'i18n aplicado (Beta 293)')
 
 # --- Harness Node: executa as funcoes extraidas ------------------------
 harness = r'''
