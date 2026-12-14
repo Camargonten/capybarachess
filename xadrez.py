@@ -4,6 +4,7 @@ registro dos blueprints, páginas legais, health e OAuth do Google.
 PUBLIC_ENDPOINTS/OWNER_FIELDS classificam cada rota: endpoint novo
 precisa entrar num dos dois, senão o hook global barra ou vaza.
 """
+import gzip
 import os
 import re
 import secrets
@@ -278,6 +279,24 @@ def create_app():
         if request.path == "/auth/google/callback" \
                 and "google_error=" in response.headers.get("Location", ""):
             record_burst_event("oauth_failure")
+        if (
+            response.status_code == 200
+            and not response.direct_passthrough
+            and 'Content-Encoding' not in response.headers
+            and 'gzip' in request.headers.get('Accept-Encoding', '').lower()
+            and response.mimetype in (
+                'application/json', 'text/html', 'text/css',
+                'application/javascript', 'text/javascript', 'image/svg+xml'
+            )
+        ):
+            raw_body = response.get_data()
+            if len(raw_body) >= 1024:
+                compressed = gzip.compress(raw_body, compresslevel=5)
+                if len(compressed) < len(raw_body):
+                    response.set_data(compressed)
+                    response.headers['Content-Encoding'] = 'gzip'
+                    response.headers['Content-Length'] = str(len(compressed))
+                    response.vary.add('Accept-Encoding')
         return apply_security_headers(response)
 
     @app.errorhandler(400)

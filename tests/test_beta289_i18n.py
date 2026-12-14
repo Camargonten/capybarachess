@@ -228,11 +228,11 @@ def main():
     tpl = read('templates', 'index.html', 'index.html')
     tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
 
-    check("'0.9.0-beta.330'" in read('core', 'config.py'),
+    check("'0.9.0-beta.332'" in read('core', 'config.py'),
           'APP_VERSION beta.296')
-    check('capybara-beta-shell-v330' in read('static', 'sw.js'),
+    check('capybara-beta-shell-v332' in read('static', 'sw.js'),
           'SW shell-v296')
-    check('?v=beta330' in tpl, 'assets ?v=beta330 no template')
+    check('?v=beta332' in tpl, 'assets ?v=beta332 no template')
     # Beta 293 (item 6): blocos viraram static/i18n/<idioma>.js;
     # as frases da fatia sao provadas via Node nos 10 idiomas.
     check('/static/i18n/en.js?v=' in tpl and 'loadI18nLanguage' in tpl,

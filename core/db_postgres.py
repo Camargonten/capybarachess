@@ -463,7 +463,7 @@ class PGConnection:
 class PostgresPool:
     """Pool de conexões (evita abrir TLS a cada requisição) com reconexão de conexões ociosas derrubadas."""
 
-    IDLE_CHECK_SECONDS = 20
+    IDLE_CHECK_SECONDS = 120
     # Beta 72: espera máxima por uma conexão livre antes de desistir.
     ACQUIRE_WAIT_SECONDS = 5.0
 

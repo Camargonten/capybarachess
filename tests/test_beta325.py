@@ -85,7 +85,7 @@ def read(*parts):
         return fh.read()
 
 
-check("'0.9.0-beta.330'" in read('core', 'config.py'), 'APP_VERSION beta.330')
+check("'0.9.0-beta.332'" in read('core', 'config.py'), 'APP_VERSION beta.330')
 
 social_src = read('blueprints', 'social.py')
 FUSED = ("SELECT id, rating, CAST(rating AS INTEGER) AS rating_cast, "

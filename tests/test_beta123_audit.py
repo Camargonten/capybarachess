@@ -28,8 +28,8 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.330'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v330' in read('static', 'sw.js') and '?v=beta330' in tpl, 'SW/assets beta123')
+check("'0.9.0-beta.332'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v332' in read('static', 'sw.js') and '?v=beta332' in tpl, 'SW/assets beta123')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 for marker in ('id="auth-language-menu" class=', 'role="listbox"', 'role="option"',
                'aria-selected="true"', 'syncPickerSelected', 'focusPickerOption',
@@ -180,7 +180,7 @@ with get_db() as c:
 # 5. HTTP segue vivo: health + home com menus acessiveis.
 limiter._requests.clear()
 r = ana.get('/health')
-check(r.status_code == 200 and '0.9.0-beta.330' in r.get_data(as_text=True), 'health beta123')
+check(r.status_code == 200 and '0.9.0-beta.332' in r.get_data(as_text=True), 'health beta123')
 r = ana.get('/')
 check(r.status_code == 200 and 'syncPickerSelected' in r.get_data(as_text=True),
       'home 200 com menus role/setas')

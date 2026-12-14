@@ -554,11 +554,22 @@ def _insert_classic_bots_missing(cursor, rows) -> None:
             _params)
 
 
+_CLASSIC_PROFILE_OK_CACHE = {}
+_CLASSIC_SIM_PEEK_CACHE = {}
+_CLASSIC_CACHE_MAX = 2000
+
+
 def ensure_classic_profile(username: str):
-    # Beta 120: fast-path de leitura — completo (ou sem conta) não toma
-    # trava de escrita nenhuma.
+    # Beta 120 / Beta 331: fast-path em memoria + leitura — evita abrir conexao extra a cada poll do ranking.
+    now = time.time()
+    cached_until = _CLASSIC_PROFILE_OK_CACHE.get(username, 0.0)
+    if cached_until > now:
+        return
     with get_db() as conn:
         if not _classic_profile_needs_write(conn, username):
+            if len(_CLASSIC_PROFILE_OK_CACHE) >= _CLASSIC_CACHE_MAX:
+                _CLASSIC_PROFILE_OK_CACHE.clear()
+            _CLASSIC_PROFILE_OK_CACHE[username] = now + 300.0
             return
     with get_db() as conn:
         begin_scoped_transaction(conn, f"classic:{username}")
@@ -690,18 +701,20 @@ def _simulate_bot_matches(ratings: dict, matches: int, rng=random) -> None:
 
 
 def simulate_classic_bots(username: str, mode: str = 'blitz'):
-    # Beta 120: pré-checagem somente-leitura — sem rodada vencida
-    # (menos de 10 min desde a última simulação) o GET do ranking não
-    # toma trava de escrita. Perfil ausente também é só leitura;
-    # last_simulation ilegível (elapsed NULL) segue para a escrita que
-    # reinicia o relógio, como antes. Sob a trava tudo é relido e a
-    # reivindicação guardada continua valendo.
+    # Beta 120 / Beta 331: pré-checagem em memoria + somente-leitura — evita 2 conexoes por poll do ranking.
+    now = time.time()
+    sim_key = (username, mode)
+    if _CLASSIC_SIM_PEEK_CACHE.get(sim_key, 0.0) > now:
+        return
     with get_db() as conn:
         peek = conn.execute(
             f"SELECT CAST((julianday('now') - julianday(last_simulation)) * {CLASSIC_MINUTES_PER_DAY} AS INTEGER) as elapsed "
             "FROM classic_profiles WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?",
             (username, mode)).fetchone()
         if not peek or (peek['elapsed'] is not None and 0 <= peek['elapsed'] < CLASSIC_SIM_INTERVAL_MINUTES):
+            if len(_CLASSIC_SIM_PEEK_CACHE) >= _CLASSIC_CACHE_MAX:
+                _CLASSIC_SIM_PEEK_CACHE.clear()
+            _CLASSIC_SIM_PEEK_CACHE[sim_key] = now + 30.0
             return
     with get_db() as conn:
         begin_scoped_transaction(conn, f"classic:{username}:{mode}")
@@ -2699,9 +2712,12 @@ def claim_diploma():
                        if d['key'] == key)
         if not current['completed'] or current['claimed']:
             return jsonify({'error': 'Diploma ainda nao concluido ou ja resgatado.'}), 409
-        conn.execute(
-            "INSERT INTO diploma_claims (username, diploma_key) VALUES (?, ?)",
+        _claim_cur = conn.execute(
+            "INSERT INTO diploma_claims (username, diploma_key) VALUES (?, ?) "
+            "ON CONFLICT (username, diploma_key) DO NOTHING",
             (username, key))
+        if getattr(_claim_cur, 'rowcount', 1) == 0:
+            return jsonify({'error': 'Diploma ainda nao concluido ou ja resgatado.'}), 409
         conn.execute(
             "UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ? "
             "WHERE CAST(username AS TEXT) = ?", (diploma[4], username))

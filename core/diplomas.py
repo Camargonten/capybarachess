@@ -84,39 +84,39 @@ def diploma_metrics(conn, username):
     10 -> 5 consultas por chamada, métricas idênticas."""
     u = (username,)
     metrics = {}
-    abc_ids = set()
-    kids_ids = set()
     stars = 0
     theme_counts = {t: 0 for t in _STUDY_THEMES}
     gambit_counts = {}
-    seen_theme_puzzle = set()
+    # Beta 332: agregacao direta no SQL (em vez de puxar 3000+ linhas para Python).
     for row in conn.execute(
-            "SELECT CAST(puzzle_id AS TEXT) AS pid, CAST(theme AS TEXT) AS theme "
-            "FROM study_solved WHERE CAST(username AS TEXT) = ?", u):
-        pid = row[0]
-        if pid is None:
-            continue  # COUNT(DISTINCT NULL) ignorava; LIKE em NULL tambem
-        theme = row[1] or ''
-        pid_lower = pid.lower()
-        if pid_lower.startswith('abc:'):
-            abc_ids.add(pid)
-        if pid_lower.startswith('kids:'):
-            kids_ids.add(pid)
-            if theme.startswith('kids:'):
-                try:
-                    stars += max(0, min(3, int(theme[5:])))
-                except ValueError:
-                    pass
-        pair = (theme, pid)
-        if pair in seen_theme_puzzle:
-            continue
-        seen_theme_puzzle.add(pair)
+            "SELECT COALESCE(CAST(theme AS TEXT), '') AS theme, "
+            "COUNT(DISTINCT CAST(puzzle_id AS TEXT)) AS cnt, "
+            "SUM(CASE WHEN LOWER(CAST(puzzle_id AS TEXT)) LIKE 'kids:%' THEN 1 ELSE 0 END) AS kids_rows "
+            "FROM study_solved "
+            "WHERE CAST(username AS TEXT) = ? AND puzzle_id IS NOT NULL "
+            "GROUP BY COALESCE(CAST(theme AS TEXT), '')", u):
+        theme = row[0] or ''
+        cnt = _as_count(row[1])
+        kids_rows = _as_count(row[2])
+        if theme.startswith('kids:') and kids_rows > 0:
+            try:
+                stars += max(0, min(3, int(theme[5:]))) * kids_rows
+            except ValueError:
+                pass
         if theme in theme_counts:
-            theme_counts[theme] += 1
+            theme_counts[theme] = cnt
         elif theme.startswith('gambit_'):
-            gambit_counts[theme] = gambit_counts.get(theme, 0) + 1
-    metrics['abc'] = len(abc_ids)
-    metrics['kids'] = len(kids_ids)
+            gambit_counts[theme] = cnt
+    _ak_row = conn.execute(
+        "SELECT "
+        "COUNT(DISTINCT CASE WHEN LOWER(CAST(puzzle_id AS TEXT)) LIKE 'abc:%' THEN CAST(puzzle_id AS TEXT) END), "
+        "COUNT(DISTINCT CASE WHEN LOWER(CAST(puzzle_id AS TEXT)) LIKE 'kids:%' THEN CAST(puzzle_id AS TEXT) END) "
+        "FROM study_solved "
+        "WHERE CAST(username AS TEXT) = ? AND puzzle_id IS NOT NULL "
+        "AND (LOWER(CAST(puzzle_id AS TEXT)) LIKE 'abc:%' OR LOWER(CAST(puzzle_id AS TEXT)) LIKE 'kids:%')",
+        u).fetchone()
+    metrics['abc'] = _as_count(_ak_row[0]) if _ak_row else 0
+    metrics['kids'] = _as_count(_ak_row[1]) if _ak_row else 0
     metrics['kids_stars'] = stars
     metrics['study'] = sum(theme_counts.values())
     metrics['study_mate'] = (theme_counts['mate1'] + theme_counts['mate2']

@@ -200,7 +200,7 @@ body.beta-hide-coords #board .notation-322f9 { display: none; }
 body.beta-check .board-wrap { box-shadow: 0 0 0 3px rgba(232,174,62,.65), 0 18px 44px rgba(0,0,0,.5); }
 body.beta-low-time .board-wrap { box-shadow: 0 0 0 3px rgba(220,38,38,.7), 0 18px 44px rgba(0,0,0,.5); }
 .clock-display .clock-ms { opacity: .75; }
-.clock-display:not(.urgent) .clock-ms { visibility: hidden; }
+.clock-display:not(.show-ms):not(.urgent) .clock-ms { visibility: hidden; }
 
 /* Modo foco: some o painel lateral e o tabuleiro respira. */
 body.beta-focus #game-screen > .surface, body.beta-focus #beta-immersion { display: none; }
@@ -1278,4 +1278,16 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
 #bot-speech.hidden { display: flex !important; visibility: hidden; }
 @media (max-width: 767px) {
   body.beta-game-over #game-screen { padding-bottom: 42dvh; }
+}
+/* Beta 331: area rolavel separada dos botoes secundarios pos-jogo;
+   #btn-return-menu fica fora da rolagem, sempre visivel no topo. */
+#post-game-actions-scroll { min-height: 0; }
+@media (max-width: 1023px) {
+  #post-game-actions-scroll {
+    overflow-y: auto; overscroll-behavior: contain;
+    max-height: calc(38dvh - 80px); flex: 1 1 auto;
+  }
+}
+@media (min-width: 768px) and (max-width: 1023px) {
+  #post-game-actions-scroll { max-height: calc(46dvh - 84px); }
 }

@@ -85,7 +85,7 @@ def read(*parts):
         return fh.read()
 
 
-check("'0.9.0-beta.330'" in read('core', 'config.py'), 'APP_VERSION beta.330')
+check("'0.9.0-beta.332'" in read('core', 'config.py'), 'APP_VERSION beta.330')
 
 game_src = read('blueprints', 'game.py')
 _c0 = game_src.index("def game_active():")

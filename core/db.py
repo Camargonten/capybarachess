@@ -2025,6 +2025,35 @@ def init_db():
             # nao serve para buscar por username.
             "CREATE INDEX IF NOT EXISTS game_coin_awards_cast_user_created_idx "
             "ON game_coin_awards (CAST(username AS TEXT), CAST(created_at AS TEXT))",
+            # Beta 331 (latencia): indices de expressao para consultas quentes de ranking, notificacoes e sessoes.
+            "CREATE INDEX IF NOT EXISTS users_username_cast_idx "
+            "ON users (CAST(username AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS online_profiles_user_mode_cast_idx "
+            "ON online_profiles (CAST(username AS TEXT), CAST(mode AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS achievements_user_earned_cast_idx "
+            "ON achievements (CAST(username AS TEXT), CAST(earned_at AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS friend_requests_recip_status_cast_idx "
+            "ON friend_requests (CAST(recipient AS TEXT), CAST(status AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS friend_requests_sender_status_cast_idx "
+            "ON friend_requests (CAST(sender AS TEXT), CAST(status AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS rematch_requests_opp_status_cast_idx "
+            "ON rematch_requests (CAST(opponent AS TEXT), CAST(status AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS rematch_requests_req_status_cast_idx "
+            "ON rematch_requests (CAST(requester AS TEXT), CAST(status AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS gift_requests_recip_status_cast_idx "
+            "ON gift_requests (CAST(recipient AS TEXT), CAST(status AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS direct_challenges_recip_status_cast_idx "
+            "ON direct_challenges (CAST(recipient AS TEXT), CAST(status AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS club_challenges_creator_status_cast_idx "
+            "ON club_challenges (CAST(creator AS TEXT), CAST(status AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS classic_profiles_user_mode_cast_idx "
+            "ON classic_profiles (CAST(username AS TEXT), CAST(mode AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS classic_bots_user_mode_cast_idx "
+            "ON classic_bots (CAST(username AS TEXT), CAST(mode AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS auth_sessions_user_family_cast_idx "
+            "ON auth_sessions (CAST(username AS TEXT), CAST(family_id AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS study_solved_user_theme_cast_idx "
+            "ON study_solved (CAST(username AS TEXT), CAST(theme AS TEXT))",
         ):
             cursor.execute("SAVEPOINT beta135_index")
             try:

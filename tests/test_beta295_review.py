@@ -188,7 +188,7 @@ check(_png.headers.get('Content-Encoding') is None,
 
 # --- Item 4: SW precache so en --------------------------------------
 _sw = read('static', 'sw.js')
-check("'/static/i18n/en.js?v=beta330'" in _sw,
+check("'/static/i18n/en.js?v=beta332'" in _sw,
       'precache do SW tem i18n/en')
 check("['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar']\n    .map"
       not in _sw and '.map(lang =>' not in _sw,

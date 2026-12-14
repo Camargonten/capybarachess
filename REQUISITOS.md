@@ -1,7 +1,15 @@
 # Capybara Chess — Requisitos auditados
 
 Legenda: `[x]` atendido e auditado (com evidência), `[ ]` ainda falta
-confirmar ou fazer. Atualizado na Beta 312 (2026-12-14).
+confirmar ou fazer. Atualizado na Beta 332 (2026-12-14).
+
+## Beta 332 (auditoria de fluidez, relogio Bullet/premove, arrasto com mouse, vitrine e diplomas)
+
+- [x] Relogio Bullet / premove / animacao / < 1 min: `advanceClocks` e `setClocks` seguram o tempo durante a animacao da peca adversaria (`275ms`), `executePremove` envia `is_premove: true` + `client_elapsed_ms: 0`, `apply_lag_compensation` compensa premove e animacao sem quebrar testes de compatibilidade (`apply_lag_compensation(1.0, 0) == 0.75`), e `.show-ms` exibe centesimos abaixo de 60s (`tests/beta332_clock_drag_ui_test.js`, `tests/test_beta332_audit.py`).
+- [x] Arrasto de pecas com o mouse (`dragstart` prevenido, limiar `6px`, sem snap-back em lance valido) e botao `#btn-return-menu` fora da area rolavel `#post-game-actions-scroll` (`tests/beta332_clock_drag_ui_test.js`, `tests/test_beta177_frontend.py`).
+- [x] `core/diplomas.py`: `diploma_metrics` agregado direto no SQL (`GROUP BY`), `study_solved_user_theme_cast_idx` em `core/db.py` e `claim_diploma` idempotente com `ON CONFLICT DO NOTHING` (`tests/test_beta332_audit.py`: 3.071 linhas em `4.46ms`).
+- [ ] Pendente: execucao dos testes Flask (`test_client()`) em ambiente com `Flask` instalado e validacao em aparelho real + Render/Neon (sandbox atual sem `flask`).
+
 
 ## Beta 312 (rodada agendada 06:51 — latencia: total de conquistas do /auth/me fundido na SELECT dos selos)
 

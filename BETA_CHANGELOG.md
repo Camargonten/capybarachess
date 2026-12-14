@@ -1,3 +1,16 @@
+# Capybara Chess Beta 0.9.0-beta.332 — Relogio Bullet/premove/animacao, arrasto com mouse, diplomas SQL e vitrine
+
+- **Relogio Bullet / Premove / Animacao / < 1 min**: `setClocks()` e `advanceClocks()` agora seguram a contagem do relogio do jogador durante a animacao da peca do adversario (`275ms`), ancorando `turnStartedAt` e `clockAnchorAt` somente quando a animacao termina. `executePremove()` envia `is_premove: true` e `client_elapsed_ms: 0` sem descontar tempo no cliente; no servidor (`blueprints/game.py`), `apply_lag_compensation()` cobre animacao (`anim_delay_ms <= 350ms`) e premove instantaneo (ate `1.20s` de poll/rede/animacao), mantendo a janela anti-forja de `2.0s`. CSS/UI exibem centesimos/milesimos via `.show-ms` sempre que o relogio cai abaixo de 60s (antes oculto entre 59s e 20s), com tick fluido de `33ms` e poll PvP em Bullet (`<= 120s`) a `400ms`.
+- **Arrastar peca com o mouse**: `bindClickToMove()` bloqueia `dragstart` nativo do navegador, inicia o arrasto em `6px` com `willChange: 'transform'`, e evita o snap-back visual para a casa de origem quando o lance solto e valido (`viaDrag: true`).
+- **Diplomas & Vitrine (`core/diplomas.py`, `blueprints/user.py`, `core/db.py`)**: `diploma_metrics()` passou a agregar `study_solved` diretamente no SQL (`GROUP BY`), reduzindo de 3.000+ linhas transferidas para ~20 linhas agrupadas (medido em SQLite: 3.071 linhas em `4.46ms`); adicionado indice de expressao `study_solved_user_theme_cast_idx` e `ON CONFLICT (username, diploma_key) DO NOTHING` em `claim_diploma` para idempotencia.
+- **Regressao**: adicionados `tests/beta332_clock_drag_ui_test.js` e `tests/test_beta332_audit.py`.
+
+# Capybara Chess Beta 0.9.0-beta.331 — Voltar ao Menu fixo no pos-jogo, correcoes e latencia
+
+- Separa os botoes secundarios de `#post-game-controls` em `#post-game-actions-scroll` para que `#btn-return-menu` nunca saia da tela no celular.
+- Cache imediato (stale-while-revalidate) e renderizacao em lote no ranking Bermuda/Online; polling de notificacoes a cada 12s + sincronizacao imediata ao voltar ao app.
+- Compressao gzip no Flask, indices `CAST(... AS TEXT)` no banco, `IDLE_CHECK_SECONDS = 120` no pool Postgres e cache de leitura em `/classic/ranking`.
+
 # Capybara Chess Beta 0.9.0-beta.330 — latencia: identidade do oponente do /game/active na propria SELECT de partidas
 
 Rodada agendada pos-Beta 329 (regra suprema do Gabriel: nao alterar

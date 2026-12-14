@@ -30,8 +30,8 @@
     <meta name="description" content="Jogue xadrez no Capybara Chess Beta: tabuleiro fluido no celular, pré-lances por toque e sessão salva.">
     <link rel="manifest" href="/static/manifest.webmanifest">
     <!-- Beta 136 (500#58): sem preconnect p/ CDNs (privacidade/conexoes). -->
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta330">
-    <script src="/static/capybara-beta.js?v=beta330"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta332">
+    <script src="/static/capybara-beta.js?v=beta332"></script>
     <!-- Beta 134 (500#472): puzzles/gambitos/estudos carregam sob
          demanda na primeira abertura de Estudos (loader abaixo). -->
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
@@ -353,13 +353,13 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta330">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta332">
     <!-- Beta 230: estilos do Modo Kids e do ABC do Xadrez -->
-    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta330">
+    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta332">
     <!-- Beta 293 (item 5): CSS estatico gerado pelo CLI do Tailwind v3;
          fica no fim do head, mesma posicao do CSS que o CDN injetava,
          sem compilar no aparelho nem observar o DOM na partida. -->
-    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta330">
+    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta332">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><span>Carregando Capybara Chess…</span><button type="button" onclick="location.reload()">Recarregar</button></div>
@@ -460,7 +460,7 @@
                     <span id="lbl-coins">100</span>
                 </div>
                 <div class="flex items-center gap-1 bg-slate-900 px-3 py-1.5 rounded-lg border border-violet-700 font-bold text-violet-300" title="Pentacoin">
-                    <img src="/static/pentacoin.svg?v=beta330" alt="Pentacoin" class="h-5 w-5">
+                    <img src="/static/pentacoin.svg?v=beta332" alt="Pentacoin" class="h-5 w-5">
                     <span id="lbl-pentacoins">0</span>
                 </div>
                 <select id="language-select" onchange="setLanguage(this.value)" class="hidden">
@@ -941,7 +941,7 @@
                         <span id="gambit-progress" class="text-xs font-bold text-emerald-300"></span>
                     </div>
                     <div id="gambit-guide" class="gambit-guide">
-                        <img id="gambit-guide-capy" src="/static/camargo-guide.svg?v=beta330" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
+                        <img id="gambit-guide-capy" src="/static/camargo-guide.svg?v=beta332" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
                         <p id="gambit-guide-text"></p>
                     </div>
                     <p id="gambit-prompt" class="text-sm text-slate-200 mt-2"></p>
@@ -1641,7 +1641,7 @@
         <div id="shop-panel" class="hidden flex flex-col gap-3 md:col-span-2">
             <div class="flex items-center justify-between border-b border-slate-700 pb-2">
                 <h4 class="font-bold text-sm text-amber-400">Loja de Cosméticos</h4>
-                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-violet-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta330" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
+                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-violet-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta332" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
             </div>
 
             <!-- Preview Visual Interativo de Item -->
@@ -1773,17 +1773,19 @@
                     <!-- Voltar ao Menu primeiro e grande: é a saída da partida
                          encerrada e precisa aparecer sem rolar a tela. -->
                     <button id="btn-return-menu" onclick="backToLobby()" class="min-h-[52px] bg-slate-100 hover:bg-white text-slate-900 p-3 rounded-lg text-base font-extrabold shadow">← Voltar ao Menu</button>
-                    <button id="btn-review-game" onclick="openGameReplay(currentGameId)" class="bg-orange-600 hover:bg-orange-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">Revisar partida</button>
-                    <button id="btn-next-match" onclick="nextMatch()" class="bg-emerald-600 hover:bg-emerald-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">Próxima partida</button>
-                    <button id="btn-rematch" onclick="startRematch()" class="bg-amber-600 hover:bg-amber-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">Jogar Revanche</button>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button id="btn-copy-pgn" onclick="copyPGN()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Copiar PGN</button>
-                        <button id="btn-share-summary" onclick="CapybaraBeta.shareSummary()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Compartilhar resumo</button>
-                    </div>
-                    <!-- Beta 97: baixar o PGN e copiar o FEN final, escondidos no pós-jogo. -->
-                    <div class="grid grid-cols-2 gap-2">
-                        <button id="btn-download-pgn" onclick="downloadPGN()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Baixar PGN</button>
-                        <button id="btn-copy-fen" onclick="copyFinalFen()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Copiar FEN final</button>
+                    <div id="post-game-actions-scroll" class="flex flex-col gap-2">
+                        <button id="btn-review-game" onclick="openGameReplay(currentGameId)" class="bg-orange-600 hover:bg-orange-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">Revisar partida</button>
+                        <button id="btn-next-match" onclick="nextMatch()" class="bg-emerald-600 hover:bg-emerald-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">Próxima partida</button>
+                        <button id="btn-rematch" onclick="startRematch()" class="bg-amber-600 hover:bg-amber-500 p-2.5 rounded-lg text-xs font-bold text-white shadow">Jogar Revanche</button>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="btn-copy-pgn" onclick="copyPGN()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Copiar PGN</button>
+                            <button id="btn-share-summary" onclick="CapybaraBeta.shareSummary()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Compartilhar resumo</button>
+                        </div>
+                        <!-- Beta 97: baixar o PGN e copiar o FEN final, escondidos no pós-jogo. -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="btn-download-pgn" onclick="downloadPGN()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Baixar PGN</button>
+                            <button id="btn-copy-fen" onclick="copyFinalFen()" class="bg-slate-700 hover:bg-slate-600 p-2 rounded-lg text-xs font-semibold">Copiar FEN final</button>
+                        </div>
                     </div>
                 </div>
 
@@ -1991,9 +1993,9 @@
             try { saved = localStorage.getItem('capybara-language'); } catch (e) { saved = null; }
             var active = (saved || navigator.language || 'pt').slice(0, 2).toLowerCase();
             if (langs.indexOf(active) < 0) active = 'pt';
-            document.write('<script src="/static/i18n/en.js?v=beta330"><\/script>');
+            document.write('<script src="/static/i18n/en.js?v=beta332"><\/script>');
             if (active !== 'en' && active !== 'pt') {
-                document.write('<script src="/static/i18n/' + active + '.js?v=beta330"><\/script>');
+                document.write('<script src="/static/i18n/' + active + '.js?v=beta332"><\/script>');
             }
         })();
     </script>
@@ -2671,7 +2673,7 @@ let clockExpiredShown = false;
             if (!_i18nLoading[lang]) {
                 _i18nLoading[lang] = new Promise(resolve => {
                     const script = document.createElement('script');
-                    script.src = '/static/i18n/' + lang + '.js?v=beta330';
+                    script.src = '/static/i18n/' + lang + '.js?v=beta332';
                     script.onload = () => { applyI18nData(); resolve(true); };
                     // Offline sem o arquivo: mantem o idioma atual/reserva.
                     script.onerror = () => { delete _i18nLoading[lang]; resolve(false); };
@@ -3720,7 +3722,20 @@ let clockExpiredShown = false;
             refreshNotifications();
             refreshMenuBadges();
             detectProfileCountry(true);
-            notificationPollInterval = setInterval(() => { if (document.hidden) return; refreshNotifications(); refreshMenuBadges(); }, 60000);
+            notificationPollInterval = setInterval(() => { if (document.hidden) return; refreshNotifications(); refreshMenuBadges(); }, 12000);
+            if (!window._visibilitySyncBound) {
+                window._visibilitySyncBound = true;
+                let lastVisSync = 0;
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden || !userData.username) return;
+                    const now = Date.now();
+                    if (now - lastVisSync < 3000) return;
+                    lastVisSync = now;
+                    refreshNotifications();
+                    if (typeof pollDirectChallenges === 'function') pollDirectChallenges();
+                    if (typeof pingPresence === 'function') pingPresence();
+                });
+            }
             startSocialRealtime();
             if (firstLoginInPage) {
                 tutorialGateActive = safeStorageGet(tutorialCompletionKey()) !== 'complete';
@@ -4209,7 +4224,7 @@ let clockExpiredShown = false;
             if (area !== 'kids' && window.CapybaraKids) CapybaraKids.pause();
             if (area === 'abc') openAbcLazy();
             if (area !== 'abc' && window.CapybaraAbc) CapybaraAbc.pause();
-            if (area === 'ranks') { refreshActiveRanking(); clearInterval(window._rankTimer); window._rankTimer = setInterval(refreshActiveRanking, 15000); }
+            if (area === 'ranks') { refreshActiveRanking(); clearInterval(window._rankTimer); window._rankTimer = setInterval(() => { if (!document.hidden) refreshActiveRanking(); }, 15000); }
             // Beta 44: sair de Ranks desliga o timer (antes ele consultava o
             // ranking para sempre, mesmo com o usuário em outra tela).
             if (area !== 'ranks') clearInterval(window._rankTimer);
@@ -4241,9 +4256,9 @@ let clockExpiredShown = false;
                 script.onerror = () => { script.remove(); reject(new Error(src)); };
                 document.head.appendChild(script);
             });
-            studiesLoadPromise = loadOne('/static/capybara-puzzles.js?v=beta330')
-                .then(() => loadOne('/static/capybara-gambits.js?v=beta330'))
-                .then(() => loadOne('/static/capybara-studies.js?v=beta330'))
+            studiesLoadPromise = loadOne('/static/capybara-puzzles.js?v=beta332')
+                .then(() => loadOne('/static/capybara-gambits.js?v=beta332'))
+                .then(() => loadOne('/static/capybara-studies.js?v=beta332'))
                 .then(() => { if (!window.CapybaraStudies) throw new Error('studies'); })
                 .catch(error => { studiesLoadPromise = null; throw error; });
             return studiesLoadPromise;
@@ -4318,7 +4333,7 @@ let clockExpiredShown = false;
             if (window.CapybaraKids) { try { window.CapybaraKids.open(); } catch (e) { learningAreaState('kids-root', 'kids'); learningAreaError('kids-root'); } return; }
             learningAreaState('kids-root', 'kids');
             if (!kidsLoadPromise) {
-                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta330')
+                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta332')
                     .then(() => { if (!window.CapybaraKids) throw new Error('kids'); })
                     .catch(error => { kidsLoadPromise = null; throw error; });
             }
@@ -4335,7 +4350,7 @@ let clockExpiredShown = false;
             if (window.CapybaraAbc) { try { window.CapybaraAbc.open(); } catch (e) { learningAreaState('abc-root', 'abc'); learningAreaError('abc-root'); } return; }
             learningAreaState('abc-root', 'abc');
             if (!abcLoadPromise) {
-                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta330')
+                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta332')
                     .then(() => { if (!window.CapybaraAbc) throw new Error('abc'); })
                     .catch(error => { abcLoadPromise = null; throw error; });
             }
@@ -4604,7 +4619,7 @@ let clockExpiredShown = false;
             loadMutedUsers().catch(() => {}); // Beta 149 (500#147): lista de silenciados fresca, sem polling
             clearInterval(friendsGamesPollInterval);
             // Beta 85: o poll não deixa rejeição sem tratamento a cada 15 s com o servidor fora.
-            friendsGamesPollInterval = setInterval(() => { loadFriendActiveGames().catch(() => {}); }, 15000);
+            friendsGamesPollInterval = setInterval(() => { if (!document.hidden) loadFriendActiveGames().catch(() => {}); }, 15000);
         }
 
         function closeFriends() {
@@ -5462,7 +5477,7 @@ let clockExpiredShown = false;
             grid.innerHTML = giftCatalogItems().map(([id, name, price, premium]) => {
                 const selected = giftSelectedItem === id;
                 const priceHtml = premium
-                    ? `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta330" alt="" class="h-4 w-4">${price} Pentacoin</span>`
+                    ? `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta332" alt="" class="h-4 w-4">${price} Pentacoin</span>`
                     : `<span class="text-xs font-bold text-amber-400">${price} Camarcoins</span>`;
                 return `<button type="button" onclick="selectGiftItem('${id}')" aria-pressed="${selected}" class="flex min-h-[44px] flex-col gap-1 rounded-xl border p-2 text-left ${selected ? 'border-fuchsia-400 bg-fuchsia-950/40 ring-1 ring-fuchsia-400' : 'border-slate-700 bg-slate-900/80'}">
                     <span class="flex h-16 items-center justify-center overflow-hidden rounded bg-slate-800">${giftItemPreviewHtml(id)}</span>
@@ -7265,7 +7280,7 @@ let clockExpiredShown = false;
             const mineralRows = MINERAL_ORDER.map(cat =>
                 `<button type="button" onclick="showMineralMeaning('${cat}')" aria-label="${escapeHtml(catLabel(cat))}" class="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-slate-800"><span class="flex items-center gap-2">${mineralSvg(cat)}<span>${escapeHtml(catLabel(cat))}</span></span><span class="w-14 text-right font-bold tabular-nums">${data.counts.white[cat]}</span><span class="w-14 text-right font-bold tabular-nums">${data.counts.black[cat]}</span></button>`).join('');
             summary.innerHTML =
-                `<div class="flex items-center gap-3"><img src="/static/camargo-guide.svg?v=beta330" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
+                `<div class="flex items-center gap-3"><img src="/static/camargo-guide.svg?v=beta332" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
                 + `<div class="mt-3 grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 border-b border-slate-700 pb-1 text-xs font-bold text-slate-300"><span>${escapeHtml(text.precision)}</span><span class="w-14 truncate text-right">${escapeHtml(whiteName)}</span><span class="w-14 truncate text-right">${escapeHtml(blackName)}</span></div>`
                 + phaseRow(text.phases.opening, data.phases.white.opening, data.phases.black.opening)
                 + phaseRow(text.phases.middle, data.phases.white.middle, data.phases.black.middle)
@@ -7927,7 +7942,7 @@ let clockExpiredShown = false;
                 return '/static/avatars/anonimus.svg';
             }
             if (num === 10 || nameLower.includes('camargo')) {
-                return '/static/avatars/camargo.svg?v=beta330';  // Beta 290: avatar novo do Camargo (boina), sem cache velho
+                return '/static/avatars/camargo.svg?v=beta332';  // Beta 290: avatar novo do Camargo (boina), sem cache velho
             }
             if (num === 11 || nameLower.includes('fish') || nameLower.includes('stockfish')) {
                 return '/static/avatars/fish.svg';
@@ -7951,14 +7966,109 @@ let clockExpiredShown = false;
         let classicRankingInFlight = null;
         let classicRankingInFlightMode = null; // Beta 89: modo da busca em andamento
         let classicRankingLoadedMode = null;
+        const classicRankCache = {};
+        const classicRankExpanded = {};
+        const CLASSIC_RANK_PAGE_SIZE = 60;
+        function renderClassicRankingData(data, classicMode) {
+            if (!data || classicMode !== selectedRankMode) return;
+            const classicPlayer = (data.player && typeof data.player === 'object') ? data.player : {};
+            document.getElementById('classic-player-rank').innerText = `${classicPlayer.display_name || classicPlayer.name || userData.display_name || userData.username}: #${Math.max(1, Math.floor(safeNum(classicPlayer.rank)) || 1)} | Rating Bermuda (${classicModeName(classicMode)}): ${Math.floor(safeNum(classicPlayer.rating))}`;  // Beta 294: nome atual
+            const rankingEntries = safeArray(data.bots).map(bot => ({ ...bot, isPlayer: false }));
+            const playerRank = Math.max(1, Math.min(rankingEntries.length + 1, Math.floor(safeNum(classicPlayer.rank)) || 1));  // Beta 121
+            const playerName = classicPlayer.display_name || userData.display_name || classicPlayer.name || userData.username;  // Beta 121/294
+            const safePlayerAvatar = safeAvatarUrl(profileAvatar);  // Beta 133 (500#427)
+            const playerAvatar = safePlayerAvatar
+                ? `<img loading="lazy" decoding="async" src="${escapeHtml(safePlayerAvatar)}" class="w-7 h-7 rounded-full shrink-0 border border-amber-400 object-cover" alt="${escapeHtml(playerName)}">`
+                : `<span class="w-7 h-7 rounded-full shrink-0 border border-amber-400 bg-slate-900 flex items-center justify-center text-amber-200 font-bold">${escapeHtml((playerName || '?').charAt(0).toUpperCase())}</span>`;
+            rankingEntries.splice(playerRank - 1, 0, {
+                name: playerName,
+                rating: classicPlayer.rating,  // Beta 121
+                isPlayer: true
+            });
+            const renderClassicRow = (entry, rank) => {
+                if (entry.isPlayer) {
+                    return `<div id="classic-player-entry"${bannerRowStyle(classicPlayer.active_banner || userData.active_banner)} class="flex items-center justify-between border border-amber-400/80 bg-amber-950/40 p-2 rounded-xl text-xs shadow-lg shadow-amber-950/20">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-7 text-amber-300 font-bold">#${rank}</span>
+                            <button onclick="openPlayerProfile('${inlineArg(userData.username)}')" aria-label="${escapeHtml(playerName)}" class="flex items-center gap-2 min-w-0 text-left hover:opacity-80">
+                                ${playerAvatar}
+                                <span class="truncate font-semibold text-amber-100">${escapeHtml(entry.name)}</span>
+                            </button>
+                        </div>
+                        <span class="font-mono text-amber-300 font-bold">${Math.floor(safeNum(entry.rating))} Elo</span>
+                    </div>`;
+                }
+                return `<div class="flex items-center justify-between border border-slate-800 bg-slate-900/60 p-2 rounded-xl text-xs hover:border-slate-700 transition">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="w-7 text-amber-300 font-bold">#${rank}</span>
+                        <img loading="lazy" decoding="async" src="${getBotAvatar(entry.number, entry.name)}" class="w-7 h-7 rounded-full shrink-0 border border-slate-700 object-cover" alt="${escapeHtml(entry.name)}">
+                        <div class="flex flex-col min-w-0">
+                            <span class="flex items-center gap-1.5 font-semibold text-slate-200"><span class="truncate">${escapeHtml(entry.name)}</span>${flagHtml(entry.country)}</span>
+                            <span class="text-xs text-slate-400 truncate">${escapeHtml(entry.style)}</span>
+                        </div>
+                    </div>
+                    <span class="font-mono text-emerald-400 font-bold">${Math.floor(safeNum(entry.rating))} Elo</span>
+                </div>`;
+            };
+            const showAll = !!classicRankExpanded[classicMode] || rankingEntries.length <= CLASSIC_RANK_PAGE_SIZE;
+            const visibleCount = showAll ? rankingEntries.length : CLASSIC_RANK_PAGE_SIZE;
+            let classicRankingMarkup = '';
+            for (let i = 0; i < visibleCount; i++) {
+                classicRankingMarkup += renderClassicRow(rankingEntries[i], i + 1);
+            }
+            if (!showAll) {
+                if (playerRank > CLASSIC_RANK_PAGE_SIZE) {
+                    classicRankingMarkup += renderClassicRow(rankingEntries[playerRank - 1], playerRank);
+                }
+                const remaining = rankingEntries.length - CLASSIC_RANK_PAGE_SIZE;
+                classicRankingMarkup += `<button type="button" onclick="expandClassicRanking('${inlineArg(classicMode)}')" class="mt-1 min-h-[44px] w-full rounded-xl border border-slate-700 bg-slate-800/80 px-3 py-2 text-xs font-bold text-amber-300 hover:bg-slate-800">${escapeHtml(translateFeaturePhrase('Mostrar todos ({n})', { n: remaining }))}</button>`;
+            }
+            const bermudaPlayers = safeArray(data.players)
+                .filter(pl => pl && typeof pl.username === 'string' && pl.username);
+            const playersMarkup = bermudaPlayers.length ? `
+                <div class="pt-2 text-xs font-bold text-sky-300">${escapeHtml(localizeStaticPhrase('Jogadores'))}</div>` +
+                bermudaPlayers.map(pl => {
+                    const label = pl.display_name || pl.name || pl.username;
+                    const isMe = pl.username === userData.username;
+                    const frameCls = (pl.active_frame && /^[a-z0-9_-]+$/i.test(pl.active_frame)) ? `frame-${pl.active_frame}` : 'border-slate-700';
+                    return `<div${bannerRowStyle(pl.active_banner)} class="flex items-center justify-between border ${isMe ? 'border-amber-400/80' : 'border-slate-800'} bg-slate-900/60 p-2 rounded-xl text-xs">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-7 text-amber-300 font-bold">#${Math.floor(safeNum(pl.rank))}</span>
+                            <button onclick="openPlayerProfile('${inlineArg(pl.username)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: label}))}" class="flex min-h-[44px] items-center gap-2 min-w-0 text-left hover:opacity-80">
+                                <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${frameCls} bg-slate-900 font-bold text-amber-200">${escapeHtml(label.charAt(0).toUpperCase())}</span>
+                                <span class="flex items-center gap-1.5 font-semibold ${isMe ? 'text-amber-100' : 'text-slate-200'}"><span class="truncate">${escapeHtml(label)}</span>${flagHtml(pl.country_code)}</span>
+                            </button>
+                        </div>
+                        <span class="font-mono text-emerald-400 font-bold">${Math.floor(safeNum(pl.rating))} Elo</span>
+                    </div>`;
+                }).join('') : '';
+            const fullClassicMarkup = classicRankingMarkup + playersMarkup;
+            const classicListEl = document.getElementById('classic-ranking-list');
+            if (classicListEl && classicListEl.dataset.markup !== fullClassicMarkup) {
+                classicListEl.dataset.markup = fullClassicMarkup;
+                const keepClassicScroll = classicListEl.scrollTop;
+                classicListEl.innerHTML = fullClassicMarkup;
+                classicListEl.scrollTop = keepClassicScroll;
+            }
+            const firstLoadOfMode = classicRankingLoadedMode !== classicMode;
+            classicRankingLoadedMode = classicMode;
+            void firstLoadOfMode;
+        }
+        function expandClassicRanking(mode) {
+            classicRankExpanded[mode] = true;
+            if (classicRankCache[mode]) renderClassicRankingData(classicRankCache[mode], mode);
+        }
         function loadClassicRanking() {
+            const classicMode = selectedRankMode;
+            if (classicRankCache[classicMode] && classicRankingLoadedMode !== classicMode) {
+                renderClassicRankingData(classicRankCache[classicMode], classicMode);
+            }
             // Beta 89: trocou de modo com busca em andamento — espera ela
             // terminar e busca o modo novo (antes a lista velha ficava na tela).
             if (classicRankingInFlight && classicRankingInFlightMode !== selectedRankMode) {
                 return classicRankingInFlight.then(() => loadClassicRanking(), () => loadClassicRanking());
             }
             if (classicRankingInFlight) return classicRankingInFlight;
-            const classicMode = selectedRankMode;
             classicRankingInFlightMode = classicMode;
             classicRankingInFlight = fetch(`/classic/ranking?username=${encodeURIComponent(userData.username)}&language=${currentLanguage}&mode=${classicMode}`, { cache: 'no-store' })
                 .then(async response => {
@@ -7967,88 +8077,8 @@ let clockExpiredShown = false;
                     return data;
                 })
                 .then(data => {
-                    if (classicMode !== selectedRankMode) return data; // Beta 89: trocou de modo com a busca em andamento; não mistura as listas
-                    // Beta 121: player/bots corrompidos não derrubam o ranking.
-                    const classicPlayer = (data.player && typeof data.player === 'object') ? data.player : {};
-                    document.getElementById('classic-player-rank').innerText = `${classicPlayer.display_name || classicPlayer.name || userData.display_name || userData.username}: #${Math.max(1, Math.floor(safeNum(classicPlayer.rank)) || 1)} | Rating Bermuda (${classicModeName(classicMode)}): ${Math.floor(safeNum(classicPlayer.rating))}`;  // Beta 294: nome atual
-                    const rankingEntries = safeArray(data.bots).map(bot => ({ ...bot, isPlayer: false }));
-                    const playerRank = Math.max(1, Math.min(rankingEntries.length + 1, Math.floor(safeNum(classicPlayer.rank)) || 1));  // Beta 121
-                    const playerName = classicPlayer.display_name || userData.display_name || classicPlayer.name || userData.username;  // Beta 121/294
-                    const safePlayerAvatar = safeAvatarUrl(profileAvatar);  // Beta 133 (500#427)
-                    const playerAvatar = safePlayerAvatar
-                        ? `<img loading="lazy" decoding="async" src="${escapeHtml(safePlayerAvatar)}" class="w-7 h-7 rounded-full shrink-0 border border-amber-400 object-cover" alt="${escapeHtml(playerName)}">`
-                        : `<span class="w-7 h-7 rounded-full shrink-0 border border-amber-400 bg-slate-900 flex items-center justify-center text-amber-200 font-bold">${escapeHtml((playerName || '?').charAt(0).toUpperCase())}</span>`;
-                    rankingEntries.splice(playerRank - 1, 0, {
-                        name: playerName,
-                        rating: classicPlayer.rating,  // Beta 121
-                        isPlayer: true
-                    });
-                    const classicRankingMarkup = rankingEntries.map((entry, index) => {  // Beta 121
-                        const rank = index + 1;
-                        if (entry.isPlayer) {
-                            return `<div id="classic-player-entry"${bannerRowStyle(classicPlayer.active_banner || userData.active_banner)} class="flex items-center justify-between border border-amber-400/80 bg-amber-950/40 p-2 rounded-xl text-xs shadow-lg shadow-amber-950/20">
-                                <div class="flex items-center gap-2.5 min-w-0">
-                                    <span class="w-7 text-amber-300 font-bold">#${rank}</span>
-                                    <button onclick="openPlayerProfile('${inlineArg(userData.username)}')" aria-label="${escapeHtml(playerName)}" class="flex items-center gap-2 min-w-0 text-left hover:opacity-80">
-                                        ${playerAvatar}
-                                        <span class="truncate font-semibold text-amber-100">${escapeHtml(entry.name)}</span>
-                                    </button>
-                                </div>
-                                <span class="font-mono text-amber-300 font-bold">${Math.floor(safeNum(entry.rating))} Elo</span>
-                            </div>`;
-                        }
-                        return `<div class="flex items-center justify-between border border-slate-800 bg-slate-900/60 p-2 rounded-xl text-xs hover:border-slate-700 transition">
-                            <div class="flex items-center gap-2.5 min-w-0">
-                                <span class="w-7 text-amber-300 font-bold">#${rank}</span>
-                                <img loading="lazy" decoding="async" src="${getBotAvatar(entry.number, entry.name)}" class="w-7 h-7 rounded-full shrink-0 border border-slate-700 object-cover" alt="${escapeHtml(entry.name)}">
-                                <div class="flex flex-col min-w-0">
-                                    <span class="flex items-center gap-1.5 font-semibold text-slate-200"><span class="truncate">${escapeHtml(entry.name)}</span>${flagHtml(entry.country)}</span>
-                                    <span class="text-xs text-slate-400 truncate">${escapeHtml(entry.style)}</span>
-                                </div>
-                            </div>
-                            <span class="font-mono text-emerald-400 font-bold">${Math.floor(safeNum(entry.rating))} Elo</span>
-                        </div>`;
-                    }).join('');
-                    // Beta 294: jogadores reais do Bermuda com nome
-                    // atual + capa, clicaveis (antes a lista 'players'
-                    // do servidor nem era desenhada).
-                    const bermudaPlayers = safeArray(data.players)
-                        .filter(pl => pl && typeof pl.username === 'string' && pl.username);
-                    const playersMarkup = bermudaPlayers.length ? `
-                        <div class="pt-2 text-xs font-bold text-sky-300">${escapeHtml(localizeStaticPhrase('Jogadores'))}</div>` +
-                        bermudaPlayers.map(pl => {
-                            const label = pl.display_name || pl.name || pl.username;
-                            const isMe = pl.username === userData.username;
-                            const frameCls = (pl.active_frame && /^[a-z0-9_-]+$/i.test(pl.active_frame)) ? `frame-${pl.active_frame}` : 'border-slate-700';
-                            return `<div${bannerRowStyle(pl.active_banner)} class="flex items-center justify-between border ${isMe ? 'border-amber-400/80' : 'border-slate-800'} bg-slate-900/60 p-2 rounded-xl text-xs">
-                                <div class="flex items-center gap-2.5 min-w-0">
-                                    <span class="w-7 text-amber-300 font-bold">#${Math.floor(safeNum(pl.rank))}</span>
-                                    <button onclick="openPlayerProfile('${inlineArg(pl.username)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: label}))}" class="flex min-h-[44px] items-center gap-2 min-w-0 text-left hover:opacity-80">
-                                        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${frameCls} bg-slate-900 font-bold text-amber-200">${escapeHtml(label.charAt(0).toUpperCase())}</span>
-                                        <span class="flex items-center gap-1.5 font-semibold ${isMe ? 'text-amber-100' : 'text-slate-200'}"><span class="truncate">${escapeHtml(label)}</span>${flagHtml(pl.country_code)}</span>
-                                    </button>
-                                </div>
-                                <span class="font-mono text-emerald-400 font-bold">${Math.floor(safeNum(pl.rating))} Elo</span>
-                            </div>`;
-                        }).join('') : '';
-                    const fullClassicMarkup = classicRankingMarkup + playersMarkup;
-                    // Beta 121: só troca o DOM se o markup mudou (foco preservado).
-                    const classicListEl = document.getElementById('classic-ranking-list');
-                    if (classicListEl.dataset.markup !== fullClassicMarkup) {
-                        classicListEl.dataset.markup = fullClassicMarkup;
-                        // Beta 297: mesmo cuidado do ranking online —
-                        // o poll nao zera a rolagem de quem esta lendo.
-                        const keepClassicScroll = classicListEl.scrollTop;
-                        classicListEl.innerHTML = fullClassicMarkup;
-                        classicListEl.scrollTop = keepClassicScroll;
-                    }
-                    // Beta 289 (auditoria de rolagem): a carga assincrona do
-                    // ranking NAO rola a pagina sozinha ate a linha do jogador
-                    // (a tela descia sem o usuario tocar em nada); a linha
-                    // segue destacada na lista para quem rolar ate ela.
-                    const firstLoadOfMode = classicRankingLoadedMode !== classicMode;
-                    classicRankingLoadedMode = classicMode;
-                    void firstLoadOfMode;
+                    classicRankCache[classicMode] = data;
+                    renderClassicRankingData(data, classicMode);
                 })
                 .catch(error => {
                     if (classicMode !== selectedRankMode) throw error; // Beta 89: erro é do modo anterior, não toca na tela atual
@@ -8134,6 +8164,59 @@ let clockExpiredShown = false;
                 if (btn) btn.className = 'min-h-[44px] rounded-lg px-2 text-xs font-bold ' + (name === tab ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-200');
             });
         }
+        const DIPLOMA_RARITY_BY_KEY = {
+            abc_start:'comum', kids_start:'comum', study_50:'comum', games_50:'comum', friends_5:'comum', club_member:'comum',
+            abc_half:'raro', kids_stars:'raro', study_250:'raro', mate_100:'raro', themes_each:'raro', gambit_50:'raro', games_200:'raro', wins_50:'raro', friends_20:'raro', club_voice:'raro', analyst_10:'raro', daily_20:'raro',
+            abc_full:'epico', kids_full:'epico', study_1000:'epico', gambit_250:'epico', gambit_each:'epico', mates_25:'epico', analyst_50:'epico', seals_6:'epico', rating_1500:'epico', bermuda_1500:'epico',
+            study_all:'lendario', seals_all:'lendario'
+        };
+        function diplomaRarityStyle(rarity) {
+            if (rarity === 'lendario') return {
+                card: 'border-amber-400/90 bg-gradient-to-br from-amber-950/60 via-slate-900/90 to-yellow-950/40 text-amber-50 shadow-lg shadow-amber-900/30',
+                icon: 'bg-gradient-to-br from-amber-400 to-yellow-600 text-slate-950 ring-2 ring-amber-300/70',
+                badge: 'border border-amber-400/70 bg-amber-500/20 text-amber-200',
+                chip: 'border-amber-400/80 bg-amber-500/20 text-amber-100'
+            };
+            if (rarity === 'epico') return {
+                card: 'border-violet-500/80 bg-gradient-to-br from-violet-950/50 via-slate-900/90 to-fuchsia-950/30 text-violet-50 shadow-md shadow-violet-950/30',
+                icon: 'bg-gradient-to-br from-violet-500 to-fuchsia-600 text-white ring-2 ring-violet-300/60',
+                badge: 'border border-violet-400/70 bg-violet-500/20 text-violet-200',
+                chip: 'border-violet-400/80 bg-violet-500/20 text-violet-100'
+            };
+            if (rarity === 'raro') return {
+                card: 'border-sky-500/75 bg-gradient-to-br from-sky-950/50 via-slate-900/90 to-cyan-950/30 text-sky-50',
+                icon: 'bg-gradient-to-br from-sky-500 to-cyan-600 text-white ring-2 ring-sky-300/50',
+                badge: 'border border-sky-400/60 bg-sky-500/20 text-sky-200',
+                chip: 'border-sky-400/75 bg-sky-500/20 text-sky-100'
+            };
+            return {
+                card: 'border-slate-500/70 bg-slate-900/80 text-slate-100',
+                icon: 'bg-slate-700 text-slate-100 ring-1 ring-slate-400/50',
+                badge: 'border border-slate-500/60 bg-slate-700/60 text-slate-200',
+                chip: 'border-slate-500/70 bg-slate-700/50 text-slate-200'
+            };
+        }
+        function diplomaRarityForItem(item) {
+            const parts = String(item || '').split(':');
+            if (parts[0] === 'diploma') return DIPLOMA_RARITY_BY_KEY[parts[1]] || 'comum';
+            return 'epico';
+        }
+        function diplomaCardHtml(diploma, texts, actionHtml) {
+            const unlocked = !!diploma.completed;
+            const rarity = diploma.rarity || DIPLOMA_RARITY_BY_KEY[diploma.key] || 'comum';
+            const style = diplomaRarityStyle(rarity);
+            const rarityLabel = texts.rarity[rarity] || rarity;
+            const description = (texts.desc[diploma.metric] || '').replace('{n}', safeNum(diploma.target));
+            const pentaNote = rarity === 'lendario' ? ' · +1 Pentacoin' : '';
+            const cardClass = unlocked ? style.card : `${style.card} opacity-65`;
+            const iconClass = unlocked ? style.icon : 'bg-slate-800 text-slate-400 ring-1 ring-slate-600/60';
+            const iconSvg = '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h4"/><circle cx="16.5" cy="17.5" r="2.5" fill="currentColor"/></svg>';
+            return `<div data-unlocked="${unlocked}" data-rarity="${escapeHtml(rarity)}" class="flex flex-wrap items-center gap-3 rounded-xl border p-2.5 ${cardClass}">` +
+                `<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${iconClass}">${iconSvg}</span>` +
+                `<span class="min-w-0 flex-1"><span class="flex flex-wrap items-center gap-1.5"><span class="truncate text-sm font-bold">${escapeHtml(diplomaName(diploma.key))}</span><span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${style.badge}">${escapeHtml(rarityLabel)}</span></span>` +
+                `<span class="block truncate text-[12px] ${unlocked ? 'text-slate-200' : 'text-slate-400'}">${escapeHtml(`${description} · ${safeNum(diploma.progress)}/${safeNum(diploma.target)} · +${safeNum(diploma.reward)}${pentaNote}`)}</span></span>` +
+                `<span class="flex shrink-0 items-center gap-1.5">${actionHtml || ''}<span class="text-[12px] font-bold ${unlocked ? 'text-emerald-300' : 'text-slate-400'}">${unlocked ? '✓ ' + localizeStaticPhrase('Conquistada') : localizeStaticPhrase('Bloqueada')}</span></span></div>`;
+        }
         function showcaseLabel(item) {
             const parts = String(item || '').split(':');
             if (parts[0] === 'diploma') return diplomaName(parts[1]);
@@ -8143,8 +8226,10 @@ let clockExpiredShown = false;
         function renderShowcaseChips(el, items) {
             if (!el) return;
             const list = safeArray(items).slice(0, 4);  // Beta 295: slot premium
-            el.innerHTML = list.map(item =>
-                `<span class="rounded-full border border-amber-500/60 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-200">${escapeHtml(showcaseLabel(item))}</span>`).join('');
+            el.innerHTML = list.map(item => {
+                const style = diplomaRarityStyle(diplomaRarityForItem(item));
+                return `<span class="rounded-full border px-3 py-1 text-xs font-bold ${style.chip}">${escapeHtml(showcaseLabel(item))}</span>`;
+            }).join('');
             el.classList.toggle('hidden', !list.length);
             el.classList.toggle('flex', !!list.length);
         }
@@ -8175,8 +8260,11 @@ let clockExpiredShown = false;
                     if (data.success) {
                         userData.coins = safeNum(data.coins);
                         if (data.pentacoins_granted) userData.pentacoins = safeNum(userData.pentacoins) + safeNum(data.pentacoins_granted);
-                        updateUserUI();
-                        if (typeof uiToast === 'function') uiToast(`+${safeNum(data.reward)} ${localizeStaticPhrase('moedas')}`, 'success');
+                        updateLobbyUI();
+                        const claimedLocal = safeArray(achievementsData.diplomas).find(d => d.key === key);
+                        if (claimedLocal) claimedLocal.claimed = true;
+                        renderAchievementsArea();
+                        if (typeof uiToast === 'function') uiToast(`+${safeNum(data.reward)} ${localizeStaticPhrase('moedas')}${data.pentacoins_granted ? ` (+${safeNum(data.pentacoins_granted)} Pentacoin)` : ''}`, 'success');
                         loadAchievementsArea();
                     } else {
                         if (button) button.disabled = false;
@@ -8210,8 +8298,6 @@ let clockExpiredShown = false;
             }).join('');
             const diplomas = safeArray(achievementsData.diplomas);
             document.getElementById('achievements-diplomas').innerHTML = diplomas.map(diploma => {
-                const description = (texts.desc[diploma.metric] || '').replace('{n}', safeNum(diploma.target));
-                const subtitle = `${texts.rarity[diploma.rarity] || diploma.rarity} · ${description} · ${safeNum(diploma.progress)}/${safeNum(diploma.target)} · +${safeNum(diploma.reward)}`;
                 let action = '';
                 if (diploma.completed) {
                     const pinned = safeArray(achievementsData.showcase).includes('diploma:' + diploma.key);
@@ -8219,7 +8305,7 @@ let clockExpiredShown = false;
                     action = diploma.claimed ? pinBtn
                         : `<span class="flex shrink-0 gap-1.5"><button type="button" onclick="claimDiploma('${diploma.key}', this)" class="min-h-[44px] shrink-0 rounded bg-amber-600 px-3 text-xs font-bold text-white">${escapeHtml(texts.claim)}</button>${pinBtn}</span>`;
                 }
-                return achievementCardHtml(!!diploma.completed, 'D', diplomaName(diploma.key), subtitle, action);
+                return diplomaCardHtml(diploma, texts, action);
             }).join('');
             const showcaseEl = document.getElementById('achievements-showcase');
             const showcaseLimit = Math.max(3, Math.min(4, safeNum(achievementsData.showcase_limit) || 3));
@@ -8227,16 +8313,29 @@ let clockExpiredShown = false;
                 ...sealEntries.filter(([seal]) => unlockedSeals.has(seal)).map(([seal]) => 'seal:' + seal),
                 ...diplomas.filter(diploma => diploma.completed).map(diploma => 'diploma:' + diploma.key)
             ];
+            const claimableDiplomas = diplomas.filter(d => d.completed && !d.claimed);
+            const claimableHtml = claimableDiplomas.length
+                ? `<div class="flex flex-col gap-2 rounded-xl border border-amber-500/50 bg-amber-950/20 p-2.5">${claimableDiplomas.map(d => diplomaCardHtml(d, texts, `<button type="button" onclick="claimDiploma('${d.key}', this)" class="min-h-[44px] shrink-0 rounded bg-amber-600 px-3 text-xs font-bold text-white">${escapeHtml(texts.claim)}</button>`)).join('')}</div>`
+                : '';
+            const pinnedItems = safeArray(achievementsData.showcase);
+            const pinnedHtml = pinnedItems.length
+                ? `<div class="flex flex-wrap gap-2">${pinnedItems.map(item => {
+                    const st = diplomaRarityStyle(diplomaRarityForItem(item));
+                    return `<span class="rounded-full border px-3 py-1 text-xs font-bold ${st.chip}">${escapeHtml(showcaseLabel(item))}</span>`;
+                }).join('')}</div>`
+                : `<p class="text-xs text-slate-400">${escapeHtml(texts.emptyShowcase)}</p>`;
             showcaseEl.innerHTML = `<p class="text-xs text-slate-300">${escapeHtml(texts.showcaseHint.replace('3', String(showcaseLimit)))}</p>` +
+                claimableHtml +
+                pinnedHtml +
                 (earnedItems.length
                     ? `<div class="flex flex-wrap gap-2">${earnedItems.map(item => {
-                        const pinned = safeArray(achievementsData.showcase).includes(item);
-                        return `<button type="button" onclick="toggleShowcaseItem('${item}')" aria-pressed="${pinned}" class="min-h-[44px] rounded-full border px-3 py-1 text-xs font-bold ${pinned ? 'border-amber-400 bg-amber-500/20 text-amber-100' : 'border-slate-600 bg-slate-800 text-slate-300'}">${escapeHtml(showcaseLabel(item))} · ${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
+                        const pinned = pinnedItems.includes(item);
+                        const st = diplomaRarityStyle(diplomaRarityForItem(item));
+                        const rarityKey = item.startsWith('diploma:') ? (DIPLOMA_RARITY_BY_KEY[item.slice(8)] || 'comum') : '';
+                        const rarityTag = rarityKey ? ` (${texts.rarity[rarityKey] || rarityKey})` : '';
+                        return `<button type="button" onclick="toggleShowcaseItem('${item}')" aria-pressed="${pinned}" class="min-h-[44px] rounded-full border px-3 py-1 text-xs font-bold ${pinned ? st.chip : 'border-slate-600 bg-slate-800 text-slate-300'}">${escapeHtml(showcaseLabel(item) + rarityTag)} · ${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
                     }).join('')}</div>`
-                    : `<p class="text-xs text-slate-400">${escapeHtml(texts.emptyShowcase)}</p>`);
-                (safeArray(achievementsData.showcase).length
-                    ? `<div class="flex flex-wrap gap-2">${safeArray(achievementsData.showcase).map(item => `<span class="rounded-full border border-amber-500/60 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-200">${escapeHtml(showcaseLabel(item))}</span>`).join('')}</div>`
-                    : `<p class="text-xs text-slate-400">${escapeHtml(texts.emptyShowcase)}</p>`);
+                    : '');
             const total = sealEntries.length + diplomas.length;
             const done = sealEntries.filter(([seal]) => unlockedSeals.has(seal)).length +
                 diplomas.filter(diploma => diploma.completed).length;
@@ -8321,6 +8420,7 @@ let clockExpiredShown = false;
                         seals: safeArray(data && data.seals),
                         diplomas: safeArray(data && data.diplomas),
                         showcase: safeArray(data && data.showcase),
+                        showcase_limit: safeNum(data && data.showcase_limit) || 3,
                         seal_progress: (data && data.seal_progress) || {},
                         seal_required: safeNum(data && data.seal_required) || 3
                     };
@@ -8718,7 +8818,7 @@ let clockExpiredShown = false;
             return '<span class="rounded-2xl bg-violet-700 px-3 py-2 text-sm font-black text-white">Xeque-mate!</span>';
         }
         function pentaBadgeHtml(price) {
-            return `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta330" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
+            return `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta332" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
         }
 
         function renderShop() {
@@ -9038,13 +9138,19 @@ let clockExpiredShown = false;
         // Beta 51: ranking online também com uma consulta por vez — o timer de
         // 15 s e o botão Atualizar não empilham pedidos em rede lenta.
         let onlineRankingInFlight = null;
+        const onlineRankCache = {};
         function loadOnlineRanking() {
-            if (onlineRankingInFlight) return onlineRankingInFlight;
+            const onlineMode = selectedRankMode || 'blitz';
             const list = document.getElementById('online-ranking-list');
+            if (!list.dataset.loaded && onlineRankCache[onlineMode] && list.dataset.cachedMode !== onlineMode) {
+                list.dataset.cachedMode = onlineMode;
+                list.innerHTML = onlineRankCache[onlineMode];
+            }
+            if (onlineRankingInFlight) return onlineRankingInFlight;
             // Beta 50: "carregando" só na primeira vez — a atualização de 15 s
             // mantém a lista na tela em vez de piscar a cada consulta.
             if (!list.innerHTML.trim()) list.innerHTML = `<div class="text-center py-6 text-xs text-slate-400">${escapeHtml(localizeStaticPhrase('Carregando classificação online...'))}</div>`;
-            onlineRankingInFlight = fetch(`/ranking/online?mode=${encodeURIComponent(selectedRankMode || 'blitz')}&username=${encodeURIComponent(userData.username)}&t=${Date.now()}&${avatarHashesQuery()}`, { cache: 'no-store' })  // Beta 158 (300#149)
+            onlineRankingInFlight = fetch(`/ranking/online?mode=${encodeURIComponent(onlineMode)}&username=${encodeURIComponent(userData.username)}&t=${Date.now()}&${avatarHashesQuery()}`, { cache: 'no-store' })  // Beta 158 (300#149)
                 .then(async res => {
                     const data = await res.json();
                     if (!res.ok || !data || !data.success || !Array.isArray(data.ranking)) throw new Error((data && data.error) || 'Erro ao carregar o ranking.');  // Beta 121
@@ -9077,7 +9183,7 @@ let clockExpiredShown = false;
                         return `
                             <div${rowBannerStyle} class="flex items-center justify-between p-2.5 rounded-xl border ${isMe ? 'border-amber-400/80 bg-amber-950/30' : 'border-slate-800 bg-slate-900/60'} hover:border-slate-700 transition">
                                 <div class="flex items-center gap-3 min-w-0">
-                                    <span class="w-9 font-bold text-xs ${safeRank <= 3 && safeRank > 0 ? 'text-amber-300' : 'text-slate-400'}  <!-- Beta 121 -->">${medal}</span>
+                                    <span class="w-9 font-bold text-xs ${safeRank <= 3 && safeRank > 0 ? 'text-amber-300' : 'text-slate-400'}">${medal}</span>
                                     <button onclick="openPlayerProfile('${inlineArg(player.username)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: player.display_name || player.username}))}" class="w-11 h-11 rounded-full bg-slate-800 flex items-center justify-center font-bold text-xs overflow-hidden shrink-0 border-2 ${frameCls} hover:border-amber-400">
                                         ${safeRankAvatar ? `<img loading="lazy" decoding="async" src="${escapeHtml(safeRankAvatar)}" class="profile-photo" alt="${escapeHtml(playerDisplayName(player))}">` : `<span>${escapeHtml(playerDisplayName(player).charAt(0).toUpperCase())}</span>`}
                                     </button>
@@ -9099,13 +9205,15 @@ let clockExpiredShown = false;
                     }).join('');
                     // Beta 121: assinatura do markup — poll de 15 s sem mudança
                     // não recria os botões nem rouba o foco de quem navega.
+                    const finalOnlineMarkup = onlineRankingMarkup || `<div class="text-center py-6 text-xs text-slate-400">${escapeHtml(localizeStaticPhrase('Nenhum jogador no ranking ainda.'))}</div>`;
+                    onlineRankCache[selectedRankMode || 'blitz'] = finalOnlineMarkup;
                     if (list.dataset.markup !== onlineRankingMarkup) {
                         list.dataset.markup = onlineRankingMarkup;
                         // Beta 297: trocar o innerHTML zerava o scrollTop
                         // a cada poll de 15s com mudanca — a lista voltava
                         // pro topo no meio da rolagem ("nao consigo rolar").
                         const keepRankScroll = list.scrollTop;
-                        list.innerHTML = onlineRankingMarkup || `<div class="text-center py-6 text-xs text-slate-400">${escapeHtml(localizeStaticPhrase('Nenhum jogador no ranking ainda.'))}</div>`;
+                        list.innerHTML = finalOnlineMarkup;
                         list.scrollTop = keepRankScroll;
                     }
                     list.dataset.loaded = '1'; // Beta 50: marca que já há lista na tela.
@@ -10064,7 +10172,7 @@ let clockExpiredShown = false;
         }
         function syncPieceLayer(fen, moves = [], rebuilt = false) {
             const layer = document.getElementById('board-piece-layer');
-            if (!layer) return;
+            if (!layer) return 0;
             fitPieceLayer();
             finishPendingPieceAnimations();
             const after = fenPieceMap(fen);
@@ -10077,8 +10185,7 @@ let clockExpiredShown = false;
             if (layerBroken && !rebuilt) {
                 layer.innerHTML = '';
                 boardPieceEls = {};
-                syncPieceLayer(fen, [], true);
-                return;
+                return syncPieceLayer(fen, [], true);
             }
             const movingFrom = new Set(moves.map(move => move.from));
             const movingTo = new Set(moves.map(move => move.to));
@@ -10155,23 +10262,26 @@ let clockExpiredShown = false;
                 boardPieceEls = {};
                 syncPieceLayer(fen, [], true);
             }
+            return moves.length ? 275 : 0;
         }
 
-        // Ponto único para reposicionar o tabuleiro.
+        // Ponto único para reposicionar o tabuleiro; devolve a duracao da animacao (ms).
         function setBoardPosition(fen, animate = false) {
             if (typeof refreshThreatHighlights === 'function') refreshThreatHighlights(fen);
-            if (!board || !fen) return;
+            if (!board || !fen) return 0;
             if (fen === lastBoardFen && !animate) {
                 renderPremoves();
-                return;
+                return 0;
             }
-            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                || document.body.classList.contains('reduce-animations');
             const moves = animate && !reduced ? inferBoardMoves(lastBoardFen, fen) : [];
             board.position(fen, false);
-            syncPieceLayer(fen, moves);
+            const animMs = syncPieceLayer(fen, moves) || 0;
             lastBoardFen = fen;
             renderPremoves();
             if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
+            return animMs;
         }
 
         // Beta 138 (500#445): ocupação simulada aplicando TODOS os
@@ -10265,6 +10375,7 @@ let clockExpiredShown = false;
             const boardElement = document.getElementById('board');
             if (!boardElement || boardElement._clickToMoveBound) return;
             boardElement._clickToMoveBound = true;
+            boardElement.addEventListener('dragstart', event => event.preventDefault(), true);
             boardElement.addEventListener('keydown', onBoardKeyDown);  // Beta 121
             boardElement.addEventListener('focus', paintBoardCursor);  // Beta 121
             let tapCandidate = null;
@@ -10324,12 +10435,13 @@ let clockExpiredShown = false;
                 if (!dragState || event.pointerId !== dragState.pointerId) return;  // Beta 125
                 const dx = event.clientX - dragState.x;
                 const dy = event.clientY - dragState.y;
-                if (!dragState.active && Math.hypot(dx, dy) < 10) return;
+                if (!dragState.active && Math.hypot(dx, dy) < 6) return;
                 if (!dragState.active) {
                     dragState.active = true;
                     boardDragActive = true;
                     highlightSquare(dragState.square);
                     dragState.el.classList.add('board-piece-dragging');
+                    dragState.el.style.willChange = 'transform';
                 }
                 dragState.el.style.transition = 'none';
                 dragState.el.style.transform = `translate(${dx}px, ${dy}px) scale(1.1)`;
@@ -10345,14 +10457,18 @@ let clockExpiredShown = false;
                     tapCandidate = null;
                     boardDragActive = false;
                     drag.el.classList.remove('board-piece-dragging');
-                    drag.el.style.transition = 'transform 180ms cubic-bezier(.22,.8,.24,1)';
-                    drag.el.style.transform = 'none';
+                    drag.el.style.willChange = '';
                     suppressBoardTapUntil = performance.now() + 700;
                     const target = squareFromPoint(event.clientX, event.clientY);
                     clearSelectedSquare();
+                    let moved = false;
                     if (target && target !== drag.square) {
-                        if (isMyTurnNow()) requestPlayerMove(drag.square, target, true);
+                        if (isMyTurnNow()) moved = !!requestPlayerMove(drag.square, target, true);
                         else queuePremove(drag.square, target);
+                    }
+                    if (!moved) {
+                        drag.el.style.transition = 'transform 180ms cubic-bezier(.22,.8,.24,1)';
+                        drag.el.style.transform = 'none';
                     }
                     return;
                 }
@@ -10590,6 +10706,10 @@ let clockExpiredShown = false;
         }
 
         function clearPremoves() {
+            if (typeof premoveTimeoutId !== 'undefined' && premoveTimeoutId) {
+                clearTimeout(premoveTimeoutId);
+                premoveTimeoutId = null;
+            }
             queuedPremoves = [];
             renderPremoves();
         }
@@ -10739,13 +10859,16 @@ let clockExpiredShown = false;
             syncBoardPosition();
         }
 
-        function sendGameMoveToServer(moveUci, { viaDrag = false } = {}) {
+        function sendGameMoveToServer(moveUci, { viaDrag = false, isPremove = false } = {}) {
             if (spectatorMode) return;
             const promo = moveUci.length === 5 ? moveUci[4] : 'q';
             const from = moveUci.substring(0, 2);
             const to = moveUci.substring(2, 4);
             const fenBeforeLocal = game.fen();
-            advanceClocks();
+            if (!isPremove) advanceClocks();
+            const animDelayForMove = isPremove ? 0 : lastOpponentAnimMs;
+            lastOpponentAnimMs = 0;
+            clockAnimationHoldUntil = 0;
             const localMove = game.move({ from, to, promotion: promo });
             if (!localMove) {
                 showIllegalWarning("Lance ilegal!");
@@ -10753,8 +10876,9 @@ let clockExpiredShown = false;
                 return;
             }
             if (clockEnabled) playerTime += increment;
+            clockAnchorAt = performance.now();
             updateClocks();
-            setBoardPosition(game.fen(), true);
+            setBoardPosition(game.fen(), !viaDrag);
             playMoveSoundForSan(localMove.san);
             if (window.CapybaraBeta) {
                 CapybaraBeta.vibrate(localMove.san.includes('#') ? [50, 50, 90]
@@ -10770,7 +10894,8 @@ let clockExpiredShown = false;
             const optimisticTurn = playerColorChoice === 'white' ? 'w' : 'b';
             renderMoveHistoryTable(currentGameHistory.concat([{ uci: moveUci, san: localMove.san, turn: optimisticTurn }]));
             stopFirstMoveGuard(true);
-            postMoveRequest(moveUci, localMove, fenBeforeLocal, game.fen(), 0);
+            const elapsedForServer = isPremove ? 0 : null;
+            postMoveRequest(moveUci, localMove, fenBeforeLocal, game.fen(), 0, currentGameId, elapsedForServer, isPremove, animDelayForMove);
         }
 
         // Beta 293 (item 4): chess.js 0.10.2 sempre grava a casa de en
@@ -10810,10 +10935,12 @@ let clockExpiredShown = false;
                 return false;
             }
             const fenBeforeServer = game.fen();
+            const boardChanged = !samePosition(fenBeforeServer, data.fen);
             game.load(data.fen);
-            setBoardPosition(data.fen, !samePosition(fenBeforeServer, data.fen));  // Beta 293 (item 4)
+            const animMs = setBoardPosition(data.fen, boardChanged);  // Beta 293 (item 4)
             renderMoveHistoryTable(data.history);
-            setClocks(playerColorChoice === 'white' ? data.white_time : data.black_time, playerColorChoice === 'white' ? data.black_time : data.white_time);
+            const holdAnimMs = (boardChanged && isMyTurnNow() && !data.game_over) ? animMs : 0;
+            setClocks(playerColorChoice === 'white' ? data.white_time : data.black_time, playerColorChoice === 'white' ? data.black_time : data.white_time, holdAnimMs);
             updateClocks();
             if (data.bot_move) {
                 const botSan = lastSanOf(data.history);
@@ -10835,7 +10962,7 @@ let clockExpiredShown = false;
                 // o poll de /state destrava o resgate no servidor.
                 startPvpPolling();
             } else {
-                setTimeout(executePremove, 16);
+                schedulePremoveExecution(holdAnimMs);
             }
             return true;  // Beta 138 (500#456)
         }
@@ -10844,7 +10971,7 @@ let clockExpiredShown = false;
         // agendado postava a UCI antiga na partida NOVA (ou redesenhava o
         // tabuleiro com o estado da partida velha) se o jogador trocasse de
         // jogo nos 600/1200 ms entre tentativas.
-        function recoverPendingMove(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt, gid = currentGameId, clientElapsedMs = null) {  // Beta 144 (500#441)
+        function recoverPendingMove(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt, gid = currentGameId, clientElapsedMs = null, isPremove = false, animDelayMs = 0) {  // Beta 144 / Beta 332
             if (!matchActive || !gid || gid !== currentGameId) return;
             fetch(`/game/${encodeURIComponent(gid)}/state?username=${encodeURIComponent(userData.username)}`, { cache: 'no-store' })
                 .then(r => r.json())
@@ -10865,12 +10992,12 @@ let clockExpiredShown = false;
                         // servidor -- so consulta o estado de novo.
                         // Reenviar o /move enfileirava atras da trava da
                         // transacao do mate e esticava p/ ~30 s.
-                        setTimeout(() => recoverPendingMove(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt + 1, gid, clientElapsedMs), 900);
+                        setTimeout(() => recoverPendingMove(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt + 1, gid, clientElapsedMs, isPremove, animDelayMs), 900);
                         return;
                     }
                     if (samePosition(state.fen, fenBeforeLocal) && attempt < 3) {
                         // O servidor não recebeu/aplicou: reenvia o mesmo lance sozinho.
-                        setTimeout(() => { if (gid === currentGameId) postMoveRequest(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt + 1, gid, clientElapsedMs); }, 600);  // Beta 93; Beta 144: elapsed congelado
+                        setTimeout(() => { if (gid === currentGameId) postMoveRequest(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt + 1, gid, clientElapsedMs, isPremove, animDelayMs); }, 600);  // Beta 93; Beta 144: elapsed congelado
                         return;
                     }
                     if (!samePosition(state.fen, game.fen())) {
@@ -10884,28 +11011,28 @@ let clockExpiredShown = false;
                     setClocks(playerColorChoice === 'white' ? state.white_time : state.black_time, playerColorChoice === 'white' ? state.black_time : state.white_time);
                     updateClocks();
                     if (!isMyTurnNow()) startPvpPolling();
-                    else setTimeout(executePremove, 16);
+                    else schedulePremoveExecution(0);
                 })
                 .catch(() => {
                     if (gid !== currentGameId) return;  // Beta 93
-                    if (attempt < 5) setTimeout(() => recoverPendingMove(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt + 1, gid, clientElapsedMs), 1200);  // Beta 93; Beta 144
+                    if (attempt < 5) setTimeout(() => recoverPendingMove(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt + 1, gid, clientElapsedMs, isPremove, animDelayMs), 1200);  // Beta 93; Beta 144
                     else startPvpPolling();
                 });
         }
 
-        function postMoveRequest(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt, gid = currentGameId, clientElapsedMs = null) {
+        function postMoveRequest(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt, gid = currentGameId, clientElapsedMs = null, isPremove = false, animDelayMs = 0) {
             // Beta 144 (500#441): o elapsed congela na 1a tentativa e
-            // o retry reusa o mesmo valor. Recalcular inflava o tempo
-            // pensado com o tempo de rede/retry e encolhia o credito
-            // de internet do jogador (teto de 0,25 s no servidor).
-            if (clientElapsedMs === null) clientElapsedMs = Math.max(0, Math.round(performance.now() - turnStartedAt));
+            // o retry reusa o mesmo valor. Beta 332: premove envia 0 ms e
+            // o lance normal informa a duracao da animacao do adversario.
+            if (isPremove) clientElapsedMs = 0;
+            else if (clientElapsedMs === null) clientElapsedMs = Math.max(0, Math.round(performance.now() - turnStartedAt));
             if (!gid || gid !== currentGameId) return;  // Beta 93: retry de lance antigo não cai na partida nova
             const controller = window.AbortController ? new AbortController() : null;
             const abortTimer = controller ? setTimeout(() => controller.abort(), localTerminalFreeze ? 20000 : 9000) : null;  // Beta 290: mate espera a liquidacao sem abortar
             fetch(`/game/${encodeURIComponent(gid)}/move`, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ username: userData.username, move: moveUci, client_elapsed_ms: clientElapsedMs }),  // Beta 144 (500#441)
+                body: JSON.stringify({ username: userData.username, move: moveUci, client_elapsed_ms: clientElapsedMs, is_premove: !!isPremove, anim_delay_ms: animDelayMs || 0 }),  // Beta 144 / Beta 332
                 signal: controller ? controller.signal : undefined
             })
             .then(async res => {
@@ -10929,7 +11056,7 @@ let clockExpiredShown = false;
                         return;
                     }
                     if ((data._httpStatus >= 500 || data._httpStatus === 429) && attempt < 3) {
-                        recoverPendingMove(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt, gid, clientElapsedMs);  // Beta 93; Beta 144
+                        recoverPendingMove(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt, gid, clientElapsedMs, isPremove, animDelayMs);  // Beta 93; Beta 144
                         return;
                     }
                     // Beta 135 (500#443): lance rejeitado invalida a fila de
@@ -10944,7 +11071,7 @@ let clockExpiredShown = false;
             .catch(() => {
                 if (abortTimer) clearTimeout(abortTimer);
                 // Bot/servidor demorou ou a conexão caiu: recupera sozinho, sem travar a partida.
-                recoverPendingMove(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt, gid, clientElapsedMs);  // Beta 93; Beta 144
+                recoverPendingMove(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt, gid, clientElapsedMs, isPremove, animDelayMs);  // Beta 93; Beta 144
             });
         }
 
@@ -11057,17 +11184,20 @@ let clockExpiredShown = false;
                         // quando o integral chega.
                         const polledHistory = state.history_unchanged ? currentGameHistory : (state.history || []);
                         if (!state.history_unchanged && Array.isArray(state.history)) currentGameHistory = state.history;
-                        if (isValidFen(state.fen) && !samePosition(state.fen, game.fen())) {  // Beta 113 (300#250)
+                        let pollAnimMs = 0;
+                        const boardChanged = isValidFen(state.fen) && !samePosition(state.fen, game.fen());
+                        if (boardChanged) {  // Beta 113 (300#250)
                             game.load(state.fen);
-                            setBoardPosition(state.fen, true);
+                            pollAnimMs = setBoardPosition(state.fen, true);
                             playMoveSoundForSan(lastSanOf(polledHistory));
                             if (window.CapybaraBeta) CapybaraBeta.vibrate(20);
                             renderMoveHistoryTable(polledHistory);
                         }
 
-                        setClocks(playerColorChoice === 'white' ? state.white_time : state.black_time, playerColorChoice === 'white' ? state.black_time : state.white_time);
+                        const holdAnimMs = (boardChanged && isMyTurnNow() && state.status === 'active') ? pollAnimMs : 0;
+                        setClocks(playerColorChoice === 'white' ? state.white_time : state.black_time, playerColorChoice === 'white' ? state.black_time : state.white_time, holdAnimMs);
                         updateClocks();
-                        // Beta 47: este poll (800 ms) assume também as barras de
+                        // Beta 47: este poll assume também as barras de
                         // voltar-lance/empate, então o tickTakeback (2 s) pula a
                         // consulta duplicada enquanto ele estiver ativo.
                         renderTakebackUi(state);
@@ -11083,7 +11213,7 @@ let clockExpiredShown = false;
                             handleGameOverState(state.winner, state.termination_reason, 0, state.rating_change || 0, state.new_rating, state.missions_completed || []);
                         } else if (isMyTurnNow()) {
                             clearInterval(pvpPollInterval); pvpPollInterval = null;
-                            setTimeout(executePremove, 16);
+                            schedulePremoveExecution(holdAnimMs);
                         }
                     })
                     .catch(() => {  // Beta 133 (500#460): backoff com teto
@@ -11091,7 +11221,7 @@ let clockExpiredShown = false;
                         pvpPollNextAt = Date.now() + Math.min(5000, 800 * (2 ** pvpPollFailures));
                     })
                     .finally(() => { pvpPollInFlight = false; });
-            }, 800);
+            }, (moveTimesInitialSeconds > 0 && moveTimesInitialSeconds <= 120) ? 400 : 800);
         }
 
         // Beta 137 (500#438): entre polls (900 ms) o relogio do
@@ -11215,7 +11345,7 @@ let clockExpiredShown = false;
                 // Beta 44: limpar o intervalo anterior antes de criar outro (evita polls duplicados a cada saída do espectador).
                 clearInterval(friendsGamesPollInterval);
                 // Beta 85: sem rejeição sem tratamento no poll (servidor fora).
-                friendsGamesPollInterval = setInterval(() => { loadFriendActiveGames().catch(() => {}); }, 15000);
+                friendsGamesPollInterval = setInterval(() => { if (!document.hidden) loadFriendActiveGames().catch(() => {}); }, 15000);
             } else {
                 document.getElementById('lobby-screen').classList.remove('hidden');
                 updateLobbyUI();
@@ -11365,6 +11495,8 @@ let clockExpiredShown = false;
             if (returnMenuButton) returnMenuButton.classList.remove('hidden');
             if (postGameControls) {
                 postGameControls.scrollTop = 0;
+                const postScroll = document.getElementById('post-game-actions-scroll');
+                if (postScroll) postScroll.scrollTop = 0;
                 const sidePanel = postGameControls.closest('.surface');
                 if (sidePanel) sidePanel.scrollTop = 0;
             }
@@ -11454,7 +11586,19 @@ let clockExpiredShown = false;
         // reseta turnStartedAt — so a mudanca de vez/posicao abaixo.
         let turnStartedAt = performance.now();
         let turnStartedSignature = null;  // Beta 137 (500#440)
-        function setClocks(mine, theirs) {
+        let clockAnimationHoldUntil = 0;  // Beta 332: relogio nao desce durante a animacao do adversario
+        let lastOpponentAnimMs = 0;
+        let premoveTimeoutId = null;
+        function schedulePremoveExecution(waitMs = 0) {
+            if (premoveTimeoutId) { clearTimeout(premoveTimeoutId); premoveTimeoutId = null; }
+            if (!queuedPremoves.length) return;
+            const delay = Math.max(16, Number(waitMs) || 0);
+            premoveTimeoutId = setTimeout(() => {
+                premoveTimeoutId = null;
+                executePremove();
+            }, delay);
+        }
+        function setClocks(mine, theirs, animHoldMs = 0) {
             // Beta 298: avanca o relogio local antes de comparar com
             // o servidor, p/ a trava monotonica abaixo nao comparar
             // com valor velho.
@@ -11466,7 +11610,8 @@ let clockExpiredShown = false;
             const theirsSeconds = Number(theirs);
             playerTime = Number.isFinite(mineSeconds) ? mineSeconds : (Number.isFinite(playerTime) ? playerTime : 0);
             opponentTime = Number.isFinite(theirsSeconds) ? theirsSeconds : (Number.isFinite(opponentTime) ? opponentTime : 0);
-            clockAnchorAt = performance.now();
+            const now = performance.now();
+            clockAnchorAt = now;
             // Beta 137 (500#440): turnStartedAt so reseta quando a vez/
             // historico muda de verdade. Poll/sync repetido na mesma
             // posicao resetava e o client_elapsed do lance saia menor
@@ -11484,7 +11629,16 @@ let clockExpiredShown = false;
             } catch (error) { signature = null; }
             if (signature === null || signature !== turnStartedSignature) {
                 turnStartedSignature = signature;
-                turnStartedAt = clockAnchorAt;
+                if (animHoldMs > 0 && matchActive && clockEnabled && isMyTurnNow()) {
+                    clockAnimationHoldUntil = now + animHoldMs;
+                    lastOpponentAnimMs = animHoldMs;
+                    clockAnchorAt = clockAnimationHoldUntil;
+                    turnStartedAt = clockAnimationHoldUntil;
+                } else {
+                    clockAnimationHoldUntil = 0;
+                    lastOpponentAnimMs = 0;
+                    turnStartedAt = clockAnchorAt;
+                }
             } else if (matchActive && clockEnabled) {
                 // Beta 298: mesma vez/posicao, o relogio de quem esta
                 // pensando NUNCA sobe entre polls (latencia/resgate
@@ -11512,9 +11666,22 @@ let clockExpiredShown = false;
 
         function advanceClocks() {
             const now = performance.now();
+            if (!clockEnabled || !matchActive || localTerminalFreeze) {
+                clockAnchorAt = now;
+                return;
+            }
+            if (isMyTurnNow() && clockAnimationHoldUntil > 0 && now < clockAnimationHoldUntil) {
+                // Enquanto a peca do adversario ainda desliza na animacao,
+                // o relogio do jogador fica parado.
+                clockAnchorAt = clockAnimationHoldUntil;
+                return;
+            }
+            if (clockAnimationHoldUntil > 0 && now >= clockAnimationHoldUntil) {
+                if (clockAnchorAt < clockAnimationHoldUntil) clockAnchorAt = clockAnimationHoldUntil;
+                clockAnimationHoldUntil = 0;
+            }
             const elapsed = Math.max(0, (now - clockAnchorAt) / 1000);
             clockAnchorAt = now;
-            if (!clockEnabled || !matchActive || localTerminalFreeze) return;
             if (isMyTurnNow()) playerTime = Math.max(0, playerTime - elapsed);
             else opponentTime = Math.max(0, opponentTime - elapsed);
         }
@@ -11531,7 +11698,7 @@ let clockExpiredShown = false;
         function clockTickDelay() {
             if (document.hidden || !clockEnabled) return 1000;
             const active = isMyTurnNow() ? playerTime : opponentTime;
-            if (!Number.isFinite(active) || active < 60.5) return 50;  // Beta 295: centesimos fluidos < 1 min
+            if (!Number.isFinite(active) || active < 60.5) return 33;  // Beta 332: centesimos/milesimos fluidos < 1 min
             const msToNextSecond = (active - Math.floor(active)) * 1000;
             return Math.min(1000, Math.max(50, Math.round(msToNextSecond) + 20));
         }
@@ -11638,6 +11805,8 @@ let clockExpiredShown = false;
             toggleIfChanged(oppClock, 'active-turn', !myTurn);
             const claimBtn = cachedClockEls.claim;
             if (claimBtn) toggleIfChanged(claimBtn, 'hidden', !(matchActive && clockEnabled && !spectatorMode && !myTurn && opponentTime <= 0));
+            toggleIfChanged(pClock, 'show-ms', clockEnabled && playerTime < 60);
+            toggleIfChanged(oppClock, 'show-ms', clockEnabled && opponentTime < 60);
             toggleIfChanged(pClock, 'urgent', playerTime <= 20);
             toggleIfChanged(oppClock, 'urgent', opponentTime <= 20);
             const wholeSeconds = Math.ceil(playerTime);
@@ -14577,7 +14746,7 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
             renderPremoves();
             if (window.CapybaraBeta) CapybaraBeta.vibrate(22);
             // Premove executa direto, sem pedir confirmação (igual ao chess.com e lichess).
-            sendGameMoveToServer(premove.from + premove.to + (premove.promotion || ''));
+            sendGameMoveToServer(premove.from + premove.to + (premove.promotion || ''), { isPremove: true });
         }
 
         function bindArrowDrawing() {

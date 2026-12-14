@@ -49,7 +49,7 @@ def read(*parts):
         return f.read()
 
 
-check("'0.9.0-beta.330'" in read('core', 'config.py'),
+check("'0.9.0-beta.332'" in read('core', 'config.py'),
       'APP_VERSION beta.204')
 
 # --- auditoria estatica: valores, contagens, nenhum literal antigo ----

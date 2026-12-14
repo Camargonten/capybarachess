@@ -154,10 +154,10 @@ check("localizeStaticPhrase('PGN copiado!')" in tpl, 'toast PGN copiado localiza
 check("'PGN copiado!': '¡PGN copiado!'" in tpl, 'forma curta do PGN copiado em espanhol')
 
 # --- versão ---
-check("'0.9.0-beta.330'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.332'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v330' in sw and '?v=beta330' in sw, 'SW v103 + precache beta108')
-check('?v=beta330' in tpl, 'template ?v=beta330')
+check('capybara-beta-shell-v332' in sw and '?v=beta332' in sw, 'SW v103 + precache beta108')
+check('?v=beta332' in tpl, 'template ?v=beta332')
 
 print()
 if errors:

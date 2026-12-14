@@ -3643,28 +3643,48 @@ def lag_compensation_budget(time_initial) -> float:
 
 
 def apply_lag_compensation(server_elapsed: float, client_elapsed_ms,
-                           budget_remaining=None) -> float:
+                           budget_remaining=None, is_premove: bool = False,
+                           anim_delay_ms=0) -> float:
     client_elapsed = parse_bounded_integer(client_elapsed_ms, 0, GAME_MOVE_CLIENT_ELAPSED_MAX_MS)
     if client_elapsed is None:
         return server_elapsed
+    client_s = client_elapsed / GAME_MS_PER_SECOND
     # Beta 127 (500#105, parcial): janela de plausibilidade. Cliente
-    # honesto mede quase o mesmo tempo que o servidor (diferenca = rede,
-    # bem abaixo de 2 s); declarar 0/1 ms num lance que levou 10 s no
-    # servidor era forja e rendia 0,25 s gratis por lance. Fora da
-    # janela, o campo e ignorado como se nao tivesse vindo. O residuo
-    # (forjar servidor-0,25) e inerente ao teto de compensacao.
-    if server_elapsed - client_elapsed / GAME_MS_PER_SECOND > GAME_LAG_PLAUSIBILITY_WINDOW_SECONDS:
+    # honesto mede quase o mesmo tempo que o servidor (diferenca = rede +
+    # animacao/poll, abaixo de 2 s); declarar 0/1 ms num lance que levou 10 s
+    # no servidor e descartado como forja.
+    if server_elapsed - client_s > GAME_LAG_PLAUSIBILITY_WINDOW_SECONDS:
         return server_elapsed
-    credit = min(max(0.0, server_elapsed - client_elapsed / GAME_MS_PER_SECOND), LAG_COMPENSATION_MAX_SECONDS)
-    # Beta 147 (500#105): o credito tambem nao passa do que resta do
-    # orcamento acumulado do jogador na partida. Restante corrompido
-    # (NaN/negativo/texto) vale zero — fail-closed, sem reabrir teto.
+    # Beta 332: animacao da peca do adversario (~275 ms) e premove instantaneo
+    # (client_elapsed <= 50 ms) nao podem descontar do relogio do jogador.
+    anim_s = 0.0
+    if anim_delay_ms:
+        parsed_anim = parse_bounded_integer(anim_delay_ms, 0, 350)
+        if parsed_anim is not None:
+            anim_s = min(0.30, parsed_anim / GAME_MS_PER_SECOND)
+    if is_premove and client_elapsed <= 50:
+        # Premove: compensa poll + animacao + rede ate 1,20 s sem drenar o
+        # orcamento inteiro em partidas bullet de 1+0.
+        raw_gap = max(0.0, server_elapsed - client_s)
+        credit = min(raw_gap, 1.20)
+        if budget_remaining is not None:
+            remaining = _safe_float(budget_remaining, 0)
+            if remaining != remaining or remaining in (float('inf'),):
+                remaining = 0.0
+            # Garante cobertura da animacao + poll normal mesmo se o orcamento
+            # base (1 s em 1+0) ja estiver baixo apos varios premoves.
+            credit = min(raw_gap, max(min(1.20, remaining + 0.90), 0.0))
+        return max(client_s, server_elapsed - credit)
+    net_cap = LAG_COMPENSATION_MAX_SECONDS + anim_s
+    credit = min(max(0.0, server_elapsed - client_s), net_cap)
+    # Beta 147 (500#105): o credito de rede (descontando anim_s) nao passa
+    # do que resta do orcamento acumulado do jogador na partida.
     if budget_remaining is not None:
         remaining = _safe_float(budget_remaining, 0)
         if remaining != remaining or remaining in (float('inf'),):
             remaining = 0.0
-        credit = min(credit, max(0.0, remaining))
-    return server_elapsed - credit
+        credit = min(credit, max(0.0, remaining) + anim_s)
+    return max(client_s, server_elapsed - credit)
 
 def clock_expired(remaining: float) -> bool:
     return remaining <= -MOVE_LAG_GRACE_SECONDS
@@ -5423,7 +5443,9 @@ def game_move(game_id):
             _lag_used_now = lag_credit_white if turn == 'w' else lag_credit_black
             elapsed = apply_lag_compensation(
                 _server_elapsed, data.get('client_elapsed_ms'),
-                budget_remaining=_lag_budget - _lag_used_now)
+                budget_remaining=_lag_budget - _lag_used_now,
+                is_premove=bool(data.get('is_premove')),
+                anim_delay_ms=data.get('anim_delay_ms', 0))
             if turn == 'w':
                 lag_credit_white = _lag_used_now + (_server_elapsed - elapsed)
             else:

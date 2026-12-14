@@ -90,10 +90,10 @@ auth_py = read('blueprints', 'auth.py')
 social_py = read('blueprints', 'social.py')
 
 # --- Versão (atualizada na Beta 91) -----------------------------------------
-check("'0.9.0-beta.330'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta330' in html and '?v=beta90' not in html, 'assets ?v=beta330')
-check('capybara-beta-shell-v330' in read('static', 'sw.js'), 'service worker v93')
-check('?v=beta330' in read('static', 'sw.js'), 'precache do SW em beta93')
+check("'0.9.0-beta.332'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta332' in html and '?v=beta90' not in html, 'assets ?v=beta332')
+check('capybara-beta-shell-v332' in read('static', 'sw.js'), 'service worker v93')
+check('?v=beta332' in read('static', 'sw.js'), 'precache do SW em beta93')
 
 a = client(); register(a, 'audit91a')
 b = client(); register(b, 'audit91b')

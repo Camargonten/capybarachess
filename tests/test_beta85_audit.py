@@ -139,9 +139,9 @@ for phrase in ['Modo offline ativo.', 'Modo offline ativo. O servidor online nã
                'Continuar o guia', 'Excluir mensagem', 'Fechar enquete']:
     check(index.count("'%s':" % phrase) >= 6, 'frase nos 6 idiomas: %s' % phrase[:44])
 
-check("'0.9.0-beta.330'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v330' in read('static', 'sw.js'), 'cache do SW v85')
-check('?v=beta330' in read('static', 'sw.js'), 'precache do SW em beta86')
+check("'0.9.0-beta.332'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v332' in read('static', 'sw.js'), 'cache do SW v85')
+check('?v=beta332' in read('static', 'sw.js'), 'precache do SW em beta86')
 
 if errors:
     print('\n%d FALHA(S):' % len(errors))
