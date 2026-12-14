@@ -83,8 +83,10 @@ class InjectOnce:
         self.injected = False
 
     def execute(self, sql, params=()):
-        if not self.injected and 'UPDATE users SET rating' in sql and 'alice65' in params:
+        if not self.injected and 'UPDATE online_profiles SET rating' in sql and 'alice65' in params:  # Beta 294
             self.injected = True
+            self._real.execute(
+                "UPDATE online_profiles SET rating = 500, calib_base_rating = 400, calib2_games = 1 WHERE username = 'alice65' AND mode = 'blitz'")
             self._real.execute(
                 "UPDATE users SET rating = 500, calib_base_rating = 400, calib2_games = 1 WHERE username = 'alice65'")
         return self._real.execute(sql, params)
@@ -184,7 +186,7 @@ with get_db() as real:
 rating_py = read('core', 'rating.py')
 # Beta 78: a guarda passou a COALESCE(rating, 400) (rating NULL não casa em
 # rating = ?) — a intenção (guardar pelo valor lido) continua a mesma.
-check("WHERE CAST(username AS TEXT) = ? AND COALESCE(rating, 400) = ? AND COALESCE(calib2_games, 0) = ?" in rating_py,
+check("WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ? AND COALESCE(rating, 400) = ? AND COALESCE(calib2_games, 0) = ?" in rating_py,
       'liquidação online guardada por rating+calib2_games')
 check("AND COALESCE(rating, 400) = ? AND COALESCE(calib2_games, 0) = ?" in rating_py,
       'liquidações Bermuda guardadas por rating+calib2_games')
@@ -204,9 +206,9 @@ check("COALESCE(progress, 0) = ? AND COALESCE(completed, 0) = 0" in game_py,
       'progresso de missão guardado pelo progresso lido (COALESCE desde a Beta 80)')
 
 # --- E: versão beta65 ------------------------------------------------------------
-check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta295' in read('static', 'sw.js'), 'precache do SW em beta65')
-check('?v=beta295' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta295')
+check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta296' in read('static', 'sw.js'), 'precache do SW em beta65')
+check('?v=beta296' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta296')
 
 print()
 if errors:

@@ -35,8 +35,8 @@ def read(*parts):
 
 tpl = read('templates', 'index.html', 'index.html')
 studies = read('static', 'capybara-studies.js')
-check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v295' in read('static', 'sw.js') and '?v=beta295' in tpl, 'SW/assets beta121')
+check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v296' in read('static', 'sw.js') and '?v=beta296' in tpl, 'SW/assets beta121')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 check('workers 1' in read('Procfile') and 'workers 1' in read('Dockerfile'),
       '#48 lease em processo: workers=1 no Procfile/Dockerfile')

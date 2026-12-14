@@ -287,7 +287,7 @@ def _hash_normalizado():
 # dia), nao foi extracao de constante. A trava segue valendo daqui
 # para frente: mudanca de comportamento nova re-trava com motivo.
 check(_hash_normalizado()
-      == 'da11385b2149c6cf6f4ae9ff2e29aad998fd67bbd1178033b31a959765e14b15',  # Beta 289 final: fusao Lotes B+C
+      == '10803a30638cd954137ffe0e4d22c6b1f034830357980c7cec9cafe07dcaf46b',  # Beta 289 final: fusao Lotes B+C
       'AST normalizado identico ao da Beta 294 (re-travado: tempo so desafio) (Lotes B+C)')
 
 # --- constantes no modulo real ------------------------------------------

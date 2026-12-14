@@ -133,9 +133,9 @@ check('fetchMissionsData()' in html.split('function loadMissions()')[1].split('f
       'loadMissions usa a busca compartilhada')
 
 # Versão.
-check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta295' in read('static', 'sw.js'), 'precache do SW em beta86')
-check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'service worker v83')
+check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta296' in read('static', 'sw.js'), 'precache do SW em beta86')
+check('capybara-beta-shell-v296' in read('static', 'sw.js'), 'service worker v83')
 
 print('\n%d falhas' % len(errors))
 sys.exit(1 if errors else 0)

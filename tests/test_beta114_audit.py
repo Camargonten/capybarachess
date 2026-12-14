@@ -47,10 +47,10 @@ tpl = read('templates', 'index.html', 'index.html')
 studies = read('static', 'capybara-studies.js')
 game_py = read('blueprints', 'game.py')
 
-check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v295' in read('static', 'sw.js') and 'beta295' in read('static', 'sw.js'),
+check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v296' in read('static', 'sw.js') and 'beta296' in read('static', 'sw.js'),
       'SW v114 + precache beta114')
-check('?v=beta295' in tpl and '?v=beta114' not in tpl, 'assets ?v=beta114 no template')
+check('?v=beta296' in tpl and '?v=beta114' not in tpl, 'assets ?v=beta114 no template')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 
 # --- Frontend estrutural (F1-F6; comportamento em Node abaixo) -------------

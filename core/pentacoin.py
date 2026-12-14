@@ -44,6 +44,9 @@ PENTACOIN_ITEMS = {
     'aura_penta': 5,            # aura animada no perfil
     'showcase_slot_penta': 8,   # 4º slot da Vitrine
     'stickers_penta': 4,        # adesivos SVG no chat
+    # Beta 296: musica premium (precos na faixa 4-15P)
+    'music_match_penta': 6,     # trilha do jogo durante a partida
+    'playlist_penta': 10,       # playlist de arquivos do aparelho
 }
 
 # concessões gratuitas raras (uma vez por conta)

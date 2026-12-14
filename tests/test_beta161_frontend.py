@@ -165,8 +165,8 @@ check(tpl.count('prefers-reduced-motion') >= 9
 
 # Seguranca intacta: nenhum escapeHtml/innerHTML a mais ou a menos
 # (contagens da Beta 160), sem texto novo para traduzir.
-check(tpl.count('escapeHtml(') == 287, 'escapeHtml intacto (287, Beta 295)')
-check(tpl.count('innerHTML') == 81, 'innerHTML auditado (81, Beta 294)')
+check(tpl.count('escapeHtml(') == 288, 'escapeHtml intacto (288, Beta 295)')
+check(tpl.count('innerHTML') == 82, 'innerHTML auditado (82, Beta 294)')
 
 scripts = re.findall(r'<script>(.*?)</script>', tpl, re.S)
 big = max(scripts, key=len)

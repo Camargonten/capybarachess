@@ -208,8 +208,8 @@ for label, sql, mult in (
           f"julianday {label} traduz para EXTRACT(EPOCH...)*{mult}")
 
 # --- versão -----------------------------------------------------------------
-check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.295')
-check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'service worker v283')
+check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.296')
+check('capybara-beta-shell-v296' in read('static', 'sw.js'), 'service worker v283')
 
 if errors:
     print(f'\n{len(errors)} falha(s): {errors}')

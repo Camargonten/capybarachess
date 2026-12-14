@@ -1,3 +1,38 @@
+# Capybara Chess Beta 0.9.0-beta.296 — boot resiliente (503), busca, musica premium, suite zerada
+
+1. **503 em producao (prioridade zero)**: o ALTER TABLE pentacoins
+   da Beta 294 rodava em try/except dentro da transacao de boot.
+   Primeiro boot criou a coluna; todos os seguintes (295 e o
+   rollback pra 294) falhavam no PostgreSQL, abortavam a
+   transacao e o worker morria com InFailedSqlTransaction em
+   loop. Correcao: coluna conferida antes do ALTER e CADA
+   statement do init_db isolado em savepoint (_BootCursor):
+   falhou, rollback so dele, loga o erro original e o boot
+   segue. Saneamento/retroativo opcionais nunca derrubam worker.
+2. **Busca de amigos**: por trecho (como ranks), username e
+   display, sem caixa/espacos nas pontas, exato primeiro;
+   quem bloqueou o buscador nao aparece (inclusive na passada
+   sem acento). COLLATE NOCASE no ramo numerico quebrado no
+   PostgreSQL corrigido.
+3. **Musica premium**: music_match_penta 6P (trilha durante a
+   partida) e playlist_penta 10P (arquivos de audio do aparelho,
+   object URL local, sem upload; controles, Media Session,
+   para ao sair, uma fonte por vez, nomes lembrados e arquivos
+   reescolhidos ao reabrir — explicado na UI). Grant ADM
+   automatico via catalogo premium. 11 idiomas.
+4. **Suite zerada**: as 23 falhas pre-existentes corrigidas na
+   causa (sintaxe de teste, pinos de contagem/versao, i18n de 9
+   mensagens, relogio sem teto da 294, dica em treino contra
+   bot oficial, rating podre 400, liquidacao em
+   online_profiles, assinatura de assets, MINERAL_ORDER etc.).
+   Nenhum teste apagado, nenhuma assercao afrouxada sem motivo.
+5. **Volume da musica** (slider em Audio & BGM, salvo no
+   aparelho): vale pra trilha e playlist, nao mexe nos
+   efeitos sonoros. 11 idiomas.
+6. Conferencia 5x registrada no relatorio da entrega. Kids
+   intocado alem de cache. Offline preservado. Listas honestas
+   MELHORIAS_500 482/18 e MELHORIAS_300 255/45.
+
 # Capybara Chess Beta 0.9.0-beta.295 — revisao da 294 + adendos dos prints
 
 Revisao mandada pelo Gabriel (um item por vez, reproduzir antes,

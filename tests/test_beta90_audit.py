@@ -71,10 +71,10 @@ def register(c, username):
 html = read('templates', 'index.html', 'index.html')
 
 # --- Versão (atualizada na Beta 90) -----------------------------------------
-check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta295' in html and '?v=beta90' not in html, 'assets ?v=beta295')
-check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'service worker v90')
-check('?v=beta295' in read('static', 'sw.js'), 'precache do SW em beta93')
+check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta296' in html and '?v=beta90' not in html, 'assets ?v=beta296')
+check('capybara-beta-shell-v296' in read('static', 'sw.js'), 'service worker v90')
+check('?v=beta296' in read('static', 'sw.js'), 'precache do SW em beta93')
 
 a = client(); register(a, 'audit90a')
 b = client(); register(b, 'audit90b')
@@ -135,6 +135,8 @@ check(r.status_code == 200 and isinstance(d.get('bgm_choice'), int)
 # --- 5+6. Ranking online: flags saneadas e contagem com CAST -----------------
 with get_db() as conn:
     conn.execute("UPDATE users SET rating = 'abc', calibrated = 'abc' WHERE username = 'audit90a'")
+    # Beta 294: rating online por classe mora em online_profiles.
+    conn.execute("UPDATE online_profiles SET rating = 'abc' WHERE username = 'audit90a'")
     conn.execute("UPDATE users SET rating = 400 WHERE username = 'audit90b'")
 r = b.get('/ranking/online')
 d = r.get_json()

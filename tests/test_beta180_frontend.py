@@ -505,7 +505,7 @@ dinamicas = re.findall(
     r"setAttribute\('aria-(?:labelledby|describedby|controls)',"
     r"\s*`([^`$]*)\$\{", html)
 check(dinamicas == ['tab-shop-'] and sum(
-    1 for i in ids_conhecidos if i.startswith('tab-shop-')) == 4,  # Beta 294: premium
+    1 for i in ids_conhecidos if i.startswith('tab-shop-')) == 3,  # Beta 295: sem aba premium
     'referencia aria dinamica so tab-shop-${categoria} (%s)'
     % dinamicas)
 fors = re.findall(r'<label\b[^>]*\bfor="([^"]+)"', html)
@@ -563,9 +563,9 @@ check(len(blank) >= 5 and all(
 check(tpl.count('escapeHtml(') > 200,
       'escapeHtml presente (%d usos)' % tpl.count('escapeHtml('))
 ids_lista = re.findall(r' id="([^"]+)"', tpl)
-check(len(ids_lista) == 536  # Beta 292
+check(len(ids_lista) == 556  # Beta 296: +playlist
       and len(ids_lista) == len(set(ids_lista)),
-      '550 IDs no index.html (Beta 295), sem duplicar (achou %d)'
+      '556 IDs no index.html (Beta 296), sem duplicar (achou %d)'
       % len(ids_lista))
 
 print()

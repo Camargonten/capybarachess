@@ -421,7 +421,7 @@ EVENTOS = {
     'keydown', 'keyup', 'keypress', 'input', 'change', 'submit',
     'focus', 'blur', 'focusin', 'focusout', 'scroll', 'resize',
     'load', 'error', 'DOMContentLoaded', 'beforeunload',
-    'pagehide', 'pageshow', 'popstate', 'hashchange', 'online',
+    'pagehide', 'pageshow', 'popstate', 'hashchange', 'online', 'controllerchange', 'ended',  # Beta 295 SW, 296 playlist
     'offline', 'visibilitychange', 'orientationchange',
     'contextmenu', 'dragstart', 'dragover', 'drop', 'paste',
     'copy', 'cut', 'animationend', 'transitionend', 'message',
@@ -547,9 +547,9 @@ check(len(estilos) >= 10 and not problemas,
 check(tpl.count('escapeHtml(') > 200,
       'escapeHtml presente (%d usos)' % tpl.count('escapeHtml('))
 ids_lista = re.findall(r' id="([^"]+)"', tpl)
-check(len(ids_lista) == 536  # Beta 292
+check(len(ids_lista) == 556  # Beta 296: +playlist
       and len(ids_lista) == len(set(ids_lista)),
-      '550 IDs no index.html (Beta 295), sem duplicar (achou %d)'
+      '556 IDs no index.html (Beta 296), sem duplicar (achou %d)'
       % len(ids_lista))
 
 print()

@@ -252,7 +252,7 @@ def _hash_normalizado():
 
 
 check(_hash_normalizado()
-      == '921b258dd0ce9499a882a9018335fa03c8eaae42ebeed490181ead47d9148452',
+      == 'a7c38fce8b241fa9630c242dcd2a6be2d54af44cd73e943b69f82bed68491c95',
       'AST normalizado re-travado na Beta 295 (relogio/Mendes/Stockfish) (re-travado: menu/conta/tempo) (re-travado: missoes em lote + PGN nick atual + fallback bot fraco casual)')
 
 # --- constantes no modulo real -----------------------------------------

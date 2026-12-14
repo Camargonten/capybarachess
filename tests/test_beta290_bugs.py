@@ -349,7 +349,7 @@ check('camargo-guide.svg' in tpl and 'camargo-guide.svg' in beta_js
 avatar = open(os.path.join(BASE_DIR, 'static/avatars/camargo.svg'),
               encoding='utf-8').read()
 check('SUPER GM' in avatar and '#6d97bd' in avatar
-      and 'avatars/camargo.svg?v=beta295' in tpl,
+      and 'avatars/camargo.svg?v=beta296' in tpl,
       'avatar do bot Camargo = bonequinho de boina, sem cache velho')
 check(os.path.exists(os.path.join(BASE_DIR, 'static/camargo-guide.svg')),
       'asset camargo-guide.svg existe')

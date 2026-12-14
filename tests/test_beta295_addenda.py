@@ -3,7 +3,7 @@ relogio, coordenadas, analise, voltar ao menu, login, ABC, Kids,
 problemas resolvidos, i18n dinamico e musica).
 
 Rodar com banco descartavel:
-    DATABASE_PATH=/tmp/beta295_addenda.db python tests/test_beta295_addenda.py
+    DATABASE_PATH=/tmp/beta296_addenda.db python tests/test_beta296_addenda.py
 """
 import json
 import os
@@ -16,7 +16,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'tests'))
 os.environ.setdefault('APP_ENV', 'development')
 os.environ.setdefault('SECRET_KEY', 'local-test-secret')
-os.environ.setdefault('DATABASE_PATH', '/tmp/beta295_addenda.db')
+os.environ.setdefault('DATABASE_PATH', '/tmp/beta296_addenda.db')
 if os.path.exists(os.environ['DATABASE_PATH']):
     os.unlink(os.environ['DATABASE_PATH'])
 
@@ -51,7 +51,7 @@ check("currentShopCategory === 'banners' ? id.startsWith('banner_')" in tpl
       and "PENTA_UTILITIES.includes(id)" in tpl,
       'premium filtrado pela aba da categoria (utilidades em Molduras)')
 catalog = dict(re.findall(r"\['((?:banner|skin|frame)_penta_\w+|"
-                          r"(?:name_effect|aura|showcase_slot|stickers)_penta)',"
+                          r"(?:name_effect|aura|showcase_slot|stickers|music_match|playlist)_penta)',"
                           r" '[^']+', (\d+)\]", tpl))
 check(set(catalog) == set(PENTACOIN_ITEMS)
       and all(int(catalog[k]) == v for k, v in PENTACOIN_ITEMS.items()),

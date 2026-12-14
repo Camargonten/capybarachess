@@ -83,9 +83,9 @@ def corrupt_game(game_id, **cols):
 
 
 # --- versão ---
-check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'SW cache v93')
-check('?v=beta295' in read('static', 'sw.js'), 'SW precache beta93')
+check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v296' in read('static', 'sw.js'), 'SW cache v93')
+check('?v=beta296' in read('static', 'sw.js'), 'SW precache beta93')
 
 # --- 6 (unitário): adversário com rating negativo curado para 400 ---
 check(compute_update(400, 400, 0, -500, 1.0)['delta'] == compute_update(400, 400, 0, 400, 1.0)['delta'],
@@ -146,7 +146,7 @@ check(r.status_code == 200, f'replay com created_at BLOB sem 500 (veio {r.status
 with get_db() as conn:
     conn.execute("UPDATE users SET google_sub='sub-a93', google_email='a93@example.com' WHERE username='audit93a'")
 gid3 = fresh_bot_game(a, rated=False)
-corrupt_game(gid3, rated=B(b'0'))
+corrupt_game(gid3, rated=B(b'0'), classic_mode='')  # Beta 294: bot oficial nasce Bermuda; amistosa zera
 limiter._requests.clear()
 r = a.post('/analysis/position', json={'fen': 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'})
 check(r.status_code in (200, 503), f'analysis_position amigável com rated BLOB b0 não bloqueada (veio {r.status_code}; 503=motor ocupado local)')

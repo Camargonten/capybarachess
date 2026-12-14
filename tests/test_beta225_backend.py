@@ -44,13 +44,13 @@ def read(*parts):
 
 # --- versao beta226 consistente ----------------------------------------
 config = read('core', 'config.py')
-check("APP_VERSION = '0.9.0-beta.295'" in config,
+check("APP_VERSION = '0.9.0-beta.296'" in config,
       'APP_VERSION beta226 no config')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v295' in sw and '?v=beta295' in sw,
+check('capybara-beta-shell-v296' in sw and '?v=beta296' in sw,
       'SW v226 + precache beta226')
 tpl = read('templates', 'index.html', 'index.html')
-check('?v=beta295' in tpl and '?v=beta224' not in tpl,
+check('?v=beta296' in tpl and '?v=beta224' not in tpl,
       'template so com assets beta226')
 
 # --- toast de conexao em modo foco preservado --------------------------

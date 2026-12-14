@@ -121,10 +121,11 @@ limiter._requests.clear()
 now = time.time()
 check(6.4 < game_mod._bot_clock_elapsed(now - 6.5, 4000) < 6.6,
       '110: fila+busca de 6,5 s sai inteira do relogio (antes parava em ~5 s)')
-check(game_mod._bot_clock_elapsed(now - 60, 4000) == 10.0,
-      '110: pane do servidor acima de 10 s nao flagra o bot')
-check(game_mod._bot_clock_elapsed(now + 5, 4000) == 0.0,
-      '110: inicio no futuro nao credita relogio')
+# Beta 294/295: sem teto — parede inteira ou pensamento, o maior.
+check(59.9 < game_mod._bot_clock_elapsed(now - 60, 4000) < 60.1,
+      '110: parede de 60 s sai inteira (sem teto de 10 s)')
+check(game_mod._bot_clock_elapsed(now + 5, 4000) == 4.0,
+      '110: inicio no futuro nao credita; vale o pensamento de 4 s')
 
 # --- 174: join ranqueado sem trava global --------------------------------
 game_py = read('blueprints', 'game.py')

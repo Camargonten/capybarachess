@@ -130,7 +130,7 @@ user_src = read('blueprints', 'user.py')
 check("SET inventory = ? WHERE CAST(username AS TEXT) = ? AND COALESCE(CAST(inventory AS TEXT), '') = COALESCE(?, '')" in social_src,  # Beta 116 (S2)
       'aceite de presente grava inventário guardado')
 purchase_seg = user_src[user_src.index("@user_bp.route('/purchase'"):]
-purchase_seg = purchase_seg[:4000]  # Beta 92: handler cresceu (CAST/_as_text)
+purchase_seg = purchase_seg[:9000]  # Beta 296: handler cresceu (pentacoin)
 check("AND COALESCE(CAST(inventory AS TEXT), '') = COALESCE(?, '')" in purchase_seg,
       'compra grava inventário guardado')
 

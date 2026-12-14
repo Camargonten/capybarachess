@@ -1071,22 +1071,34 @@ def search_users():
                 SELECT u.id, u.username, u.display_name, u.rating, u.avatar, u.active_banner, u.active_frame,
                        CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
                 FROM users u
-                WHERE u.username != ? AND (u.id = ? OR CAST(u.username AS TEXT) = CAST(? AS TEXT) COLLATE NOCASE OR u.display_name = ? COLLATE NOCASE)
+                WHERE u.username != ? AND (u.id = ? OR LOWER(TRIM(CAST(u.username AS TEXT))) = LOWER(TRIM(CAST(? AS TEXT))) OR LOWER(TRIM(CAST(u.display_name AS TEXT))) = LOWER(TRIM(CAST(? AS TEXT))))
                 -- Beta 132 (500#241): id exato primeiro, username exato depois.
                 ORDER BY CASE WHEN u.id = ? THEN 0 WHEN LOWER(CAST(u.username AS TEXT)) = LOWER(?) THEN 1 ELSE 2 END, u.id ASC LIMIT 10
             """, (username, int(id_match.group(1)), query, query, int(id_match.group(1)), query)).fetchall()
         else:
             # Beta 107 (300#63): o escape de LIKE agora usa o helper único
             # _like_escape (antes era uma cópia inline que divergia dele).
-            prefix = _like_escape(query) + '%'
+            # Beta 296: busca por TRECHO (como a dos ranks), nao so
+            # prefixo — nick exato nao aparecia quando o nome gravado
+            # tinha qualquer coisa antes (espaco legado etc.) e o
+            # jogador so conhecia o meio do nick. Exato (username ou
+            # display, sem caixa/espacos nas pontas) vem primeiro.
+            # Quem bloqueou quem busca nao aparece (privacidade).
+            contains = '%' + _like_escape(query) + '%'
             rows = conn.execute(f"""
                 SELECT u.id, u.username, u.display_name, u.rating, u.avatar, u.active_banner, u.active_frame,
                        CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
                 FROM users u
                 WHERE u.username != ? AND (u.username LIKE ? ESCAPE '\\' COLLATE NOCASE
                       OR u.display_name LIKE ? ESCAPE '\\' COLLATE NOCASE)
-                ORDER BY CAST(u.rating AS INTEGER) DESC LIMIT 10
-            """, (username, prefix, prefix)).fetchall()
+                  AND NOT EXISTS (SELECT 1 FROM user_blocks ub
+                                  WHERE CAST(ub.blocker AS TEXT) = CAST(u.username AS TEXT)
+                                    AND CAST(ub.blocked AS TEXT) = CAST(? AS TEXT))
+                ORDER BY CASE WHEN LOWER(TRIM(CAST(u.username AS TEXT))) = LOWER(TRIM(CAST(? AS TEXT)))
+                               OR LOWER(TRIM(CAST(u.display_name AS TEXT))) = LOWER(TRIM(CAST(? AS TEXT)))
+                              THEN 0 ELSE 1 END,
+                         CAST(u.rating AS INTEGER) DESC LIMIT 10
+            """, (username, contains, contains, username, query, query)).fetchall()
             if len(rows) < 10:
                 # Beta 107 (300#64): segunda passada sem acento — o LIKE
                 # acima não acha 'João Costa' buscando 'joao' (o NOCASE do
@@ -1105,16 +1117,19 @@ def search_users():
                         WHERE u.username != ?
                           AND (LOWER(SUBSTR(u.username, 1, 1)) IN ({marks})
                                OR LOWER(SUBSTR(u.display_name, 1, 1)) IN ({marks}))
+                          AND NOT EXISTS (SELECT 1 FROM user_blocks ub
+                                          WHERE CAST(ub.blocker AS TEXT) = CAST(u.username AS TEXT)
+                                            AND CAST(ub.blocked AS TEXT) = CAST(? AS TEXT))
                         ORDER BY CAST(u.rating AS INTEGER) DESC LIMIT 300
-                    """, (username, *first_variants, *first_variants)).fetchall()
+                    """, (username, *first_variants, *first_variants, username)).fetchall()
                     seen = {row['id'] for row in rows}
                     for row in extra:
                         if len(rows) >= 10:
                             break
                         if row['id'] in seen:
                             continue
-                        if (_fold_accents(_as_text(row['username'])).startswith(folded)
-                                or _fold_accents(_as_text(row['display_name'])).startswith(folded)):
+                        if (folded in _fold_accents(_as_text(row['username']))
+                                or folded in _fold_accents(_as_text(row['display_name']))):
                             rows.append(row)
                             seen.add(row['id'])
         known_hashes = _known_avatar_hashes()  # Beta 157 (300#149)
@@ -1123,7 +1138,7 @@ def search_users():
             "formatted_id": format_user_id(row['id']),
             "username": _as_text(row['username']),  # Beta 94
             "display_name": _as_text(row['display_name']) or _as_text(row['username']),  # Beta 94
-            "rating": _safe_int(row['rating'], 400),  # Beta 86: rating saneado no payload
+            "rating": _safe_int(row['rating'], 400) or 400,  # Beta 86/296: rating podre (CAST=0) vira 400
             **_avatar_fields(row['avatar'], known_hashes, _as_text(row['username'])),  # Beta 94/157 (300#149)
             # Beta 294: capa/moldura na busca, igual ao ranking.
             "active_banner": _as_text(row['active_banner']),

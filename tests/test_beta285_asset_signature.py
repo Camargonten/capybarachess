@@ -44,8 +44,8 @@ terceiros = mod.assets_terceiros()
 
 # 1) Inventario: 25 avatars + 15 banners + 1 icone = 41 originais;
 #    12 pecas + 13 skins x 12 = 168 de terceiros (cburnett).
-check(len(originais) == 41, f'41 assets originais ({len(originais)})')
-check(len(terceiros) == 168, f'168 assets de terceiros ({len(terceiros)})')
+check(len(originais) == 52, f'52 assets originais ({len(originais)})')  # Beta 294/295: Mendes + 10 capas penta
+check(len(terceiros) == 288, f'288 assets de terceiros ({len(terceiros)})')  # Beta 295: +10 skins penta x12
 
 # 2) Todo original assinado, XML valido e comentario no topo.
 for caminho in originais:
@@ -94,12 +94,12 @@ check('check_asset_signatures.py' in notice and 'cburnett' in notice,
       'NOTICE.md documenta assinatura + cburnett')
 
 # 8) Pinos de versao beta294.
-check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.295')
-check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'SW shell-v295')
-check('?v=beta295' in read('templates', 'index.html', 'index.html'),
-      'template ?v=beta295')
-check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.295'),
-      'changelog no topo beta.295')
+check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.296')
+check('capybara-beta-shell-v296' in read('static', 'sw.js'), 'SW shell-v296')
+check('?v=beta296' in read('templates', 'index.html', 'index.html'),
+      'template ?v=beta296')
+check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.296'),
+      'changelog no topo beta.296')
 
 print(f'\n{len(errors)} falha(s)')
 sys.exit(1 if errors else 0)

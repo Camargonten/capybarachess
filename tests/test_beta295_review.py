@@ -8,7 +8,7 @@
    gzip sai comprimido; Range/206 e sem Accept-Encoding, nao.
 4) SW baixava os 11 idiomas: precache so en; ativo via mensagem.
 
-Rodar: python tests/test_beta295_review.py
+Rodar: python tests/test_beta296_review.py
 """
 import glob
 import os
@@ -22,7 +22,7 @@ sys.path.insert(0, ROOT)
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 os.environ.setdefault('APP_ENV', 'development')
 os.environ.setdefault('SECRET_KEY', 'local-test-secret')
-os.environ.setdefault('DATABASE_PATH', '/tmp/beta295_review.db')
+os.environ.setdefault('DATABASE_PATH', '/tmp/beta296_review.db')
 
 errors = []
 
@@ -188,7 +188,7 @@ check(_png.headers.get('Content-Encoding') is None,
 
 # --- Item 4: SW precache so en --------------------------------------
 _sw = read('static', 'sw.js')
-check("'/static/i18n/en.js?v=beta295'" in _sw,
+check("'/static/i18n/en.js?v=beta296'" in _sw,
       'precache do SW tem i18n/en')
 check("['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar']\n    .map"
       not in _sw and '.map(lang =>' not in _sw,

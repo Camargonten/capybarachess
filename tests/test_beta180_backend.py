@@ -113,7 +113,7 @@ for literal in ("donated / 100", "timedelta(days=6)", "range(6, -1, -1)",
 # dessas duas formas (Beta 179 registrou 1 COALESCE restante).
 check(social_src.count('COALESCE(u.rating, 400)') == 0,
       'payload extra sem rating 400 literal no SQL')
-check(social_src.count("_safe_int(r['rating'], 400)") == 1  # Beta 294 pesquisa ranks,
+check(social_src.count("_safe_int(r['rating'], 400)") == 1,  # Beta 294 pesquisa ranks
       'payload extra sem rating 400 literal no saneamento')
 # Definicao + usos anteriores + os 2 usos novos do payload + a
 # mencao no comentario do bloco da Beta 180.
@@ -180,7 +180,7 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(social_src) ==
-      'c8605d0a78cf25743abad14bfad9fd6dc4c07d8caa695fd9d614a6f8fd5a8147',  # Beta 294: identidade/relogio
+      '42d365186daaebeb8ec904f7317c6fd5262de5bda6037193214fe1b02b3f5a2b',  # Beta 296: busca por trecho
       'AST normalizado identico ao da Beta 292 (re-travado: tempo so desafio) (re-travado; antes Beta 179 (hash travado)')
 _backup = '/tmp/social-beta179-original.py'
 if os.path.exists(_backup):

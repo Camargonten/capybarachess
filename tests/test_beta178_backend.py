@@ -194,7 +194,7 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(social_src) ==
-      '25f57c7574ab095af0b1e64f09fe4e721cc4571fe7330e1bbf33e0e19bccd875',  # Beta 294: identidade/relogio
+      '0ac79b1422ebc6b47478ed7277a45927b6ccdbc29ee6900ef13794d6a05e0533',  # Beta 294: identidade/relogio
       'AST normalizado re-travado na Beta 295 (re-travado: tempo so desafio) (hash re-travado: 500#224/#275/#312)')
 _backup = '/tmp/social-beta177-original.py'
 if os.path.exists(_backup):

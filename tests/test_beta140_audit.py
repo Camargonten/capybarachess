@@ -35,12 +35,12 @@ def read(*parts):
 
 tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
-check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v295' in sw and '?v=beta295' in sw
-      and '?v=beta295' in tpl, 'SW/assets beta140')
+check('capybara-beta-shell-v296' in sw and '?v=beta296' in sw
+      and '?v=beta296' in tpl, 'SW/assets beta140')
 check(read('BETA_CHANGELOG.md').startswith(
-    '# Capybara Chess Beta 0.9.0-beta.295'), 'changelog beta140')
+    '# Capybara Chess Beta 0.9.0-beta.296'), 'changelog beta140')
 check('body.beta-focus #connection-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }'
       in tpl, 'regra CSS do Gabriel preservada')
 import re

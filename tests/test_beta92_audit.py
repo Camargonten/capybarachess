@@ -101,10 +101,10 @@ social_py = read('blueprints', 'social.py')
 db_py = read('core', 'db.py')
 
 # --- Versão (atualizada na Beta 92) -----------------------------------------
-check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta295' in html and '?v=beta91' not in html, 'assets ?v=beta295')
-check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'service worker v93')
-check('?v=beta295' in read('static', 'sw.js'), 'precache do SW em beta93')
+check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta296' in html and '?v=beta91' not in html, 'assets ?v=beta296')
+check('capybara-beta-shell-v296' in read('static', 'sw.js'), 'service worker v93')
+check('?v=beta296' in read('static', 'sw.js'), 'precache do SW em beta93')
 
 a = client(); register(a, 'audit92a')
 b = client(); register(b, 'audit92b')
@@ -302,7 +302,7 @@ check('modal fechado no meio da consulta' in html, 'frontend: poll do link respe
 check('friendReqSeq !== userSearchSeq' in html, 'frontend: envio de amizade com sequência')
 check('redeemBusy' in html and 'profileNameBusy' in html and 'profileBioBusy' in html, 'frontend: travas de duplo envio')
 check('renderAchievementsArea([])' not in html, 'frontend: conquistas sem piscada de bloqueados')
-check('sem marcar "visto" se o usuário já saiu da área' in html, 'frontend: conquistas sem visto falso')
+check('if (viewing) markAchievementsSeen();' in html, 'frontend: conquistas sem visto falso')  # Beta 294
 
 if errors:
     print(f'\nFALHOU: {len(errors)} check(s)')

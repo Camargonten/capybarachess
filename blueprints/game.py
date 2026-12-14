@@ -6981,7 +6981,7 @@ def bot_move():
         bot_rating = GAME_BOT_RATING_DEFAULT
     # Espelha a regra da tela (currentGameHintAllowed): só treino contra bot,
     # sem valer rating e sem ser partida clássica/Bermuda.
-    if _as_text(game['game_type']) != 'bot' or _safe_int(game['rated'], 0) or _as_text(game['classic_mode']):  # Beta 89: rated texto saneado; Beta 100: textos decodificados
+    if _as_text(game['game_type']) != 'bot' or _safe_int(game['rated'], 0):  # Beta 296: bot oficial/Bermuda tambem treina com dica; assistida nao liquida rating/selo
         return jsonify({"error": "Dica só em partida de treino contra o bot."}), 400
     if _as_text(game['status']) != 'active':
         return jsonify({"error": "A partida já terminou."}), 400

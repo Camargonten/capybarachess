@@ -152,14 +152,14 @@ const tick = () => new Promise(r => setImmediate(r));
   // Beta 140: teto do cache de runtime poda antigos, preserva shell/raiz
   store.clear();
   store.set('/', new Response('shell'));
-  store.set('/static/capybara-beta.js?v=beta295', new Response('js'));
+  store.set('/static/capybara-beta.js?v=beta296', new Response('js'));
   for (let i = 0; i < 230; i++) store.set(`/static/skins/x/${i}.svg`, new Response('s'));
   fetchImpl = async () => new Response('novo', { status: 200 });
   ev = fetchEvent('https://capy.example/static/skins/x/novo.svg');
   await ev.responded;
   await tick(); await tick(); await tick();
   check(store.size <= 220, `cache de runtime podado p/ <=220 (ficou ${store.size})`);
-  check(store.has('/') && store.has('/static/capybara-beta.js?v=beta295'),
+  check(store.has('/') && store.has('/static/capybara-beta.js?v=beta296'),
     'poda preserva raiz e shell versionado');
   check(!store.has('/static/skins/x/0.svg'), 'poda apaga os mais antigos');
 

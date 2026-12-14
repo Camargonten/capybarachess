@@ -49,8 +49,8 @@ def main():
     from eval_benchmark import CASES, heuristic_candidate
 
     check(len(CASES) == 328, 'bateria com 328 casos')
-    check("'0.9.0-beta.295'" in read('core', 'config.py'),
-          'APP_VERSION beta.295')
+    check("'0.9.0-beta.296'" in read('core', 'config.py'),
+          'APP_VERSION beta.296')
     check('PRECISION_VERSION = 88' in read('core', 'analysis.py'),
           'PRECISION_VERSION segue 87 (sem padrao novo)')
     # nome -> (esperado, mate apos, afogado apos, xeque apos)

@@ -36,7 +36,7 @@ from core.rating import compute_update  # noqa: E402
 igual = compute_update(1200, 400, 2, 1200, 1.0)['delta']
 fraco = compute_update(1200, 400, 2, 800, 1.0)['delta']
 forte = compute_update(1200, 400, 2, 1600, 1.0)['delta']
-check(igual == 80,  # Beta 294 calibracao 3 f'vitoria vs igual no fim da calibracao rende +80 ({igual})')
+check(igual == 80, f'vitoria vs igual no fim da calibracao rende +80 ({igual})')  # Beta 294 calibracao 3
 check(fraco == 15, f'vitoria vs 400 abaixo rende +15, sem piso fixo ({fraco})')
 check(forte > igual, f'vitoria vs mais forte rende mais ({forte} > {igual})')
 # Inicio da calibracao segue ganhando muito (decisao de Gabriel):

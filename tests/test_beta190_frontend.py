@@ -40,15 +40,15 @@ def read(*parts):
         return handle.read()
 
 
-check(re.search(r"APP_VERSION = '0\.9\.0-beta.295'",
+check(re.search(r"APP_VERSION = '0\.9\.0-beta.296'",
                 read('core', 'config.py')) is not None,
       'APP_VERSION beta.204')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v295' in sw, 'SW cache v191')
+check('capybara-beta-shell-v296' in sw, 'SW cache v191')
 tpl = read('templates', 'index.html', 'index.html')
-check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta295'},
+check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta296'},
       'precache do SW todo em beta191')
-check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta295'},
+check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta296'},
       'assets do template todos em beta191')
 
 regra_toast = ('body.beta-focus #connection-toast { bottom: '
@@ -57,7 +57,7 @@ check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
 
 ids = re.findall(r'\bid="([^"]+)"', tpl)
-check(len(ids) == 550, f'550 ids (Beta 295: coordenadas/stockfish/replay) estaticos no template ({len(ids)})')
+check(len(ids) == 556, f'556 ids (Beta 296: playlist) estaticos no template ({len(ids)})')
 check(len(ids) == len(set(ids)), 'nenhum id duplicado no template')
 
 # --- auditoria X: seletor [data-...] com atributo real ------------------

@@ -250,7 +250,7 @@ check('exploreAnalysisPosition' in html
       'explorar posição não sobrescreve a análise original')
 check('function replayGo(index) { clearExplore();' in html,
       'navegar na revisão limpa a exploração anterior')
-check('catLabel(cat)' in html and 'rarityOrder' in html,
+check('catLabel(cat)' in html and 'MINERAL_ORDER' in html,
       'contadores de minerais têm nome traduzido')
 check('escapeHtml(opening.name' in html,
       'nome da abertura continua escapado na tela')

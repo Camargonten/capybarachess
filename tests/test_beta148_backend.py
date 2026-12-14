@@ -27,7 +27,7 @@ def read(*parts):
         return f.read()
 
 
-check("'0.9.0-beta.295'" in read('core', 'config.py'),
+check("'0.9.0-beta.296'" in read('core', 'config.py'),
       'APP_VERSION beta.204 (integrador sobe)')
 
 from core.db import direct_challenges_opted_out_value  # noqa: E402

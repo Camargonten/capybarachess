@@ -122,8 +122,8 @@ check("toast.innerText = localizeStaticPhrase(message);" in index,
       'toast de conexão traduz pelo idioma escolhido')
 check('<button id="tutorial-action"' in index and '>Continuar o guia</button>' in index,
       'botão do tutorial tem texto (não é barra vazia)')
-check(index.count("loadFriendActiveGames().catch(() => {})") == 2,
-      'poll de amigos sem rejeição sem tratamento nos 2 intervalos')
+check(index.count("loadFriendActiveGames().catch(() => {})") == 3,  # Beta 294: +aba Amigos
+      'poll de amigos sem rejeição sem tratamento nos 3 intervalos')
 check("enterClubGame('${inlineArg(entry.game_id)}')" in index
       and "openGameReplay('${inlineArg(gameRecord.game_id)}')" in index,
       'onclick de partida usa inlineArg (encodeURIComponent + aspa simples, Beta 113)')
@@ -139,9 +139,9 @@ for phrase in ['Modo offline ativo.', 'Modo offline ativo. O servidor online nã
                'Continuar o guia', 'Excluir mensagem', 'Fechar enquete']:
     check(index.count("'%s':" % phrase) >= 6, 'frase nos 6 idiomas: %s' % phrase[:44])
 
-check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'cache do SW v85')
-check('?v=beta295' in read('static', 'sw.js'), 'precache do SW em beta86')
+check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v296' in read('static', 'sw.js'), 'cache do SW v85')
+check('?v=beta296' in read('static', 'sw.js'), 'precache do SW em beta86')
 
 if errors:
     print('\n%d FALHA(S):' % len(errors))

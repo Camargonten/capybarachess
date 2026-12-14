@@ -233,7 +233,7 @@ resp = with_bot(slow_first_bot, lambda: player.post('/game/create', json={
     'mode': 'bot', 'bot_number': 1, 'bot_rating': 500,
     'time_control': '180,2', 'color': 'black'}))
 data = resp.get_json()
-check(resp.status_code == 200 and 180 < data['white_time'] < 182,
+check(resp.status_code == 200 and 177 < data['white_time'] < 179,  # 180-4+2
       'primeiro lance do bot desconta o pensamento do relógio dele')
 abort_active()
 limiter._requests.clear()

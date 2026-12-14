@@ -61,7 +61,7 @@ check("localizeStaticPhrase('Falha na conexão com o servidor.')" in html,
 # Partidas de amigos: trava em andamento, guarda de aba escondida e assinatura.
 check('let friendGamesInFlight = null;' in html, 'partidas de amigos com trava em andamento')
 check('if (document.hidden) return Promise.resolve();' in html, 'partidas de amigos respeitam aba escondida')
-check("games.map(g => `${g.game_id}:${g.white_user}:${g.black_user}`).join('|')" in html,
+check("games.map(g => `${g.game_id}:${g.white_user}:${g.black_user}:${g.white_display_name || ''}:${g.black_display_name || ''}:${g.white_banner || ''}`)" in html,  # Beta 294 identidade
       'partidas de amigos com assinatura da lista')
 check('if (!container.dataset.signature) {' in html, 'erro não apaga lista de partidas exibida')
 
@@ -84,9 +84,9 @@ check('/game/${joinGid}/' not in html, 'joinGid sempre com encodeURIComponent')
 check('/game/${gid}/state' not in html, 'gid sempre com encodeURIComponent')
 
 # Versão 50 nos três lugares.
-check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'service worker v63')
-check('?v=beta58' not in html and '?v=beta295' in html, 'assets na versão beta51')
+check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v296' in read('static', 'sw.js'), 'service worker v63')
+check('?v=beta58' not in html and '?v=beta296' in html, 'assets na versão beta51')
 
 if errors:
     raise SystemExit(f'{len(errors)} falha(s): {errors}')

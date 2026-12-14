@@ -290,7 +290,7 @@ html = read('templates', 'index.html', 'index.html')
 check('exploreRequestSeq' in html
       and 'requestSeq === exploreRequestSeq' in html,
       'exploração ignora resposta fora de ordem')
-check('rarityOrder' in html, 'contadores ordenados por raridade')
+check('MINERAL_ORDER' in html, 'contadores ordenados por raridade')
 check('Number.isFinite(Number(rawPos.win_white))' in html,
       'barrinha saneia número podre')
 game_py = read('blueprints', 'game.py')

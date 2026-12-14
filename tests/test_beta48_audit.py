@@ -67,9 +67,9 @@ for glyph in ['▶', '☰', '←']:
     check(glyph not in studies_js, 'sem glifo decorativo em Estudos: ' + glyph)
 
 # Versão 48 nos três lugares.
-check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'service worker v63')
-check('?v=beta58' not in html and '?v=beta295' in html, 'assets na versão beta49')
+check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v296' in read('static', 'sw.js'), 'service worker v63')
+check('?v=beta58' not in html and '?v=beta296' in html, 'assets na versão beta49')
 
 if errors:
     raise SystemExit(f'{len(errors)} falha(s): {errors}')

@@ -841,9 +841,97 @@ def _migrate_admin_users_env(conn) -> None:
 
 
 
+class _BootCursor:
+    """Beta 296 (prioridade zero, 503 em producao): cada statement
+    do init_db roda isolado num savepoint. No PostgreSQL um erro
+    aborta a transacao inteira; sem isolamento, um ALTER/migracao
+    que falha (coluna ja existe, schema divergente, indice com
+    dado duplicado) envenena todos os statements seguintes com
+    InFailedSqlTransaction e o worker morre em loop — foi o que
+    derrubou a 295 E o rollback pra 294 (o ALTER da pentacoin
+    nasceu na 294: primeiro boot criou a coluna, todos os
+    seguintes abortavam). Aqui: falhou, rollback so daquele
+    statement, loga o erro original e o boot segue."""
+
+    def __init__(self, cursor):
+        self._cursor = cursor
+        self._failed = False
+        self._rows = []
+
+    def execute(self, sql, params=()):
+        self._failed = False
+        self._rows = []
+        # Controle de savepoint do proprio boot passa direto
+        # (aninhar quebraria o RELEASE interno).
+        if str(sql).strip().upper().startswith(
+                ('SAVEPOINT', 'RELEASE', 'ROLLBACK TO')):
+            self._cursor.execute(sql, params)
+            return self
+        self._cursor.execute("SAVEPOINT beta296_stmt")
+        try:
+            self._cursor.execute(sql, params)
+            # Bufferiza antes do RELEASE (ele invalida o cursor).
+            if self._cursor.description:
+                self._rows = self._cursor.fetchall()
+        except Exception:
+            self._cursor.execute("ROLLBACK TO SAVEPOINT beta296_stmt")
+            self._failed = True
+            logger.exception(
+                "Statement de boot pulado (schema divergente?): %s",
+                ' '.join(str(sql).split())[:160])
+        self._cursor.execute("RELEASE SAVEPOINT beta296_stmt")
+        return self
+
+    def executemany(self, sql, seq):
+        self._failed = False
+        self._cursor.execute("SAVEPOINT beta296_stmt")
+        try:
+            self._cursor.executemany(sql, seq)
+        except Exception:
+            self._cursor.execute("ROLLBACK TO SAVEPOINT beta296_stmt")
+            self._failed = True
+            logger.exception(
+                "Executemany de boot pulado: %s",
+                ' '.join(str(sql).split())[:160])
+        self._cursor.execute("RELEASE SAVEPOINT beta296_stmt")
+        return self
+
+    def fetchone(self):
+        return self._rows.pop(0) if self._rows else None
+
+    def fetchall(self):
+        rows, self._rows = self._rows, []
+        return rows
+
+    @property
+    def rowcount(self):
+        return 0 if self._failed else self._cursor.rowcount
+
+    @property
+    def lastrowid(self):
+        return getattr(self._cursor, 'lastrowid', None)
+
+
+def _optional_boot_step(cursor, label, step) -> None:
+    """Beta 296: passo opcional de boot com savepoint proprio.
+
+    No PostgreSQL, qualquer erro aborta a transacao inteira: um
+    try/except sem ROLLBACK TO SAVEPOINT deixa o proximo statement
+    levantar InFailedSqlTransaction e derruba o worker (foi o 503
+    da Beta 295 em producao). Saneamento/retroativo opcional nunca
+    derruba o boot: falha, desfaz so o passo, loga o erro original
+    e segue. No SQLite o savepoint tem a mesma semantica."""
+    # Cada statement ja roda isolado pelo _BootCursor; aqui so
+    # garante que erro de Python no passo nao derruba o boot.
+    try:
+        step()
+    except Exception:
+        logger.exception("Passo opcional de boot pulado: %s", label)
+
+
 def init_db():
     with get_db() as conn:
-        cursor = conn.cursor()
+        cursor = _BootCursor(conn.cursor())  # Beta 296: boot resiliente
         if USING_POSTGRES:
             # Vários workers podem iniciar juntos: só um cria/migra o esquema por vez.
             cursor.execute("SELECT pg_advisory_xact_lock(724002)")
@@ -1561,10 +1649,17 @@ def init_db():
         # Beta 294: diplomas resgatados (uma vez) e vitrine do perfil
         # (ate 3 selos/diplomas fixados, parte da identidade).
         # Beta 294: pentacoin (moeda rara) + concessoes uma-vez.
-        try:
-            cursor.execute("ALTER TABLE users ADD COLUMN pentacoins INTEGER DEFAULT 0")
-        except Exception:
-            pass
+        # Beta 296 (503 em producao): o ALTER em try/except derrubava
+        # o boot no PostgreSQL a partir do SEGUNDO deploy — a coluna
+        # ja existia, o ALTER falhava, o except engolia, mas a
+        # transacao ficava abortada e o proximo statement levantava
+        # InFailedSqlTransaction (worker exited code 3 em loop).
+        # Coluna nova se confere antes (PRAGMA traduzido), nunca
+        # try/except em volta de SQL dentro da transacao de boot.
+        cursor.execute("PRAGMA table_info(users)")
+        if 'pentacoins' not in {row['name'] for row in cursor.fetchall()}:
+            cursor.execute(
+                "ALTER TABLE users ADD COLUMN pentacoins INTEGER DEFAULT 0")
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS pentacoin_grants (
                 username TEXT NOT NULL,
@@ -1924,9 +2019,12 @@ def init_db():
                 cursor.execute("ROLLBACK TO SAVEPOINT beta135_index")
                 logger.warning("Indice de expressao pulado no boot: %s", statement)
             cursor.execute("RELEASE SAVEPOINT beta135_index")
-        revoke_unearned_seals(conn)
+        # Beta 296: saneamentos opcionais com savepoint (ver
+        # _optional_boot_step) — falha aqui nao derruba o worker.
+        _optional_boot_step(cursor, 'revoke_unearned_seals',
+                            lambda: revoke_unearned_seals(conn))
         # Beta 294: retroativo Bermuda (uma vez, marcador proprio).
-        try:
+        def _retro_bermuda():
             if not cursor.execute("SELECT 1 FROM schema_migrations WHERE version = ?",
                                   ("beta294_retro_bermuda_v1",)).fetchone():
                 from core.rating import retroactive_bermuda_settlement
@@ -1935,8 +2033,7 @@ def init_db():
                 cursor.execute("INSERT INTO schema_migrations (version) VALUES (?)",
                                ("beta294_retro_bermuda_v1",))
                 logger.info("Retroativo Bermuda Beta 294: %d partidas ingressadas.", _n)
-        except Exception:
-            logger.exception("Retroativo Bermuda falhou; boot segue.")
+        _optional_boot_step(cursor, 'retroativo Bermuda', _retro_bermuda)
 
 
 HEARTBEAT_KEY = 'last_heartbeat'
