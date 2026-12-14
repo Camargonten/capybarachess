@@ -202,10 +202,10 @@ social_py = read('blueprints', 'social.py')
 check('for _attempt in range(GIFT_INVENTORY_WRITE_ATTEMPTS):' in social_py
       and 'GIFT_INVENTORY_WRITE_ATTEMPTS = 10' in social_py,  # Beta 175: constante nomeada, mesmo valor
       'aceite de presente tenta 10 escritas guardadas do inventário')
-check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'service worker v81')
-check('?v=beta300' in read('static', 'sw.js'), 'precache do SW em beta81')
-check('?v=beta300' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta300')
+check('?v=beta302' in read('static', 'sw.js'), 'precache do SW em beta81')
+check('?v=beta302' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta302')
 
 print()
 if errors:

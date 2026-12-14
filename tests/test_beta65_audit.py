@@ -206,9 +206,9 @@ check("COALESCE(progress, 0) = ? AND COALESCE(completed, 0) = 0" in game_py,
       'progresso de missão guardado pelo progresso lido (COALESCE desde a Beta 80)')
 
 # --- E: versão beta65 ------------------------------------------------------------
-check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta300' in read('static', 'sw.js'), 'precache do SW em beta65')
-check('?v=beta300' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta300')
+check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta302' in read('static', 'sw.js'), 'precache do SW em beta65')
+check('?v=beta302' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta302')
 
 print()
 if errors:

@@ -297,10 +297,10 @@ import re  # noqa: E402
 def read(*parts):
     with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *parts), encoding='utf-8') as fh:
         return fh.read()
-check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta300' in read('static', 'sw.js'), 'precache do SW em beta108')
+check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta302' in read('static', 'sw.js'), 'precache do SW em beta108')
 html = read('templates', 'index.html', 'index.html')
-check('?v=beta300' in html, 'assets ?v=beta300')
+check('?v=beta302' in html, 'assets ?v=beta302')
 check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'cache do SW v107')
 sw_versions = set(re.findall(r"\?v=(beta\d+)", read('static', 'sw.js')))
 html_versions = set(re.findall(r"\?v=(beta\d+)", html))

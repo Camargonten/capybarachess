@@ -36,7 +36,7 @@ from core.constants import (
     CLASSIC_BONUS_BOTS, CLASSIC_BOT_NUMBER_MAX, CLASSIC_MODES, MISSION_DEFINITIONS,
     TIME_CONTROLS, DEFAULT_TIME_CONTROL, parse_time_control, canonical_time_control,
     is_preset_time_control,  # Beta 292: personalizado so em desafio
-    SEAL_WINS_REQUIRED, BOT_SEALS, OFFICIAL_BOT_NAMES,
+    SEAL_WINS_REQUIRED, SEAL_ELIGIBLE_SEALS, OFFICIAL_BOT_NAMES,
     OFFICIAL_BOT_RATINGS, BOT_SEAL_BY_NUMBER, BOT_NUMBER_BY_SEAL,
     NEW_ACCOUNT_RATING,  # Beta 185 (300#100): rating reserva unico (400)
 )
@@ -1399,9 +1399,15 @@ def award_bot_coins(conn, game_id: str, username: str, winner: str, player_is_wh
     if clamp_bot_rating(row['bot_rating']) <= weak_ceiling:
         awards_today = _coin_awards_today(
             conn, username, game_id, 'bot', bot_rating_max=weak_ceiling)
-        return _pay_diminished_coins(
+        _paid_bot = _pay_diminished_coins(
             conn, game_id, username, amount, awards_today, white_user, black_user)
-    return award_game_coins(conn, game_id, username, amount)
+    else:
+        _paid_bot = award_game_coins(conn, game_id, username, amount)
+    # Beta 302: verifica marcos extremos de Pentacoin após vitória válida contra bot
+    if player_won:
+        from core.pentacoin import check_pentacoin_milestones
+        check_pentacoin_milestones(conn, username)
+    return _paid_bot
 
 
 # Beta 72: moedas PvP só com partida de verdade (anti-farm de empate/
@@ -1460,6 +1466,11 @@ def award_pvp_coins(conn, game_id: str, white_user: str, black_user: str, winner
             conn, _name, game_id, 'pvp', opponent=_opponent)
         paid[_name] = paid.get(_name, 0) + _pay_diminished_coins(
             conn, game_id, _name, _amount, _awards_today, white_user, black_user)
+    # Beta 302: verifica marcos extremos de Pentacoin para o vencedor PvP
+    if winner in ('white', 'black'):
+        from core.pentacoin import check_pentacoin_milestones
+        _pvp_victor = white_user if winner == 'white' else black_user
+        check_pentacoin_milestones(conn, _pvp_victor)
     return paid.get(current_user, 0)
 
 
@@ -2054,7 +2065,8 @@ def award_bot_seal_if_earned(conn, username: str, seal: str) -> bool:
     username = _as_text(username)
     # Beta 129 (500#135/#136): convidado/bot nao ganha selo (linha orfa
     # p/ identidade efemera) e selo fora do catalogo nao conta.
-    if not seal or seal not in BOT_SEALS or not username or \
+    # Beta 303: apenas os 11 bots elegíveis (Capivarão até Fish) concedem selo
+    if not seal or seal not in SEAL_ELIGIBLE_SEALS or not username or \
             username.startswith(('Convidado_', 'Bot:')):
         return False
     _seal_bot_number = BOT_NUMBER_BY_SEAL[seal]  # Beta 138 (500#217)
@@ -2128,11 +2140,14 @@ def award_bot_seal_if_earned(conn, username: str, seal: str) -> bool:
         (username, seal)).fetchone():
         return False
     earned = conn.execute("INSERT OR IGNORE INTO achievements (username, seal) VALUES (?, ?)", (username, seal)).rowcount >= 1
-    if earned and seal in ('ST', 'SP'):
-        # Beta 294: pentacoin raro uma vez (Fish +3, Camargo +2).
-        from core.pentacoin import grant_pentacoins
-        grant_pentacoins(conn, username,
-                         'seal_stockfish' if seal == 'ST' else 'seal_super_gm')
+    if earned:
+        from core.pentacoin import check_pentacoin_milestones, grant_pentacoins
+        if seal in ('ST', 'SP'):
+            # Beta 294: pentacoin raro uma vez (Fish +3, Camargo +2).
+            grant_pentacoins(conn, username,
+                             'seal_stockfish' if seal == 'ST' else 'seal_super_gm')
+        # Beta 302: concede marco de todos os 13 selos oficiais
+        check_pentacoin_milestones(conn, username)
     return earned
 
 
@@ -3425,7 +3440,7 @@ def ranked_queue_leave():
         conn.execute("DELETE FROM ranked_queue WHERE CAST(username AS TEXT) = ? AND CAST(status AS TEXT) = 'waiting'", (username,))
     return jsonify({"success": True})
 
-FIRST_MOVE_LIMIT_SECONDS = 20
+FIRST_MOVE_LIMIT_SECONDS = 45  # Beta 301: folga para carregar a partida no celular/Render sem abortar em 20 s
 # Beta 190 (MELHORIAS_300 #100, parcial): limiares do ritmo longo
 # no limite do primeiro lance, com os MESMOS valores de antes
 # (900+ s de ritmo inicial -> 60 s; 1800+ s -> 120 s).
@@ -3724,6 +3739,15 @@ def _first_move_limit_seconds(game_type, rated, classic_mode, time_initial):
     if initial >= GAME_FIRST_MOVE_LONG_INITIAL_SECONDS:
         return GAME_FIRST_MOVE_LONG_LIMIT_SECONDS
     return float(FIRST_MOVE_LIMIT_SECONDS)
+
+
+def _both_sides_moved(history: list[dict], fen=None) -> bool:
+    """Beta 301: True somente depois que brancas e pretas fizeram o 1o lance."""
+    valid = [item for item in (history or [])
+             if isinstance(item, dict) and has_uci_format(item.get('uci') or '')]
+    if any(item.get('turn') == 'w' for item in valid) and any(item.get('turn') == 'b' for item in valid):
+        return True
+    return max(len(valid), _fen_plies(fen)) >= 2
 
 
 def first_move_seconds_left(history: list[dict], turn: str, last_move_time, status: str, fen=None, time_initial=None, limit_seconds='default'):
@@ -4778,8 +4802,8 @@ def game_state(game_id):
         # chama /state a cada 800 ms e reconstruir o histórico duas vezes pesava.
         state_board = None
 
-        if status == 'active' and time_initial > 0 and last_move_time:
-            elapsed = max(0.0, now - _epoch_seconds(last_move_time, now))  # Beta 80; BLOB decodificado
+        if status == 'active' and time_initial > 0 and last_move_time and _both_sides_moved(history, fen):
+            elapsed = max(0.0, now - _epoch_seconds(last_move_time, now))  # Beta 80; Beta 301: so desce apos 1o lance de ambos
             # Beta 44: se o histórico gravado divergir do FEN, a reconstrução
             # levantava ValueError e derrubava toda a consulta (500 a cada poll).
             # Cai para o tabuleiro do FEN; o caminho de empate reivindicável
@@ -5108,7 +5132,8 @@ def game_move(game_id):
             if settled_terminal:
                 return settled_terminal
 
-        if time_initial > 0 and last_move_time:
+        # Beta 301: relogio principal so começa a descontar após brancas e pretas jogarem o 1o lance
+        if time_initial > 0 and last_move_time and _both_sides_moved(history, fen):
             # Beta 147 (500#105): credito limitado ao restante do
             # orcamento do lado que move; o usado novo (absoluto) vai
             # nos UPDATEs guardados do lance abaixo.
@@ -5422,9 +5447,12 @@ def game_move(game_id):
             # Beta 77: empate/takeback não são tocados aqui. Os antigos já
             # foram limpos ao gravar o lance do jogador; o que estiver na
             # linha agora foi criado durante o pensamento e deve ficar.
-            claimed_move = conn.execute("""
+            # Beta 303: em PvP, limpa draw_offered_by e takeback_requested_by no mesmo UPDATE
+            # para evitar uma viagem extra ao banco em cada lance online.
+            _clear_offers_sql = ", draw_offered_by = NULL, takeback_requested_by = NULL" if game_type != 'bot' else ""
+            claimed_move = conn.execute(f"""
                 UPDATE games SET fen = ?, history = ?, turn = ?, white_time = ?, black_time = ?,
-                                 last_move_time = ?, lag_credit_white = ?, lag_credit_black = ?,
+                                 last_move_time = ?, lag_credit_white = ?, lag_credit_black = ?{_clear_offers_sql},
                                  updated_at = CURRENT_TIMESTAMP
                 WHERE CAST(id AS TEXT) = ? AND CAST(status AS TEXT) = 'active' AND COALESCE(last_move_time, -1) = COALESCE(?, -1)
             """, (board.fen(), json.dumps(history), next_turn, w_time, b_time, last_move_time, lag_credit_white, lag_credit_black, game_id, orig_last_move_time))
@@ -5433,9 +5461,6 @@ def game_move(game_id):
                 if fresh:
                     return jsonify(_move_payload_from_row(fresh, time_initial))
             if game_type != 'bot':
-                # PvP: mover limpa oferta/pedido antigos (sem pensamento
-                # no meio, nada novo pode ter surgido sob a trava do jogo).
-                conn.execute("UPDATE games SET draw_offered_by = NULL, takeback_requested_by = NULL WHERE CAST(id AS TEXT) = ?", (game_id,))
                 response_draw_offered_by = None
                 response_takeback_requested_by = None
 
@@ -6889,6 +6914,8 @@ def game_claim_timeout(game_id):
                             "classic_rating_change": 0, "earned_coins": 0})  # Beta 99 (500#184)
         if status != 'active' or time_initial <= 0:
             return jsonify({"error": "Partida sem relógio ativo."}), 400
+        if not _both_sides_moved(history, fen):
+            return jsonify({"error": "O relógio principal só começa após o primeiro lance de ambos os jogadores."}), 400
         now = time.time()
         # Beta 121: NULL/lixo nao vira 'now' solto (a guarda do UPDATE
         # nunca casaria); o reparo abaixo grava e devolve o instante.

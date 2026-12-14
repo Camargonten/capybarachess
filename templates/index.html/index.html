@@ -30,8 +30,8 @@
     <meta name="description" content="Jogue xadrez no Capybara Chess Beta: tabuleiro fluido no celular, pré-lances por toque e sessão salva.">
     <link rel="manifest" href="/static/manifest.webmanifest">
     <!-- Beta 136 (500#58): sem preconnect p/ CDNs (privacidade/conexoes). -->
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta300">
-    <script src="/static/capybara-beta.js?v=beta300"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta303">
+    <script src="/static/capybara-beta.js?v=beta303"></script>
     <!-- Beta 134 (500#472): puzzles/gambitos/estudos carregam sob
          demanda na primeira abertura de Estudos (loader abaixo). -->
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
@@ -353,13 +353,13 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta300">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta303">
     <!-- Beta 230: estilos do Modo Kids e do ABC do Xadrez -->
-    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta300">
+    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta303">
     <!-- Beta 293 (item 5): CSS estatico gerado pelo CLI do Tailwind v3;
          fica no fim do head, mesma posicao do CSS que o CDN injetava,
          sem compilar no aparelho nem observar o DOM na partida. -->
-    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta300">
+    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta303">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><span>Carregando Capybara Chess…</span><button type="button" onclick="location.reload()">Recarregar</button></div>
@@ -460,7 +460,7 @@
                     <span id="lbl-coins">100</span>
                 </div>
                 <div class="flex items-center gap-1 bg-slate-900 px-3 py-1.5 rounded-lg border border-violet-700 font-bold text-violet-300" title="Pentacoin">
-                    <img src="/static/pentacoin.svg?v=beta300" alt="Pentacoin" class="h-5 w-5">
+                    <img src="/static/pentacoin.svg?v=beta303" alt="Pentacoin" class="h-5 w-5">
                     <span id="lbl-pentacoins">0</span>
                 </div>
                 <select id="language-select" onchange="setLanguage(this.value)" class="hidden">
@@ -941,7 +941,7 @@
                         <span id="gambit-progress" class="text-xs font-bold text-emerald-300"></span>
                     </div>
                     <div id="gambit-guide" class="gambit-guide">
-                        <img id="gambit-guide-capy" src="/static/camargo-guide.svg?v=beta300" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
+                        <img id="gambit-guide-capy" src="/static/camargo-guide.svg?v=beta303" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
                         <p id="gambit-guide-text"></p>
                     </div>
                     <p id="gambit-prompt" class="text-sm text-slate-200 mt-2"></p>
@@ -1026,14 +1026,16 @@
                     <span id="achievements-summary" class="text-xs font-bold text-amber-300"></span>
                 </div>
                 <div class="h-2 overflow-hidden rounded bg-slate-800"><div id="achievements-progress-bar" class="h-full bg-amber-500" style="width: 0%"></div></div>
-                <div class="grid grid-cols-3 gap-2" role="tablist">
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist">
                     <button id="achievements-tab-titles" type="button" onclick="showAchievementsTab('titles')" class="min-h-[44px] rounded-lg bg-amber-600 px-2 text-xs font-bold text-white">Títulos</button>
                     <button id="achievements-tab-diplomas" type="button" onclick="showAchievementsTab('diplomas')" class="min-h-[44px] rounded-lg bg-slate-800 px-2 text-xs font-bold text-slate-200">Diplomas</button>
                     <button id="achievements-tab-showcase" type="button" onclick="showAchievementsTab('showcase')" class="min-h-[44px] rounded-lg bg-slate-800 px-2 text-xs font-bold text-slate-200">Vitrine</button>
+                    <button id="achievements-tab-pentacoin" type="button" onclick="showAchievementsTab('pentacoin')" class="min-h-[44px] rounded-lg bg-slate-800 px-2 text-xs font-bold text-violet-200">Pentacoin</button>
                 </div>
                 <div id="achievements-seals" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
                 <div id="achievements-diplomas" class="hidden grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
                 <div id="achievements-showcase" class="hidden flex flex-col gap-2"></div>
+                <div id="achievements-pentacoin" class="hidden flex flex-col gap-2"></div>
             </div>
         </div>
         </div>
@@ -1641,7 +1643,7 @@
         <div id="shop-panel" class="hidden flex flex-col gap-3 md:col-span-2">
             <div class="flex items-center justify-between border-b border-slate-700 pb-2">
                 <h4 class="font-bold text-sm text-amber-400">Loja de Cosméticos</h4>
-                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-violet-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta300" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
+                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-violet-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta303" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
             </div>
 
             <!-- Preview Visual Interativo de Item -->
@@ -1662,6 +1664,19 @@
                         <span id="shop-preview-price" class="text-xs font-bold text-amber-400">-- moedas</span>
                         <button id="shop-preview-action-btn" onclick="executeShopPreviewAction()" disabled class="min-h-[44px] bg-slate-700 text-slate-400 text-xs font-bold py-1.5 px-3 rounded-lg transition disabled:opacity-50">Selecione um item</button>
                     </div>
+                </div>
+            </div>
+
+            <!-- Beta 303: conversor proporcional Camarcoin <-> Pentacoin (500:1 compra, 1:400 venda) -->
+            <div class="bg-slate-900/70 border border-violet-500/30 rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex flex-col gap-0.5 min-w-0">
+                    <span class="text-xs font-bold text-violet-200">Câmbio de Moedas</span>
+                    <span id="shop-convert-rate-hint" class="text-[11px] text-slate-400">500 Camarcoins = 1 Pentacoin · 1 Pentacoin = 400 Camarcoins</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <input id="shop-convert-amount" type="number" min="1" max="50" value="1" oninput="updateConvertPreview()" aria-label="Quantidade de Pentacoins" class="w-16 min-h-[38px] rounded-lg border border-slate-700 bg-slate-950 px-2 text-center text-xs font-bold text-slate-100">
+                    <button id="btn-convert-to-penta" type="button" onclick="convertCurrency('to_pentacoin')" class="min-h-[38px] rounded-lg bg-violet-600 hover:bg-violet-500 px-2.5 py-1 text-[11px] font-bold text-white transition">500 → 1P</button>
+                    <button id="btn-convert-to-coins" type="button" onclick="convertCurrency('to_camarcoin')" class="min-h-[38px] rounded-lg bg-amber-600 hover:bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white transition">1P → 400</button>
                 </div>
             </div>
 
@@ -1991,9 +2006,9 @@
             try { saved = localStorage.getItem('capybara-language'); } catch (e) { saved = null; }
             var active = (saved || navigator.language || 'pt').slice(0, 2).toLowerCase();
             if (langs.indexOf(active) < 0) active = 'pt';
-            document.write('<script src="/static/i18n/en.js?v=beta300"><\/script>');
+            document.write('<script src="/static/i18n/en.js?v=beta303"><\/script>');
             if (active !== 'en' && active !== 'pt') {
-                document.write('<script src="/static/i18n/' + active + '.js?v=beta300"><\/script>');
+                document.write('<script src="/static/i18n/' + active + '.js?v=beta303"><\/script>');
             }
         })();
     </script>
@@ -2007,7 +2022,7 @@
            exibimos e enviamos intenções, sempre com guarda de
            partida/sequência para resposta fora de ordem.
            ============================================================ */
-        let userData = { user_id: 0, username: "", display_name: "", bio: "", rating: 1200, coins: 100, seal: "", showSeal: false, active_frame: "", active_banner: "", active_piece_skin: "", is_admin: false };
+        let userData = { user_id: 0, username: "", display_name: "", bio: "", rating: 1200, coins: 100, seal: "", showSeal: true, active_frame: "", active_banner: "", active_piece_skin: "", is_admin: false };
         let board = null;
         let game = new Chess();
         let currentGameHistory = [];
@@ -2671,7 +2686,7 @@ let clockExpiredShown = false;
             if (!_i18nLoading[lang]) {
                 _i18nLoading[lang] = new Promise(resolve => {
                     const script = document.createElement('script');
-                    script.src = '/static/i18n/' + lang + '.js?v=beta300';
+                    script.src = '/static/i18n/' + lang + '.js?v=beta303';
                     script.onload = () => { applyI18nData(); resolve(true); };
                     // Offline sem o arquivo: mantem o idioma atual/reserva.
                     script.onerror = () => { delete _i18nLoading[lang]; resolve(false); };
@@ -3725,7 +3740,7 @@ let clockExpiredShown = false;
             refreshNotifications();
             refreshMenuBadges();
             detectProfileCountry(true);
-            notificationPollInterval = setInterval(() => { if (document.hidden) return; refreshNotifications(); refreshMenuBadges(); }, 60000);
+            notificationPollInterval = setInterval(() => { if (document.hidden) return; refreshNotifications(); refreshMenuBadges(); }, 12000);
             startSocialRealtime();
             if (firstLoginInPage) {
                 tutorialGateActive = safeStorageGet(tutorialCompletionKey()) !== 'complete';
@@ -3910,11 +3925,14 @@ let clockExpiredShown = false;
             document.getElementById('lbl-pentacoins').innerText = formatNumberIntl(Math.max(0, Math.floor(safeNum(userData.pentacoins))));  // Beta 294
             document.getElementById('lbl-rating').innerText = userData.rating;
             let sealEl = document.getElementById('lbl-seal');
-            if(userData.showSeal) {
-                sealEl.innerText = userData.seal;
-                sealEl.title = (sealDescriptions[userData.seal] ? (currentLanguage === 'fr' ? (sealDescriptionsFr[userData.seal] || localizeSealDescription(sealDescriptions[userData.seal])) : localizeSealDescription(sealDescriptions[userData.seal])) : localizeStaticPhrase('Selo Premium'));  // Beta 277 (fatia 38): selo sem traducao fr nunca mostra 'undefined' no tooltip  // Beta 119: mesmo caminho das conquistas
+            // Beta 303: selo ativado por padrão, mas só aparece se o jogador tiver conquistado um selo.
+            const activeSeal = String(userData.seal || '').trim();
+            if(userData.showSeal && activeSeal) {
+                sealEl.innerText = activeSeal;
+                sealEl.title = (sealDescriptions[activeSeal] ? (currentLanguage === 'fr' ? (sealDescriptionsFr[activeSeal] || localizeSealDescription(sealDescriptions[activeSeal])) : localizeSealDescription(sealDescriptions[activeSeal])) : localizeStaticPhrase('Selo Premium'));  // Beta 277 (fatia 38): selo sem traducao fr nunca mostra 'undefined' no tooltip  // Beta 119: mesmo caminho das conquistas
                 sealEl.classList.remove('hidden');
             } else {
+                sealEl.innerText = '';
                 sealEl.classList.add('hidden');
             }
             applyActiveCosmetics();
@@ -4231,7 +4249,7 @@ let clockExpiredShown = false;
             // ranking para sempre, mesmo com o usuário em outra tela).
             if (area !== 'ranks') clearInterval(window._rankTimer);
             if (area === 'clubs') loadClubs();
-            if (area === 'achievements') loadAchievementsArea();
+            if (area === 'achievements') { renderAchievementsArea(); loadAchievementsArea(); }
             if (area === 'missions') {
                 // Beta 113 (300#236): o timer de 30 s expulsava quem estava
                 // lendo as missões para Bots e, ao sair do lobby (config/
@@ -4258,9 +4276,9 @@ let clockExpiredShown = false;
                 script.onerror = () => { script.remove(); reject(new Error(src)); };
                 document.head.appendChild(script);
             });
-            studiesLoadPromise = loadOne('/static/capybara-puzzles.js?v=beta300')
-                .then(() => loadOne('/static/capybara-gambits.js?v=beta300'))
-                .then(() => loadOne('/static/capybara-studies.js?v=beta300'))
+            studiesLoadPromise = loadOne('/static/capybara-puzzles.js?v=beta303')
+                .then(() => loadOne('/static/capybara-gambits.js?v=beta303'))
+                .then(() => loadOne('/static/capybara-studies.js?v=beta303'))
                 .then(() => { if (!window.CapybaraStudies) throw new Error('studies'); })
                 .catch(error => { studiesLoadPromise = null; throw error; });
             return studiesLoadPromise;
@@ -4335,7 +4353,7 @@ let clockExpiredShown = false;
             if (window.CapybaraKids) { try { window.CapybaraKids.open(); } catch (e) { learningAreaState('kids-root', 'kids'); learningAreaError('kids-root'); } return; }
             learningAreaState('kids-root', 'kids');
             if (!kidsLoadPromise) {
-                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta300')
+                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta303')
                     .then(() => { if (!window.CapybaraKids) throw new Error('kids'); })
                     .catch(error => { kidsLoadPromise = null; throw error; });
             }
@@ -4352,7 +4370,7 @@ let clockExpiredShown = false;
             if (window.CapybaraAbc) { try { window.CapybaraAbc.open(); } catch (e) { learningAreaState('abc-root', 'abc'); learningAreaError('abc-root'); } return; }
             learningAreaState('abc-root', 'abc');
             if (!abcLoadPromise) {
-                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta300')
+                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta303')
                     .then(() => { if (!window.CapybaraAbc) throw new Error('abc'); })
                     .catch(error => { abcLoadPromise = null; throw error; });
             }
@@ -4814,7 +4832,7 @@ let clockExpiredShown = false;
                 tutorialNavigationAllowed = false;
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            // Beta 300: retoma convite ?join= pendente apos concluir o tutorial
+            // Beta 301: retoma convite ?join= pendente apos concluir o tutorial
             setTimeout(() => checkUrlChallengeJoin(), 120);
         }
 
@@ -5003,7 +5021,7 @@ let clockExpiredShown = false;
             pingPresence();
             pollDirectChallenges();
             presenceHeartbeatInterval = setInterval(pingPresence, 45000);
-            directChallengePollInterval = setInterval(pollDirectChallenges, 8000);
+            directChallengePollInterval = setInterval(pollDirectChallenges, 3500);
         }
 
         function pingPresence() {
@@ -5011,6 +5029,7 @@ let clockExpiredShown = false;
             fetch('/presence/ping', { method: 'POST' }).catch(() => {});
         }
 
+        let lastIncomingDirectSignature = '';
         function pollDirectChallenges() {
             if (!userData.username || directChallengePolling || document.hidden) return; // Beta 50: aba escondida não consulta desafios a cada 8 s.
             const pollUsername = userData.username;  // Beta 121: captura a sessão
@@ -5022,6 +5041,12 @@ let clockExpiredShown = false;
                     if (!sessionStillCurrent(pollUsername, pollGeneration)) return;  // Beta 121: logout/troca de conta no meio
                     if (!data || data.error) return;
                     const incoming = safeArray(data.incoming).filter(challenge => challenge.id != null);  // Beta 121 + Beta 135: sem id nao abre modal
+                    // Beta 301: se chegou ou mudou desafio direto, atualiza o sino imediatamente sem esperar 20 s
+                    const incomingSig = incoming.map(c => String(c.id)).join(',');
+                    if (incomingSig !== lastIncomingDirectSignature) {
+                        lastIncomingDirectSignature = incomingSig;
+                        refreshNotifications();
+                    }
                     const incomingModal = document.getElementById('direct-challenge-incoming-modal');
                     const incomingModalOpen = !incomingModal.classList.contains('hidden');
                     if (!incoming.length) {
@@ -5509,7 +5534,7 @@ let clockExpiredShown = false;
             grid.innerHTML = giftCatalogItems().map(([id, name, price, premium]) => {
                 const selected = giftSelectedItem === id;
                 const priceHtml = premium
-                    ? `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta300" alt="" class="h-4 w-4">${price} Pentacoin</span>`
+                    ? `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta303" alt="" class="h-4 w-4">${price} Pentacoin</span>`
                     : `<span class="text-xs font-bold text-amber-400">${price} Camarcoins</span>`;
                 return `<button type="button" onclick="selectGiftItem('${id}')" aria-pressed="${selected}" class="flex min-h-[44px] flex-col gap-1 rounded-xl border p-2 text-left ${selected ? 'border-fuchsia-400 bg-fuchsia-950/40 ring-1 ring-fuchsia-400' : 'border-slate-700 bg-slate-900/80'}">
                     <span class="flex h-16 items-center justify-center overflow-hidden rounded bg-slate-800">${giftItemPreviewHtml(id)}</span>
@@ -7311,7 +7336,7 @@ let clockExpiredShown = false;
             const mineralRows = MINERAL_ORDER.map(cat =>
                 `<button type="button" onclick="showMineralMeaning('${cat}')" aria-label="${escapeHtml(catLabel(cat))}" class="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-slate-800"><span class="flex items-center gap-2">${mineralSvg(cat)}<span>${escapeHtml(catLabel(cat))}</span></span><span class="w-14 text-right font-bold tabular-nums">${data.counts.white[cat]}</span><span class="w-14 text-right font-bold tabular-nums">${data.counts.black[cat]}</span></button>`).join('');
             summary.innerHTML =
-                `<div class="flex items-center gap-3"><img src="/static/camargo-guide.svg?v=beta300" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
+                `<div class="flex items-center gap-3"><img src="/static/camargo-guide.svg?v=beta303" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
                 + `<div class="mt-3 grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 border-b border-slate-700 pb-1 text-xs font-bold text-slate-300"><span>${escapeHtml(text.precision)}</span><span class="w-14 truncate text-right">${escapeHtml(whiteName)}</span><span class="w-14 truncate text-right">${escapeHtml(blackName)}</span></div>`
                 + phaseRow(text.phases.opening, data.phases.white.opening, data.phases.black.opening)
                 + phaseRow(text.phases.middle, data.phases.white.middle, data.phases.black.middle)
@@ -7825,7 +7850,7 @@ let clockExpiredShown = false;
             clearInterval(friendsGamesPollInterval);
             clearInterval(friendChatPollInterval); friendChatPollInterval = null;
             clearInterval(spectatorPollInterval);
-            clearInterval(spectatorClockInterval); // Beta 300: evita vazamento do relogio de espectador ao sair
+            clearInterval(spectatorClockInterval); // Beta 301: evita vazamento do relogio de espectador ao sair
             clearInterval(firstMovePollInterval);
             clearInterval(firstMoveTickInterval);
             clearInterval(window._rankTimer);  // Beta 93
@@ -7879,14 +7904,14 @@ let clockExpiredShown = false;
             clearInterval(pvpPollInterval); pvpPollInterval = null;
             clearInterval(challengeWaitInterval); challengeWaitInterval = null;
             if (typeof stopBackgroundMusic === 'function') stopBackgroundMusic();
-            if (typeof clearPlaylist === 'function') clearPlaylist(); // Beta 300: para audio e revoga blob URLs da sessao
+            if (typeof clearPlaylist === 'function') clearPlaylist(); // Beta 301: para audio e revoga blob URLs da sessao
             currentGameId = null;
             // Beta 129 (500#478): aguarda sair antes de mostrar o login —
             // POST atrasado derrubava a sessao nova recem-aberta.
             await Promise.allSettled([_leaveQueue,
                 fetch('/logout', { method: 'POST', keepalive: true })]);
             clearUserLocalData(userData.username);  // Beta 134 (500#431): antes de zerar
-            userData = { username: '', display_name: '', bio: '', rating: 1200, coins: 100, seal: '', showSeal: false };
+            userData = { username: '', display_name: '', bio: '', rating: 1200, coins: 100, seal: '', showSeal: true }; achievementsLoaded = false; achievementsLoading = false; achievementsLoadError = false;
             profileAvatar = ''; profileAvatarHash = ''; clearAvatarCopyCache();  // Beta 131 (500#430) + 156/158: foto/hash/copias nao vazam p/ proxima conta
             if (typeof updateAvatarUI === 'function') updateAvatarUI();
             inventory = [];
@@ -7983,7 +8008,7 @@ let clockExpiredShown = false;
                 return '/static/avatars/anonimus.svg';
             }
             if (num === 10 || nameLower.includes('camargo')) {
-                return '/static/avatars/camargo.svg?v=beta300';  // Beta 290: avatar novo do Camargo (boina), sem cache velho
+                return '/static/avatars/camargo.svg?v=beta303';  // Beta 290: avatar novo do Camargo (boina), sem cache velho
             }
             if (num === 11 || nameLower.includes('fish') || nameLower.includes('stockfish')) {
                 return '/static/avatars/fish.svg';
@@ -8179,16 +8204,28 @@ let clockExpiredShown = false;
             const texts = diplomaText();
             return index >= 0 ? texts.names[index] : key;
         }
-        let achievementsData = { seals: [], diplomas: [], showcase: [], seal_progress: {}, seal_required: 3 };
+        const SEAL_ELIGIBLE_KEYS = ['C', 'P', 'M', 'G', 'I', 'NM', 'FM', 'IM', 'GM', 'SP', 'ST'];
+        let achievementsData = { seals: [], diplomas: [], showcase: [], seal_progress: {}, seal_required: 3, pentacoin_milestones: [] };
+        let achievementsLoaded = false;
+        let achievementsLoading = false;
+        let achievementsLoadError = false;
         let achievementsTab = 'titles';
         function showAchievementsTab(tab) {
+            // Beta 303: garante alternância explícita entre as 4 abas (Títulos, Diplomas, Vitrine, Pentacoin)
             achievementsTab = tab;
-            [['titles', 'achievements-seals'], ['diplomas', 'achievements-diplomas'], ['showcase', 'achievements-showcase']].forEach(([name, id]) => {
+            [['titles', 'achievements-seals'], ['diplomas', 'achievements-diplomas'], ['showcase', 'achievements-showcase'], ['pentacoin', 'achievements-pentacoin']].forEach(([name, id]) => {
                 const el = document.getElementById(id);
-                if (el) el.classList.toggle('hidden', name !== tab);
+                if (el) {
+                    const active = (name === tab);
+                    el.classList.toggle('hidden', !active);
+                    el.style.display = active ? '' : 'none';
+                }
                 const btn = document.getElementById('achievements-tab-' + name);
-                if (btn) btn.className = 'min-h-[44px] rounded-lg px-2 text-xs font-bold ' + (name === tab ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-200');
+                if (btn) btn.className = 'min-h-[44px] rounded-lg px-2 text-xs font-bold ' + (name === tab ? (name === 'pentacoin' ? 'bg-violet-600 text-white' : 'bg-amber-600 text-white') : (name === 'pentacoin' ? 'bg-slate-800 text-violet-200' : 'bg-slate-800 text-slate-200'));
             });
+            if (!achievementsLoaded && !achievementsLoading) {
+                loadAchievementsArea();
+            }
         }
         function showcaseLabel(item) {
             const parts = String(item || '').split(':');
@@ -8252,47 +8289,103 @@ let clockExpiredShown = false;
                 if (btn) btn.textContent = texts.tabs[index];
             });
             const unlockedSeals = new Set(safeArray(achievementsData.seals));
-            const sealEntries = Object.entries(sealDescriptions);
+            // Beta 303: apenas os 11 bots elegíveis (Capivarão até Fish) aparecem na aba Títulos
+            const sealEntries = Object.entries(sealDescriptions).filter(([seal]) => SEAL_ELIGIBLE_KEYS.includes(seal));
+            const sealProgress = achievementsData.seal_progress || {};
+            const sealRequired = safeNum(achievementsData.seal_required) || 3;
             document.getElementById('achievements-seals').innerHTML = sealEntries.map(([seal, description]) => {
                 const localized = currentLanguage === 'fr' ? (sealDescriptionsFr[seal] || localizeSealDescription(description)) : localizeSealDescription(description);
                 const parts = localized.split(': ');
                 const pinned = safeArray(achievementsData.showcase).includes('seal:' + seal);
                 const pin = unlockedSeals.has(seal)
                     ? `<button type="button" onclick="toggleShowcaseItem('seal:${seal}')" class="min-h-[44px] shrink-0 rounded bg-slate-800 px-2 text-xs font-bold text-amber-300">${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>` : '';
-                const wins = Math.min(safeNum(achievementsData.seal_progress[seal]), achievementsData.seal_required);
+                const wins = Math.min(safeNum(sealProgress[seal]), sealRequired);
                 const progressText = unlockedSeals.has(seal) ? '' :
-                    ` · ${wins} de ${achievementsData.seal_required} vitórias limpas (máx. 2/dia, sem dica/volta)`;
+                    ` · ${wins} de ${sealRequired} vitórias limpas (máx. 2/dia, sem dica/volta)`;
                 return achievementCardHtml(unlockedSeals.has(seal), seal, parts[0], parts.slice(1).join(': ') + progressText, pin);
             }).join('');
+            const retryMarkup = achievementsLoadError && !achievementsLoaded
+                ? `<div class="rounded-lg border border-rose-500/40 bg-rose-950/20 p-3 text-xs text-rose-200 flex items-center justify-between gap-2"><span>${escapeHtml(localizeStaticPhrase('Não foi possível atualizar agora.'))}</span><button type="button" onclick="loadAchievementsArea()" class="rounded bg-amber-600 px-3 py-1.5 text-xs font-bold text-white">${escapeHtml(localizeStaticPhrase('Atualizar'))}</button></div>`
+                : '';
             const diplomas = safeArray(achievementsData.diplomas);
-            document.getElementById('achievements-diplomas').innerHTML = diplomas.map(diploma => {
-                const description = (texts.desc[diploma.metric] || '').replace('{n}', safeNum(diploma.target));
-                const subtitle = `${texts.rarity[diploma.rarity] || diploma.rarity} · ${description} · ${safeNum(diploma.progress)}/${safeNum(diploma.target)} · +${safeNum(diploma.reward)}`;
-                let action = '';
-                if (diploma.completed) {
-                    const pinned = safeArray(achievementsData.showcase).includes('diploma:' + diploma.key);
-                    const pinBtn = `<button type="button" onclick="toggleShowcaseItem('diploma:${diploma.key}')" class="min-h-[44px] shrink-0 rounded bg-slate-800 px-2 text-xs font-bold text-amber-300">${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
-                    action = diploma.claimed ? pinBtn
-                        : `<span class="flex shrink-0 gap-1.5"><button type="button" onclick="claimDiploma('${diploma.key}', this)" class="min-h-[44px] shrink-0 rounded bg-amber-600 px-3 text-xs font-bold text-white">${escapeHtml(texts.claim)}</button>${pinBtn}</span>`;
+            const diplomasEl = document.getElementById('achievements-diplomas');
+            if (diplomasEl) {
+                if (retryMarkup) {
+                    diplomasEl.innerHTML = retryMarkup;
+                } else if (!achievementsLoaded && achievementsLoading) {
+                    diplomasEl.innerHTML = `<p class="text-xs text-slate-400">${escapeHtml(localizeStaticPhrase('Carregando...'))}</p>`;
+                } else {
+                    diplomasEl.innerHTML = diplomas.map(diploma => {
+                        const description = (texts.desc[diploma.metric] || '').replace('{n}', safeNum(diploma.target));
+                        const subtitle = `${texts.rarity[diploma.rarity] || diploma.rarity} · ${description} · ${safeNum(diploma.progress)}/${safeNum(diploma.target)} · +${safeNum(diploma.reward)}`;
+                        let action = '';
+                        if (diploma.completed) {
+                            const pinned = safeArray(achievementsData.showcase).includes('diploma:' + diploma.key);
+                            const pinBtn = `<button type="button" onclick="toggleShowcaseItem('diploma:${diploma.key}')" class="min-h-[44px] shrink-0 rounded bg-slate-800 px-2 text-xs font-bold text-amber-300">${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
+                            action = diploma.claimed ? pinBtn
+                                : `<span class="flex shrink-0 gap-1.5"><button type="button" onclick="claimDiploma('${diploma.key}', this)" class="min-h-[44px] shrink-0 rounded bg-amber-600 px-3 text-xs font-bold text-white">${escapeHtml(texts.claim)}</button>${pinBtn}</span>`;
+                        }
+                        return achievementCardHtml(!!diploma.completed, 'D', diplomaName(diploma.key), subtitle, action);
+                    }).join('');
                 }
-                return achievementCardHtml(!!diploma.completed, 'D', diplomaName(diploma.key), subtitle, action);
-            }).join('');
+            }
             const showcaseEl = document.getElementById('achievements-showcase');
             const showcaseLimit = Math.max(3, Math.min(4, safeNum(achievementsData.showcase_limit) || 3));
             const earnedItems = [
                 ...sealEntries.filter(([seal]) => unlockedSeals.has(seal)).map(([seal]) => 'seal:' + seal),
                 ...diplomas.filter(diploma => diploma.completed).map(diploma => 'diploma:' + diploma.key)
             ];
-            showcaseEl.innerHTML = `<p class="text-xs text-slate-300">${escapeHtml(texts.showcaseHint.replace('3', String(showcaseLimit)))}</p>` +
-                (earnedItems.length
-                    ? `<div class="flex flex-wrap gap-2">${earnedItems.map(item => {
-                        const pinned = safeArray(achievementsData.showcase).includes(item);
-                        return `<button type="button" onclick="toggleShowcaseItem('${item}')" aria-pressed="${pinned}" class="min-h-[44px] rounded-full border px-3 py-1 text-xs font-bold ${pinned ? 'border-amber-400 bg-amber-500/20 text-amber-100' : 'border-slate-600 bg-slate-800 text-slate-300'}">${escapeHtml(showcaseLabel(item))} · ${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
-                    }).join('')}</div>`
-                    : `<p class="text-xs text-slate-400">${escapeHtml(texts.emptyShowcase)}</p>`);
-                (safeArray(achievementsData.showcase).length
-                    ? `<div class="flex flex-wrap gap-2">${safeArray(achievementsData.showcase).map(item => `<span class="rounded-full border border-amber-500/60 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-200">${escapeHtml(showcaseLabel(item))}</span>`).join('')}</div>`
-                    : `<p class="text-xs text-slate-400">${escapeHtml(texts.emptyShowcase)}</p>`);
+            if (showcaseEl) {
+                showcaseEl.innerHTML = retryMarkup || (`<p class="text-xs text-slate-300">${escapeHtml(texts.showcaseHint.replace('3', String(showcaseLimit)))}</p>` +
+                    (earnedItems.length
+                        ? `<div class="flex flex-wrap gap-2">${earnedItems.map(item => {
+                            const pinned = safeArray(achievementsData.showcase).includes(item);
+                            return `<button type="button" onclick="toggleShowcaseItem('${item}')" aria-pressed="${pinned}" class="min-h-[44px] rounded-full border px-3 py-1 text-xs font-bold ${pinned ? 'border-amber-400 bg-amber-500/20 text-amber-100' : 'border-slate-600 bg-slate-800 text-slate-300'}">${escapeHtml(showcaseLabel(item))} · ${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
+                        }).join('')}</div>`
+                        : `<p class="text-xs text-slate-400">${escapeHtml(texts.emptyShowcase)}</p>`));
+            }
+            // Beta 302: exibe os marcos extremos de Pentacoin com progresso real
+            const pentaEl = document.getElementById('achievements-pentacoin');
+            if (pentaEl) {
+                const pentaTitles = {
+                    diploma_lendario: localizeStaticPhrase('Diploma Lendário'),
+                    seal_stockfish: localizeStaticPhrase('Selo Stockfish'),
+                    seal_super_gm: localizeStaticPhrase('Selo Super GM'),
+                    wins_100: localizeStaticPhrase('100 Vitórias'),
+                    wins_500: localizeStaticPhrase('500 Vitórias'),
+                    pvp_wins_50: localizeStaticPhrase('50 Vitórias PvP'),
+                    pvp_wins_200: localizeStaticPhrase('200 Vitórias PvP'),
+                    elo_1800: localizeStaticPhrase('Mestre 1800 Elo'),
+                    elo_2100: localizeStaticPhrase('Grande Mestre 2100 Elo'),
+                    seals_all_11: localizeStaticPhrase('Todos os 11 Selos'),
+                    study_all_2500: localizeStaticPhrase('2.500 Estudos'),
+                };
+                const pentaDescs = {
+                    diploma_lendario: localizeStaticPhrase('Resgate qualquer diploma lendário'),
+                    seal_stockfish: localizeStaticPhrase('Conquiste o selo oficial do Stockfish (3 vitórias limpas)'),
+                    seal_super_gm: localizeStaticPhrase('Conquiste o selo oficial do Super GM (3 vitórias limpas)'),
+                    wins_100: localizeStaticPhrase('Vença {n} partidas válidas (PvP ou contra bots)'),
+                    wins_500: localizeStaticPhrase('Vença {n} partidas válidas (PvP ou contra bots)'),
+                    pvp_wins_50: localizeStaticPhrase('Vença {n} partidas PvP online contra jogadores'),
+                    pvp_wins_200: localizeStaticPhrase('Vença {n} partidas PvP online contra jogadores'),
+                    elo_1800: localizeStaticPhrase('Alcance {n}+ de rating (Online ou Bermuda)'),
+                    elo_2100: localizeStaticPhrase('Alcance {n}+ de rating (Online ou Bermuda)'),
+                    seals_all_11: localizeStaticPhrase('Conquiste todos os {n} selos oficiais'),
+                    study_all_2500: localizeStaticPhrase('Resolva todos os {n} problemas de Estudos'),
+                };
+                const milestones = safeArray(achievementsData.pentacoin_milestones);
+                const intro = `<p class="text-xs text-violet-200">${escapeHtml(localizeStaticPhrase('Marcos de Pentacoin: desafios extremos e únicos por conta para ganhar Pentacoins sem gastar.'))}</p>`;
+                const cards = milestones.map(m => {
+                    const title = pentaTitles[m.key] || m.key;
+                    const desc = (pentaDescs[m.key] || '').replace('{n}', String(safeNum(m.target)));
+                    const pct = m.target > 0 ? Math.min(100, Math.round(safeNum(m.progress) * 100 / safeNum(m.target))) : 0;
+                    const badge = m.granted
+                        ? `<span class="shrink-0 rounded bg-emerald-600/20 border border-emerald-500/40 px-2 py-0.5 text-xs font-bold text-emerald-300">${escapeHtml(localizeStaticPhrase('Conquistado'))}</span>`
+                        : `<span class="shrink-0 flex items-center gap-1 rounded bg-violet-600/20 border border-violet-500/40 px-2 py-0.5 text-xs font-bold text-violet-200"><img src="/static/pentacoin.svg?v=beta303" alt="" class="h-3.5 w-3.5">+${safeNum(m.reward)}P</span>`;
+                    return `<div class="rounded-lg border ${m.granted ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-slate-700 bg-slate-900/70'} p-3 flex flex-col gap-1.5"><div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold ${m.granted ? 'text-emerald-200' : 'text-slate-100'}">${escapeHtml(title)}</span>${badge}</div><div class="text-xs text-slate-300">${escapeHtml(desc)}</div><div class="flex items-center justify-between gap-2 text-xs text-slate-400"><div class="h-1.5 flex-1 overflow-hidden rounded bg-slate-800"><div class="h-full ${m.granted ? 'bg-emerald-500' : 'bg-violet-500'}" style="width:${pct}%"></div></div><span>${formatNumberIntl(safeNum(m.progress))}/${formatNumberIntl(safeNum(m.target))}</span></div></div>`;
+                }).join('');
+                pentaEl.innerHTML = retryMarkup ? retryMarkup : (!achievementsLoaded && achievementsLoading ? `<p class="text-xs text-slate-400">${escapeHtml(localizeStaticPhrase('Carregando...'))}</p>` : (intro + `<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">${cards}</div>`));
+            }
             const total = sealEntries.length + diplomas.length;
             const done = sealEntries.filter(([seal]) => unlockedSeals.has(seal)).length +
                 diplomas.filter(diploma => diploma.completed).length;
@@ -8368,24 +8461,40 @@ let clockExpiredShown = false;
         }
 
         function loadAchievementsArea() {
-            // Beta 294: selos + diplomas + vitrine do servidor; missao
-            // nao entra mais nas conquistas.
+            // Beta 303: verifica response.ok e exibe retry caso falhe em vez de deixar abas em branco.
+            achievementsLoading = true;
+            achievementsLoadError = false;
             fetch('/achievements', { cache: 'no-store' })
-                .then(response => response.json())
+                .then(async response => {
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error((data && data.error) || 'achievements');
+                    return data;
+                })
                 .then(data => {
+                    achievementsLoading = false;
+                    achievementsLoaded = true;
+                    achievementsLoadError = false;
                     achievementsData = {
                         seals: safeArray(data && data.seals),
                         diplomas: safeArray(data && data.diplomas),
                         showcase: safeArray(data && data.showcase),
+                        showcase_limit: safeNum(data && data.showcase_limit) || 3,
                         seal_progress: (data && data.seal_progress) || {},
-                        seal_required: safeNum(data && data.seal_required) || 3
+                        seal_required: safeNum(data && data.seal_required) || 3,
+                        pentacoin_milestones: safeArray(data && data.pentacoin_milestones)
                     };
                     achievements = achievementsData.seals;
                     if (document.getElementById('achievements-area').classList.contains('hidden')) return;
                     renderAchievementsArea();
                     markAchievementsSeen();
                 })
-                .catch(() => {});
+                .catch(() => {
+                    achievementsLoading = false;
+                    achievementsLoadError = true;
+                    if (!document.getElementById('achievements-area').classList.contains('hidden')) {
+                        renderAchievementsArea();
+                    }
+                });
         }
 
         function openMissions() {
@@ -8774,7 +8883,7 @@ let clockExpiredShown = false;
             return '<span class="rounded-2xl bg-violet-700 px-3 py-2 text-sm font-black text-white">Xeque-mate!</span>';
         }
         function pentaBadgeHtml(price) {
-            return `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta300" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
+            return `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta303" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
         }
 
         function renderShop() {
@@ -8927,6 +9036,56 @@ let clockExpiredShown = false;
             translateStaticPage('shop-preview-card'); // Beta 132 (300#240): traduz so o card
         }
 
+        // Beta 303: prévia proporcional e execução da conversão Camarcoin <-> Pentacoin
+        function updateConvertPreview() {
+            const inp = document.getElementById('shop-convert-amount');
+            let amt = Math.floor(safeNum(inp ? inp.value : 1));
+            if (amt < 1) amt = 1;
+            if (amt > 50) amt = 50;
+            const btnToPenta = document.getElementById('btn-convert-to-penta');
+            const btnToCoins = document.getElementById('btn-convert-to-coins');
+            if (btnToPenta) btnToPenta.textContent = `${formatNumberIntl(amt * 500)} → ${amt}P`;
+            if (btnToCoins) btnToCoins.textContent = `${amt}P → ${formatNumberIntl(amt * 400)}`;
+        }
+        function convertCurrency(direction) {
+            const inp = document.getElementById('shop-convert-amount');
+            let amount = Math.floor(safeNum(inp ? inp.value : 1));
+            if (amount < 1 || amount > 50) {
+                if (typeof uiToast === 'function') uiToast(localizeStaticPhrase('Quantidade inválida.'), 'error');
+                return;
+            }
+            const btnToPenta = document.getElementById('btn-convert-to-penta');
+            const btnToCoins = document.getElementById('btn-convert-to-coins');
+            if (btnToPenta) btnToPenta.disabled = true;
+            if (btnToCoins) btnToCoins.disabled = true;
+            fetch('/shop/convert_currency', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ direction, amount })
+            })
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error((data && data.error) || 'Não foi possível atualizar agora.');
+                return data;
+            })
+            .then(data => {
+                userData.coins = safeNum(data.coins);
+                userData.pentacoins = safeNum(data.pentacoins);
+                const shopCoins = document.getElementById('shop-coins');
+                const shopPenta = document.getElementById('shop-pentacoins');
+                if (shopCoins) shopCoins.innerText = formatNumberIntl(userData.coins);
+                if (shopPenta) shopPenta.innerText = formatNumberIntl(userData.pentacoins);
+                updateLobbyUI();
+                if (typeof uiToast === 'function') uiToast(localizeStaticPhrase('Conversão concluída!'), 'success');
+            })
+            .catch(err => {
+                if (typeof uiToast === 'function') uiToast(localizeStaticPhrase(err.message || 'Não foi possível atualizar agora.'), 'error');
+            })
+            .finally(() => {
+                if (btnToPenta) btnToPenta.disabled = false;
+                if (btnToCoins) btnToCoins.disabled = false;
+            });
+        }
         function executeShopPreviewAction() {
             if (!selectedShopItem) return;
             const id = selectedShopItem;
@@ -10201,7 +10360,8 @@ let clockExpiredShown = false;
         function setBoardPosition(fen, animate = false) {
             if (typeof refreshThreatHighlights === 'function') refreshThreatHighlights(fen);
             if (!board || !fen) return;
-            if (fen === lastBoardFen && !animate) {
+            // Beta 303: evita redesenhar peças se o FEN já é idêntico ao último exibido
+            if (fen === lastBoardFen) {
                 renderPremoves();
                 return;
             }
@@ -10792,7 +10952,7 @@ let clockExpiredShown = false;
                 syncBoardPosition();
                 return;
             }
-            // Beta 300: nao soma incremento otimista antes do servidor; evita pulo no mostrador.
+            // Beta 301: nao soma incremento otimista antes do servidor; evita pulo no mostrador.
             updateClocks();
             setBoardPosition(game.fen(), true);
             playMoveSoundForSan(localMove.san);
@@ -10913,7 +11073,7 @@ let clockExpiredShown = false;
                     }
                     if (samePosition(state.fen, fenBeforeLocal) && attempt < 3) {
                         // O servidor não recebeu/aplicou: reenvia o mesmo lance sozinho.
-                        setTimeout(() => { if (gid === currentGameId) postMoveRequest(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt + 1, gid, clientElapsedMs); }, 600);  // Beta 93; Beta 144: elapsed congelado
+                        setTimeout(() => { if (gid === currentGameId) postMoveRequest(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt + 1, gid, clientElapsedMs); }, 400);  // Beta 93; Beta 144: elapsed congelado
                         return;
                     }
                     if (!samePosition(state.fen, game.fen())) {
@@ -11082,7 +11242,7 @@ let clockExpiredShown = false;
                 } else {
                     botTurnWaitStartAt = 0;
                 }
-                const botStuckRescue = botWaiting && botTurnWaitStartAt && (Date.now() - botTurnWaitStartAt > 8500);
+                const botStuckRescue = botWaiting && botTurnWaitStartAt && (Date.now() - botTurnWaitStartAt > 5500);
                 if (pvpPollInFlight || document.hidden || (!botStuckRescue && Date.now() < pvpPollNextAt)) return;
                 pvpPollInFlight = true;
                 const gidAtFetch = currentGameId; // Beta 89: resposta atrasada é da partida anterior?
@@ -11113,7 +11273,7 @@ let clockExpiredShown = false;
                             renderMoveHistoryTable(polledHistory);
                         }
 
-                        // Beta 300: servidor e a autoridade do tempo; sem mudanca de posicao em
+                        // Beta 301: servidor e a autoridade do tempo; sem mudanca de posicao em
                         // partida ativa, evita sobrescrever a interpolacao local com jitter de rede
                         // (ex.: relogio pulando 02:53 -> 02:56 enquanto o oponente ainda pensa).
                         const srvMine = Number(playerColorChoice === 'white' ? state.white_time : state.black_time);
@@ -11150,8 +11310,14 @@ let clockExpiredShown = false;
                         pvpPollNextAt = Date.now() + Math.min(5000, 800 * (2 ** pvpPollFailures));
                     })
                     .finally(() => { pvpPollInFlight = false; });
-            }, 800);
+            }, 450);
         }
+        // Beta 303: ao voltar para a aba do navegador durante partida ativa, atualiza na hora
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && matchActive && currentGameId && !isMyTurnNow() && !pvpPollInFlight) {
+                pvpPollNextAt = 0;
+            }
+        });
 
         // Beta 137 (500#438): entre polls (900 ms) o relogio do
         // espectador ficava congelado. Tick local de 250 ms desconta
@@ -11354,7 +11520,7 @@ let clockExpiredShown = false;
             refreshCalibrationState();
             hideClockExpiredState();
             document.getElementById('draw-offer-bar').classList.add('hidden');
-            // Beta 300 (QA): fecha modal de promocao e barra de takeback se a partida acabar durante a escolha
+            // Beta 301 (QA): fecha modal de promocao e barra de takeback se a partida acabar durante a escolha
             document.getElementById('promotion-modal')?.classList.add('hidden');
             pendingPromotionMove = null;
             document.getElementById('takeback-request-bar')?.classList.add('hidden');
@@ -11546,11 +11712,22 @@ let clockExpiredShown = false;
             return chess;
         }
 
+        function bothSidesMovedClient() {
+            if (Array.isArray(currentGameHistory) && currentGameHistory.length >= 2) return true;
+            if (game && typeof game.fen === 'function') {
+                const fullmove = parseInt(String(game.fen()).split(' ')[5], 10);
+                if (Number.isFinite(fullmove) && fullmove >= 2) return true;
+            }
+            return false;
+        }
+
         function advanceClocks() {
             const now = performance.now();
             const elapsed = Math.max(0, (now - clockAnchorAt) / 1000);
             clockAnchorAt = now;
             if (!clockEnabled || !matchActive || localTerminalFreeze) return;
+            // Beta 301: o relógio principal só desce depois do 1o lance de brancas e pretas
+            if (!bothSidesMovedClient()) return;
             if (isMyTurnNow()) playerTime = Math.max(0, playerTime - elapsed);
             else opponentTime = Math.max(0, opponentTime - elapsed);
         }
@@ -12351,7 +12528,7 @@ let clockExpiredShown = false;
             if (!currentGameId || !matchActive || resignInFlight) return;
             resignInFlight = true;
             const resignGameId = currentGameId;
-            // Beta 300: congela relogio e polling na hora ao confirmar desistência
+            // Beta 301: congela relogio e polling na hora ao confirmar desistência
             localTerminalFreeze = true;
             clearInterval(timerInterval);
             clearInterval(pvpPollInterval); pvpPollInterval = null;
@@ -12771,7 +12948,8 @@ let clockExpiredShown = false;
 
         function createMusicBus(destination) {
             const bus = audioContext.createGain();
-            bus.gain.value = 0.55 * ((typeof musicVolume === 'number') ? musicVolume : 100) / 100;  // Beta 296
+            const vol = 0.55 * ((typeof musicVolume === 'number') ? musicVolume : 100) / 100;
+            bus.gain.setValueAtTime(vol, audioContext.currentTime);  // Beta 301: ganho inicial imediato ao resumir
             bus.connect(destination);
             bus._destination = destination;
             return bus;
@@ -13059,8 +13237,8 @@ let clockExpiredShown = false;
         let playlistAudio = null;
         let playlistResumeOnReturn = false;
         const PLAYLIST_MAX_BYTES = 60 * 1024 * 1024;
-        const PLAYLIST_MAX_TRACKS = 100; // Beta 300: evita excesso de blobs em memoria no celular
-        // Beta 300: revoga URLs blob:// criadas por URL.createObjectURL para nao vazar memoria
+        const PLAYLIST_MAX_TRACKS = 100; // Beta 301: evita excesso de blobs em memoria no celular
+        // Beta 301: revoga URLs blob:// criadas por URL.createObjectURL para nao vazar memoria
         function revokePlaylistUrls() {
             playlistTracks.forEach(t => {
                 if (t && typeof t.url === 'string' && t.url.startsWith('blob:')) {
@@ -13068,7 +13246,7 @@ let clockExpiredShown = false;
                 }
             });
         }
-        // Beta 300: para a reproducao local e libera todas as faixas da sessao
+        // Beta 301: para a reproducao local e libera todas as faixas da sessao
         function clearPlaylist() {
             if (playlistAudio) {
                 try { playlistAudio.pause(); playlistAudio.removeAttribute('src'); playlistAudio.load(); } catch (e) {}
@@ -13164,14 +13342,27 @@ let clockExpiredShown = false;
             renderPlaylist();
         }
         function togglePlaylistPlay() {
-            if (!playlistAudio || playlistIndex < 0) {
-                if (playlistTracks.length) playPlaylistTrack(0);
+            if (!playlistTracks.length) {
+                playlistStatus(localizeStaticPhrase('Escolha músicas do seu aparelho acima antes de tocar.'), true);
+                if (typeof uiToast === 'function') uiToast(localizeStaticPhrase('Escolha músicas do seu aparelho acima antes de tocar.'), 'info', 2500);
                 return;
             }
+            if (!playlistAudio || playlistIndex < 0) {
+                playPlaylistTrack(0);
+                return;
+            }
+            playlistAudio.volume = Math.max(0, Math.min(1, ((typeof musicVolume === 'number') ? musicVolume : 100) / 100));
             if (playlistAudio.paused) {
                 stopBackgroundMusic();
-                playlistAudio.play().catch(() => {});
-            } else playlistAudio.pause();
+                playlistAudio.play().then(() => {
+                    playlistStatus(playlistTracks[playlistIndex] ? playlistTracks[playlistIndex].name : '');
+                }).catch(() => {
+                    playlistStatus(localizeStaticPhrase('Toque em reproduzir para ouvir.'), true);
+                });
+            } else {
+                playlistAudio.pause();
+                playlistStatus(localizeStaticPhrase('Reprodução pausada.'));
+            }
         }
         function togglePlaylistShuffle() {
             playlistShuffle = !playlistShuffle;
@@ -13298,19 +13489,21 @@ let clockExpiredShown = false;
 
         // Agendador com antecedência: programa um compasso por vez usando o relógio do áudio.
         function startBackgroundMusic(force = false) {
-            if (musicTimer || document.hidden || (!musicEnabled && !force)) return;  // Beta 296: em partida so com music_match_penta (musicAllowedNow nos chamadores)
+            if (musicTimer || document.hidden || (!musicEnabled && !force)) return;  // Beta 296: em partida so com music_match_penta
             const ctx = activateAudio();
             if (!ctx) return;
             const track = MUSIC_TRACKS[userData.bgm_choice] || MUSIC_TRACKS[1];
             const beat = 60 / track.bpm;
             const barLength = beat * (track.beats || 4);
-            let nextBarTime = ctx.currentTime + 0.1;
+            let nextBarTime = ctx.currentTime + 0.08;
             let bar = 0;
             const schedule = () => {
                 if (!audioContext || (matchActive && !force && !ownsPremium('music_match_penta'))) return;
+                // Beta 301: enquanto o navegador ainda está resumindo o AudioContext, nao agenda notas no vácuo
+                if (audioContext.state !== 'running') return;
                 // Beta 87 (E6): aba escondida atrasa o timer; sem reancorar,
                 // todos os compassos atrasados tocavam de uma vez ao voltar.
-                if (nextBarTime < audioContext.currentTime) nextBarTime = audioContext.currentTime + 0.1;
+                if (nextBarTime < audioContext.currentTime) nextBarTime = audioContext.currentTime + 0.08;
                 while (nextBarTime < audioContext.currentTime + 1.5) {
                     const index = bar % track.bars.length;
                     track.play(track.bars[index], track.bass[index], nextBarTime, beat, bar);
@@ -13318,8 +13511,18 @@ let clockExpiredShown = false;
                     bar++;
                 }
             };
-            schedule();
             musicTimer = setInterval(schedule, 250);
+            if (ctx.state === 'running') {
+                schedule();
+            } else {
+                // Beta 301: em celular Android/iOS resume() é assíncrono; agenda logo que destravar
+                ctx.resume().then(() => {
+                    if (musicTimer && audioContext === ctx) {
+                        nextBarTime = ctx.currentTime + 0.08;
+                        schedule();
+                    }
+                }).catch(() => {});
+            }
         }
 
         function stopBackgroundMusic() {
@@ -13349,6 +13552,11 @@ let clockExpiredShown = false;
         }
         function resumeMusicOnReturn() {
             if (document.hidden) return;
+            // Beta 301: ao voltar para a aba/app, busca desafios e notificacoes na hora
+            if (typeof userData !== 'undefined' && userData.username) {
+                if (typeof pollDirectChallenges === 'function') pollDirectChallenges();
+                if (typeof refreshNotifications === 'function') refreshNotifications();
+            }
             if (playlistResumeOnReturn && playlistAudio) playlistAudio.play().catch(() => {});
             else if (musicResumeOnReturn && musicAllowedNow()) startBackgroundMusic();
             musicResumeOnReturn = false;
@@ -13984,14 +14192,27 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
             if (!war) {
                 html += `<span class="text-slate-400 text-xs">${escapeHtml(ct('noWar'))}</span>`;
             } else {
+                const warStatusLabel = war.status === 'active'
+                    ? localizeStaticPhrase('Ativa')
+                    : (war.status === 'pending' ? localizeStaticPhrase('Pendente') : war.status);
+                const mvpHtml = war.mvp
+                    ? `<button onclick="openPlayerProfile('${inlineArg(war.mvp)}')" class="min-h-[44px] font-bold text-sky-300 hover:text-amber-300 underline decoration-dotted">${escapeHtml(war.mvp_display_name || war.mvp)}</button>`
+                    : '-';
                 html += `<div class="flex items-center justify-between gap-2">
-                    <span class="text-xs font-bold text-amber-200">${escapeHtml(activeClubData?.name)} ${safeNum(war.score)}  <!-- Beta 121 --> x ${safeNum(war.opponent_score)} ${escapeHtml(war.opponent.name)}</span>
-                    <span class="text-xs text-slate-400 shrink-0">${escapeHtml(war.status)}${war.friendly ? ' · ' + escapeHtml(ct('friendly')) : ''}</span>
+                    <span class="text-xs font-bold text-amber-200">${escapeHtml(activeClubData?.name)} ${safeNum(war.score)} x ${safeNum(war.opponent_score)} ${escapeHtml(war.opponent.name)}</span>
+                    <span class="text-xs text-slate-400 shrink-0">${escapeHtml(warStatusLabel)}${war.friendly ? ' · ' + escapeHtml(ct('friendly')) : ''}</span>
                 </div>`;
-                if (war.ends_at) html += `<span class="text-xs text-slate-400">${escapeHtml(String(war.ends_at).slice(0, 32))} UTC  <!-- Beta 121 --> · ${Math.floor(safeNum(war.games))} · ${escapeHtml(ct('mvp'))}: ${escapeHtml(war.mvp_display_name || war.mvp || '-')} · ${Math.floor(safeNum(war.head_to_head?.wins))}${clubWdlLetters()[0]} ${Math.floor(safeNum(war.head_to_head?.draws))}${clubWdlLetters()[1]} ${Math.floor(safeNum(war.head_to_head?.losses))}${clubWdlLetters()[2]}</span>`;  <!-- Beta 80 -->
+                html += `<span class="text-xs text-slate-300">${escapeHtml(localizeStaticPhrase('Jogue partidas PvP contra membros do clube rival para pontuar na guerra (mín. 10 lances; máx. 10 partidas/jogador).'))}</span>`;
+                if (war.ends_at) html += `<span class="text-xs text-slate-400 flex flex-wrap items-center gap-1">${escapeHtml(String(war.ends_at).slice(0, 16))} UTC · ${Math.floor(safeNum(war.games))} · ${escapeHtml(ct('mvp'))}: ${mvpHtml} · ${Math.floor(safeNum(war.head_to_head?.wins))}${clubWdlLetters()[0]} ${Math.floor(safeNum(war.head_to_head?.draws))}${clubWdlLetters()[1]} ${Math.floor(safeNum(war.head_to_head?.losses))}${clubWdlLetters()[2]}</span>`;
                 if (war.member_stats.length) {
                     html += '<div class="flex flex-wrap gap-1">' + war.member_stats.map(m =>
                         `<button onclick="openPlayerProfile('${inlineArg(m.username)}')"${bannerRowStyle(m.active_banner)} aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: m.display_name || m.username}))}" class="min-h-[44px] text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 hover:text-amber-300">${escapeHtml(m.display_name || m.username)} ${safeNum(m.points)}</button>`).join('') + '</div>';
+                }
+                const rivalRoster = safeArray(war.rival_roster);
+                if (rivalRoster.length) {
+                    html += `<span class="text-xs font-semibold text-slate-300">${escapeHtml(localizeStaticPhrase('Elenco rival na guerra (clique para ver perfil):'))}</span>`;
+                    html += '<div class="flex flex-wrap gap-1">' + rivalRoster.map(r =>
+                        `<button onclick="openPlayerProfile('${inlineArg(r.username)}')"${bannerRowStyle(r.active_banner)} aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: r.display_name || r.username}))}" class="min-h-[44px] text-xs px-2 py-0.5 rounded bg-slate-800/90 border border-slate-700 text-slate-200 hover:text-amber-300">${escapeHtml(r.display_name || r.username)}</button>`).join('') + '</div>';
                 }
                 html += '<div class="flex flex-wrap gap-1.5">';
                 if (war.status === 'pending' && !war.is_challenger && clubIsOfficer()) {

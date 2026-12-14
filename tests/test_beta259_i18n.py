@@ -72,7 +72,7 @@ def main():
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.300'" in read('core', 'config.py'),
+    check("'0.9.0-beta.302'" in read('core', 'config.py'),
           'APP_VERSION beta.296')
     # featurePhrases.en: base da fatia (581 chaves).
     feat_en = pares(bloco(tpl, 'featurePhrases', 'en'))
@@ -109,7 +109,7 @@ def main():
         "Você saiu da fila ranqueada.",
         "A bio não pode conter links.",
         "Muitas tentativas. Aguarde alguns minutos e tente de novo.",
-        "Você já fundou o limite de 5 clubes.",
+        "Você já fundou o limite de 1 clube.",
         "Você já participa do limite de 20 clubes. Saia de um clube para entrar em outro.",
         "A meta semanal não pode ser reduzida para um valor já alcançado nesta semana.",
         "O clube já fez 3 upgrades de XP hoje. Tente de novo amanhã.",

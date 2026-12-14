@@ -55,11 +55,11 @@ def bloco_ate(tpl, inicio, fim):
 def main():
     tpl = read('templates', 'index.html', 'index.html')
 
-    check("'0.9.0-beta.300'" in read('core', 'config.py'),
+    check("'0.9.0-beta.302'" in read('core', 'config.py'),
           'APP_VERSION beta.296')
     check('capybara-beta-shell-v298' in read('static', 'sw.js'),
           'SW shell-v296')
-    check('?v=beta300' in tpl, 'assets ?v=beta300 no template')
+    check('?v=beta302' in tpl, 'assets ?v=beta302 no template')
     # Fatia 29a: REVIEW_TEXTS completo nos +4 (8 chaves + cats 11).
     bloco_rt = bloco_ate(tpl, 'const REVIEW_TEXTS', 'function reviewText()')
     chaves_rt = ['analyze', 'loading', 'done', 'precision', 'chance',

@@ -29,7 +29,8 @@ from core.constants import (
 from core.bot_identity import classic_bot_country, classic_bot_identity
 from core.daily_missions import add_daily_progress, daily_payload, daily_definitions, server_today, _ensure_rows as _ensure_daily_rows  # Beta 294: missoes do dia
 from core.diplomas import DIPLOMAS, diplomas_payload  # Beta 294: diplomas/vitrine
-from core.pentacoin import PENTACOIN_ITEMS, grant_pentacoins  # Beta 294: pentacoin
+from core.pentacoin import (PENTACOIN_ITEMS, check_pentacoin_milestones,  # Beta 294/302/303: pentacoin
+                            convert_currency, grant_pentacoins, pentacoin_milestones_payload)
 from core.security import DUMMY_PASSWORD_HASH, check_password_limited, is_reserved_name, confusable_skeleton, google_sub_sane, name_has_unsafe_chars, promo_failures, rate_limit, parse_bounded_integer, verify_password  # Beta 136: dummy/promo lockout  # Beta 129 (500#5); Beta 120: esqueleto confusável
 from core.engine import elo_expected
 from blueprints.auth import is_user_admin
@@ -2122,6 +2123,9 @@ def sync_study_progress():
         add_daily_progress(conn, username,
                            {'study_solved': _new_study,
                             'gambit_solved': _new_gambit})
+        if _new_study > 0:
+            # Beta 302: verifica se atingiu todos os 2.500 estudos para Pentacoin
+            check_pentacoin_milestones(conn, username)
         conn.executemany(
             # Beta 119: missao em BLOB nao casa a PK do INSERT OR IGNORE
             # e duplicava (claim queimava as duas sem pagar). Mesmo
@@ -2592,9 +2596,11 @@ def achievements_area():
             (username,)).fetchone()
         showcase_limit = 4 if 'showcase_slot_penta' in parse_inventory(
             _inv['inventory'] if _inv else '') else 3
+        pentacoin_milestones = pentacoin_milestones_payload(conn, username)
     return jsonify({'seals': seals, 'diplomas': diplomas, 'showcase': showcase,
                     'showcase_limit': showcase_limit,
-                    'seal_progress': seal_progress, 'seal_required': 3})
+                    'seal_progress': seal_progress, 'seal_required': 3,
+                    'pentacoin_milestones': pentacoin_milestones})
 
 
 @user_bp.route('/achievements/diplomas/claim', methods=['POST'])
@@ -2624,6 +2630,8 @@ def claim_diploma():
             "WHERE CAST(username AS TEXT) = ?", (diploma[4], username))
         penta = grant_pentacoins(conn, username, 'diploma_lendario') \
             if diploma[3] == 'lendario' else 0  # Beta 294: raro, 1x
+        _extra_penta, _ = check_pentacoin_milestones(conn, username)
+        penta += _extra_penta
         coins = _stored_coins(conn, username, diploma[4])
     return jsonify({'success': True, 'reward': diploma[4], 'coins': coins,
                     'pentacoins_granted': penta})
@@ -2822,8 +2830,7 @@ def classic_ranking():
             _dedup_rows.append(_r)
         bots = [{"rank": idx, "number": _safe_int(r['bot_number'], 0), "name": _as_text(r['bname']), "rating": _safe_int(r['rating'], CLASSIC_SEED_RATING), "style": _as_text(r['style']), "country": classic_bot_country(_safe_int(r['bot_number'], 0))} for idx, r in enumerate(_dedup_rows, 1)]  # Beta 80; Beta 90: bot_number saneado; Beta 93: textos BLOB
         player_rank = 1 + sum(b["rating"] > player_rating for b in bots)
-
-    with get_db() as conn:
+        # Beta 301: reusa a mesma conexão do banco para buscar o ranking Bermuda dos jogadores
         player_rows = conn.execute(
             # Beta 124: gemea TEXT+BLOB de perfil duplicava o jogador;
             # agrupa pelo username decodificado (maior rating das gemeas).
@@ -3012,6 +3019,31 @@ def _shop_item_category(item_id):
     if item_id.startswith('skin_'):
         return 'pieces'
     return 'other'
+
+
+@user_bp.route('/shop/convert_currency', methods=['POST'])
+@rate_limit(max_requests=20, window_seconds=60)
+def shop_convert_currency():
+    """Beta 303: conversão proporcional Camarcoin <-> Pentacoin (500:1 compra, 1:400 venda)."""
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({'error': 'Nao autenticado.'}), 401
+    data = _json_dict(request.get_json(silent=True))
+    direction = _as_text(data.get('direction')).strip()
+    amount = data.get('amount', 1)
+    with get_db() as conn:
+        begin_scoped_transaction(conn, f"user:{username}")
+        ok, res_a, res_b = convert_currency(conn, username, direction, amount)
+        if not ok:
+            status = 400 if res_a in ('Quantidade inválida.', 'Ação inválida.') else 409
+            return jsonify({'error': res_a}), status
+    return jsonify({
+        'success': True,
+        'coins': res_a,
+        'pentacoins': res_b,
+        'direction': direction,
+        'amount': int(amount),
+    })
 
 
 @user_bp.route('/shop/catalog', methods=['GET'])

@@ -32,7 +32,7 @@ css = read('static', 'capybara-beta.css')
 # Regra do ZIP corrigido do Gabriel preservada; versao nao muda aqui.
 check('body.beta-focus #connection-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }' in tpl,
       'regra CSS toast modo foco preservada')
-check("APP_VERSION = '0.9.0-beta.300'" in read('core', 'config.py'),
+check("APP_VERSION = '0.9.0-beta.302'" in read('core', 'config.py'),
       'APP_VERSION segue beta141 nesta frente')
 
 # 300#290: subpromocao existe nos dados e o seletor cobre puzzle+gambito.

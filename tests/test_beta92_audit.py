@@ -101,10 +101,10 @@ social_py = read('blueprints', 'social.py')
 db_py = read('core', 'db.py')
 
 # --- Versão (atualizada na Beta 92) -----------------------------------------
-check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta300' in html and '?v=beta91' not in html, 'assets ?v=beta300')
+check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta302' in html and '?v=beta91' not in html, 'assets ?v=beta302')
 check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'service worker v93')
-check('?v=beta300' in read('static', 'sw.js'), 'precache do SW em beta93')
+check('?v=beta302' in read('static', 'sw.js'), 'precache do SW em beta93')
 
 a = client(); register(a, 'audit92a')
 b = client(); register(b, 'audit92b')

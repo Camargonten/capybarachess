@@ -1,3 +1,15 @@
+# Capybara Chess Beta 0.9.0-beta.302
+
+- **Marcos extremos de Pentacoin (Beta 302)**: 8 novos marcos raros e únicos por conta (`wins_100` +3P, `wins_500` +8P, `pvp_wins_50` +4P, `pvp_wins_200` +10P, `elo_1800` +5P, `elo_2100` +12P, `seals_all_13` +8P, `study_all_2500` +6P), somados aos marcos já existentes (diploma lendário +2P, selo Stockfish +3P, selo Super GM +2P), sem conversão barata de Camacoins.
+- **Aba Pentacoin em Conquistas**: visualização completa do progresso em cada marco raro na tela de Conquistas, mantendo a Loja sem aba separada.
+
+# Beta 301 (0.9.0-beta.301)
+- **Música & Playlist (`index.html`)**: corrigido áudio mudo em celular aguardando `ctx.resume()` antes de agendar notas em `startBackgroundMusic()`, ganho inicial imediato em `createMusicBus()` e feedback claro em `togglePlaylistPlay()`.
+- **Notificações de Desafios (`index.html`)**: intervalo reduzido de 60s para 20s e atualização imediata do sino (`refreshNotifications()`) assim que `pollDirectChallenges()` detecta mudança nos convites.
+- **Aborto e Relógios (`blueprints/game.py`, `index.html`)**: `FIRST_MOVE_LIMIT_SECONDS` aumentado para 45s (evita abortar durante carregamento lento); relógios principais de Brancas e Pretas agora ficam congelados até ambos fazerem o 1º lance (`_both_sides_moved` no servidor e `bothSidesMovedClient()` no cliente).
+- **Latência de Ranks e Perfil (`blueprints/social.py`, `blueprints/user.py`)**: `LEFT JOIN online_profiles` no ranking online, fusão das 3 queries de amizade em 1 no `player_profile`, reuso da mesma conexão para `user_showcase` e `classic_ranking`.
+- **Clubes & Guerra de Clubes (`blueprints/social.py`, `index.html`)**: limite corrigido para `CLUB_MAX_FOUNDED = 1` clube criado por conta, MVP da guerra clicável para abrir perfil, status traduzido e instrução clara de pontuação na guerra.
+
 # Beta 300 (0.9.0-beta.300)
 - **QA & Imersão**: fechamento automático do modal de promoção (`#promotion-modal`), limpeza de `pendingPromotionMove`, ocultação da barra de voltar lance (`#takeback-request-bar`) e reset dos timers do watchdog do bot ao encerrar partida (`handleGameOverState`).
 - **Sobreposições (`capybara-beta.css`)**: `--z-notifications` e `--z-guide` ajustados para `57` (abaixo dos modais `z-[60]+`), mantendo `--z-guide-tour: 80` para o tour interativo em tela cheia.

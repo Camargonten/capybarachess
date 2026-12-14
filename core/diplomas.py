@@ -9,6 +9,8 @@ resgate uma vez, recompensa proporcional à economia reajustada
 """
 
 # (chave, métrica, meta, raridade, recompensa)
+from core.constants import SEAL_ELIGIBLE_SEALS
+
 DIPLOMAS = [
     ('abc_start', 'abc', 1, 'comum', 40),
     ('abc_half', 'abc', 10, 'raro', 120),
@@ -36,7 +38,7 @@ DIPLOMAS = [
     ('analyst_10', 'analyses', 10, 'raro', 120),
     ('analyst_50', 'analyses', 50, 'epico', 300),
     ('seals_6', 'seals', 6, 'epico', 300),
-    ('seals_all', 'seals', 13, 'lendario', 800),
+    ('seals_all', 'seals', len(SEAL_ELIGIBLE_SEALS), 'lendario', 800),
     ('rating_1500', 'rating', 1500, 'epico', 350),
     ('bermuda_1500', 'classic_rating', 1500, 'epico', 350),
     ('daily_20', 'daily_claimed', 20, 'raro', 180),
@@ -118,12 +120,15 @@ def diploma_metrics(conn, username):
     metrics['club_messages'] = _count(conn,
         "SELECT COUNT(*) FROM club_messages WHERE CAST(sender AS TEXT) = ?", u)
     metrics['analyses'] = _count(conn,
-        "SELECT COUNT(*) FROM game_analysis a JOIN games g ON g.id = a.game_id "
+        "SELECT COUNT(*) FROM game_analysis a JOIN games g ON CAST(g.id AS TEXT) = CAST(a.game_id AS TEXT) "
         "WHERE CAST(g.white_user AS TEXT) = ? OR CAST(g.black_user AS TEXT) = ?",
         (username, username))
+    # Beta 303: contabiliza apenas os 11 selos oficiais elegíveis
+    _seal_ph = ','.join('?' for _ in SEAL_ELIGIBLE_SEALS)
     metrics['seals'] = _count(conn,
-        "SELECT COUNT(DISTINCT CAST(seal AS TEXT)) FROM achievements "
-        "WHERE CAST(username AS TEXT) = ?", u)
+        f"SELECT COUNT(DISTINCT CAST(seal AS TEXT)) FROM achievements "
+        f"WHERE CAST(username AS TEXT) = ? AND CAST(seal AS TEXT) IN ({_seal_ph})",
+        (username, *SEAL_ELIGIBLE_SEALS))
     metrics['rating'] = _count(conn,
         "SELECT rating FROM users WHERE CAST(username AS TEXT) = ?", u)
     metrics['classic_rating'] = _count(conn,

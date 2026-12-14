@@ -255,7 +255,7 @@ check('for _attempt in range(MISSION_ITEM_GRANT_WRITE_ATTEMPTS):' in user_src an
 auth_src = read('core', 'auth_sessions.py')
 check('new_hash' in auth_src and 'revoke_remember_token(token)' in auth_src,
       'poda de sessões poupa o token novo; emissão revalida auth_version')
-check('0.9.0-beta.300' in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('0.9.0-beta.302' in read('core', 'config.py'), 'APP_VERSION beta.204')
 
 html = read('templates', 'index.html', 'index.html')
 html = __import__('i18n_fonte').com_dicionarios(html)  # Beta 293 (item 6): dicionarios em static/i18n/
@@ -273,7 +273,7 @@ beta_js = read('static', 'capybara-beta.js')
 check("L('Xeque! Proteja o rei" in beta_js and "L(best[1])" in beta_js,
       'capyTip e nomes de abertura traduzidos no beta.js')
 check('clubWdlLetters' in html, 'letras V/E/D por idioma nos clubes')
-check('?v=beta300' in html, 'assets ?v=beta300 no template')
+check('?v=beta302' in html, 'assets ?v=beta302 no template')
 sw = read('static', 'sw.js')
 check('v297' in sw and 'beta297' in sw, 'service worker v297 com precache beta297')  # Beta 241: pino v241  # Beta 202: pino v202  # Beta 159: versão atual  # Beta 210: pino v210  # Beta 216: pino v216
 

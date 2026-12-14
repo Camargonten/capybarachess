@@ -55,7 +55,7 @@ def main():
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.300'" in read('core', 'config.py'),
+    check("'0.9.0-beta.302'" in read('core', 'config.py'),
           'APP_VERSION beta.296')
     # additionalPagePhrases: 516 chaves por idioma nos +4,
     # placeholders iguais aos da chave em portugues.

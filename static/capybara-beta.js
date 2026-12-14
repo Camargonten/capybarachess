@@ -631,7 +631,7 @@
     el = document.createElement('div');
     el.id = 'capybara-guide';
     el.setAttribute('role', 'status');
-    el.innerHTML = '<img src="/static/camargo-guide.svg?v=beta300" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"></div>';
+    el.innerHTML = '<img src="/static/camargo-guide.svg?v=beta302" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"></div>';
     el.addEventListener('click', hide);
     document.body.appendChild(el);
     return el;

@@ -222,7 +222,7 @@ check(segment.count('begin_scoped_transaction(conn, f"game:{game_id}")') >= 2,
       'código: segunda transação curta para reaplicar o lance do bot')
 
 # --- versão -----------------------------------------------------------------
-check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 
 print()
 if errors:

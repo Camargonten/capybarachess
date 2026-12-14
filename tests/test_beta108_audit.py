@@ -69,9 +69,9 @@ def club_of(c, name):
     return r.get_json()['club_id']
 
 # Versão beta108 (config, SW, assets).
-check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'cache do SW v108')
-check('?v=beta300' in read('static', 'sw.js'), 'precache do SW em beta108')
+check('?v=beta302' in read('static', 'sw.js'), 'precache do SW em beta108')
 html = read('templates', 'index.html', 'index.html')
 sw_versions = set(re.findall(r"\?v=(beta\d+)", read('static', 'sw.js')))
 html_versions = set(re.findall(r"\?v=(beta\d+)", html))

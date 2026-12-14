@@ -40,7 +40,7 @@ tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 abc = read('static', 'capybara-abc.js')
 css = read('static', 'capybara-beta.css')
-check("'0.9.0-beta.300'" in read('core', 'config.py'), 'versao beta.296')
+check("'0.9.0-beta.302'" in read('core', 'config.py'), 'versao beta.296')
 
 # --- 1) ABC estrutural + cliques reais no Node -------------------------
 check(abc.count('continueStep:') == 11, 'ABC continueStep nos 11 idiomas')

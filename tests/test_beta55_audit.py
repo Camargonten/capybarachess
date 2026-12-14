@@ -115,7 +115,7 @@ check(payload2.get('earned_coins', 0) > 0,
       f"resposta do /move traz earned_coins (earned_coins={payload2.get('earned_coins')})")
 
 # --- versão -----------------------------------------------------------------
-check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'service worker v63')
 
 if errors:

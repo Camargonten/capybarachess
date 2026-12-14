@@ -196,10 +196,10 @@ check("next_auth_version" in user_py,  # Beta 121: saneada+1 em Python
 auth_py = read('blueprints', 'auth.py')
 check(auth_py.count("next_auth_version") >= 2,  # Beta 121
       'troca de senha e logout-all sobem auth_version saneada')
-check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'service worker v82')
-check('?v=beta300' in read('static', 'sw.js'), 'precache do SW em beta82')
-check('?v=beta300' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta300')
+check('?v=beta302' in read('static', 'sw.js'), 'precache do SW em beta82')
+check('?v=beta302' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta302')
 
 print()
 if errors:

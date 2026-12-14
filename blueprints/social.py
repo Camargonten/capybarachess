@@ -46,7 +46,7 @@ _CLUB_CODE_IP_MAX_FAILURES = 20
 # Quem ja passa do teto (legado) mantem os clubes (grandfather);
 # so entrada/fundacao nova e barrada.
 CLUB_MAX_PARTICIPATIONS = 20
-CLUB_MAX_FOUNDED = 5
+CLUB_MAX_FOUNDED = 1  # Beta 301: cada conta pode fundar no maximo 1 clube
 # Beta 140 (500#295/#296): tetos diarios de XP via cofre, por clube.
 CLUB_DONATE_XP_DAILY_CAP = 500
 CLUB_XP_UPGRADES_PER_DAY = 3
@@ -1036,12 +1036,13 @@ def ranking_online():
     with get_db() as conn:
         rows = conn.execute(f"""
                  SELECT u.id, u.username, u.display_name,
-                     COALESCE((SELECT op.rating FROM online_profiles op WHERE CAST(op.username AS TEXT) = CAST(u.username AS TEXT) AND CAST(op.mode AS TEXT) = '{mode}'), u.rating) AS rating,
+                     COALESCE(op.rating, u.rating) AS rating,
                      {avatar_col}, u.active_frame,
                      u.active_banner, u.show_seal,  -- Beta 99 (500#239); Beta 134 (500#264): calibrated fora do ranking
                      (SELECT a.seal FROM achievements a WHERE CAST(a.username AS TEXT) = CAST(u.username AS TEXT) AND CAST(a.earned_at AS TEXT) <= datetime('now', '+1 day') ORDER BY CAST(a.earned_at AS TEXT) DESC LIMIT 1) AS seal,  -- Beta 124: selo futuro nao e o mais recente
                      CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
                  FROM users u
+                 LEFT JOIN online_profiles op ON CAST(op.username AS TEXT) = CAST(u.username AS TEXT) AND CAST(op.mode AS TEXT) = '{mode}'
                  WHERE u.rating IS NOT NULL
                  ORDER BY CAST(rating AS INTEGER) DESC, u.id ASC
             LIMIT 100
@@ -1227,18 +1228,14 @@ def player_profile(username):
         if viewer == username:
             friend_status = 'self'
         elif viewer:
-            if are_friends(conn, viewer, username):
-                friend_status = 'friends'
-            else:
-                sent = conn.execute(
-                    "SELECT 1 FROM friend_requests WHERE CAST(sender AS TEXT) = ? AND CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending'",
-                    (viewer, username)
-                ).fetchone()
-                received = conn.execute(
-                    "SELECT 1 FROM friend_requests WHERE CAST(sender AS TEXT) = ? AND CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending'",
-                    (username, viewer)
-                ).fetchone()
-                friend_status = 'sent' if sent else 'received' if received else 'none'
+            # Beta 301: 1 consulta SQL única para amizade + pedido enviado/recebido (antes eram 3 idas ao banco)
+            rel = conn.execute("""
+                SELECT
+                    EXISTS(SELECT 1 FROM friendships WHERE (CAST(user_a AS TEXT) = ? AND CAST(user_b AS TEXT) = ?) OR (CAST(user_a AS TEXT) = ? AND CAST(user_b AS TEXT) = ?)) AS is_friend,
+                    EXISTS(SELECT 1 FROM friend_requests WHERE CAST(sender AS TEXT) = ? AND CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending') AS is_sent,
+                    EXISTS(SELECT 1 FROM friend_requests WHERE CAST(sender AS TEXT) = ? AND CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending') AS is_received
+            """, (viewer, username, username, viewer, viewer, username, username, viewer)).fetchone()
+            friend_status = 'friends' if (rel and rel['is_friend']) else ('sent' if (rel and rel['is_sent']) else ('received' if (rel and rel['is_received']) else 'none'))
 
         # Histórico: só partidas encerradas; abortadas aparecem na lista, mas não contam nas estatísticas.
         games = conn.execute("""
@@ -1262,6 +1259,11 @@ def player_profile(username):
         _opp_ids = player_identities(conn, [
             _as_text(g['black_user']) if _as_text(g['white_user']) == username
             else _as_text(g['white_user']) for g in games])
+        # Beta 301: busca a vitrine na mesma conexão (antes abria 2a conexão só para isso)
+        showcase = [r[0] for r in conn.execute(
+            "SELECT CAST(item_key AS TEXT) FROM user_showcase "
+            "WHERE CAST(username AS TEXT) = ? ORDER BY position",
+            (username,)).fetchall()]
 
     history = []
     for game in games:
@@ -1302,12 +1304,7 @@ def player_profile(username):
     # Beta 157 (300#149): perfil aceita o mapa das listas e tambem o
     # ?avatar_hash= unico do /auth/me; sem nenhum dos dois, payload
     # identico ao de antes.
-    # Beta 294: vitrine (selos/diplomas fixados) no perfil publico.
-    with get_db() as conn:
-        showcase = [r[0] for r in conn.execute(
-            "SELECT CAST(item_key AS TEXT) FROM user_showcase "
-            "WHERE CAST(username AS TEXT) = ? ORDER BY position",
-            (username,)).fetchall()]
+
     known_hashes = _known_avatar_hashes()
     if 'avatar_hash' in request.args:
         known_hashes = dict(known_hashes or {})
@@ -2779,7 +2776,7 @@ def clubs_create():
             "WHERE CAST(founder AS TEXT) = CAST(? AS TEXT)",
             (username,)).fetchone()['n']
         if _safe_int(_founded) >= CLUB_MAX_FOUNDED:
-            return jsonify({"error": "Você já fundou o limite de 5 clubes."}), 409
+            return jsonify({"error": "Você já fundou o limite de 1 clube."}), 409
         # Beta 140 (500#266): fundar tambem e participar — sem isto,
         # quem ja esta em 20 clubes fundava o 21o e furava o teto.
         _parts = conn.execute(
@@ -4640,9 +4637,16 @@ def _club_war_payload(conn, war, club_id, include_messages=True):
          if not roster or _as_text(u) in roster),  # roster vazio = guerra legada
         key=lambda item: (-item['points'], item['username']))[:CLUB_WAR_MEMBER_STATS_LIMIT]
     mvp = member_stats[0]['username'] if member_stats else None
-    # Beta 294: guerra com nome/capa atuais (stats, MVP, chat).
+    rival_usernames = [u for u, cid in roster.items() if _safe_int(cid) == opponent_id][:15] if include_messages else []
+    # Beta 294/301: guerra com nome/capa atuais (stats, MVP, chat e elenco rival).
     _war_ids = player_identities(conn, [m['username'] for m in member_stats]
+                                 + rival_usernames
                                  + [_as_text(war['created_by'])])
+    rival_roster = [{
+        'username': u,
+        'display_name': display_name_of(_war_ids, u),
+        'active_banner': banner_of(_war_ids, u),
+    } for u in rival_usernames]
     for _m in member_stats:
         _m['display_name'] = display_name_of(_war_ids, _m['username'])
         _m['active_banner'] = banner_of(_war_ids, _m['username'])
@@ -4688,6 +4692,7 @@ def _club_war_payload(conn, war, club_id, include_messages=True):
         'games': games, 'mvp': mvp,
         'mvp_display_name': display_name_of(_war_ids, mvp) if mvp else None,  # Beta 294
         'member_stats': member_stats,
+        'rival_roster': rival_roster,
         # Beta 139 (500#317): vencedor so se for um dos dois clubes.
         'winner_club_id': (_safe_int(war['winner_club_id'])
                            if _safe_int(war['winner_club_id']) in

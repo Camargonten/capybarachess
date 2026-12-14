@@ -17,9 +17,9 @@ Bugs reproduzidos antes da correção:
    na conferência e criavam duas partidas restauradas. Correção: lance do
    bot calculado FORA da transação e conferência+INSERT sob trava por
    usuário (``user-games:{username}``).
-4. O precache do service worker ficou preso em ``?v=beta300`` desde a Beta
+4. O precache do service worker ficou preso em ``?v=beta302`` desde a Beta
    54: as URLs pré-carregadas nunca eram as pedidas pelo HTML novo
-   (``?v=beta300``...), então o shell offline nunca era pré-carregado de
+   (``?v=beta302``...), então o shell offline nunca era pré-carregado de
    verdade. Correção: versões do precache iguais às do template, com teste
    de regressão comparando os dois.
 
@@ -217,9 +217,9 @@ check(sw_versions == html_versions == {'beta297'},
       f'versões do precache do SW iguais às do template ({sorted(sw_versions)} x {sorted(html_versions)})')
 
 # --- F: versão da Beta 60 nos três lugares ---------------------------------
-check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'service worker v63')
-check('?v=beta300' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta300')
+check('?v=beta302' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta302')
 
 if errors:
     print(f'\n{len(errors)} FALHA(s):')

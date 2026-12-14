@@ -51,8 +51,8 @@ social_py = read('blueprints', 'social.py')
 user_py = read('blueprints', 'user.py')
 
 # --- Versão ---------------------------------------------------------------
-check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta300' in html and '?v=beta86' not in html, 'assets ?v=beta300')
+check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta302' in html and '?v=beta86' not in html, 'assets ?v=beta302')
 check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'service worker v87')
 
 # --- A1: missão com progress/completed em texto volta a avançar ----------

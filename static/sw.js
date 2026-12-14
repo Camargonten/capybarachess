@@ -7,27 +7,27 @@ const CACHE_NAME = 'capybara-beta-shell-v298';
    derruba a instalacao se um arquivo faltar. */
 const REQUIRED_SHELL = [
   '/static/manifest.webmanifest',
-  '/static/capybara-custom.css?v=beta300',
-  '/static/capybara-beta.css?v=beta300',
-  '/static/capybara-beta.js?v=beta300',
-  '/static/capybara-tailwind.css?v=beta300'  // Beta 293 (item 5)
+  '/static/capybara-custom.css?v=beta302',
+  '/static/capybara-beta.css?v=beta302',
+  '/static/capybara-beta.js?v=beta302',
+  '/static/capybara-tailwind.css?v=beta302'  // Beta 293 (item 5)
 ];
 const APP_SHELL = [
   ...REQUIRED_SHELL,
   '/static/capybara-icon.svg',
-  '/static/camargo-guide.svg?v=beta300',  // Beta 290: guia Camargo no shell
+  '/static/camargo-guide.svg?v=beta302',  // Beta 290: guia Camargo no shell
   // Beta 289 (fila Kids/ABC + 500#500): assets de ensino no precache
   // opcional -- Kids/ABC abrem offline na primeira visita, sem pesar
   // no install obrigatorio (falha de um nao derruba o shell).
-  '/static/capybara-learning.css?v=beta300',
-  '/static/capybara-kids.js?v=beta300',
-  '/static/capybara-abc.js?v=beta300',
+  '/static/capybara-learning.css?v=beta302',
+  '/static/capybara-kids.js?v=beta302',
+  '/static/capybara-abc.js?v=beta302',
   // Beta 295 (item 4): precache de i18n so do ingles (reserva).
   // Os 11 arquivos somavam ~1 MB na instalacao e anulavam o
   // carregamento por idioma da Beta 293. O idioma ativo entra via
   // mensagem da pagina (cache-i18n, abaixo) e os demais no cache
   // de runtime quando usados; ja baixado, troca offline funciona.
-  '/static/i18n/en.js?v=beta300',
+  '/static/i18n/en.js?v=beta302',
   // Beta 134 (500#472): puzzles/gambitos/estudos fora do shell — o
   // login nao baixa ~805 KB; entram no cache de runtime (/static/)
   // na primeira abertura de Estudos.

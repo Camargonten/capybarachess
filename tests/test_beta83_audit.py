@@ -133,8 +133,8 @@ check('fetchMissionsData()' in html.split('function loadMissions()')[1].split('f
       'loadMissions usa a busca compartilhada')
 
 # Versão.
-check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta300' in read('static', 'sw.js'), 'precache do SW em beta86')
+check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta302' in read('static', 'sw.js'), 'precache do SW em beta86')
 check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'service worker v83')
 
 print('\n%d falhas' % len(errors))

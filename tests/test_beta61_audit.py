@@ -171,7 +171,7 @@ n_active = count_where(
 check(n_active == 3, 'continuam exatamente 3 partidas ativas')
 
 # --- D: versão beta61 em config, SW e assets ---
-check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'cache do SW v63')
 
 if errors:

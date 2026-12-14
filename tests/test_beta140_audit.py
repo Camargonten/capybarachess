@@ -35,12 +35,12 @@ def read(*parts):
 
 tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
-check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v298' in sw and '?v=beta300' in sw
-      and '?v=beta300' in tpl, 'SW/assets beta140')
+check('capybara-beta-shell-v298' in sw and '?v=beta302' in sw
+      and '?v=beta302' in tpl, 'SW/assets beta140')
 check(read('BETA_CHANGELOG.md').startswith(
-    '# Capybara Chess Beta 0.9.0-beta.300'), 'changelog beta140')
+    '# Capybara Chess Beta 0.9.0-beta.302'), 'changelog beta140')
 check('body.beta-focus #connection-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }'
       in tpl, 'regra CSS do Gabriel preservada')
 import re
@@ -68,7 +68,7 @@ for js in ('tests/promotion_premove_test.js', 'tests/frontend_dom_test.js',
     r = subprocess.run(['node', js], cwd=ROOT, capture_output=True, text=True)
     check(r.returncode == 0, f'node {js}')
 # i18n das mensagens novas
-for msg in ('Você já fundou o limite de 5 clubes.',
+for msg in ('Você já fundou o limite de 1 clube.',
             'A meta semanal não pode ser reduzida',
             'Entre de novo com sua conta para transferir'):
     check(msg in tpl, f'i18n: {msg[:30]}')

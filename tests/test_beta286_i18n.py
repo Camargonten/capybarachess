@@ -160,11 +160,11 @@ def main():
     tpl = read('templates', 'index.html', 'index.html')
     tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
 
-    check("'0.9.0-beta.300'" in read('core', 'config.py'),
+    check("'0.9.0-beta.302'" in read('core', 'config.py'),
           'APP_VERSION beta.296')
     check('capybara-beta-shell-v298' in read('static', 'sw.js'),
           'SW shell-v296')
-    check('?v=beta300' in tpl, 'assets ?v=beta300 no template')
+    check('?v=beta302' in tpl, 'assets ?v=beta302 no template')
     check('beta285' not in tpl, 'sem resto de beta285 no template')
 
     # (a) Datas do servidor via Intl nos dois pontos visiveis.
