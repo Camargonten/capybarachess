@@ -22,41 +22,40 @@ from core.constants import SEAL_ELIGIBLE_SEALS
 PENTACOIN_PACKS_ENABLED = False  # desligado até o Gabriel pedir
 PENTACOIN_PACKS_BRL = {490: 5, 990: 12, 1990: 28, 3990: 65, 7990: 150}
 
-# Beta 303: conversão proporcional equilibrada (anti-inflação com spread de 20%).
-# 500 Camarcoins -> 1 Pentacoin (preserva o prestígio dos itens de 4P..15P = 2.000..7.500 Camarcoins)
-# 1 Pentacoin -> 400 Camarcoins (impede arbitragem infinita e atua como dreno saudável)
-CAMARCOIN_PER_PENTACOIN_BUY = 500
-CAMARCOIN_PER_PENTACOIN_SELL = 400
+# Beta 304: Pentacoin bem mais raro (2.500 Camarcoins -> 1 Pentacoin, venda 1P -> 2.000, spread 20%).
+# Preserva o valor dos marcos gratuitos e impede farm fácil via Camarcoins.
+CAMARCOIN_PER_PENTACOIN_BUY = 2500
+CAMARCOIN_PER_PENTACOIN_SELL = 2000
 PENTACOIN_CONVERT_MAX_PER_TX = 50
 
 # item -> preço em pentacoin
 PENTACOIN_ITEMS = {
-    # 10 capas animadas
-    'banner_penta_aurora': 8, 'banner_penta_nebula': 10,
-    'banner_penta_solar': 8, 'banner_penta_ocean': 6,
-    'banner_penta_ember': 6, 'banner_penta_frost': 6,
-    'banner_penta_prism': 12, 'banner_penta_void': 12,
-    'banner_penta_bloom': 5, 'banner_penta_storm': 9,
-    # 10 conjuntos de peças animados
-    'skin_penta_aurora': 10, 'skin_penta_nebula': 12,
-    'skin_penta_solar': 10, 'skin_penta_ocean': 8,
-    'skin_penta_ember': 8, 'skin_penta_frost': 8,
-    'skin_penta_prism': 15, 'skin_penta_void': 15,
-    'skin_penta_bloom': 7, 'skin_penta_storm': 11,
-    # 10 molduras animadas
-    'frame_penta_aurora': 6, 'frame_penta_nebula': 8,
-    'frame_penta_solar': 6, 'frame_penta_ocean': 5,
-    'frame_penta_ember': 5, 'frame_penta_frost': 5,
-    'frame_penta_prism': 10, 'frame_penta_void': 10,
-    'frame_penta_bloom': 4, 'frame_penta_storm': 7,
+    # 10 capas animadas (Beta 304: faixa 10P..25P para reforçar raridade)
+    'banner_penta_aurora': 16, 'banner_penta_nebula': 20,
+    'banner_penta_solar': 16, 'banner_penta_ocean': 12,
+    'banner_penta_ember': 12, 'banner_penta_frost': 12,
+    'banner_penta_prism': 25, 'banner_penta_void': 25,
+    'banner_penta_bloom': 10, 'banner_penta_storm': 18,
+    # 10 conjuntos de peças animados (14P..35P)
+    'skin_penta_aurora': 22, 'skin_penta_nebula': 26,
+    'skin_penta_solar': 22, 'skin_penta_ocean': 16,
+    'skin_penta_ember': 16, 'skin_penta_frost': 16,
+    'skin_penta_prism': 35, 'skin_penta_void': 35,
+    'skin_penta_bloom': 14, 'skin_penta_storm': 24,
+    # 10 molduras animadas (8P..22P)
+    'frame_penta_aurora': 12, 'frame_penta_nebula': 16,
+    'frame_penta_solar': 12, 'frame_penta_ocean': 10,
+    'frame_penta_ember': 10, 'frame_penta_frost': 10,
+    'frame_penta_prism': 22, 'frame_penta_void': 22,
+    'frame_penta_bloom': 8, 'frame_penta_storm': 14,
     # utilidades (sem pay-to-win)
-    'name_effect_penta': 5,     # nome com brilho correndo
-    'aura_penta': 5,            # aura animada no perfil
-    'showcase_slot_penta': 8,   # 4º slot da Vitrine
-    'stickers_penta': 4,        # adesivos SVG no chat
-    # Beta 296: musica premium (precos na faixa 4-15P)
-    'music_match_penta': 6,     # trilha do jogo durante a partida
-    'playlist_penta': 10,       # playlist de arquivos do aparelho
+    'name_effect_penta': 12,    # nome com brilho correndo
+    'aura_penta': 12,           # aura animada no perfil
+    'showcase_slot_penta': 18,  # 4º slot da Vitrine
+    'stickers_penta': 8,        # adesivos SVG no chat
+    # Beta 296/304: musica premium
+    'music_match_penta': 14,    # trilha do jogo durante a partida
+    'playlist_penta': 22,       # playlist de arquivos do aparelho
 }
 
 # Concessões gratuitas raras (uma vez por conta, servidor autoridade)
@@ -336,8 +335,8 @@ def convert_currency(conn, username, direction, pentacoin_amount):
     """Beta 303: conversão atômica e proporcional entre Camarcoin e Pentacoin.
 
     direction:
-      - 'to_pentacoin': gasta 500 * N Camarcoins e credita N Pentacoins.
-      - 'to_camarcoin': gasta N Pentacoins e credita 400 * N Camarcoins.
+      - 'to_pentacoin': gasta 2500 * N Camarcoins e credita N Pentacoins.
+      - 'to_camarcoin': gasta N Pentacoins e credita 2000 * N Camarcoins.
     Retorna (ok, coins_or_error, pentacoins).
     """
     if not username or username.startswith('Bot:') or username.startswith('Convidado_'):

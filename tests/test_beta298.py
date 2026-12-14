@@ -13,7 +13,7 @@ def read_rel(rel_path):
 class TestBeta298Fixes(unittest.TestCase):
     def test_version_bumped_to_298(self):
         cfg = read_rel("core/config.py")
-        self.assertIn("APP_VERSION = '0.9.0-beta.303'", cfg)
+        self.assertIn("APP_VERSION = '0.9.0-beta.304'", cfg)
         sw = read_rel("static/sw.js")
         self.assertIn("capybara-beta-shell-v298", sw)
         self.assertNotIn("beta297", sw)
@@ -238,18 +238,18 @@ class TestBeta298Fixes(unittest.TestCase):
         self.assertIn("'show_seal': \"INTEGER DEFAULT 1\"", db_src)
 
         # 4. Conversão proporcional Camarcoin <-> Pentacoin sem arbitragem
-        self.assertEqual(CAMARCOIN_PER_PENTACOIN_BUY, 500)
-        self.assertEqual(CAMARCOIN_PER_PENTACOIN_SELL, 400)
+        self.assertEqual(CAMARCOIN_PER_PENTACOIN_BUY, 2500)
+        self.assertEqual(CAMARCOIN_PER_PENTACOIN_SELL, 2000)
         self.assertGreater(CAMARCOIN_PER_PENTACOIN_BUY, CAMARCOIN_PER_PENTACOIN_SELL)
 
         conn = sqlite3.connect(":memory:")
         conn.execute("CREATE TABLE users (username TEXT PRIMARY KEY, coins INTEGER DEFAULT 0, pentacoins INTEGER DEFAULT 0)")
-        conn.execute("INSERT INTO users (username, coins, pentacoins) VALUES ('bob', 1200, 1)")
+        conn.execute("INSERT INTO users (username, coins, pentacoins) VALUES ('bob', 6000, 1)")
 
         # Compra 2P por 1000 Camarcoins -> sobra 200 Camarcoins e 3P
         ok, coins, penta = convert_currency(conn, 'bob', 'to_pentacoin', 2)
         self.assertTrue(ok)
-        self.assertEqual((coins, penta), (200, 3))
+        self.assertEqual((coins, penta), (1000, 3))
 
         # Falha por saldo insuficiente ao tentar comprar mais 1P (precisa de 500)
         ok_fail, err_msg, _ = convert_currency(conn, 'bob', 'to_pentacoin', 1)
@@ -259,7 +259,7 @@ class TestBeta298Fixes(unittest.TestCase):
         # Vende 2P por 800 Camarcoins -> 1000 Camarcoins e 1P
         ok2, coins2, penta2 = convert_currency(conn, 'bob', 'to_camarcoin', 2)
         self.assertTrue(ok2)
-        self.assertEqual((coins2, penta2), (1000, 1))
+        self.assertEqual((coins2, penta2), (5000, 1))
 
         # 5. Frontend: abas de Conquistas, showSeal padrão com guarda de selo vazio, conversor e polling 450ms
         html = read_rel("templates/index.html/index.html")

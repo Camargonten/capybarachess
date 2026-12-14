@@ -15,8 +15,22 @@
         html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: #17221e; }
         body { margin: 0; min-height: 100vh; min-height: -webkit-fill-available; background: #17221e; color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
         .hidden { display: none !important; }
-        #boot-loading { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: var(--z-boot); display: flex; align-items: center; gap: .6rem; max-width: calc(100vw - 24px); padding: .65rem .8rem; border: 1px solid rgba(248,214,130,.45); border-radius: 999px; background: rgba(15,23,42,.94); color: #fef3c7; font-size: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
-        #boot-loading button { border: 0; border-radius: 999px; padding: .35rem .65rem; background: #d69629; color: #1c211c; font-weight: 700; }
+        /* Beta 304: tela de carregamento centralizada com torre pulando e barra de progresso */
+        #boot-loading { position: fixed; inset: 0; z-index: var(--z-boot); display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at top, rgba(35,66,55,.94), rgba(15,23,20,.97) 70%); backdrop-filter: blur(6px); transition: opacity .25s ease; }
+        #boot-loading.boot-fading { opacity: 0; pointer-events: none; }
+        .boot-card { width: min(100%, 310px); padding: 22px 20px; border-radius: 20px; border: 1px solid rgba(248,214,130,.38); background: rgba(15,23,42,.92); color: #fef3c7; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; box-shadow: 0 18px 45px rgba(0,0,0,.48); }
+        .boot-rook-stage { position: relative; width: 64px; height: 68px; display: flex; align-items: flex-end; justify-content: center; }
+        .boot-rook-svg { width: 48px; height: 48px; animation: capyRookJump .9s cubic-bezier(.34,1.35,.64,1) infinite; transform-origin: center bottom; filter: drop-shadow(0 4px 10px rgba(214,150,41,.35)); }
+        .boot-rook-shadow { position: absolute; bottom: 2px; width: 36px; height: 8px; border-radius: 999px; background: rgba(0,0,0,.45); animation: capyRookShadow .9s ease-in-out infinite; }
+        @keyframes capyRookJump { 0%, 100% { transform: translateY(0) scale(1.04, .95); } 45% { transform: translateY(-18px) scale(.96, 1.05); } }
+        @keyframes capyRookShadow { 0%, 100% { transform: scaleX(1.08); opacity: .55; } 45% { transform: scaleX(.68); opacity: .24; } }
+        .boot-title { font-size: 15px; font-weight: 800; letter-spacing: .02em; color: #fde68a; }
+        #boot-loading-text { font-size: 13px; color: #cbd5e1; }
+        .boot-progress-track { width: 100%; height: 8px; border-radius: 999px; background: rgba(51,65,85,.85); overflow: hidden; border: 1px solid rgba(248,214,130,.2); }
+        .boot-progress-fill { height: 100%; width: 22%; border-radius: 999px; background: linear-gradient(90deg, #d69629, #fbbf24, #d69629); background-size: 200% 100%; animation: capyBootBar 1.6s ease-in-out infinite; transition: width .35s ease; }
+        @keyframes capyBootBar { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+        #boot-reload-btn { display: none; border: 0; border-radius: 999px; padding: .5rem 1.1rem; min-height: 40px; background: #d69629; color: #1c211c; font-size: 13px; font-weight: 800; white-space: nowrap; cursor: pointer; }
+        #boot-loading.boot-slow #boot-reload-btn { display: inline-flex; align-items: center; justify-content: center; }
         #auth-screen { box-sizing: border-box; width: min(100% - 24px, 448px); margin: 24px auto; padding: 24px; border-radius: 16px; background: rgba(25,38,33,.96); }
         #auth-screen input[type="text"], #auth-screen input[type="password"], #auth-screen select { box-sizing: border-box; min-height: 48px; border-radius: 10px; font-size: 16px; }
         #auth-screen #reg-username { width: 100%; }
@@ -30,8 +44,8 @@
     <meta name="description" content="Jogue xadrez no Capybara Chess Beta: tabuleiro fluido no celular, pré-lances por toque e sessão salva.">
     <link rel="manifest" href="/static/manifest.webmanifest">
     <!-- Beta 136 (500#58): sem preconnect p/ CDNs (privacidade/conexoes). -->
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta303">
-    <script src="/static/capybara-beta.js?v=beta303"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta304">
+    <script src="/static/capybara-beta.js?v=beta304"></script>
     <!-- Beta 134 (500#472): puzzles/gambitos/estudos carregam sob
          demanda na primeira abertura de Estudos (loader abaixo). -->
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
@@ -353,16 +367,16 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta303">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta304">
     <!-- Beta 230: estilos do Modo Kids e do ABC do Xadrez -->
-    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta303">
+    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta304">
     <!-- Beta 293 (item 5): CSS estatico gerado pelo CLI do Tailwind v3;
          fica no fim do head, mesma posicao do CSS que o CDN injetava,
          sem compilar no aparelho nem observar o DOM na partida. -->
-    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta303">
+    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta304">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
-    <div id="boot-loading" role="status" aria-live="polite"><span>Carregando Capybara Chess…</span><button type="button" onclick="location.reload()">Recarregar</button></div>
+    <div id="boot-loading" role="status" aria-live="polite"><div class="boot-card"><div class="boot-rook-stage" aria-hidden="true"><div class="boot-rook-shadow"></div><svg class="boot-rook-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18 12H24V18H29V12H35V18H40V12H46V23L42 27V44L47 49V54H17V49L22 44V27L18 23V12Z" fill="#FDE68A" stroke="#92400E" stroke-width="2.5" stroke-linejoin="round"/><rect x="21" y="27" width="22" height="3.5" rx="1.5" fill="#D97706"/><rect x="19" y="45" width="26" height="3.5" rx="1.5" fill="#D97706"/></svg></div><div class="boot-title">Capybara Chess</div><span id="boot-loading-text">Carregando Capybara Chess…</span><div class="boot-progress-track" aria-hidden="true"><div id="boot-progress-fill" class="boot-progress-fill"></div></div><button id="boot-reload-btn" type="button" onclick="location.reload()">Recarregar</button></div></div>
     <h1 class="sr-only">Capybara Chess Beta</h1>
 
     <div id="connection-toast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -460,7 +474,7 @@
                     <span id="lbl-coins">100</span>
                 </div>
                 <div class="flex items-center gap-1 bg-slate-900 px-3 py-1.5 rounded-lg border border-violet-700 font-bold text-violet-300" title="Pentacoin">
-                    <img src="/static/pentacoin.svg?v=beta303" alt="Pentacoin" class="h-5 w-5">
+                    <img src="/static/pentacoin.svg?v=beta304" alt="Pentacoin" class="h-5 w-5">
                     <span id="lbl-pentacoins">0</span>
                 </div>
                 <select id="language-select" onchange="setLanguage(this.value)" class="hidden">
@@ -514,8 +528,8 @@
                     <option value="2700" data-name="Anonimus" data-seal="GM">Bot 9: Anonimus (2700) - Grande Mestre</option>
                     <option value="2850" data-name="Camargo" data-seal="SP">Bot 10: Camargo (2850) - Super GM</option>
                     <option value="3000" data-name="Fish Stockfish" data-seal="ST">Bot 11: Fish (3000) - Selo ST</option>
-                    <option value="1900" data-name="Rafachess" data-seal="RF">Bot 12: Rafachess (1900) - Selo RF</option>
-                    <option value="1967" data-name="Mendes, rei deles" data-seal="MD">Bot 13: Mendes, rei deles (1967) - Selo MD</option>
+                    <option value="1900" data-name="Rafachess" data-seal="">Bot 12: Rafachess (1900)</option>
+                    <option value="1967" data-name="Mendes, rei deles" data-seal="">Bot 13: Mendes, rei deles (1967)</option>
                     {# Bots extras (core/constants.py:CLASSIC_BONUS_BOTS): desafiáveis, não calibram e não dão selo #}
                     {% for bot in bonus_bots %}<option value="{{ bot.rating }}" data-name="{{ bot.name }}" data-seal="" data-number="{{ bot.number }}" data-country="{{ bot.country }}">Desafio: {{ bot.name }} ({{ bot.rating }})</option>
                     {% endfor %}
@@ -941,7 +955,7 @@
                         <span id="gambit-progress" class="text-xs font-bold text-emerald-300"></span>
                     </div>
                     <div id="gambit-guide" class="gambit-guide">
-                        <img id="gambit-guide-capy" src="/static/camargo-guide.svg?v=beta303" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
+                        <img id="gambit-guide-capy" src="/static/camargo-guide.svg?v=beta304" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
                         <p id="gambit-guide-text"></p>
                     </div>
                     <p id="gambit-prompt" class="text-sm text-slate-200 mt-2"></p>
@@ -1496,13 +1510,16 @@
                             <input type="file" id="playlist-input" accept="audio/*" multiple class="hidden" onchange="addPlaylistFiles(this)">
                         </label>
                         <div id="playlist-list" class="flex flex-col gap-1"></div>
-                        <div class="grid grid-cols-5 gap-1">
-                            <button type="button" onclick="playPlaylistTrack(playlistIndex - 1)" class="min-h-[44px] rounded-lg bg-slate-700 text-xs font-bold">Anterior</button>
-                            <button type="button" onclick="togglePlaylistPlay()" class="min-h-[44px] rounded-lg bg-slate-700 text-xs font-bold">Tocar/Pausar</button>
-                            <button type="button" onclick="playPlaylistTrack(playlistIndex + 1)" class="min-h-[44px] rounded-lg bg-slate-700 text-xs font-bold">Próxima</button>
-                            <button type="button" onclick="togglePlaylistShuffle()" class="min-h-[44px] rounded-lg bg-slate-700 text-xs font-bold">Aleatório</button>
-                            <button type="button" onclick="togglePlaylistRepeat()" class="min-h-[44px] rounded-lg bg-slate-700 text-xs font-bold">Repetir</button>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" onclick="playPlaylistTrack(playlistIndex - 1)" class="min-h-[44px] rounded-lg bg-slate-700 hover:bg-slate-600 px-2 text-xs font-bold truncate">Anterior</button>
+                            <button type="button" id="playlist-play-btn" onclick="togglePlaylistPlay()" class="min-h-[44px] rounded-lg bg-violet-600 hover:bg-violet-500 px-2 text-xs font-bold text-white truncate">Tocar/Pausar</button>
+                            <button type="button" onclick="playPlaylistTrack(playlistIndex + 1)" class="min-h-[44px] rounded-lg bg-slate-700 hover:bg-slate-600 px-2 text-xs font-bold truncate">Próxima</button>
                         </div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button" id="playlist-shuffle-btn" onclick="togglePlaylistShuffle()" class="min-h-[40px] rounded-lg bg-slate-700 hover:bg-slate-600 px-2 text-xs font-bold truncate">Aleatório</button>
+                            <button type="button" id="playlist-repeat-btn" onclick="togglePlaylistRepeat()" class="min-h-[40px] rounded-lg bg-slate-700 hover:bg-slate-600 px-2 text-xs font-bold truncate">Repetir</button>
+                        </div>
+                        <audio id="playlist-audio-el" preload="auto" playsinline class="hidden"></audio>
                         <span id="playlist-status" class="text-xs text-slate-300"></span>
                     </div>
                     <div class="grid grid-cols-2 gap-2 pt-1">
@@ -1643,7 +1660,7 @@
         <div id="shop-panel" class="hidden flex flex-col gap-3 md:col-span-2">
             <div class="flex items-center justify-between border-b border-slate-700 pb-2">
                 <h4 class="font-bold text-sm text-amber-400">Loja de Cosméticos</h4>
-                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-violet-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta303" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
+                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-violet-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta304" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
             </div>
 
             <!-- Preview Visual Interativo de Item -->
@@ -1671,12 +1688,12 @@
             <div class="bg-slate-900/70 border border-violet-500/30 rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div class="flex flex-col gap-0.5 min-w-0">
                     <span class="text-xs font-bold text-violet-200">Câmbio de Moedas</span>
-                    <span id="shop-convert-rate-hint" class="text-[11px] text-slate-400">500 Camarcoins = 1 Pentacoin · 1 Pentacoin = 400 Camarcoins</span>
+                    <span id="shop-convert-rate-hint" class="text-[11px] text-slate-400">2.500 Camarcoins = 1 Pentacoin · 1 Pentacoin = 2.000 Camarcoins</span>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
                     <input id="shop-convert-amount" type="number" min="1" max="50" value="1" oninput="updateConvertPreview()" aria-label="Quantidade de Pentacoins" class="w-16 min-h-[38px] rounded-lg border border-slate-700 bg-slate-950 px-2 text-center text-xs font-bold text-slate-100">
-                    <button id="btn-convert-to-penta" type="button" onclick="convertCurrency('to_pentacoin')" class="min-h-[38px] rounded-lg bg-violet-600 hover:bg-violet-500 px-2.5 py-1 text-[11px] font-bold text-white transition">500 → 1P</button>
-                    <button id="btn-convert-to-coins" type="button" onclick="convertCurrency('to_camarcoin')" class="min-h-[38px] rounded-lg bg-amber-600 hover:bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white transition">1P → 400</button>
+                    <button id="btn-convert-to-penta" type="button" onclick="convertCurrency('to_pentacoin')" class="min-h-[38px] rounded-lg bg-violet-600 hover:bg-violet-500 px-2.5 py-1 text-[11px] font-bold text-white transition">2.500 → 1P</button>
+                    <button id="btn-convert-to-coins" type="button" onclick="convertCurrency('to_camarcoin')" class="min-h-[38px] rounded-lg bg-amber-600 hover:bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white transition">1P → 2.000</button>
                 </div>
             </div>
 
@@ -1991,7 +2008,7 @@
                 tr: 'Tahta motoru yüklenmedi. Giriş yapabilirsiniz ama oynamak için yenilemeniz gerekir.',
                 ar: 'لم يتم تحميل محرك اللوحة. يمكنك تسجيل الدخول، لكن اللعب يحتاج إلى إعادة تحميل.'
             };
-            const _bootEl = document.querySelector('#boot-loading span');
+            const _bootEl = document.getElementById('boot-loading-text') || document.querySelector('#boot-loading span');
             if (_bootEl) _bootEl.textContent = _bootMsg[(navigator.language || 'pt').slice(0, 2)] || _bootMsg.pt;
         }
     </script>
@@ -2006,9 +2023,9 @@
             try { saved = localStorage.getItem('capybara-language'); } catch (e) { saved = null; }
             var active = (saved || navigator.language || 'pt').slice(0, 2).toLowerCase();
             if (langs.indexOf(active) < 0) active = 'pt';
-            document.write('<script src="/static/i18n/en.js?v=beta303"><\/script>');
+            document.write('<script src="/static/i18n/en.js?v=beta304"><\/script>');
             if (active !== 'en' && active !== 'pt') {
-                document.write('<script src="/static/i18n/' + active + '.js?v=beta303"><\/script>');
+                document.write('<script src="/static/i18n/' + active + '.js?v=beta304"><\/script>');
             }
         })();
     </script>
@@ -2573,7 +2590,7 @@ let clockExpiredShown = false;
             const names = { classic: 'Clássico', rapid: 'Rápida', blitz: 'Blitz', bullet: 'Bullet' };
             return names[mode] ? localizeStaticPhrase(names[mode]) : (mode || '');
         }
-        const tutorialSteps = [["Bem-vindo ao Capybara Chess", "Eu sou o Camargo, criador do Capybara Chess. Vou andar pelo app com você, apontando onde fica cada função. Você só aperta Próximo."], ["Rating sem trava inicial", "Você começa com 400 de rating e já pode jogar. Nas primeiras partidas os pontos sobem e descem bastante; depois o ajuste fica normal."], ["Bots com personalidade", "Eu criei bots com personalidade: escolha um pela foto, nome e rating. Cada um tem jeito próprio e fala durante a partida. Bot nomeado sempre joga na força dele (tem até o Mendes, rei deles, de cavanhaque e óculos); a barrinha de força é só para jogar contra o Stockfish genérico. Ajuste cor e ritmo antes de começar."], ["Online ranqueado", "No online as cores são sorteadas e só ele pede Google. Você pode limitar o Elo ou deixar qualquer Elo para baixo e para cima."], ["Modo Bermuda", "O Bermuda é contra bots com rating próprio por ritmo e ranking público. Não precisa de Google: nome e senha bastam."], ["Desafio por link", "Crie um link amistoso, Bermuda ou ranqueado e envie para quem quiser. A cor também é sorteada quando o outro entra."], ["Lances, premove e recaptura", "Toque ou arraste para mover. Fora da sua vez, faça premove; para recapturar, toque na sua peça e depois na peça adversária."], ["Relógio e controles", "Durante a partida ficam à mão menu, empate, desistência, foco, ameaças e reivindicar vitória quando o tempo do adversário acaba."], ["Depois da partida", "Ao terminar, você pode ir direto para a próxima partida, pedir revanche, copiar o PGN, compartilhar o resumo ou voltar ao menu."], ["Análise com minerais", "Em Revisar partida, o Stockfish mostra precisão, barrinha, seta do melhor lance e minerais sobre as peças. Dá para testar lances alternativos e sair pelo botão vermelho."], ["Estudos: 2.500 problemas", "São 250 problemas em cada tema: ataque, defesa, mate em 1, 2 e 3, peão, cavalo, bispo, dama e rei. Progresso e tempo ficam salvos. E tem Estudos de gambitos, treino de Coordenadas (de brancas e de pretas), Modo Kids e o ABC do Xadrez, tudo na aba Estudos."], ["Missões de Estudos", "Todo dia tem 5 missões do dia com recompensa, além das missões únicas de Estudos, gambitos e partidas. Resgate na aba Missões."], ["Ranks", "São 6 ratings: online e Bermuda, cada um em bullet, blitz e rápidas. Pesquise qualquer jogador pelo nick e toque para abrir o perfil. O botão Atualizar busca a lista nova sem sair e voltar."], ["Conquistas e selos", "Três abas: Títulos (selos dos bots, vença três vezes para conquistar), Diplomas (30 marcos com recompensa para resgatar) e Vitrine (fixe até 3 conquistas para exibir no perfil)."], ["Clubes", "Entre em clubes, converse, participe de desafios ou crie sua própria comunidade."], ["Amigos e presentes", "Adicione amigos, converse, desafie direto e envie presentes da loja. Partidas de amigos também podem ser acompanhadas."], ["Loja", "Use Camarcoins em molduras, capas e skins de peças. Itens premium em Pentacoin ficam nas mesmas abas, com selo Premium e prévia real. Veja a prévia antes de comprar e equipe no perfil."], ["Acessibilidade e ajuda", "Em Configurações ficam foco, coordenadas, vibração, animações, brilho do tabuleiro, confirmar lance e o botão O que fazer?."], ["Perfil, foto e conta", "Troque foto, bio, idioma e música. Em Suporte & Conta dá para trocar a senha, sair de todos os aparelhos ou excluir a conta. Pronto, agora é com você: boas partidas! — Camargo"]];
+        const tutorialSteps = [["Bem-vindo ao Capybara Chess", "Eu sou o Camargo, criador do Capybara Chess. Vou andar pelo app com você, apontando onde fica cada função. Você só aperta Próximo."], ["Rating sem trava inicial", "Você começa com 400 de rating e já pode jogar. Nas primeiras partidas os pontos sobem e descem bastante; depois o ajuste fica normal."], ["Bots com personalidade", "Eu criei bots com personalidade: escolha um pela foto, nome e rating. Cada um tem jeito próprio e fala durante a partida. Bot nomeado sempre joga na força dele (tem até o Mendes, rei deles, de cavanhaque e óculos); a barrinha de força é só para jogar contra o Stockfish genérico. Ajuste cor e ritmo antes de começar."], ["Online ranqueado", "No online as cores são sorteadas e só ele pede Google. Você pode limitar o Elo ou deixar qualquer Elo para baixo e para cima."], ["Modo Bermuda", "O Bermuda é contra bots com rating próprio por ritmo e ranking público. Não precisa de Google: nome e senha bastam."], ["Desafio por link", "Crie um link amistoso, Bermuda ou ranqueado e envie para quem quiser. A cor também é sorteada quando o outro entra."], ["Lances, premove e recaptura", "Toque ou arraste para mover. Fora da sua vez, faça premove; para recapturar, toque na sua peça e depois na peça adversária."], ["Relógio e controles", "Durante a partida ficam à mão menu, empate, desistência, foco, ameaças e reivindicar vitória quando o tempo do adversário acaba."], ["Depois da partida", "Ao terminar, você pode ir direto para a próxima partida, pedir revanche, copiar o PGN, compartilhar o resumo ou voltar ao menu."], ["Análise com minerais", "Em Revisar partida, o Stockfish mostra precisão, barrinha, seta do melhor lance e minerais sobre as peças. Dá para testar lances alternativos e sair pelo botão vermelho."], ["Estudos: 2.500 problemas", "São 250 problemas em cada tema: ataque, defesa, mate em 1, 2 e 3, peão, cavalo, bispo, dama e rei. Progresso e tempo ficam salvos. E tem Estudos de gambitos, treino de Coordenadas (de brancas e de pretas), Modo Kids e o ABC do Xadrez, tudo na aba Estudos."], ["Missões de Estudos", "Todo dia tem 5 missões do dia com recompensa, além das missões únicas de Estudos, gambitos e partidas. Resgate na aba Missões."], ["Ranks", "São 6 ratings: online e Bermuda, cada um em bullet, blitz e rápidas. Pesquise qualquer jogador pelo nick e toque para abrir o perfil. O botão Atualizar busca a lista nova sem sair e voltar."], ["Conquistas, selos e Pentacoin", "Três abas: Títulos (11 selos oficiais dos bots, vença 3 vezes para conquistar), Diplomas (30 marcos com recompensa) e Vitrine (fixe até 3 conquistas no perfil), além dos marcos extremos que dão Pentacoins raros."], ["Clubes e Guerra de Clubes", "Funde seu clube, converse no chat, faça check-in e meta semanal, enfrente rivais na Guerra de Clubes e suba no ranking de clubes."], ["Amigos e presentes", "Adicione amigos, converse, desafie direto e envie presentes da loja. Partidas de amigos também podem ser acompanhadas ao vivo."], ["Loja e Câmbio de Moedas", "Use Camarcoins em molduras, capas e skins de peças, e Pentacoins nos itens Premium com selo e prévia real. No Câmbio de Moedas você também pode converter Camarcoins e Pentacoins."], ["Acessibilidade e ajuda", "Em Configurações ficam foco, coordenadas, vibração, animações, brilho do tabuleiro, confirmar lance e o botão O que fazer?."], ["Perfil, música e playlist", "Troque foto, bio, idioma, trilha sonora e, com a Playlist do aparelho (Premium), toque músicas do próprio celular. Em Suporte & Conta dá para trocar a senha, sair de todos os aparelhos ou excluir a conta. Pronto, agora é com você: boas partidas! — Camargo"]];
         const shopCatalog = [
             ['frame_oak', 'Moldura Carvalho', 90], ['frame_bronze', 'Moldura Bronze', 120], ['frame_steel', 'Moldura Aço', 200], ['frame_marble', 'Moldura Mármore', 260], ['frame_royal', 'Moldura Real', 320],
             ['frame_ruby', 'Moldura Rubi', 500], ['frame_emerald', 'Moldura Esmeralda', 600], ['frame_sapphire', 'Moldura Safira', 700], ['frame_obsidian', 'Moldura Ônix', 1020], ['frame_crown', 'Moldura Coroa', 1200],
@@ -2586,24 +2603,24 @@ let clockExpiredShown = false;
             // Beta 295: premium misturado na aba da categoria (preco em
             // pentacoin + selo Premium; sem aba separada). Utilidades
             // sem categoria natural ficam no fim da aba Molduras.
-            ['frame_penta_aurora', 'Moldura Aurora Lendária', 6], ['frame_penta_nebula', 'Moldura Galáxia', 8], ['frame_penta_solar', 'Moldura Rei Coroado', 6], ['frame_penta_ocean', 'Moldura Peixe Fish', 5], ['frame_penta_ember', 'Moldura Fogo e Gelo', 5],
-            ['frame_penta_frost', 'Moldura Blitz Gelado', 5], ['frame_penta_prism', 'Moldura Bullet', 10], ['frame_penta_void', 'Moldura Dragão', 10], ['frame_penta_bloom', 'Moldura Bermudas', 4], ['frame_penta_storm', 'Moldura Tempestade', 7],
-            ['name_effect_penta', 'Nome brilhante', 5], ['aura_penta', 'Aura de perfil', 5], ['showcase_slot_penta', 'Slot extra da Vitrine', 8], ['stickers_penta', 'Adesivos do chat', 4], ['music_match_penta', 'Música durante a partida', 6], ['playlist_penta', 'Playlist do aparelho', 10],
-            ['banner_penta_aurora', 'Capa Capivara Aurora', 8], ['banner_penta_nebula', 'Capa Galáxia da Dama', 10], ['banner_penta_solar', 'Capa Rei Coroado', 8], ['banner_penta_ocean', 'Capa Peixe Fish', 6], ['banner_penta_ember', 'Capa Fogo e Gelo', 6],
-            ['banner_penta_frost', 'Capa Blitz Gelado', 6], ['banner_penta_prism', 'Capa Bullet', 12], ['banner_penta_void', 'Capa Dragão do Vazio', 12], ['banner_penta_bloom', 'Capa Triângulo das Bermudas', 5], ['banner_penta_storm', 'Capa Tempestade', 9],
-            ['skin_penta_aurora', 'Peças Aurora Lendária', 10], ['skin_penta_nebula', 'Peças Galáxia', 12], ['skin_penta_solar', 'Peças Rei Coroado', 10], ['skin_penta_ocean', 'Peças Peixe Fish', 8], ['skin_penta_ember', 'Peças Fogo e Gelo', 8],
-            ['skin_penta_frost', 'Peças Blitz Gelado', 8], ['skin_penta_prism', 'Peças Bullet', 15], ['skin_penta_void', 'Peças Dragão', 15], ['skin_penta_bloom', 'Peças Bermudas', 7], ['skin_penta_storm', 'Peças Tempestade', 11]
+            ['frame_penta_aurora', 'Moldura Aurora Lendária', 12], ['frame_penta_nebula', 'Moldura Galáxia', 16], ['frame_penta_solar', 'Moldura Rei Coroado', 12], ['frame_penta_ocean', 'Moldura Peixe Fish', 10], ['frame_penta_ember', 'Moldura Fogo e Gelo', 10],
+            ['frame_penta_frost', 'Moldura Blitz Gelado', 10], ['frame_penta_prism', 'Moldura Bullet', 22], ['frame_penta_void', 'Moldura Dragão', 22], ['frame_penta_bloom', 'Moldura Bermudas', 8], ['frame_penta_storm', 'Moldura Tempestade', 14],
+            ['name_effect_penta', 'Nome brilhante', 12], ['aura_penta', 'Aura de perfil', 12], ['showcase_slot_penta', 'Slot extra da Vitrine', 18], ['stickers_penta', 'Adesivos do chat', 8], ['music_match_penta', 'Música durante a partida', 14], ['playlist_penta', 'Playlist do aparelho', 22],
+            ['banner_penta_aurora', 'Capa Capivara Aurora', 16], ['banner_penta_nebula', 'Capa Galáxia da Dama', 20], ['banner_penta_solar', 'Capa Rei Coroado', 16], ['banner_penta_ocean', 'Capa Peixe Fish', 12], ['banner_penta_ember', 'Capa Fogo e Gelo', 12],
+            ['banner_penta_frost', 'Capa Blitz Gelado', 12], ['banner_penta_prism', 'Capa Bullet', 25], ['banner_penta_void', 'Capa Dragão do Vazio', 25], ['banner_penta_bloom', 'Capa Triângulo das Bermudas', 10], ['banner_penta_storm', 'Capa Tempestade', 18],
+            ['skin_penta_aurora', 'Peças Aurora Lendária', 22], ['skin_penta_nebula', 'Peças Galáxia', 26], ['skin_penta_solar', 'Peças Rei Coroado', 22], ['skin_penta_ocean', 'Peças Peixe Fish', 16], ['skin_penta_ember', 'Peças Fogo e Gelo', 16],
+            ['skin_penta_frost', 'Peças Blitz Gelado', 16], ['skin_penta_prism', 'Peças Bullet', 35], ['skin_penta_void', 'Peças Dragão', 35], ['skin_penta_bloom', 'Peças Bermudas', 14], ['skin_penta_storm', 'Peças Tempestade', 24]
         ];
         const sealDescriptions = {
             C: 'Capivarão: venceu o bot de 500.', P: 'Pirata: venceu o bot de 1000.', M: 'Marinheiro: venceu o bot de 1500.', G: 'Governador: venceu o bot de 2100.',
             I: 'Imperador: venceu o bot de 2150.', NM: 'Mestre Nacional: venceu Pedro.', FM: 'Mestre FIDE: venceu Dill.', IM: 'Mestre Internacional: venceu Erick.',
-            GM: 'Grande Mestre: venceu Anonimus.', SP: 'Super Grande Mestre: venceu Camargo.', ST: 'Stockfish: venceu Fish.', RF: 'Rafachess: venceu a Capivara Guia.', MD: 'Mendes, rei deles: venceu o rei de cavanhaque e óculos (1967).'
+            GM: 'Grande Mestre: venceu Anonimus.', SP: 'Super Grande Mestre: venceu Camargo.', ST: 'Stockfish: venceu Fish.'
         };
         const sealDescriptionsFr = {
             C: 'Capybara : a vaincu le bot de 500.', P: 'Pirate : a vaincu le bot de 1000.', M: 'Marin : a vaincu le bot de 1500.',
             G: 'Gouverneur : a vaincu le bot de 2100.', I: 'Empereur : a vaincu le bot de 2150.', NM: 'Maître national : a vaincu Pedro.',
             FM: 'Maître FIDE : a vaincu Dill.', IM: 'Maître international : a vaincu Erick.', GM: 'Grand maître : a vaincu Anonimus.',
-            SP: 'Super grand maître : a vaincu Camargo.', ST: 'Stockfish : a vaincu Fish.', RF: 'Rafachess : a vaincu le guide Capybara.'
+            SP: 'Super grand maître : a vaincu Camargo.', ST: 'Stockfish : a vaincu Fish.'
         };
         const languageText = {
             pt: { bots: 'Bots', play: 'Partidas', ranks: 'Ranks', clubs: 'Clubes', missions: 'Missões', shop: 'Loja', friends: 'Amigos', guide: 'Guia', settings: 'Configurações', tutorial: [["Bem-vindo ao Capybara Chess", "Eu sou o Camargo, criador do Capybara Chess. Vou andar pelo app com você, apontando onde fica cada função. Você só aperta Próximo."], ["Rating sem trava inicial", "Você começa com 400 de rating e já pode jogar. Nas primeiras partidas os pontos sobem e descem bastante; depois o ajuste fica normal."], ["Bots com personalidade", "Eu criei bots com personalidade: escolha um pela foto, nome e rating. Cada um tem jeito próprio e fala durante a partida. Bot nomeado sempre joga na força dele (tem até o Mendes, rei deles, de cavanhaque e óculos); a barrinha de força é só para jogar contra o Stockfish genérico. Ajuste cor e ritmo antes de começar."], ["Online ranqueado", "No online as cores são sorteadas e só ele pede Google. Você pode limitar o Elo ou deixar qualquer Elo para baixo e para cima."], ["Modo Bermuda", "O Bermuda é contra bots com rating próprio por ritmo e ranking público. Não precisa de Google: nome e senha bastam."], ["Desafio por link", "Crie um link amistoso, Bermuda ou ranqueado e envie para quem quiser. A cor também é sorteada quando o outro entra."], ["Lances, premove e recaptura", "Toque ou arraste para mover. Fora da sua vez, faça premove; para recapturar, toque na sua peça e depois na peça adversária."], ["Relógio e controles", "Durante a partida ficam à mão menu, empate, desistência, foco, ameaças e reivindicar vitória quando o tempo do adversário acaba."], ["Depois da partida", "Ao terminar, você pode ir direto para a próxima partida, pedir revanche, copiar o PGN, compartilhar o resumo ou voltar ao menu."], ["Análise com minerais", "Em Revisar partida, o Stockfish mostra precisão, barrinha, seta do melhor lance e minerais sobre as peças. Dá para testar lances alternativos e sair pelo botão vermelho."], ["Estudos: 2.500 problemas", "São 250 problemas em cada tema: ataque, defesa, mate em 1, 2 e 3, peão, cavalo, bispo, dama e rei. Progresso e tempo ficam salvos. E tem Estudos de gambitos, treino de Coordenadas (de brancas e de pretas), Modo Kids e o ABC do Xadrez, tudo na aba Estudos."], ["Missões de Estudos", "Todo dia tem 5 missões do dia com recompensa, além das missões únicas de Estudos, gambitos e partidas. Resgate na aba Missões."], ["Ranks", "São 6 ratings: online e Bermuda, cada um em bullet, blitz e rápidas. Pesquise qualquer jogador pelo nick e toque para abrir o perfil. O botão Atualizar busca a lista nova sem sair e voltar."], ["Conquistas e selos", "Três abas: Títulos (selos dos bots, vença três vezes para conquistar), Diplomas (30 marcos com recompensa para resgatar) e Vitrine (fixe até 3 conquistas para exibir no perfil)."], ["Clubes", "Entre em clubes, converse, participe de desafios ou crie sua própria comunidade."], ["Amigos e presentes", "Adicione amigos, converse, desafie direto e envie presentes da loja. Partidas de amigos também podem ser acompanhadas."], ["Loja", "Use Camarcoins em molduras, capas e skins de peças. Itens premium em Pentacoin ficam nas mesmas abas, com selo Premium e prévia real. Veja a prévia antes de comprar e equipe no perfil."], ["Acessibilidade e ajuda", "Em Configurações ficam foco, coordenadas, vibração, animações, brilho do tabuleiro, confirmar lance e o botão O que fazer?."], ["Perfil, foto e conta", "Troque foto, bio, idioma e música. Em Suporte & Conta dá para trocar a senha, sair de todos os aparelhos ou excluir a conta. Pronto, agora é com você: boas partidas! — Camargo"]] },
@@ -2686,7 +2703,7 @@ let clockExpiredShown = false;
             if (!_i18nLoading[lang]) {
                 _i18nLoading[lang] = new Promise(resolve => {
                     const script = document.createElement('script');
-                    script.src = '/static/i18n/' + lang + '.js?v=beta303';
+                    script.src = '/static/i18n/' + lang + '.js?v=beta304';
                     script.onload = () => { applyI18nData(); resolve(true); };
                     // Offline sem o arquivo: mantem o idioma atual/reserva.
                     script.onerror = () => { delete _i18nLoading[lang]; resolve(false); };
@@ -3569,6 +3586,8 @@ let clockExpiredShown = false;
             // mesmo com cookie valido. So 401 definitivo encerra;
             // erro de rede/5xx tenta de novo com espera crescente.
             const tryRestore = attempt => {
+                const _fill = document.getElementById('boot-progress-fill');
+                if (_fill) _fill.style.width = Math.min(92, 35 + attempt * 12) + '%';
                 fetch('/auth/me', { cache: 'no-store', credentials: 'same-origin' })
                     .then(response => {
                         if (response.ok) return response.json();
@@ -3665,7 +3684,27 @@ let clockExpiredShown = false;
             });
         }
 
+        // Beta 304: garante que a tela de carregamento feche ao entrar e nunca fique presa
+        function hideBootLoading() {
+            const el = document.getElementById('boot-loading');
+            if (!el) return;
+            const fill = document.getElementById('boot-progress-fill');
+            if (fill) fill.style.width = '100%';
+            el.classList.add('boot-fading');
+            setTimeout(() => { el.remove(); }, 260);
+        }
+        setTimeout(() => {
+            const el = document.getElementById('boot-loading');
+            if (!el) return;
+            el.classList.add('boot-slow');
+            if (typeof userData !== 'undefined' && userData.username) hideBootLoading();
+        }, 7000);
+        window.addEventListener('error', () => {
+            const el = document.getElementById('boot-loading');
+            if (el) el.classList.add('boot-slow');
+        });
         function completeLogin(data) {
+            hideBootLoading();
             const firstLoginInPage = !userData.username;
             // Beta 158 (300#149): troca de conta sem logout nao herda
             // copias/hash de avatar da conta anterior.
@@ -3740,7 +3779,7 @@ let clockExpiredShown = false;
             refreshNotifications();
             refreshMenuBadges();
             detectProfileCountry(true);
-            notificationPollInterval = setInterval(() => { if (document.hidden) return; refreshNotifications(); refreshMenuBadges(); }, 12000);
+            notificationPollInterval = setInterval(() => { if (document.hidden) return; refreshNotifications(); refreshMenuBadges(); }, 4000);
             startSocialRealtime();
             if (firstLoginInPage) {
                 tutorialGateActive = safeStorageGet(tutorialCompletionKey()) !== 'complete';
@@ -4244,7 +4283,7 @@ let clockExpiredShown = false;
             if (area !== 'kids' && window.CapybaraKids) CapybaraKids.pause();
             if (area === 'abc') openAbcLazy();
             if (area !== 'abc' && window.CapybaraAbc) CapybaraAbc.pause();
-            if (area === 'ranks') { refreshActiveRanking(); clearInterval(window._rankTimer); window._rankTimer = setInterval(refreshActiveRanking, 15000); }
+            if (area === 'ranks') { refreshActiveRanking(); clearInterval(window._rankTimer); window._rankTimer = setInterval(refreshActiveRanking, 5000); }
             // Beta 44: sair de Ranks desliga o timer (antes ele consultava o
             // ranking para sempre, mesmo com o usuário em outra tela).
             if (area !== 'ranks') clearInterval(window._rankTimer);
@@ -4276,9 +4315,9 @@ let clockExpiredShown = false;
                 script.onerror = () => { script.remove(); reject(new Error(src)); };
                 document.head.appendChild(script);
             });
-            studiesLoadPromise = loadOne('/static/capybara-puzzles.js?v=beta303')
-                .then(() => loadOne('/static/capybara-gambits.js?v=beta303'))
-                .then(() => loadOne('/static/capybara-studies.js?v=beta303'))
+            studiesLoadPromise = loadOne('/static/capybara-puzzles.js?v=beta304')
+                .then(() => loadOne('/static/capybara-gambits.js?v=beta304'))
+                .then(() => loadOne('/static/capybara-studies.js?v=beta304'))
                 .then(() => { if (!window.CapybaraStudies) throw new Error('studies'); })
                 .catch(error => { studiesLoadPromise = null; throw error; });
             return studiesLoadPromise;
@@ -4353,7 +4392,7 @@ let clockExpiredShown = false;
             if (window.CapybaraKids) { try { window.CapybaraKids.open(); } catch (e) { learningAreaState('kids-root', 'kids'); learningAreaError('kids-root'); } return; }
             learningAreaState('kids-root', 'kids');
             if (!kidsLoadPromise) {
-                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta303')
+                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta304')
                     .then(() => { if (!window.CapybaraKids) throw new Error('kids'); })
                     .catch(error => { kidsLoadPromise = null; throw error; });
             }
@@ -4370,7 +4409,7 @@ let clockExpiredShown = false;
             if (window.CapybaraAbc) { try { window.CapybaraAbc.open(); } catch (e) { learningAreaState('abc-root', 'abc'); learningAreaError('abc-root'); } return; }
             learningAreaState('abc-root', 'abc');
             if (!abcLoadPromise) {
-                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta303')
+                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta304')
                     .then(() => { if (!window.CapybaraAbc) throw new Error('abc'); })
                     .catch(error => { abcLoadPromise = null; throw error; });
             }
@@ -4639,7 +4678,7 @@ let clockExpiredShown = false;
             loadMutedUsers().catch(() => {}); // Beta 149 (500#147): lista de silenciados fresca, sem polling
             clearInterval(friendsGamesPollInterval);
             // Beta 85: o poll não deixa rejeição sem tratamento a cada 15 s com o servidor fora.
-            friendsGamesPollInterval = setInterval(() => { loadFriendActiveGames().catch(() => {}); }, 15000);
+            friendsGamesPollInterval = setInterval(() => { loadFriendActiveGames().catch(() => {}); }, 6000);
         }
 
         function closeFriends() {
@@ -5534,7 +5573,7 @@ let clockExpiredShown = false;
             grid.innerHTML = giftCatalogItems().map(([id, name, price, premium]) => {
                 const selected = giftSelectedItem === id;
                 const priceHtml = premium
-                    ? `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta303" alt="" class="h-4 w-4">${price} Pentacoin</span>`
+                    ? `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta304" alt="" class="h-4 w-4">${price} Pentacoin</span>`
                     : `<span class="text-xs font-bold text-amber-400">${price} Camarcoins</span>`;
                 return `<button type="button" onclick="selectGiftItem('${id}')" aria-pressed="${selected}" class="flex min-h-[44px] flex-col gap-1 rounded-xl border p-2 text-left ${selected ? 'border-fuchsia-400 bg-fuchsia-950/40 ring-1 ring-fuchsia-400' : 'border-slate-700 bg-slate-900/80'}">
                     <span class="flex h-16 items-center justify-center overflow-hidden rounded bg-slate-800">${giftItemPreviewHtml(id)}</span>
@@ -7336,7 +7375,7 @@ let clockExpiredShown = false;
             const mineralRows = MINERAL_ORDER.map(cat =>
                 `<button type="button" onclick="showMineralMeaning('${cat}')" aria-label="${escapeHtml(catLabel(cat))}" class="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-slate-800"><span class="flex items-center gap-2">${mineralSvg(cat)}<span>${escapeHtml(catLabel(cat))}</span></span><span class="w-14 text-right font-bold tabular-nums">${data.counts.white[cat]}</span><span class="w-14 text-right font-bold tabular-nums">${data.counts.black[cat]}</span></button>`).join('');
             summary.innerHTML =
-                `<div class="flex items-center gap-3"><img src="/static/camargo-guide.svg?v=beta303" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
+                `<div class="flex items-center gap-3"><img src="/static/camargo-guide.svg?v=beta304" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
                 + `<div class="mt-3 grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 border-b border-slate-700 pb-1 text-xs font-bold text-slate-300"><span>${escapeHtml(text.precision)}</span><span class="w-14 truncate text-right">${escapeHtml(whiteName)}</span><span class="w-14 truncate text-right">${escapeHtml(blackName)}</span></div>`
                 + phaseRow(text.phases.opening, data.phases.white.opening, data.phases.black.opening)
                 + phaseRow(text.phases.middle, data.phases.white.middle, data.phases.black.middle)
@@ -7635,7 +7674,7 @@ let clockExpiredShown = false;
             friendChatPollInterval = setInterval(() => {
                 // Beta 50: aba escondida também não busca mensagens de amigo.
                 if (!document.hidden && !document.getElementById('friends-screen').classList.contains('hidden')) loadMessages();
-            }, 4000);
+            }, 2500);
         }
 
         let messagesInFlight = false; // Beta 44: trava para o poll do chat não empilhar requisições
@@ -8008,7 +8047,7 @@ let clockExpiredShown = false;
                 return '/static/avatars/anonimus.svg';
             }
             if (num === 10 || nameLower.includes('camargo')) {
-                return '/static/avatars/camargo.svg?v=beta303';  // Beta 290: avatar novo do Camargo (boina), sem cache velho
+                return '/static/avatars/camargo.svg?v=beta304';  // Beta 290: avatar novo do Camargo (boina), sem cache velho
             }
             if (num === 11 || nameLower.includes('fish') || nameLower.includes('stockfish')) {
                 return '/static/avatars/fish.svg';
@@ -8381,7 +8420,7 @@ let clockExpiredShown = false;
                     const pct = m.target > 0 ? Math.min(100, Math.round(safeNum(m.progress) * 100 / safeNum(m.target))) : 0;
                     const badge = m.granted
                         ? `<span class="shrink-0 rounded bg-emerald-600/20 border border-emerald-500/40 px-2 py-0.5 text-xs font-bold text-emerald-300">${escapeHtml(localizeStaticPhrase('Conquistado'))}</span>`
-                        : `<span class="shrink-0 flex items-center gap-1 rounded bg-violet-600/20 border border-violet-500/40 px-2 py-0.5 text-xs font-bold text-violet-200"><img src="/static/pentacoin.svg?v=beta303" alt="" class="h-3.5 w-3.5">+${safeNum(m.reward)}P</span>`;
+                        : `<span class="shrink-0 flex items-center gap-1 rounded bg-violet-600/20 border border-violet-500/40 px-2 py-0.5 text-xs font-bold text-violet-200"><img src="/static/pentacoin.svg?v=beta304" alt="" class="h-3.5 w-3.5">+${safeNum(m.reward)}P</span>`;
                     return `<div class="rounded-lg border ${m.granted ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-slate-700 bg-slate-900/70'} p-3 flex flex-col gap-1.5"><div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold ${m.granted ? 'text-emerald-200' : 'text-slate-100'}">${escapeHtml(title)}</span>${badge}</div><div class="text-xs text-slate-300">${escapeHtml(desc)}</div><div class="flex items-center justify-between gap-2 text-xs text-slate-400"><div class="h-1.5 flex-1 overflow-hidden rounded bg-slate-800"><div class="h-full ${m.granted ? 'bg-emerald-500' : 'bg-violet-500'}" style="width:${pct}%"></div></div><span>${formatNumberIntl(safeNum(m.progress))}/${formatNumberIntl(safeNum(m.target))}</span></div></div>`;
                 }).join('');
                 pentaEl.innerHTML = retryMarkup ? retryMarkup : (!achievementsLoaded && achievementsLoading ? `<p class="text-xs text-slate-400">${escapeHtml(localizeStaticPhrase('Carregando...'))}</p>` : (intro + `<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">${cards}</div>`));
@@ -8760,7 +8799,8 @@ let clockExpiredShown = false;
 
         function botCardHtml(option, index, selected) {
             const name = option.dataset.name || option.text;
-            const seal = option.dataset.seal || '';
+            const rawSeal = option.dataset.seal || '';
+            const seal = (typeof SEAL_ELIGIBLE_KEYS !== 'undefined' && SEAL_ELIGIBLE_KEYS.includes(rawSeal)) ? rawSeal : '';
             return `<button type="button" role="option" aria-selected="${selected}" onclick="selectBot(${index})" class="bot-card${selected ? ' bot-card-selected' : ''}">` +
                 `<img src="${botAvatarFor(option, index)}" alt="" loading="lazy" class="bot-card-img">` +
                 `<span class="bot-card-name">${escapeHtml(name)} ${flagHtml(optionBotCountry(option, index))}</span>` +
@@ -8883,7 +8923,7 @@ let clockExpiredShown = false;
             return '<span class="rounded-2xl bg-violet-700 px-3 py-2 text-sm font-black text-white">Xeque-mate!</span>';
         }
         function pentaBadgeHtml(price) {
-            return `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta303" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
+            return `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta304" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
         }
 
         function renderShop() {
@@ -9037,6 +9077,7 @@ let clockExpiredShown = false;
         }
 
         // Beta 303: prévia proporcional e execução da conversão Camarcoin <-> Pentacoin
+        // Beta 304: taxa mais rara (2.500 Camarcoins -> 1P, 1P -> 2.000) com confirmação para evitar clique acidental
         function updateConvertPreview() {
             const inp = document.getElementById('shop-convert-amount');
             let amt = Math.floor(safeNum(inp ? inp.value : 1));
@@ -9044,8 +9085,8 @@ let clockExpiredShown = false;
             if (amt > 50) amt = 50;
             const btnToPenta = document.getElementById('btn-convert-to-penta');
             const btnToCoins = document.getElementById('btn-convert-to-coins');
-            if (btnToPenta) btnToPenta.textContent = `${formatNumberIntl(amt * 500)} → ${amt}P`;
-            if (btnToCoins) btnToCoins.textContent = `${amt}P → ${formatNumberIntl(amt * 400)}`;
+            if (btnToPenta) btnToPenta.textContent = `${formatNumberIntl(amt * 2500)} → ${amt}P`;
+            if (btnToCoins) btnToCoins.textContent = `${amt}P → ${formatNumberIntl(amt * 2000)}`;
         }
         function convertCurrency(direction) {
             const inp = document.getElementById('shop-convert-amount');
@@ -9054,6 +9095,10 @@ let clockExpiredShown = false;
                 if (typeof uiToast === 'function') uiToast(localizeStaticPhrase('Quantidade inválida.'), 'error');
                 return;
             }
+            const confirmMsg = direction === 'to_pentacoin'
+                ? `${formatNumberIntl(amount * 2500)} Camarcoins → ${amount} Pentacoin?`
+                : `${amount} Pentacoin → ${formatNumberIntl(amount * 2000)} Camarcoins?`;
+            if (!confirm(confirmMsg)) return;
             const btnToPenta = document.getElementById('btn-convert-to-penta');
             const btnToCoins = document.getElementById('btn-convert-to-coins');
             if (btnToPenta) btnToPenta.disabled = true;
@@ -9148,6 +9193,11 @@ let clockExpiredShown = false;
 
         function purchaseItem(item) {
             if (shopActionBusy) return;
+            const catalogItem = shopCatalog.find(entry => entry.id === item);
+            if (catalogItem && catalogItem.price > 0) {
+                const unitLabel = item.includes('_penta') ? 'Pentacoins' : 'Camarcoins';
+                if (!confirm(`${localizeStaticPhrase(catalogItem.name)}: ${catalogItem.price} ${unitLabel}?`)) return;
+            }
             shopActionBusy = true;
             playEffect('menu');
             fetch('/purchase', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ username: userData.username, item }) })
@@ -11440,7 +11490,7 @@ let clockExpiredShown = false;
                 // Beta 44: limpar o intervalo anterior antes de criar outro (evita polls duplicados a cada saída do espectador).
                 clearInterval(friendsGamesPollInterval);
                 // Beta 85: sem rejeição sem tratamento no poll (servidor fora).
-                friendsGamesPollInterval = setInterval(() => { loadFriendActiveGames().catch(() => {}); }, 15000);
+                friendsGamesPollInterval = setInterval(() => { loadFriendActiveGames().catch(() => {}); }, 6000);
             } else {
                 document.getElementById('lobby-screen').classList.remove('hidden');
                 updateLobbyUI();
@@ -13230,14 +13280,94 @@ let clockExpiredShown = false;
         function musicAllowedNow() {
             return musicEnabled && (!matchActive || ownsPremium('music_match_penta'));
         }
-        let playlistTracks = [];       // {name, url} — url so nesta sessao
+        let playlistTracks = [];       // {name, url, file} — url so nesta sessao
         let playlistIndex = -1;
         let playlistShuffle = false;
         let playlistRepeat = false;
         let playlistAudio = null;
+        let playlistWebSource = null;  // Beta 304: fallback Web Audio caso <audio> falhe no mobile
         let playlistResumeOnReturn = false;
         const PLAYLIST_MAX_BYTES = 60 * 1024 * 1024;
         const PLAYLIST_MAX_TRACKS = 100; // Beta 301: evita excesso de blobs em memoria no celular
+        function inferPlaylistMime(file) {
+            if (file && file.type && file.type.startsWith('audio/')) return file.type;
+            const n = String((file && file.name) || '').toLowerCase();
+            if (n.endsWith('.mp3')) return 'audio/mpeg';
+            if (n.endsWith('.m4a') || n.endsWith('.mp4')) return 'audio/mp4';
+            if (n.endsWith('.aac')) return 'audio/aac';
+            if (n.endsWith('.ogg')) return 'audio/ogg';
+            if (n.endsWith('.opus')) return 'audio/opus';
+            if (n.endsWith('.wav')) return 'audio/wav';
+            if (n.endsWith('.flac')) return 'audio/flac';
+            return 'audio/mpeg';
+        }
+        function stopPlaylistWebFallback() {
+            if (playlistWebSource) {
+                try { playlistWebSource.onended = null; playlistWebSource.stop(); } catch (e) {}
+                playlistWebSource = null;
+            }
+        }
+        function ensurePlaylistAudioElement() {
+            if (playlistAudio) return playlistAudio;
+            playlistAudio = document.getElementById('playlist-audio-el') || new Audio();
+            playlistAudio.preload = 'auto';
+            playlistAudio.playsInline = true;
+            playlistAudio.muted = false;
+            playlistAudio.volume = Math.max(0, Math.min(1, ((typeof musicVolume === 'number') ? musicVolume : 100) / 100));
+            playlistAudio.addEventListener('ended', advancePlaylistAfterEnd);
+            playlistAudio.addEventListener('error', () => {
+                if (playlistIndex >= 0 && playlistTracks[playlistIndex]) {
+                    tryPlaylistWebFallback(playlistIndex);
+                } else {
+                    playlistStatus(localizeStaticPhrase('Arquivo de áudio inválido ou ilegível.'), true);
+                }
+            });
+            return playlistAudio;
+        }
+        function advancePlaylistAfterEnd() {
+            if (!playlistTracks.length) return;
+            if (playlistRepeat) playPlaylistTrack(playlistIndex);
+            else if (playlistShuffle && playlistTracks.length > 1) {
+                let next = playlistIndex;
+                while (next === playlistIndex) {
+                    next = Math.floor(Math.random() * playlistTracks.length);
+                }
+                playPlaylistTrack(next);
+            } else playPlaylistTrack(playlistIndex + 1);
+        }
+        async function tryPlaylistWebFallback(idx) {
+            const track = playlistTracks[idx];
+            if (!track || !track.file) {
+                playlistStatus(localizeStaticPhrase('Arquivo de áudio inválido ou ilegível.'), true);
+                return;
+            }
+            const ctx = activateAudio();
+            if (!ctx) {
+                playlistStatus(localizeStaticPhrase('Arquivo de áudio inválido ou ilegível.'), true);
+                return;
+            }
+            try {
+                if (ctx.state !== 'running') await ctx.resume();
+                const buf = await track.file.arrayBuffer();
+                const decoded = await ctx.decodeAudioData(buf.slice(0));
+                if (playlistIndex !== idx) return;
+                stopPlaylistWebFallback();
+                const src = ctx.createBufferSource();
+                src.buffer = decoded;
+                src.connect(musicBus || ctx.destination);
+                src.onended = () => {
+                    if (playlistWebSource === src) {
+                        playlistWebSource = null;
+                        advancePlaylistAfterEnd();
+                    }
+                };
+                playlistWebSource = src;
+                src.start(0);
+                playlistStatus(track.name);
+            } catch (e) {
+                playlistStatus(localizeStaticPhrase('Arquivo de áudio inválido ou ilegível.'), true);
+            }
+        }
         // Beta 301: revoga URLs blob:// criadas por URL.createObjectURL para nao vazar memoria
         function revokePlaylistUrls() {
             playlistTracks.forEach(t => {
@@ -13248,6 +13378,7 @@ let clockExpiredShown = false;
         }
         // Beta 301: para a reproducao local e libera todas as faixas da sessao
         function clearPlaylist() {
+            stopPlaylistWebFallback();
             if (playlistAudio) {
                 try { playlistAudio.pause(); playlistAudio.removeAttribute('src'); playlistAudio.load(); } catch (e) {}
             }
@@ -13269,6 +13400,10 @@ let clockExpiredShown = false;
             const list = document.getElementById('playlist-list');
             const box = document.getElementById('playlist-box');
             if (box) box.classList.toggle('hidden', !ownsPremium('playlist_penta'));
+            const shufBtn = document.getElementById('playlist-shuffle-btn');
+            const repBtn = document.getElementById('playlist-repeat-btn');
+            if (shufBtn) shufBtn.classList.toggle('bg-violet-700', playlistShuffle);
+            if (repBtn) repBtn.classList.toggle('bg-violet-700', playlistRepeat);
             if (!list) return;
             list.innerHTML = playlistTracks.map((t, i) =>
                 `<button type="button" onclick="playPlaylistTrack(${i})" class="min-h-[44px] w-full truncate rounded-lg border px-2 text-left text-xs ${i === playlistIndex ? 'border-violet-700 text-violet-300' : 'border-slate-700 text-slate-200'}">${escapeHtml(t.name)}</button>`
@@ -13290,16 +13425,18 @@ let clockExpiredShown = false;
                 const okType = (file.type && file.type.startsWith('audio/'))
                     || /\.(mp3|m4a|aac|ogg|opus|wav|flac)$/i.test(file.name || '');
                 if (!okType || !file.size || file.size > PLAYLIST_MAX_BYTES) { rejected++; return; }
-                playlistTracks.push({ name: file.name, url: URL.createObjectURL(file) });
+                // Beta 304: Android costuma enviar file.type vazio em .m4a; cria Blob com MIME explícito
+                const mime = inferPlaylistMime(file);
+                const typedBlob = file.type ? file : new Blob([file], { type: mime });
+                playlistTracks.push({ name: file.name, url: URL.createObjectURL(typedBlob), file });
                 added++;
             });
             renderPlaylist();
             if (added && playlistIndex < 0) playPlaylistTrack(0);
-            playlistStatus(rejected
-                ? localizeStaticPhrase('Alguns arquivos foram recusados (formato ou tamanho).')
-                : '', Boolean(rejected));
+            if (rejected) playlistStatus(localizeStaticPhrase('Alguns arquivos foram recusados (formato ou tamanho).'), true);
         }
         function stopPlaylist() {
+            stopPlaylistWebFallback();
             if (playlistAudio) { playlistAudio.pause(); }
         }
         function playPlaylistTrack(index) {
@@ -13307,32 +13444,28 @@ let clockExpiredShown = false;
             playlistIndex = ((index % playlistTracks.length) + playlistTracks.length)
                 % playlistTracks.length;
             stopBackgroundMusic();  // uma fonte por vez
-            if (!playlistAudio) {
-                playlistAudio = new Audio(); playlistAudio.volume = musicVolume / 100;
-                playlistAudio.addEventListener('ended', () => {
-                    if (playlistRepeat) playPlaylistTrack(playlistIndex);
-                    else if (playlistShuffle && playlistTracks.length > 1) {
-                        let next = playlistIndex;
-                        while (next === playlistIndex) {
-                            next = Math.floor(Math.random() * playlistTracks.length);
-                        }
-                        playPlaylistTrack(next);
-                    } else playPlaylistTrack(playlistIndex + 1);
-                });
-                playlistAudio.addEventListener('error', () => {
-                    playlistStatus(localizeStaticPhrase('Arquivo de áudio inválido ou ilegível.'), true);
-                });
-            }
-            playlistAudio.src = playlistTracks[playlistIndex].url;
-            playlistAudio.play().catch(() => {
-                playlistStatus(localizeStaticPhrase('Toque em reproduzir para ouvir.'), true);
+            stopPlaylistWebFallback();
+            unlockAudio();
+            const audio = ensurePlaylistAudioElement();
+            audio.muted = false;
+            audio.volume = Math.max(0, Math.min(1, ((typeof musicVolume === 'number') ? musicVolume : 100) / 100));
+            audio.src = playlistTracks[playlistIndex].url;
+            audio.load();
+            audio.play().then(() => {
+                playlistStatus(playlistTracks[playlistIndex].name);
+            }).catch(err => {
+                if (err && err.name === 'NotAllowedError') {
+                    playlistStatus(localizeStaticPhrase('Toque em reproduzir para ouvir.'), true);
+                } else {
+                    tryPlaylistWebFallback(playlistIndex);
+                }
             });
             if ('mediaSession' in navigator && window.MediaMetadata) {
                 try {
                     navigator.mediaSession.metadata = new MediaMetadata({
                         title: playlistTracks[playlistIndex].name, artist: 'Capybara Chess' });
-                    navigator.mediaSession.setActionHandler('play', () => playlistAudio.play());
-                    navigator.mediaSession.setActionHandler('pause', () => playlistAudio.pause());
+                    navigator.mediaSession.setActionHandler('play', () => audio.play());
+                    navigator.mediaSession.setActionHandler('pause', () => audio.pause());
                     navigator.mediaSession.setActionHandler('nexttrack',
                         () => playPlaylistTrack(playlistIndex + 1));
                     navigator.mediaSession.setActionHandler('previoustrack',
@@ -13347,30 +13480,40 @@ let clockExpiredShown = false;
                 if (typeof uiToast === 'function') uiToast(localizeStaticPhrase('Escolha músicas do seu aparelho acima antes de tocar.'), 'info', 2500);
                 return;
             }
-            if (!playlistAudio || playlistIndex < 0) {
-                playPlaylistTrack(0);
+            unlockAudio();
+            if (playlistWebSource) {
+                stopPlaylistWebFallback();
+                playlistStatus(localizeStaticPhrase('Reprodução pausada.'));
                 return;
             }
-            playlistAudio.volume = Math.max(0, Math.min(1, ((typeof musicVolume === 'number') ? musicVolume : 100) / 100));
-            if (playlistAudio.paused) {
+            const audio = ensurePlaylistAudioElement();
+            if (playlistIndex < 0 || !audio.src || audio.error || audio.networkState === 3) {
+                playPlaylistTrack(playlistIndex >= 0 ? playlistIndex : 0);
+                return;
+            }
+            audio.muted = false;
+            audio.volume = Math.max(0, Math.min(1, ((typeof musicVolume === 'number') ? musicVolume : 100) / 100));
+            if (audio.paused) {
                 stopBackgroundMusic();
-                playlistAudio.play().then(() => {
+                audio.play().then(() => {
                     playlistStatus(playlistTracks[playlistIndex] ? playlistTracks[playlistIndex].name : '');
                 }).catch(() => {
-                    playlistStatus(localizeStaticPhrase('Toque em reproduzir para ouvir.'), true);
+                    tryPlaylistWebFallback(playlistIndex);
                 });
             } else {
-                playlistAudio.pause();
+                audio.pause();
                 playlistStatus(localizeStaticPhrase('Reprodução pausada.'));
             }
         }
         function togglePlaylistShuffle() {
             playlistShuffle = !playlistShuffle;
+            renderPlaylist();
             playlistStatus(playlistShuffle
                 ? localizeStaticPhrase('Aleatório ligado.') : localizeStaticPhrase('Aleatório desligado.'));
         }
         function togglePlaylistRepeat() {
             playlistRepeat = !playlistRepeat;
+            renderPlaylist();
             playlistStatus(playlistRepeat
                 ? localizeStaticPhrase('Repetir ligado.') : localizeStaticPhrase('Repetir desligado.'));
         }
