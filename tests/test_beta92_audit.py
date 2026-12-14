@@ -101,10 +101,10 @@ social_py = read('blueprints', 'social.py')
 db_py = read('core', 'db.py')
 
 # --- Versão (atualizada na Beta 92) -----------------------------------------
-check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta296' in html and '?v=beta91' not in html, 'assets ?v=beta296')
-check('capybara-beta-shell-v296' in read('static', 'sw.js'), 'service worker v93')
-check('?v=beta296' in read('static', 'sw.js'), 'precache do SW em beta93')
+check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta300' in html and '?v=beta91' not in html, 'assets ?v=beta300')
+check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'service worker v93')
+check('?v=beta300' in read('static', 'sw.js'), 'precache do SW em beta93')
 
 a = client(); register(a, 'audit92a')
 b = client(); register(b, 'audit92b')
@@ -219,8 +219,12 @@ with get_db() as conn:
     conn.execute("UPDATE users SET display_name = ?, bio = ?, inventory = ?, avatar = ? WHERE username = 'audit92b'",
                  (sqlite3.Binary(b'Bob92'), sqlite3.Binary(b'bio92'), sqlite3.Binary(b'[]'), sqlite3.Binary(b'ava92.png')))
 rme2 = b.get('/auth/me'); me2 = rme2.get_json() or {}
+# Beta 297: audit92b resgatou unlock_all acima, entao o /auth/me
+# entrega catalogo premium + 100 pentacoins (retroativo) mesmo com
+# inventory gravado em BLOB '[]'.
 check(rme2.status_code == 200 and me2.get('display_name') == 'Bob92' and me2.get('bio') == 'bio92'
-      and me2.get('inventory') == [] and me2.get('avatar') == 'ava92.png',
+      and 'banner_penta_aurora' in (me2.get('inventory') or [])
+      and me2.get('pentacoins') == 100 and me2.get('avatar') == 'ava92.png',
       'backend: /auth/me decodifica textos em BLOB sem 500')
 with get_db() as conn:
     conn.execute("UPDATE users SET display_name = username, bio = '', inventory = '[]', avatar = '' WHERE username = 'audit92b'")

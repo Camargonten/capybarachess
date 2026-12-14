@@ -1,3 +1,47 @@
+# Beta 300 (0.9.0-beta.300)
+- **QA & Imersão**: fechamento automático do modal de promoção (`#promotion-modal`), limpeza de `pendingPromotionMove`, ocultação da barra de voltar lance (`#takeback-request-bar`) e reset dos timers do watchdog do bot ao encerrar partida (`handleGameOverState`).
+- **Sobreposições (`capybara-beta.css`)**: `--z-notifications` e `--z-guide` ajustados para `57` (abaixo dos modais `z-[60]+`), mantendo `--z-guide-tour: 80` para o tour interativo em tela cheia.
+- **Limpeza de Memória (`index.html`)**: `revokePlaylistUrls()`, `clearPlaylist()`, limite `PLAYLIST_MAX_TRACKS = 100`, revogação no `logout()` e `unload`, e limpeza explícita de `spectatorClockInterval`, `firstMovePollInterval`, `firstMoveTickInterval` e `_musicPreviewTimer`.
+- **Segurança & Consolidação**: inclui todas as correções de fluidez, relógio autoritativo do servidor, desafio direto persistente de 30 min, link `?join=`, travas por escopo, consultas SQL fundidas, ranking `?lite=1` e largura 360px.
+
+# Capybara Chess Beta 0.9.0-beta.298 — fluidez, relogio, bot, desafio direto, link e largura mobile
+
+1. **Bot nunca para de jogar**: retry automatico em queda de processo (`EngineTerminatedError`/`BrokenPipeError`/`EOFError`/`OSError`) em `core/engine.py`, lease reduzido para 20s, resgate com lance legal em `game_state` para qualquer rating quando ha backoff/relogio baixo/stall e watchdog no cliente (`botTurnWaitStartAt` > 8.5s).
+2. **Desistir encerra na hora**: trava local imediata (`localTerminalFreeze` + `resignInFlight`), limpa intervalos na hora, atualiza relogios e trata `game_over: true` mesmo se a partida ja encerrou no servidor, com "Voltar ao Menu" em primeiro lugar no pos-partida.
+3. **Relogio estavel e pos-partida sem sobrepor**: servidor como autoridade unica (removido incremento otimista no cliente), `setClocks` chamado apos `new Chess(state.fen)` para orientacao correta, anti-jitter de 1.5s durante o turno, ressincronizacao no `visibilitychange` e `#post-game-controls` em fluxo (`position: static`) abaixo do tabuleiro no mobile/tablet.
+4. **Desafio direto persistente**: TTL aumentado de 2 para 30 minutos, convites entregues mesmo com amigo em segundo plano/offline (mantendo amizade obrigatoria, bloqueio, invisivel e opt-out com 404 anti-oraculo), checagem de Google vinculado ja no envio para remetente e destinatario, botao Desafiar na lista de Amigos e convites visiveis no sino.
+5. **Link de desafio (?join=) resiliente**: preserva `?join=` na URL e no `sessionStorage` ate entrar com sucesso, exibe banner persistente com "Entrar na partida" e caminho de vinculo Google mantendo retorno ao link, e retoma o join ao concluir o tutorial.
+6. **Latencia reduzida**: substituicao de `BEGIN IMMEDIATE` global por `begin_scoped_transaction` nos caminhos quentes de desafio direto, amizade e varredura de notificacoes; fusao de consultas SQL sequenciais em `send_friend_request` e `send_direct_challenge`; modo `?lite=1` no ranking online omitindo avatares pesados no polling.
+7. **Largura mobile (360px)**: `.abc-sq`, `.kids-sq` (mobile), `.board-wrap`, `#study-board-wrap`, `#gambit-board-wrap` e `#replay-board-wrap` ajustados para `max-width: 100%` / `min(100%, ...)` sem overflow nem corte da coluna `h`, e `scrollIntoView` bloqueado durante partida ativa.
+
+# Capybara Chess Beta 0.9.0-beta.297 — rolagem do rank no celular + busca de nick
+
+Relatos do Gabriel no aparelho real (2026-12-13 23:57/23:59), ja na 296 em producao:
+
+1. **Rolagem do rank**: no celular a lista (online e Bermuda) rola com a
+   pagina, sem caixa interna abaixo da dobra; linhas sem
+   content-visibility (ancoragem brigava com o toque e cortava a
+   linha #1); poll de 15s preserva o scrollTop. Clubes e missoes
+   idem no celular. Desktop mantem lista interna.
+2. **Busca de nick**: padrao LIKE do rank escapado de verdade (nick
+   com underscore nunca casava); Bermuda acha quem nao tem perfil
+   no modo; busca sem acento no rank; Enter/tecla de busca do
+   teclado pesquisa; erro de busca aparece; propria conta aparece
+   em Amigos marcada "Voce". Provado em SQLite e PostgreSQL real
+   (tests/test_beta297.py + reproducao PG local).
+3. **Conta ADM**: quem resgatou o codigo ADM recebe catalogo
+   premium completo (retroativo, itens futuros entram sozinhos)
+   + 100 pentacoins uma unica vez; resgate novo ja entrega na
+   hora. Sem privilegio admin, sem vazar p/ conta comum.
+4. **Perfil clicavel**: modal abre na hora com Carregando (antes
+   so depois do fetch, toque parecia morto com servidor lento);
+   linha inteira do amigo clicavel, Conversar separado.
+5. **Tempo personalizado legivel**: min + s rotulados e previa
+   ao vivo nos dois lugares, 11 idiomas.
+6. Performance/fluidez, link de desafio e pedido de desafio que
+   nao chega ficam para a proxima beta, por decisao do Gabriel
+   — registrados em LISTA_DE_BUGS R5/R6/R8.
+
 # Capybara Chess Beta 0.9.0-beta.296 — boot resiliente (503), busca, musica premium, suite zerada
 
 1. **503 em producao (prioridade zero)**: o ALTER TABLE pentacoins

@@ -108,9 +108,9 @@ check(r.status_code == 200 and 'Alvo58' in nomes,
       f'D1: busca por prefixo acha o jogador sem respeitar caixa (status={r.status_code}, achou={nomes})')
 
 # --- versão -----------------------------------------------------------------
-check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.296')
-check('capybara-beta-shell-v296' in read('static', 'sw.js'), 'service worker v283')
-check('?v=beta296' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta296')
+check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.296')
+check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'service worker v283')
+check('?v=beta300' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta300')
 
 if errors:
     print(f'\n{len(errors)} falha(s): {errors}')

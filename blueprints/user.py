@@ -1811,7 +1811,7 @@ def redeem_promo():
             base_coins = _safe_int(user['coins'])  # Beta 72
             read_inventory = _as_text(user['inventory'])  # Beta 92: BLOB não quebra a guarda
             read_coins = _safe_int(user['coins'])
-            owned_items = sorted(parse_inventory(read_inventory) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys()))
+            owned_items = sorted(parse_inventory(read_inventory) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys()) | set(PENTACOIN_ITEMS.keys()))  # Beta 297: premium junto
             applied = False
             for _attempt in range(PROMO_UNLOCK_WRITE_ATTEMPTS):
                 if set_coins is not None:
@@ -1839,13 +1839,22 @@ def redeem_promo():
                     break
                 read_coins = _safe_int(fresh['coins'])
                 read_inventory = _as_text(fresh['inventory'])  # Beta 92
-                owned_items = sorted(parse_inventory(read_inventory) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys()))
+                owned_items = sorted(parse_inventory(read_inventory) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys()) | set(PENTACOIN_ITEMS.keys()))  # Beta 297: premium junto
             if not applied:
                 conn.rollback()
                 return jsonify({"error": "Não foi possível aplicar o código agora; tente novamente."}), 400
             response_data['inventory'] = owned_items
             if set_coins is not None:
                 response_data['coins'] = _stored_coins(conn, username, target_coins)  # Beta 109 (300#132)
+            # Beta 297: +100 pentacoins uma unica vez, na hora do
+            # resgate (idempotente via pentacoin_grants; quem ja
+            # resgatou antes recebe retroativo no /auth/me).
+            grant_pentacoins(conn, username, 'adm_unlock_100')
+            _penta_row = conn.execute(
+                "SELECT pentacoins FROM users WHERE CAST(username AS TEXT) = ?",
+                (username,)).fetchone()
+            response_data['pentacoins'] = _safe_int(
+                _penta_row['pentacoins']) if _penta_row else 0
             response_data['message'] = "Todos os itens da loja foram liberados com sucesso!"
         elif promo_config['type'] == 'coins':
             amount = promo_config['amount']

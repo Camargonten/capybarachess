@@ -4582,3 +4582,10 @@ confirmar ou fazer. Atualizado na Beta 295 (2026-12-13).
 - [x] MELHORIAS_300: 182 fechado; 137/300 parciais; 45 restantes de redesenho documentados.
 - [x] Contagem final: MELHORIAS_500 482/18, MELHORIAS_300 255/45. Conferência 5x por lote + fusão; snapshots de testes atualizados com motivo (contagens i18n/ids/assets, hashes AST re-travados, fixtures do selo 2/dia, senha de clube 8+).
 - [ ] Pendências de Gabriel: push/deploy, DATABASE_URL PostgreSQL no Render, código ADM 16+, teste em aparelho real.
+
+## Beta 297 — rolagem do rank + busca de nick (2026-12-13)
+- [x] Rank online e Bermuda rolam no celular com a pagina (sem caixa interna abaixo da dobra), linha #1 inteira, poll de 15s sem zerar a rolagem; clubes/missoes idem; desktop mantem lista interna.
+- [x] Busca de nick acha por username/display, trecho, caixa diferente, underscore e sem acento, no rank (online/Bermuda, mesmo sem perfil Bermuda no modo) e em Amigos; Enter pesquisa; erro aparece; propria conta marcada "Voce".
+- [ ] Teste em aparelho real da 297: pendente do Gabriel (rolagem e busca).
+- [x] Conta que resgatou o codigo ADM recebe catalogo premium completo (inclusive itens futuros) + 100 pentacoins uma unica vez, retroativo e no resgate novo, sem virar admin e sem vazar p/ conta comum/promo publico.
+- [ ] Performance do servidor em producao (lentidao geral relatada 2026-12-14): frente da proxima beta, por decisao do Gabriel.

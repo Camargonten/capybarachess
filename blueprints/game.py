@@ -826,7 +826,7 @@ _BOT_THINKING_LEASES_MAX = 512
 # partida para sempre — depois dele a lease expira e o resgate
 # volta a ser possível (as guardas de banco barram lance duplicado).
 _BOT_THINKING_LEASE_TTL_SECONDS = 20.0
-_BOT_THINKING_LEASE_MAX_RENEW_SECONDS = 90.0
+_BOT_THINKING_LEASE_MAX_RENEW_SECONDS = 20.0
 # Beta 196 (MELHORIAS_300 #100, parcial): faixa valida do TTL da
 # lease numa fonte so, com os MESMOS valores de antes. TTL pedido
 # abaixo de 1 s vira 1 s (lease nao nasce vencida) e acima de
@@ -4636,6 +4636,7 @@ def game_state(game_id):
                     bot_uci = None
                 else:
                     bot_uci = None
+                    _had_prior_backoff = str(game_id) in _bot_rescue_backoff
                     _lease_token = _claim_bot_thinking(game_id)  # Beta 117
                     if _lease_token:
                         try:
@@ -4647,11 +4648,22 @@ def game_state(game_id):
                                 board, bot_rating,
                                 remaining_time=bot_clock if time_initial > 0 else None,
                                 lease_game_id=game_id, lease_token=_lease_token))
-                        except RuntimeError as _exc:
-                            # Beta 290: resgate de bot fraco sem motor
-                            # joga lance legal; UCI invalido adia.
-                            if bot_rating < 1320 and _engine_unavailable(_exc) and list(board.legal_moves):
-                                bot_uci = random.choice(list(board.legal_moves)).uci()
+                        except (EngineBusyError, RuntimeError) as _exc:
+                            # Beta 298: o bot NUNCA pode travar a partida sem jogar.
+                            # Se for bot fraco sem motor, ou se o resgate ja falhou
+                            # antes / relogio esta baixo / espera passou de rescue_after+8s,
+                            # joga lance legal de contingencia em vez de travar o jogo.
+                            _legal = list(board.legal_moves)
+                            _low_clk = time_initial > 0 and bot_clock <= GAME_BOT_RESCUE_LOW_CLOCK_THRESHOLD_SECONDS
+                            _stalled = rescue_elapsed > (rescue_after + 8.0)
+                            if _legal and (
+                                (bot_rating < 1320 and _engine_unavailable(_exc))
+                                or _had_prior_backoff
+                                or _low_clk
+                                or _stalled
+                            ):
+                                _tactical = [m for m in _legal if board.is_capture(m) or board.gives_check(m)]
+                                bot_uci = random.choice(_tactical or _legal).uci()
                                 _think = 0
                             else:
                                 bot_uci = None
@@ -5482,7 +5494,13 @@ def game_resign(game_id):
         history = _normalize_history(row['history'])
 
         if status != 'active':
-            return jsonify({"error": "Partida não está ativa."}), 400
+            return jsonify({
+                "error": "Partida não está ativa.",
+                "game_over": True,
+                "status": status,
+                "winner": _as_text(row['winner']) or None,
+                "reason": _as_text(row['termination_reason']) or "Partida já encerrada.",
+            }), 400
 
         if username == white_user:
             winner = 'black'
@@ -5553,7 +5571,7 @@ def game_resign(game_id):
             update_pvp_game_ratings(conn, white_user, black_user, winner, game_id=game_id)
             earned_coins = award_pvp_coins(conn, game_id, white_user, black_user, winner, _clamp_time_initial(row['time_initial']), _clamp_time_increment(row['time_increment']), username)
 
-    return jsonify({"success": True, "status": "resigned", "winner": winner, "reason": reason, "earned_coins": earned_coins, "missions_completed": missions_completed, "rating_change": rating_change, "new_rating": new_user_rating, "classic_rating_change": classic_rating_change})
+    return jsonify({"success": True, "game_over": True, "status": "resigned", "winner": winner, "reason": reason, "earned_coins": earned_coins, "missions_completed": missions_completed, "rating_change": rating_change, "new_rating": new_user_rating, "classic_rating_change": classic_rating_change})
 
 
 @game_bp.route('/game/<game_id>/claim_draw', methods=['POST'])

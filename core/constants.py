@@ -261,6 +261,16 @@ def promo_storage_hashes():
             if key.startswith('sha256:')}
 
 
+def scarce_promo_storage_keys():
+    """Beta 297: chaves das promos PUBLICAS escassas (sem o ADM).
+
+    limited_promo_storage_keys inclui o unlock_all (uso global 1);
+    para detectar quem resgatou o codigo ADM pela linha em
+    promo_redemptions e preciso excluir so as publicas."""
+    return [cfg['_storage_key'] for cfg in PROMO_CODES.values()
+            if cfg.get('type') == 'coins' and cfg.get('_storage_key')]
+
+
 # Código de liberação total (catálogo + 2000 moedas), de uso único. Vem só da variável de ambiente
 # ADM_PROMO_CODE (Render), nunca do código-fonte. Não concede privilégio de administrador.
 _ADM_PROMO_CODE = os.environ.get('ADM_PROMO_CODE', '').strip().lower()

@@ -31,7 +31,7 @@ def read(*parts):
         return f.read()
 
 
-check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 
 # --- Avaliacao: empate reclamavel (50 lances/tripla) ----------------
 import chess  # noqa: E402
@@ -175,9 +175,11 @@ check('SELECT COUNT(*) FROM games g' not in db_src,
 
 # --- Frontend: seletores reais, alvos 44px, trava i18n --------------
 css = read('static', 'capybara-beta.css')
-check('#online-ranking-list > *, #classic-ranking-list > *, '
-      '#missions-list > *' in css,
-      'content-visibility nos IDs reais das listas')
+# Beta 297: content-visibility saiu das linhas de rank (ancoragem
+# de rolagem brigava com o toque no celular); missoes mantem.
+check('#missions-list > *' in css
+      and '#online-ranking-list > *, #classic-ranking-list > *' in css,
+      'content-visibility so nas missoes; rank sem (Beta 297)')
 check('#ranking-list' not in css and '#shop-grid' not in css,
       'seletores mortos fora do CSS')
 check('#btn-focus, #btn-hint { min-height: 44px; }' in css,

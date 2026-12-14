@@ -143,15 +143,15 @@
 .abc-btn:hover { background: #b45309; }
 .abc-btn.ghost { background: #334155; }
 .abc-btn.small { min-height: 44px; font-size: .9rem; padding: .45rem .9rem; margin-top: 0; }
-.abc-board-holder { position: relative; width: min(100%, 520px) /* Beta 291: 92vw estourava o contêiner com padding e cortava a coluna h */; margin: 0 auto; }
+.abc-board-holder { position: relative; max-width: 100%; box-sizing: border-box; width: min(100%, 520px) /* Beta 291: 92vw estourava o contêiner com padding e cortava a coluna h */; margin: 0 auto; }
 .abc-board {
   /* Beta 241: idem Kids — coordenadas do ABC nunca espelham em RTL. */
   direction: ltr;
-  display: grid; grid-template-columns: repeat(8, 1fr); width: 100%;
+  display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; box-sizing: border-box;
   border-radius: 10px; overflow: hidden; border: 3px solid #475569;
 }
 .abc-sq {
-  aspect-ratio: 1; min-height: 44px; border: 0; padding: 0; cursor: pointer;
+  aspect-ratio: 1; min-height: 0; min-width: 0; border: 0; padding: 0; cursor: pointer;
   background: #eeeed2; display: flex; align-items: center; justify-content: center; position: relative;
 }
 .abc-sq.dark { background: #769656; }
@@ -196,3 +196,8 @@
 /* Beta 291: número da fileira dentro da casa a (coordenadas completas do ABC). */
 .abc-rank { position: absolute; left: 3px; top: 1px; font-size: .68rem; font-weight: 700; color: #334155; pointer-events: none; }
 .abc-sq.dark .abc-rank { color: #eeeed2; }
+
+@media (max-width: 480px) {
+  .kids-board { box-sizing: border-box; max-width: 100%; }
+  .kids-sq { min-height: 0; min-width: 0; }
+}

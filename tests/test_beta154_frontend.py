@@ -81,7 +81,9 @@ esperados = [
     '${Math.floor(safeNum(st.wins))}',
 ]
 for trecho in esperados:
-    check(tpl.count(trecho) == 1, f'12px aplicado: {trecho[:52]}')
+    # Beta 297: o selo "Voce" tambem aparece na busca de amigos.
+    esperado = 2 if "localizeStaticPhrase('Você')" in trecho else 1
+    check(tpl.count(trecho) == esperado, f'12px aplicado: {trecho[:52]}')
 check(tpl.count('text-[10px]') == 0,
       f"text-[10px] restantes = 0 (Beta 156 zerou) "
       f"({tpl.count('text-[10px]')})")

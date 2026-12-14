@@ -117,7 +117,7 @@ check('display: inline-flex; align-items: center;\n'
       '    min-height: 44px; padding-inline: 6px;' in custom_css,
       'links legais/CSV em inline-flex 44px')
 # Os inputs reais que a regra nova cobre existem no HTML.
-for input_id in ('custom-time-initial', 'custom-time-increment',
+for input_id in ('custom-time-minutes', 'custom-time-seconds', 'custom-time-increment',
                  'new-club-min-rating', 'engine-strength'):
     check(f'id="{input_id}"' in tpl, f'input coberto existe: {input_id}')
 

@@ -27,8 +27,8 @@ def read(*parts):
 
 tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
-check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v296' in read('static', 'sw.js') and '?v=beta296' in tpl, 'SW/assets beta118')
+check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v298' in read('static', 'sw.js') and '?v=beta300' in tpl, 'SW/assets beta118')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 for marker in ('function classicModeName', 'classicModeName(classicMode)',
                'classicModeName(displayRatings.mode)', 'classicModeName(summary.mode)',

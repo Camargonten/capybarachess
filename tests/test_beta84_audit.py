@@ -133,9 +133,9 @@ check('if (document.hidden) return;  // Beta 84: aba escondida não redesenha o 
       'tick do primeiro lance pausa com aba escondida')
 
 # --- Versão -------------------------------------------------------------------
-check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v296' in read('static', 'sw.js'), 'cache do SW v84')
-check('?v=beta296' in read('static', 'sw.js'), 'precache do SW em beta86')
+check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'cache do SW v84')
+check('?v=beta300' in read('static', 'sw.js'), 'precache do SW em beta86')
 
 print()
 if errors:

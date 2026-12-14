@@ -228,10 +228,20 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
         # Beta 93: selo em BLOB era o único campo cru do payload — 500 no /auth/me.
         achievements = [_as_text(r['seal']) for r in achievements_rows]
         # Beta 294 (19:07): ADM ganha catalogo premium completo.
+        # Beta 297: quem resgatou o codigo ADM (unlock_all) tambem
+        # — retroativo, idempotente, +100 pentacoins uma vez. O
+        # promo nao seta is_admin (nem deve); a deteccao e pela
+        # linha em promo_redemptions (has_adm_unlock).
         _inventory = _inventory_list(user['inventory'])
+        _pentacoins_granted = 0
         if str(user['is_admin']).strip() == '1':  # is_admin saneado
             from core.pentacoin import grant_admin_premium
             _inventory = grant_admin_premium(conn, username, _inventory)
+        else:
+            from core.pentacoin import grant_adm_unlock_benefits, has_adm_unlock
+            if has_adm_unlock(conn, username):
+                _inventory, _pentacoins_granted = grant_adm_unlock_benefits(
+                    conn, username, _inventory)
         
         # Calibração obrigatória foi excluída: rating começa em 400 e ajusta jogando.
         # Os campos abaixo ficam só por compatibilidade com clientes antigos.
@@ -266,7 +276,9 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
             "display_name_changes": _safe_number(user['display_name_changes']),
             "bio": _as_text(user['bio']),  # Beta 92
             "coins": _safe_number(user['coins']),
-            "pentacoins": _safe_number(user['pentacoins']) if 'pentacoins' in user.keys() else 0,  # Beta 294
+            # Beta 297: saldo ja inclui os 100P do unlock concedidos
+            # nesta chamada (a linha foi lida antes da concessao).
+            "pentacoins": (_safe_number(user['pentacoins']) if 'pentacoins' in user.keys() else 0) + _pentacoins_granted,
             "rating": _safe_number(user['rating'], NEW_ACCOUNT_RATING),  # Beta 181 (300#100): reserva = rating inicial
             "inventory": _inventory,  # Beta 110/294: lista; ADM com premium
             "achievements": achievements,

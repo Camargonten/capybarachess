@@ -62,11 +62,11 @@ def read(*parts):
 def main():
     tpl = read('templates', 'index.html', 'index.html')
 
-    check("'0.9.0-beta.296'" in read('core', 'config.py'),
+    check("'0.9.0-beta.300'" in read('core', 'config.py'),
           'APP_VERSION beta.296')
-    check('capybara-beta-shell-v296' in read('static', 'sw.js'),
+    check('capybara-beta-shell-v298' in read('static', 'sw.js'),
           'SW shell-v296')
-    check('?v=beta296' in tpl, 'assets ?v=beta296 no template')
+    check('?v=beta300' in tpl, 'assets ?v=beta300 no template')
     check('beta279' not in tpl, 'sem resto de beta279 no template')
     # Fatia 41: botSpeak guarda o sub-mapa inteiro.
     check("personality?.start?.[currentLanguage] || personality?.start?.en || ''" in tpl,

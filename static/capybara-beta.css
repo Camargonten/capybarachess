@@ -43,8 +43,9 @@
   --z-connection-toast: 58;  /* aviso de conexao */
   --z-language-menu: 60;     /* menu de idioma no celular */
   --z-focus-exit: 70;        /* sair do modo foco */
-  --z-notifications: 70;     /* painel de notificacoes no celular */
-  --z-guide: 80;             /* guia (capivara e tour) */
+  --z-notifications: 57;     /* Beta 298: acima da nav/folha (55/56), abaixo dos modais (60+) para nao sobrepor */
+  --z-guide: 57;             /* Beta 298: capivara flutuante acima da nav (55), sem cobrir modais (60+) */
+  --z-guide-tour: 80;        /* Beta 298: tour guiado interativo de tela cheia */
   --z-study-promotion: 80;   /* seletor de promocao dos estudos */
   --z-guide-character: 82;   /* personagem do tour sobre o guia */
   --z-guide-panel: 83;       /* painel do tour sobre o personagem */
@@ -163,20 +164,16 @@ button, select, input { touch-action: manipulation; }
      comuns das duas barras viraram uma regra só; o z-index de
      cada uma segue em regra própria (contagem da Beta 167) e o
      resto do pós-jogo fica na regra dele, logo depois. */
-  #in-game-controls, #post-game-controls {
+  #in-game-controls {
     position: fixed; left: 8px; right: 8px;
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     background: rgba(13, 22, 18, .97); border: 1px solid rgba(246,240,223,.18);
     border-radius: 16px; box-shadow: 0 -8px 28px rgba(0,0,0,.5);
     -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    z-index: var(--z-game-controls);
   }
-  #in-game-controls { z-index: var(--z-game-controls); }
-  #post-game-controls {
-    z-index: var(--z-game-controls); padding: 8px;
-    /* Beta 99: com PGN/FEN a barra tinha 6 fileiras (~358px) cobrindo o
-       tabuleiro sem rolagem; agora limita a altura e rola por dentro. */
-    max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain;
-  }
+  /* Beta 298: pos-jogo no fluxo abaixo do tabuleiro, sem sobrepor a posicao final */
+  #post-game-controls { position: static; padding: 4px 0; }
   #post-game-controls button { min-height: 50px; }
   #move-notation { font-size: .8rem; }
 }
@@ -399,23 +396,45 @@ body.beta-focus #beta-exit-focus {
   *, *::before, *::after { animation-duration: .01ms !important;
     animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
-#online-ranking-list > *, #classic-ranking-list > *, #missions-list > * {
+#missions-list > * {
   content-visibility: auto; contain-intrinsic-size: auto 64px;
-  /* Beta 295 (print do Gabriel): lista flex com max-height
-     encolhia as linhas (flex-shrink padrao) em vez de rolar:
-     a linha #1 com capa aparecia cortada/sobreposta e a lista
-     nao rolava. Linha de rank nao encolhe; quem rola e a lista. */
   flex: none;
 }
-/* Beta 295: rolagem da lista de ranks no celular (online e
-   Bermuda, todas as classes): altura util sem a barra inferior
-   esconder o fim, toque suave e respiro no fim da lista. */
+/* Beta 297 (print do Gabriel 23:57, rolagem do rank no celular):
+   a correcao da 295 nao pegou no aparelho. Causas provadas no
+   codigo: (1) content-visibility:auto nas linhas fazia o Chrome
+   estimar 64px por linha fora da tela e a ancoragem de rolagem
+   brigava com o dedo (linha #1 cortada, lista "presa"); (2) a
+   lista interna com max-height comecava abaixo da dobra (capa +
+   cabecalho + abas + busca) e o overscroll-behavior:contain
+   impedia a pagina de rolar ao tocar na lista, entao o fim ficava
+   atras da barra inferior; (3) o poll de 15s trocava o innerHTML
+   e zerava o scrollTop. Correcao: linha de rank sem
+   content-visibility e sem encolher; no celular quem rola e a
+   PAGINA (lista sem altura interna, igual Amigos/Loja/
+   Conquistas, que ja rolavam), com o respiro da barra inferior
+   que o body ja tem; no desktop a lista interna segue. O poll
+   preserva o scrollTop (ver loadOnlineRanking/loadClassicRanking). */
 #online-ranking-list, #classic-ranking-list {
   max-height: min(24rem, calc(100dvh - var(--beta-nav-height) - 280px));
   min-height: 180px; overflow-y: auto; overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch; padding-bottom: 8px;
-  scroll-padding-bottom: 8px;
+  -webkit-overflow-scrolling: touch; touch-action: pan-y;
+  padding-bottom: 8px; scroll-padding-bottom: 8px;
 }
+@media (max-width: 767px) {
+  /* Beta 297: no celular, rank (online e Bermuda, todas as
+     classes), clubes e missoes rolam com a pagina — sem caixa
+     interna abaixo da dobra prendendo o toque. */
+  #online-ranking-list, #classic-ranking-list,
+  #club-list-container, #missions-list, #missions-done-list {
+    max-height: none; min-height: 0; overflow: visible;
+    overscroll-behavior: auto;
+  }
+}
+/* Beta 297: linha de lista flex nao encolhe (rank, clubes,
+   missoes feitas e resultado da busca do rank). */
+#online-ranking-list > *, #classic-ranking-list > *,
+#club-list-container > *, #missions-done-list > *,
 #rank-search-results > * { flex: none; }
 
 /* Capivara guia imersiva */
@@ -672,8 +691,8 @@ img, svg, video { max-width: 100%; }
 @media (orientation: landscape) and (max-height: 520px) {
   body { padding-top: max(8px, env(safe-area-inset-top)); }
   #auth-screen { margin-top: 8px; margin-bottom: 8px; }
-  .board-wrap { width: min(92vw, calc(100svh - 150px), 560px); }
-  #study-board-wrap, #gambit-board-wrap { width: min(92vw, calc(100svh - 190px), 520px); }  /* Beta 120: gambito igual ao puzzle em paisagem */
+  .board-wrap { width: min(100%, calc(100svh - 150px), 560px); }
+  #study-board-wrap, #gambit-board-wrap { width: min(100%, calc(100svh - 190px), 520px); }  /* Beta 120: gambito igual ao puzzle em paisagem */
 }
 @supports not (height: 100svh) {
   body { min-height: 100vh; }
@@ -865,7 +884,7 @@ body.beta-game-over #move-notation-wrap {
    e z-index de cada um) ficou em regra propria, na ordem de
    sempre — a contagem/ordem de z-index nao muda. */
 #guide-tour, #guide-capy { position: fixed; pointer-events: none; }
-#guide-tour { inset: 0; z-index: var(--z-guide); }
+#guide-tour { inset: 0; z-index: var(--z-guide-tour); }
 #guide-capy {
   left: 16px; top: 120px; width: 76px; height: 89px; z-index: var(--z-guide-character);
   transition: left .78s cubic-bezier(.22,.9,.28,1), top .78s cubic-bezier(.22,.9,.28,1);
@@ -1033,7 +1052,7 @@ body.beta-game-over #move-notation-wrap {
 /* Beta 36: análise estável, cabeçalho sem corte e Menu pós-jogo visível */
 body.replay-open { overflow: hidden; }
 #replay-sheet { height: 96dvh; max-height: 96dvh; overflow-anchor: none; }
-#replay-board-wrap { max-width: 420px; }
+#replay-board-wrap { width: min(100%, 420px); max-width: 100%; }
 @media (max-width: 767px) {
   #lobby-header-card { align-items: stretch; }
   #lobby-header-card > div:last-child {
@@ -1146,15 +1165,7 @@ body.beta-loser-black .board-piece[data-piece="k"] {
    Desktop: painel lateral rola por dentro em vez de cortar o
    fundo (pos-jogo + notacao estouravam os 620px). */
 @media (min-width: 768px) and (max-width: 1023px) {
-  body.beta-game-over #post-game-controls {
-    position: fixed; left: 12px; right: 12px;
-    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    background: rgba(13, 22, 18, .97);
-    border: 1px solid rgba(246,240,223,.18);
-    border-radius: 16px; padding: 10px;
-    box-shadow: 0 -8px 28px rgba(0,0,0,.5);
-    max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain;
-  }
+  body.beta-game-over #post-game-controls { position: static; padding: 4px 0; }
 }
 @media (min-width: 1024px) {
   #game-screen > .surface { overflow-y: auto; overflow-x: hidden; }

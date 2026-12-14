@@ -129,12 +129,12 @@ def winner_map():
 
 
 winners = winner_map()
-check(len(winners) == 2074, 'mapa de vencedores com 2074 entradas (Beta 295: ranks) (Beta 294: pos-jogo sticky)')
+check(len(winners) == 2094, 'mapa de vencedores com 2094 entradas (Beta 297: rolagem rank) (Beta 294: pos-jogo sticky)')
 hash_map = hashlib.sha256(json.dumps(
     {str(k): v for k, v in sorted(winners.items())},
     sort_keys=True).encode()).hexdigest()
-check(hash_map.startswith('b42e6992'),  # Beta 294
-      'mapa de vencedores re-travado na Beta 295 (molduras premium/pos-jogo)')
+check(hash_map.startswith('32d57265'),  # Beta 297: rolagem rank
+      'mapa de vencedores re-travado na Beta 297 (rolagem rank)')
 check(winners.get(((), '.study-theme-card:active', 'transform'))
       == 'scale(.98)',
       'vencedor transform do cartao de tema no :active')
@@ -176,8 +176,8 @@ for _name, text in fontes:
     for _ctx, _sel, body in parse(text):
         total_regras += 1
         total_decls += sum(1 for d in body.split(';') if ':' in d)
-check(total_regras == 611, '611 regras nas 4 fontes (Beta 294)')
-check(total_decls == 1640, '1640 declaracoes (Beta 294) nas 4 fontes')
+check(total_regras == 612, '612 regras (Beta 297: lista rola com a pagina no celular) nas 4 fontes (Beta 294)')
+check(total_decls == 1645, '1645 declaracoes (Beta 297) nas 4 fontes')
 
 # --- auditoria estrutural VII: consulta JS por classe morta ------------
 js_texts = re.findall(r'<script[^>]*>(.*?)</script>', tpl, re.S)

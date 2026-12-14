@@ -168,7 +168,7 @@ def regras_com(texto, seletor_exato):
 
 # --- 1. Fusoes: uma regra so, gemeo avulso fora ---------------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 611, '611 regras (Beta 292: picker-menu-up) (Beta 290: idioma/pos-jogo/queda) nas 4 fontes (achou %d)' % total)
+check(total == 612, '612 regras (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290: idioma/pos-jogo/queda) nas 4 fontes (achou %d)' % total)
 for texto, sel in (
         (css, '#board .square-55d63, #replay-moves'),
         (css, '#beta-highlights:empty, #beta-exit-focus, '

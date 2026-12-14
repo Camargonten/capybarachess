@@ -56,3 +56,15 @@ reabre correções das Betas 52–86. Status: `[ ]` pendente, `[x]` corrigido (c
 - Total: **32 bugs** — alta: 0 · média: 13 (A1, A2, A5, B1, B2, C1, C2, C3, C4, D1, D2, E1, E2) · baixa: 19.
 - Todas as 5 áreas tiveram bug novo confirmado.
 - Correções aplicadas na Beta 87 — todos os 32 itens marcados [x] com evidência em `tests/test_beta87_audit.py`.
+
+## Beta 297 — relatos do Gabriel no aparelho real (2026-12-13 23:57/23:59)
+
+- [x] **R1** — rolagem do rank no celular (`tests/test_beta297.py`). Lista interna abaixo da dobra + overscroll contido + content-visibility nas linhas + poll de 15s zerando scrollTop: nao rolava e a linha #1 aparecia cortada. No celular a lista rola com a pagina (rank online/Bermuda, clubes, missoes); poll preserva scrollTop.
+- [x] **R2** — busca de nick no rank (`tests/test_beta297.py`). Padrao LIKE apagava `_`/`%` do termo: nick com underscore nunca casava (SQLite e PostgreSQL). Escape unico `_like_escape` + ESCAPE; Bermuda sem exigir perfil no modo; segunda passada sem acento; Enter no campo; erro visivel.
+- [x] **R3** — busca em Amigos escondia a propria conta (`tests/test_beta297.py`). Propria conta aparece marcada "Voce", sem Adicionar/Desafiar.
+- [x] **R4** — itens premium + 100 pentacoins da conta ADM (`tests/test_beta297.py`). grant_admin_premium so rodava p/ is_admin='1'; quem resgatou o codigo ADM (unlock_all, sem privilegio admin) nao recebia catalogo premium novo nem 100P (nao existia a concessao). Retroativo pela linha em promo_redemptions (sem vazar p/ conta comum/promo publico), 100P uma vez via pentacoin_grants, resgate novo ja entrega na hora. Se a papinoelLouco nunca resgatou, vale no resgate futuro.
+- [ ] **R5 (proxima beta, pedido do Gabriel)** — servidor muito lento em producao (pedido de amizade, atualizar rank, tudo demorando). Nao mexer na 297 alem do que busca/rolagem exigem; performance e a frente da beta seguinte.
+- [ ] **R6 (proxima beta, pedido do Gabriel)** — link de desafio nao cai na partida ao acessar (muita latencia); fluidez declarada foco principal do jogo, junto com a lentidao geral do R5 (amizade/rank/requisicoes). Fora da 297.
+- [x] **R7** — perfil do amigo nao abria ao tocar (print 00:24). O botao existia, mas o modal so abria depois do fetch /players: com servidor lento o toque parecia morto, e so o botao (nao a linha) era clicavel. Modal abre na hora com Carregando (vale amigos/ranks/clube/busca/partida), linha inteira do amigo clicavel, Conversar com stopPropagation.
+- [ ] **R8 (proxima beta)** — pedido de desafio direto nunca chega para a pessoa + latencia urgente (junto do R5/R6, fluidez foco principal).
+- [x] **R9** — tempo personalizado so mostrava "240 s + 3 s" (print 00:25). Campos rotulados Tempo inicial [min][s] + Acrescimo por lance [s] com previa ao vivo (4+3 — 4 minutos + 3 segundos por lance), nos dois lugares (direto e link), 11 idiomas, regra do servidor igual.

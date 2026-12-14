@@ -71,10 +71,10 @@ def register(c, username):
 html = read('templates', 'index.html', 'index.html')
 
 # --- Versão (atualizada na Beta 90) -----------------------------------------
-check("'0.9.0-beta.296'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta296' in html and '?v=beta90' not in html, 'assets ?v=beta296')
-check('capybara-beta-shell-v296' in read('static', 'sw.js'), 'service worker v90')
-check('?v=beta296' in read('static', 'sw.js'), 'precache do SW em beta93')
+check("'0.9.0-beta.300'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta300' in html and '?v=beta90' not in html, 'assets ?v=beta300')
+check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'service worker v90')
+check('?v=beta300' in read('static', 'sw.js'), 'precache do SW em beta93')
 
 a = client(); register(a, 'audit90a')
 b = client(); register(b, 'audit90b')

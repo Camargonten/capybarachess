@@ -155,11 +155,11 @@ def regras_com(texto, seletor_exato, ctx):
 
 # --- 1. Fatoracao ----------------------------------------------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 611, '611 regras (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 612, '612 regras (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 total_decls = sum(len(decls(r[2])) for _nome, texto in fontes
                   for r in parse(texto))
-check(total_decls == 1640,  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
-      '1640 declaracoes textuais (Beta 290) (achou %d)' % total_decls)
+check(total_decls == 1645,  # Beta 297: rolagem rank  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
+      '1645 declaracoes textuais (Beta 297) (achou %d)' % total_decls)
 COMUM = ('#study-board, #gambit-board, #study-arrow, #gambit-arrow, '
          '.board-arrow-svg')
 regras = regras_com(css, COMUM, ())
@@ -202,8 +202,8 @@ for _nome, texto in fontes:
         for s in split_sel(sel):
             for p, _v in decls(body):
                 chaves.add((c, s, p))
-check(len(chaves) == 2074,  # Beta 290
-      'mapa vencedor com 2074 entradas (Beta 295: ranks) (Beta 294) (achou %d)' % len(chaves))
+check(len(chaves) == 2094,  # Beta 290
+      'mapa vencedor com 2094 entradas (Beta 297: rolagem rank) (Beta 295: ranks) (achou %d)' % len(chaves))
 # O resto dos tabuleiros e gemeo da regra de botoes (declaracao
 # unica touch-action): a dupla fica pinnada aqui e nas Betas
 # 175 a 182, que seguem travando o conjunto completo de gemeas.

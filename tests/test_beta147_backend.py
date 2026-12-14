@@ -30,7 +30,7 @@ def read(*parts):
         return f.read()
 
 
-check("'0.9.0-beta.296'" in read('core', 'config.py'),
+check("'0.9.0-beta.300'" in read('core', 'config.py'),
       'APP_VERSION beta.204 (integrador sobe)')
 
 from _csrf_client import install  # noqa: E402

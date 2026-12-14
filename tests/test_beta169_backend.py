@@ -49,7 +49,7 @@ def read(*parts):
         return f.read()
 
 
-check("'0.9.0-beta.296'" in read('core', 'config.py'),
+check("'0.9.0-beta.300'" in read('core', 'config.py'),
       'APP_VERSION beta.204')
 
 # --- auditoria estatica: valores, contagens, nenhum literal antigo ----
@@ -58,7 +58,7 @@ ESPERADAS = {
     'PRESENCE_ONLINE_WINDOW_SECONDS': 90,
     'PRESENCE_FUTURE_TOLERANCE_SECONDS': 5,
     'PRESENCE_PING_MIN_INTERVAL_SECONDS': 30,
-    'DIRECT_CHALLENGE_TTL_MINUTES': 2,
+    'DIRECT_CHALLENGE_TTL_MINUTES': 30,
     'DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS': 5,
     'DIRECT_CHALLENGE_DECLINE_COOLDOWN_MINUTES': 10,
     'DIRECT_CHALLENGE_DECLINE_FUTURE_TOLERANCE_MINUTES': 5,

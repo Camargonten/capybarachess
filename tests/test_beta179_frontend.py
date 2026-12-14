@@ -175,11 +175,11 @@ def regras_com(texto, seletor_exato, ctx):
 # --- 1. Fatoracoes -----------------------------------------------
 M767 = ('@media (max-width: 767px)',)
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 611, '611 regras (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 612, '612 regras (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 total_decls = sum(len(decls(r[2])) for _nome, texto in fontes
                   for r in parse(texto))
-check(total_decls == 1640,  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
-      '1640 declaracoes textuais (Beta 290) (achou %d)' % total_decls)
+check(total_decls == 1645,  # Beta 297: rolagem rank  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
+      '1645 declaracoes textuais (Beta 297) (achou %d)' % total_decls)
 for sel, n in (
         ('.menu-icon, .header-icon', 3),
         ('.camargo-guide-svg .camargo-upper, '
@@ -314,7 +314,10 @@ PINADAS = {
         ],  # Beta 187: gemea do padding fundida, nao e mais gemea
     ('beta', ()): [
         # Beta 295: frame_penta_solar/promotion nao sao mais gemeas
-        '#post-game-controls > *', '#rank-search-results > *',  # Beta 295: flex:none ranks/pos-jogo
+        '#post-game-controls > *',  # Beta 295: flex:none pos-jogo
+        '#online-ranking-list > *, #classic-ranking-list > *, '
+        '#club-list-container > *, #missions-done-list > *, '
+        '#rank-search-results > *',  # Beta 297: flex:none listas
         '#study-board, #gambit-board', 'button, select, input',  # Beta 183: gemeas touch-action
         'body.beta-hide-coords #board .notation-322f9',
         'body.beta-focus #game-screen > .surface, body.beta-focus #beta-immersion',  # Beta 185: fundido

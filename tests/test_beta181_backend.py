@@ -185,7 +185,7 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(auth_src) ==
-      '7c8d2bd2ece7005053b86a6d47df7e24f670bece73a00aec2cf08200dfaf8787',
+      '84ae2f5b7e5ae4c50d1f56cfecf70129c23f19ffdf8a032671d95b9f2bf64ba7',
       'AST normalizado identico ao da Beta 180 (hash travado)')
 _backup = '/tmp/auth-beta180-original.py'
 if os.path.exists(_backup):

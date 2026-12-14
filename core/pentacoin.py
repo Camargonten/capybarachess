@@ -54,6 +54,10 @@ PENTACOIN_GRANTS = {
     'diploma_lendario': 2,
     'seal_stockfish': 3,
     'seal_super_gm': 2,
+    # Beta 297: conta que resgatou o codigo ADM (unlock_all)
+    # recebe 100 pentacoins uma unica vez. Antes nao existia
+    # concessao nenhuma e o saldo da conta ADM ficava 0.
+    'adm_unlock_100': 100,
 }
 
 
@@ -89,3 +93,39 @@ def grant_admin_premium(conn, username, inventory):
         "UPDATE users SET inventory = ? WHERE CAST(username AS TEXT) = ?",
         (_json.dumps(sorted(current)), username))
     return sorted(current)
+
+
+def has_adm_unlock(conn, username):
+    """Beta 297: a conta resgatou o codigo ADM (unlock_all)?
+
+    Detecta pela linha em promo_redemptions: as promos publicas
+    escassas tem chaves de armazenamento conhecidas; qualquer
+    outra linha e o unlock_all (hash atual, hash de codigo
+    rotacionado ou linha legada em texto puro). Sem isso, quem
+    resgatou o codigo ADM antes desta beta nunca recebia o
+    catalogo premium nem os 100P — grant_admin_premium so rodava
+    para is_admin='1' e o promo nao concede privilegio admin
+    (nem deve). Conta comum e promo publico nao casam.
+    """
+    if not username:
+        return False
+    from core.constants import scarce_promo_storage_keys
+    public_keys = set(scarce_promo_storage_keys())
+    rows = conn.execute(
+        "SELECT CAST(code AS TEXT) AS code FROM promo_redemptions "
+        "WHERE CAST(username AS TEXT) = ?", (username,)).fetchall()
+    return any(str(row['code']) not in public_keys for row in rows)
+
+
+def grant_adm_unlock_benefits(conn, username, inventory):
+    """Beta 297: beneficios do unlock_all, idempotentes.
+
+    Todo o catalogo PENTACOIN_ITEMS (itens futuros entram na
+    proxima chamada, como grant_admin_premium) + 100 pentacoins
+    uma unica vez via pentacoin_grants (grant_key propria, PK
+    anti-duplicacao; relogin/redeploy nao duplica e saldo
+    existente nunca reduz). Devolve (inventario, pentacoins
+    concedidos agora)."""
+    updated = grant_admin_premium(conn, username, inventory)
+    granted = grant_pentacoins(conn, username, 'adm_unlock_100')
+    return updated, granted

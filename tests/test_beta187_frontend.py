@@ -119,14 +119,14 @@ for _name, text in fontes:
             for k, v in decls.items():
                 winners[(ctx, one, k)] = v
 
-check(len(winners) == 2074, 'mapa de vencedores com 2074 entradas (Beta 295: ranks) (Beta 294: pos-jogo sticky)')
+check(len(winners) == 2094, 'mapa de vencedores com 2094 entradas (Beta 297: rolagem rank) (Beta 294: pos-jogo sticky)')
 hash_map = hashlib.sha256(json.dumps(
     {str(k): v for k, v in sorted(winners.items())},
     sort_keys=True).encode()).hexdigest()
-check(hash_map.startswith('b42e6992'),  # Beta 294
-      'mapa de vencedores re-travado na Beta 295 (molduras premium/pos-jogo)')
-check(total_regras == 611, '611 regras nas 4 fontes (Beta 294)')
-check(total_decls == 1640, '1640 declaracoes (Beta 294) nas 4 fontes')
+check(hash_map.startswith('32d57265'),  # Beta 297: rolagem rank
+      'mapa de vencedores re-travado na Beta 297 (rolagem rank)')
+check(total_regras == 612, '612 regras (Beta 297: lista rola com a pagina no celular) nas 4 fontes (Beta 294)')
+check(total_decls == 1645, '1645 declaracoes (Beta 297) nas 4 fontes')
 
 ctx_mobile = ('@media (max-width: 767px)',)
 for seletor in ('#ranks-area', '#clubs-area', '#missions-area',
