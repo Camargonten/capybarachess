@@ -77,7 +77,8 @@ data = resp.get_json() or {}
 check(resp.status_code == 200 and abs(data.get('black_time', -1) - 595) < 0.6,
       '10+5 bot pensou 10 s -> 9:55 (black_time=%s)' % data.get('black_time'))
 
-# 3) Resgate no /state: bot parado/pensando ha 10 s em 10+5 -> 9:55.
+# 3) Resgate no /state: bot pensou 10 s (think_ms) em 10+5 -> 9:55.
+# Beta 295: ausencia do jogador nao cobra o bot; so o think_ms.
 fen_b = ('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR '
          'b KQkq - 0 1')
 with get_db() as conn:
@@ -89,7 +90,7 @@ with get_db() as conn:
         "'relogio294','bot',600,5,605,600,?,?,"
         "'[{\"uci\":\"e2e4\",\"turn\":\"w\"}]','b','active',16,3000,0)",
         (time.time() - 10, fen_b))
-game_mod._bot_move_strict = lambda *a, **k: ('e7e5', 0)
+game_mod._bot_move_strict = lambda *a, **k: ('e7e5', 10000)  # Beta 295: pensou 10s
 try:
     resp = player.get('/game/clock294b/state?username=relogio294')
 finally:

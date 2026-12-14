@@ -168,7 +168,7 @@ def regras_com(texto, seletor_exato):
 
 # --- 1. Fusoes: uma regra so, gemeo avulso fora ---------------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 607, '607 regras (Beta 292: picker-menu-up) (Beta 290: idioma/pos-jogo/queda) nas 4 fontes (achou %d)' % total)
+check(total == 611, '611 regras (Beta 292: picker-menu-up) (Beta 290: idioma/pos-jogo/queda) nas 4 fontes (achou %d)' % total)
 for texto, sel in (
         (css, '#board .square-55d63, #replay-moves'),
         (css, '#beta-highlights:empty, #beta-exit-focus, '
@@ -267,7 +267,8 @@ CONHECIDAS = {
     'list-style', 'margin', 'margin-bottom', 'margin-inline',
     'margin-left', 'margin-right', 'margin-top', 'mask-image',
     'max-height', 'max-width', 'min-height', 'min-width',
-    'object-fit', 'object-position', 'opacity', 'outline',
+    'object-fit', 'object-position', 'opacity', 'order',  # Beta 295: Voltar ao Menu primeiro
+    'clip-path', 'outline',  # Beta 295: moldura premium frost
     'outline-offset', 'overflow', 'overflow-anchor',
     'overflow-wrap', 'overflow-x', 'overflow-y',
     'overscroll-behavior', 'padding', 'padding-bottom',

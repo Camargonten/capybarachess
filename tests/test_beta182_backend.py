@@ -124,7 +124,7 @@ _VALORES.update({
     'BOT_RATING_MIN': 200,
     'BOT_RATING_MAX': 3000,
     # Beta 190 (300#100): faixas do bot e limiares do ritmo longo
-    'GAME_BOT_OFFICIAL_MAX_NUMBER': 12,
+    'GAME_BOT_OFFICIAL_MAX_NUMBER': 13,  # Beta 295: Mendes
     'GAME_BOT_BONUS_MIN_NUMBER': 701,
     'GAME_FIRST_MOVE_LONG_INITIAL_SECONDS': 900,
     'GAME_FIRST_MOVE_LONGER_INITIAL_SECONDS': 1800,
@@ -233,7 +233,7 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(game_src) ==
-      '981eeabead188c4204a8e5398da3d1e02bdf3e488b013345c4108440213bc0d1',  # Beta 294: identidade/relogio  # Beta 197: retravado com LOW_CLOCK_THRESHOLD no _VALORES (dump igual ao da Beta 196 sob o mesmo _VALORES)
+      '5da2ad94ddcacedec0708ced8f786d1a6870a7c573dbdb832a4a371abc33b6dd',  # Beta 294: identidade/relogio  # Beta 197: retravado com LOW_CLOCK_THRESHOLD no _VALORES (dump igual ao da Beta 196 sob o mesmo _VALORES)
       'AST normalizado (so tetos de rate) confere com o hash travado '
       'na Beta 185 (constantes de resgate/faixa mudaram o AST cru)')
 _backup = '/tmp/game-beta182-original.py'

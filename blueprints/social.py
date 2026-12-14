@@ -1146,7 +1146,7 @@ def player_profile(username):
         username = _canonical_username(conn, username)
         player = conn.execute(
             # Beta 116 (S12): CAST casa username gravado em BLOB (era 404).
-            "SELECT id, username, display_name, bio, rating, avatar, country_code, active_banner, active_frame FROM users WHERE CAST(username AS TEXT) = ?",
+            "SELECT id, username, display_name, bio, rating, avatar, country_code, active_banner, active_frame, inventory FROM users WHERE CAST(username AS TEXT) = ?",
             (username,)
         ).fetchone()
         if not player:
@@ -1253,6 +1253,10 @@ def player_profile(username):
         **_avatar_fields(player['avatar'], known_hashes, username),  # Beta 93/157 (300#149)
         "active_banner": _as_text(player['active_banner']),  # Beta 93
         "active_frame": _as_text(player['active_frame']),  # Beta 93
+        # Beta 295: nome brilhante/aura premium no perfil publico
+        # (posse no inventario; sem expor o inventario inteiro).
+        "name_effect": '"name_effect_penta"' in _as_text(player['inventory']),
+        "aura": '"aura_penta"' in _as_text(player['inventory']),
         "online": online,
         "stats": {
             "played": stats['played'] or 0,

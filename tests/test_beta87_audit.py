@@ -51,9 +51,9 @@ social_py = read('blueprints', 'social.py')
 user_py = read('blueprints', 'user.py')
 
 # --- Versão ---------------------------------------------------------------
-check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta294' in html and '?v=beta86' not in html, 'assets ?v=beta294')
-check('capybara-beta-shell-v294' in read('static', 'sw.js'), 'service worker v87')
+check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta295' in html and '?v=beta86' not in html, 'assets ?v=beta295')
+check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'service worker v87')
 
 # --- A1: missão com progress/completed em texto volta a avançar ----------
 from blueprints.game import update_missions_progress  # noqa: E402

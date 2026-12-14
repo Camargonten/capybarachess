@@ -17,7 +17,7 @@ que nao existiam em nenhum dicionario zh/uk/tr/ar (caíam
 para o inglês nesses idiomas: aberturas/defesas, abortar,
 erros de missões/perfil, revanche, presentes, xeque e
 tempo baixo), traduzidas de verdade e inseridas em
-additionalPagePhrases, total 1246 frases (Beta 292) por idioma nos +4.
+additionalPagePhrases, total 1262 frases (Beta 292) por idioma nos +4.
 Recontagem pela extracao do teste: 0 chaves do
 featurePhrases.en faltando nos +4; o fallback PT dos 7
 idiomas e frases dinamicas seguem registrados no item
@@ -73,8 +73,8 @@ def main():
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.294'" in read('core', 'config.py'),
-          'APP_VERSION beta.294')
+    check("'0.9.0-beta.295'" in read('core', 'config.py'),
+          'APP_VERSION beta.295')
     # featurePhrases.en: base da fatia (581 chaves).
     feat_en = pares(bloco(tpl, 'featurePhrases', 'en'))
     check(len(feat_en) == 1122,  # Beta 293: feature mesclado
@@ -86,8 +86,8 @@ def main():
     for lang in ('zh', 'uk', 'tr', 'ar'):
         d = pares(bloco(tpl, 'additionalPagePhrases', lang))
         par_por_lang[lang] = d
-        check(len(d) == 1246,  # Beta 292: +Trocar de conta
-              'additionalPagePhrases %s: 1246 frases (Beta 292) (%d)'
+        check(len(d) == 1298,  # Beta 292: +Trocar de conta
+              'additionalPagePhrases %s: 1298 frases (Beta 292) (%d)'
               % (lang, len(d)))
         ruins = [k for k, v in d.items()
                  if not v.strip() or placeholders(k) != placeholders(v)]
@@ -95,8 +95,8 @@ def main():
               'additionalPagePhrases %s: sem vazia e placeholders '
               'iguais (%d problemas)' % (lang, len(ruins)))
         faltam = [k for k in feat_en if k not in d]
-        check(len(faltam) == 127,  # Beta 293: feature mesclado
-              'additionalPagePhrases %s: 127 chaves do featurePhrases '
+        check(len(faltam) == 122,  # Beta 295: frases novas nos +4
+              'additionalPagePhrases %s: 122 chaves do featurePhrases '
               'faltando (%d)' % (lang, len(faltam)))
     # As 96 chaves da fatia 19 existem nos 4 idiomas.
     novas = [

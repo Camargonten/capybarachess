@@ -43,7 +43,11 @@ c2.post('/register', json={'username':'comum294','password':'Capy!294xyz'})
 inv = c2.get('/auth/me').get_json()['inventory']
 check(not (set(PENTACOIN_ITEMS) & set(inv)), 'comum nao recebe premium')
 tpl = open('templates/index.html/index.html', encoding='utf-8').read()
-check('pentacoin.svg' in tpl and 'renderPentacoinShop' in tpl, 'cliente pentacoin')
+# Beta 295: aba separada removida por pedido do Gabriel; premium
+# mora nas abas normais (Capas/Pecas/Molduras) com selo e previa real.
+check('pentacoin.svg' in tpl and 'renderPentacoinShop' not in tpl
+      and 'tab-shop-premium' not in tpl and 'isPentaItem' in tpl
+      and 'pentaBadgeHtml' in tpl, 'cliente pentacoin sem aba separada')
 css = open('static/capybara-beta.css', encoding='utf-8').read()
 check('penta-shine' in css and 'prefers-reduced-motion' in css, 'animacao + reduced')
 print('ERROS:', erros or 'nenhum')

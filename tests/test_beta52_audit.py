@@ -178,9 +178,9 @@ check(old['winner'] == 'draw' and old['status'] in ('resigned', 'insufficient_ma
       f"abandono contra rei pelado vira empate (winner={old['winner']})")
 
 # --- versão -----------------------------------------------------------------
-check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v294' in read('static', 'sw.js'), 'service worker v63')
-check('?v=beta294' in read('templates', 'index.html', 'index.html'), 'assets na versão beta52')
+check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'service worker v63')
+check('?v=beta295' in read('templates', 'index.html', 'index.html'), 'assets na versão beta52')
 
 if errors:
     print(f'\n{len(errors)} falha(s): {errors}')

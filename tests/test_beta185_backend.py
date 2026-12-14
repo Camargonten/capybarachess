@@ -92,7 +92,7 @@ check('2147483647 if open_above' not in game_src,
 check('max(100, min(10000' not in game_src,
       'clamp de rating sem literal nos usos')
 
-# --- AST normalizado identico ao da Beta 184 ---------------------------
+# --- AST normalizado re-travado na Beta 295 (relogio/Mendes/Stockfish) ---------------------------
 # Substituem-se tambem as 4 constantes da Beta 184: sem isso os
 # nomes delas restariam no AST e o hash nao compararia com o
 # travado na Beta 184 (que as substitui).
@@ -115,7 +115,7 @@ VALS.update({
     'BOT_RATING_MIN': 200,
     'BOT_RATING_MAX': 3000,
     # Beta 190 (300#100): faixas do bot e limiares do ritmo longo
-    'GAME_BOT_OFFICIAL_MAX_NUMBER': 12,
+    'GAME_BOT_OFFICIAL_MAX_NUMBER': 13,  # Beta 295: Mendes
     'GAME_BOT_BONUS_MIN_NUMBER': 701,
     'GAME_FIRST_MOVE_LONG_INITIAL_SECONDS': 900,
     'GAME_FIRST_MOVE_LONGER_INITIAL_SECONDS': 1800,
@@ -287,7 +287,7 @@ def _hash_normalizado():
 # dia), nao foi extracao de constante. A trava segue valendo daqui
 # para frente: mudanca de comportamento nova re-trava com motivo.
 check(_hash_normalizado()
-      == '0e44cdf356a25b75f0aac413defea5694609831c13f660e3907b261f43e62c81',  # Beta 289 final: fusao Lotes B+C
+      == 'da11385b2149c6cf6f4ae9ff2e29aad998fd67bbd1178033b31a959765e14b15',  # Beta 289 final: fusao Lotes B+C
       'AST normalizado identico ao da Beta 294 (re-travado: tempo so desafio) (Lotes B+C)')
 
 # --- constantes no modulo real ------------------------------------------

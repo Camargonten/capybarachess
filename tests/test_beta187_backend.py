@@ -105,7 +105,7 @@ VALS = {
     'BOT_RATING_MIN': 200,
     'BOT_RATING_MAX': 3000,
     # Beta 190 (300#100): faixas do bot e limiares do ritmo longo
-    'GAME_BOT_OFFICIAL_MAX_NUMBER': 12,
+    'GAME_BOT_OFFICIAL_MAX_NUMBER': 13,  # Beta 295: Mendes
     'GAME_BOT_BONUS_MIN_NUMBER': 701,
     'GAME_FIRST_MOVE_LONG_INITIAL_SECONDS': 900,
     'GAME_FIRST_MOVE_LONGER_INITIAL_SECONDS': 1800,
@@ -219,8 +219,8 @@ def _hash_normalizado():
 
 
 check(_hash_normalizado()
-      == 'a1546a3a5f853d1c1391da36e1b57ff478b0e40952fd10c2eb12695cedaabf2b',
-      'AST normalizado identico ao da Beta 294 (re-travado: tempo so desafio) (re-travado; antes Beta 186 (mesmos valores)')
+      == '921b258dd0ce9499a882a9018335fa03c8eaae42ebeed490181ead47d9148452',
+      'AST normalizado re-travado na Beta 295 (relogio/Mendes/Stockfish) (re-travado: tempo so desafio) (re-travado; antes Beta 186 (mesmos valores)')
 
 # --- constantes no modulo real ------------------------------------------
 import blueprints.game as game  # noqa: E402

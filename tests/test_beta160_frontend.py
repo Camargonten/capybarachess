@@ -84,7 +84,7 @@ for trecho in (
 
 # Seguranca intacta: nenhum escapeHtml/innerHTML a mais ou a menos
 # (contagens da Beta 159), sem texto novo para traduzir.
-check(tpl.count('escapeHtml(') == 286, 'escapeHtml intacto (286, Beta 294)')
+check(tpl.count('escapeHtml(') == 287, 'escapeHtml intacto (287, Beta 295)')
 check(tpl.count('innerHTML') == 81, 'innerHTML auditado (81, Beta 294)')
 
 scripts = re.findall(r'<script>(.*?)</script>', tpl, re.S)

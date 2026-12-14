@@ -94,12 +94,12 @@ check('check_asset_signatures.py' in notice and 'cburnett' in notice,
       'NOTICE.md documenta assinatura + cburnett')
 
 # 8) Pinos de versao beta294.
-check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.294')
-check('capybara-beta-shell-v294' in read('static', 'sw.js'), 'SW shell-v294')
-check('?v=beta294' in read('templates', 'index.html', 'index.html'),
-      'template ?v=beta294')
-check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.294'),
-      'changelog no topo beta.294')
+check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.295')
+check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'SW shell-v295')
+check('?v=beta295' in read('templates', 'index.html', 'index.html'),
+      'template ?v=beta295')
+check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.295'),
+      'changelog no topo beta.295')
 
 print(f'\n{len(errors)} falha(s)')
 sys.exit(1 if errors else 0)

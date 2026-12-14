@@ -32,8 +32,8 @@ def read(*parts):
 
 tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
-check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v294' in read('static', 'sw.js') and '?v=beta294' in tpl, 'SW/assets beta116')
+check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v295' in read('static', 'sw.js') and '?v=beta295' in tpl, 'SW/assets beta116')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 check('localizeMissionTitle(mission.title)' in tpl and 'localizeEarnedNote(mission.earned_note)' in tpl,
       'F1 loadMissions localiza titulo/earned_note')
@@ -79,7 +79,7 @@ const helpLine=find(/const HELP_ITEMS/);
 const shopLine=find(/const shopCatalog/);
 let code="let currentLanguage='en';\n"+dictCode+"\n"+seg(missionFn,earnedFn-4)
  +"\n"+seg(earnedFn,sealFn-2)+"\n"+seg(staticFn,featureFn+7)+"\n"+seg(helpLine,helpLine)
- +"\n"+seg(shopLine,shopLine+9)
+ +"\n"+seg(shopLine,shopLine+19)  /* Beta 295: premium na loja */
  +";globalThis.__x={featurePhrases,additionalPagePhrases,pagePhrases,localizeMissionTitle,localizeEarnedNote,HELP_ITEMS,shopCatalog,setLang:l=>currentLanguage=l};";
 eval(code);
 const x=globalThis.__x, langs=['en','es','fr','ru','de','hi'];
@@ -93,7 +93,7 @@ for(const l of langs){x.setLang(l);
  const help=x.HELP_ITEMS.flat();
  ok(help.length===40&&help.every(p=>present(l,p)),l+' ajuda 40/40');
  const shop=x.shopCatalog.map(i=>i[1]);
- ok(shop.length===38&&shop.every(p=>present(l,p)),l+' loja 38/38');
+ ok(shop.length===72&&shop.every(p=>present(l,p)),l+' loja 72/72 (Beta 295 premium)');
  ok(['Comum','Rara','Épica','Lendária','Mítica'].every(p=>present(l,p)),l+' raridades 5/5');
  const notes=['Conquistada contra o tempo · 2026-12-01','Conquistada pelo rating recorde · 2026-12-01',
   'Conquistada nos Gambitos · 2026-12-01','Conquistada nos Estudos · 2026-12-01',

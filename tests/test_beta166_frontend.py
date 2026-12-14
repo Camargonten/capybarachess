@@ -231,7 +231,7 @@ for prop in ('touchAction', 'gridTemplateColumns', 'alignItems',
           'JS nao escreve style.' + prop)
 
 # Seguranca intacta: nenhum JS/template alterado nesta frente.
-check(tpl.count('escapeHtml(') == 286, 'escapeHtml intacto (286, Beta 294)')
+check(tpl.count('escapeHtml(') == 287, 'escapeHtml intacto (287, Beta 295)')
 check(tpl.count('innerHTML') == 81, 'innerHTML auditado (81, Beta 294)')
 
 print()

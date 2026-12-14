@@ -14,7 +14,7 @@ CLASSIC_LEGEND_COUNTRIES = [
 # Bots oficiais do Clássico (31–41), na ordem de CLASSIC_OFFICIAL_BOTS.
 CLASSIC_OFFICIAL_COUNTRIES = ["BR", "BR", "BR", "BR", "BR", "BR", "BR", "BR", "", "BR", ""]
 # Bots oficiais 1–12 do modo "Contra bot" (número -> país).
-OFFICIAL_BOT_COUNTRIES = {1: "BR", 2: "BR", 3: "BR", 4: "BR", 5: "BR", 6: "BR", 7: "BR", 8: "BR", 9: "", 10: "BR", 11: "", 12: "BR"}
+OFFICIAL_BOT_COUNTRIES = {1: "BR", 2: "BR", 3: "BR", 4: "BR", 5: "BR", 6: "BR", 7: "BR", 8: "BR", 9: "", 10: "BR", 11: "", 12: "BR", 13: "BR"}  # Beta 295: Mendes
 # Bots brasileiros extras (701+), na ordem de CLASSIC_BONUS_BOTS ("Alien de Gotham" é paródia americana).
 CLASSIC_BONUS_COUNTRIES = ["BR", "BR", "BR", "BR", "BR", "BR", "BR", "US", "BR", "BR", "BR"]
 

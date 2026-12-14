@@ -37,11 +37,11 @@ abc = read('static', 'capybara-abc.js')
 kids = read('static', 'capybara-kids.js')
 
 # --- Versão consistente (config, SW, template) ---
-check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.294')
-check('capybara-beta-shell-v294' in read('static', 'sw.js'), 'SW shell-v294')
-check('capybara-kids.js?v=beta294' in tpl and 'capybara-abc.js?v=beta294' in tpl,
+check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.295')
+check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'SW shell-v295')
+check('capybara-kids.js?v=beta295' in tpl and 'capybara-abc.js?v=beta295' in tpl,
       'loaders Kids/ABC versionados beta253')
-check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.294'),
+check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.295'),
       'changelog abre na Beta 236')
 check(tpl.count('body.beta-focus #connection-toast') == 1,
       'regra CSS do toast em modo foco preservada (1x)')
@@ -57,8 +57,9 @@ check("pieces: { b5: 'wN', a8: 'bR', e8: 'bK', e1: 'wK' }, from: 'b5', targets: 
       'garfo: cavalo em b5 vai para c7 (xeque no rei e na torre)')
 check("pieces: { c4: 'wB', c6: 'bN', e8: 'bK', e1: 'wK' }, from: 'c4', targets: ['b5']" in abc,
       'cravada: bispo em c4 prende o cavalo em c6 contra o rei em e8')
-check("pieces: { e1: 'wR', e6: 'bK', e8: 'bQ', a1: 'wK' }, from: 'e1', targets: ['e4']" in abc,
-      'espeto: torre em e1 vai para e4 (xeque no rei, dama atrás)')
+check("pieces: { d1: 'wR', e6: 'bK', e8: 'bQ', a1: 'wK' }" in abc
+      and "from: 'd1', targets: ['e1']" in abc,
+      'espeto: torre em d1 vai para e1 (xeque no rei, dama atrás; Beta 295)')
 check('Garfo, cravada e espeto' not in abc
       and 'Fork, pin and skewer' not in abc
       and 'Gabel, Fessel und Spieß' not in abc,
@@ -102,12 +103,14 @@ b.turn = chess.BLACK
 knight_moves = [m for m in b.legal_moves if m.from_square == chess.C6]
 check(not knight_moves, 'cravada: cavalo preto preso, sem lance legal')
 
-# Espeto: Re4+ dá xeque no rei em e6 com a dama em e8 atrás dele.
-b = board_from({'e1': 'wR', 'e6': 'bK', 'e8': 'bQ', 'a1': 'wK'})
-move = chess.Move.from_uci('e1e4')
-check(move in b.legal_moves, 'espeto: e1e4 é lance legal')
+# Espeto: Re1+ dá xeque no rei em e6 com a dama em e8 atrás dele.
+# Beta 295: antes a torre ja comecava em e1 dando xeque (ilegal).
+b = board_from({'d1': 'wR', 'e6': 'bK', 'e8': 'bQ', 'a1': 'wK'})
+check(not b.is_check(), 'espeto: posicao inicial sem xeque')
+move = chess.Move.from_uci('d1e1')
+check(move in b.legal_moves, 'espeto: d1e1 é lance legal')
 b.push(move)
-check(b.is_check() and chess.E6 in b.attacks(chess.E4),
+check(b.is_check() and chess.E6 in b.attacks(chess.E1),
       'espeto: xeque no rei em e6 pela coluna, dama em e8 atrás')
 
 # --- Textos dos três capítulos nos 7 idiomas ---

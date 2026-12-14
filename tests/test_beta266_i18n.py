@@ -78,8 +78,8 @@ def main():
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.294'" in read('core', 'config.py'),
-          'APP_VERSION beta.294')
+    check("'0.9.0-beta.295'" in read('core', 'config.py'),
+          'APP_VERSION beta.295')
     # featurePhrases.en: base (581 chaves).
     feat_en = pares(bloco(tpl, 'featurePhrases', 'en'))
     check(len(feat_en) == 1122,  # Beta 293: feature mesclado
@@ -89,16 +89,16 @@ def main():
     for lang in ('zh', 'uk', 'tr', 'ar'):
         d = pares(bloco(tpl, 'additionalPagePhrases', lang))
         par_por_lang[lang] = d
-        check(len(d) == 1246,  # Beta 292: +Trocar de conta
-              'additionalPagePhrases %s: 1246 frases (Beta 292) (%d)' % (lang, len(d)))
+        check(len(d) == 1298,  # Beta 292: +Trocar de conta
+              'additionalPagePhrases %s: 1298 frases (Beta 292) (%d)' % (lang, len(d)))
         ruins = [k for k, v in d.items()
                  if not v.strip() or placeholders(k) != placeholders(v)]
         check(not ruins,
               'additionalPagePhrases %s: sem vazia e placeholders '
               'iguais (%d problemas)' % (lang, len(ruins)))
         faltam = [k for k in feat_en if k not in d]
-        check(len(faltam) == 127,  # Beta 293: feature mesclado
-              'additionalPagePhrases %s: 127 chaves do featurePhrases '
+        check(len(faltam) == 122,  # Beta 293: feature mesclado
+              'additionalPagePhrases %s: 122 chaves do featurePhrases '
               'faltando (%d)' % (lang, len(faltam)))
     # Chaves beta* seguem fechadas nos +4 (regressao da fatia 26).
     beta_keys = set()
@@ -143,8 +143,8 @@ def main():
     bloco_bp = bloco_ate(tpl, 'const botPersonalities', 'const botEventLines')
     for lang in ('zh', 'uk', 'tr', 'ar'):
         achados = re.findall(r",%s:'((?:[^'\\]|\\.)*)'" % lang, bloco_bp)
-        check(len(achados) == 24,
-              'botPersonalities %s: 24 falas (%d)' % (lang, len(achados)))
+        check(len(achados) == 26,
+              'botPersonalities %s: 26 falas (Beta 295: Mendes) (%d)' % (lang, len(achados)))
         check(all(v.strip() for v in achados),
               'botPersonalities %s: sem valor vazio' % lang)
     for frag in ("zh:'慢慢下，但别想占便宜。'", "uk:'Імперія не відступає.'",

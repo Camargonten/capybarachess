@@ -312,7 +312,7 @@
     // Lances provados legais com python-chess.
     { id: 'fork', icon: 'wN', demoPath: ['b5', 'c7'], pieces: { b5: 'wN', a8: 'bR', e8: 'bK', e1: 'wK' }, from: 'b5', targets: ['c7'] },
     { id: 'pin', icon: 'wB', demoPath: ['c4', 'b5'], pieces: { c4: 'wB', c6: 'bN', e8: 'bK', e1: 'wK' }, from: 'c4', targets: ['b5'] },
-    { id: 'skewer', icon: 'wR', demoPath: ['e1', 'e4'], pieces: { e1: 'wR', e6: 'bK', e8: 'bQ', a1: 'wK' }, from: 'e1', targets: ['e4'] },
+    { id: 'skewer', icon: 'wR', demoPath: ['d1', 'e1'], pieces: { d1: 'wR', e6: 'bK', e8: 'bQ', a1: 'wK' }, from: 'd1', targets: ['e1'] },  // Beta 295: torre em d1 (em e1 ja comecava dando xeque, posicao ilegal); Re1+ e o espeto
     // Fatia 5 (Beta 237): mate do pastor (Qxf7# com o bispo de c4
     // defendendo), defesa (Qf6 protege f7) e finais simples (peão
     // passado e6-e7). Lances provados legais com python-chess.

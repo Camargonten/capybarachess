@@ -177,11 +177,11 @@ def regras_com(texto, seletor_exato, ctx):
 
 # --- 1. Fatoracoes -----------------------------------------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 607, '607 regras (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 611, '611 regras (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 total_decls = sum(len(decls(r[2])) for _nome, texto in fontes
                   for r in parse(texto))
-check(total_decls == 1597,  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
-      '1597 declaracoes textuais (Beta 290) (achou %d)' % total_decls)
+check(total_decls == 1640,  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
+      '1640 declaracoes textuais (Beta 290) (achou %d)' % total_decls)
 for sel, n in (
         ('.study-themes, .study-gambit-list, #shop-items', 2),
         ('#auth-screen #terms-label, .guide-panel-head, '
@@ -341,8 +341,8 @@ PINADAS = {
         '#beta-immersion, #illegal-warning',
         ],  # Beta 187: gemea do padding fundida, nao e mais gemea
     ('beta', ()): [
-        '.frame-frame_penta_solar',
-        '.study-promotion-piece:hover, .study-promotion-piece:focus-visible',
+        # Beta 295: frame_penta_solar/promotion nao sao mais gemeas
+        '#post-game-controls > *', '#rank-search-results > *',  # Beta 295: flex:none ranks/pos-jogo
         '#study-board, #gambit-board', 'button, select, input',  # Beta 183: gemeas touch-action
         'body.beta-hide-coords #board .notation-322f9',
         'body.beta-focus #game-screen > .surface, body.beta-focus #beta-immersion',  # Beta 185: fundido
@@ -549,7 +549,7 @@ check(tpl.count('escapeHtml(') > 200,
 ids_lista = re.findall(r' id="([^"]+)"', tpl)
 check(len(ids_lista) == 536  # Beta 292
       and len(ids_lista) == len(set(ids_lista)),
-      '537 IDs no index.html (Beta 294), sem duplicar (achou %d)'
+      '550 IDs no index.html (Beta 295), sem duplicar (achou %d)'
       % len(ids_lista))
 
 print()

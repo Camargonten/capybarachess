@@ -35,9 +35,9 @@ kids = read('static', 'capybara-kids.js')
 css = read('static', 'capybara-learning.css')
 
 # --- Versão consistente (config, SW, template) ---
-check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.294')
-check('capybara-beta-shell-v294' in read('static', 'sw.js'), 'SW shell-v294')
-check('capybara-kids.js?v=beta294' in tpl and 'capybara-abc.js?v=beta294' in tpl,
+check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.295')
+check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'SW shell-v295')
+check('capybara-kids.js?v=beta295' in tpl and 'capybara-abc.js?v=beta295' in tpl,
       'loaders Kids/ABC versionados beta253')
 check(tpl.count('body.beta-focus #connection-toast') == 1,
       'regra CSS do toast em modo foco preservada (1x)')
@@ -62,8 +62,8 @@ for code in sorted(set(deck)):
 # --- Lógica da memória e do diploma no módulo ---
 check('function startMemory()' in kids and 'function renderMemory()' in kids,
       'tela do jogo de memória presente')
-check("if (MEMORY_DECK[a] === MEMORY_DECK[b])" in kids,
-      'par certo casa as duas cartas')
+check("if ((state.deck || MEMORY_DECK)[a] === (state.deck || MEMORY_DECK)[b])" in kids,
+      'par certo casa as duas cartas (deck embaralhado, Beta 295)')
 check('state.matched[a] = true; state.matched[b] = true;' in kids,
       'par certo fica aberto (matched)')
 check('if (state !== myState || state.mode !== \'memory\') return;' in kids,

@@ -341,6 +341,20 @@
     return puzzlesFor(theme).filter(function (p) { return state.solved[p.id]; }).length;
   }
 
+  // Beta 295 (print do Gabriel: Ataque 2/250 resolvido voltava
+  // igual ao retornar): o indice salvo apontava para o problema
+  // recem-resolvido. Ao abrir/continuar, pula resolvidos ate o
+  // proximo pendente (so repete se o tema inteiro estiver feito).
+  function firstUnsolvedIndex(list, start, solvedMap) {
+    if (!list.length) return 0;
+    var base = ((safeIndex(start) % list.length) + list.length) % list.length;
+    for (var step = 0; step < list.length; step++) {
+      var idx = (base + step) % list.length;
+      if (!solvedMap[list[idx].id]) return idx;
+    }
+    return base;
+  }
+
   function renderThemes() {
     loadState();
     var t = text();
@@ -353,7 +367,7 @@
     grid.innerHTML = '';
     THEMES.forEach(function (theme) {
       var list = puzzlesFor(theme);
-      var index = Math.min(safeIndex(state.indexByTheme[theme]), Math.max(0, list.length - 1));
+      var index = list.length ? firstUnsolvedIndex(list, state.indexByTheme[theme], state.solved) : 0;  // Beta 295
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'study-theme-card';
@@ -582,6 +596,7 @@
       var dailyIndex = list.findIndex(function (item) { return item.id === dailyOverrideId; });
       if (dailyIndex >= 0) index = dailyIndex;  // mostra o do dia, sem gravar no índice do tema
     } else {
+      index = firstUnsolvedIndex(list, index, state.solved);  // Beta 295
       state.indexByTheme[currentTheme] = index;
     }
     currentPuzzle = list[index];
@@ -836,6 +851,8 @@
     } else {
       state.indexByTheme[currentTheme] = (savedIndex + 1) % list.length;
     }
+    state.indexByTheme[currentTheme] = firstUnsolvedIndex(
+      list, state.indexByTheme[currentTheme], state.solved);  // Beta 295
     saveState();
     renderPuzzle();
   }
@@ -1124,6 +1141,9 @@
     exerciseStep = 0;
     gambitSelected = null;
     gambitCursor = defaultCursor(gambitOrientation());  // Beta 120
+    state.gambitIndexById[currentGambit.id] = firstUnsolvedIndex(
+      currentGambit.exercises, state.gambitIndexById[currentGambit.id],
+      state.gambitSolved);  // Beta 295: nao repete exercicio resolvido
     var exercise = currentExercise();
     gambitGame = new Chess(exercise.fen);
     hideGambitArrow();

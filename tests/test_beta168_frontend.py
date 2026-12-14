@@ -290,7 +290,7 @@ check('`frame-${' in tpl and '`effect-${type}`' in tpl,
       'prefixos dinamicos frame-/effect- provam as vivas')
 
 # Seguranca intacta: nenhum JS alterado nesta frente.
-check(tpl.count('escapeHtml(') == 286, 'escapeHtml intacto (286, Beta 294)')
+check(tpl.count('escapeHtml(') == 287, 'escapeHtml intacto (287, Beta 295)')
 check(tpl.count('innerHTML') == 81, 'innerHTML auditado (81, Beta 294)')
 ids = re.findall(r' id="([^"]+)"', tpl)
 check(len(ids) == len(set(ids)), 'sem IDs duplicados no index.html')

@@ -62,9 +62,9 @@ check('viewBox="0 0 120 140"' in guide and "#6d97bd" in guide,
 check("scale(1.15)" in avatar and "boina" in avatar,
       "avatars/camargo.svg busto enquadrado com boina")
 tpl = read("templates", "index.html", "index.html")
-check("/static/avatars/camargo.svg?v=beta294" in tpl,
+check("/static/avatars/camargo.svg?v=beta295" in tpl,
       "bot Camargo mapeado para o avatar de boina")
-check('id="gambit-guide-capy" src="/static/camargo-guide.svg?v=beta294"' in tpl,
+check('id="gambit-guide-capy" src="/static/camargo-guide.svg?v=beta295"' in tpl,
       "imagem do guia no gambito e o Camargo")
 
 # 3. ABC capitulo 1 com 32 pecas, largura e numeros de fileira.
@@ -98,13 +98,13 @@ beta_js = read("static", "capybara-beta.js")
 for bad in ("capivara guia", "capybara guide", "capybara guide."):
     check(bad not in beta_js.lower(), f"sem '{bad}' no popup global")
 check("Eu sou o Camargo, seu guia" in beta_js, "popup global se apresenta como Camargo")
-check("guideSvg" in kids and "camargo-guide.svg?v=beta294" in kids,
+check("guideSvg" in kids and "camargo-guide.svg?v=beta295" in kids,
       "guideSvg() do Kids e o Camargo")
 check("capivara guia também compete" not in tpl, "fala da Rafachess sem capivara guia")
 
 # 8. Versao e cache beta294.
-check("APP_VERSION = '0.9.0-beta.294'" in read("core", "config.py"), "APP_VERSION beta.294")
+check("APP_VERSION = '0.9.0-beta.295'" in read("core", "config.py"), "APP_VERSION beta.295")
 sw = read("static", "sw.js")
-check("capybara-beta-shell-v294" in sw and "?v=beta294" in sw, "SW cache beta294")
+check("capybara-beta-shell-v295" in sw and "?v=beta295" in sw, "SW cache beta294")
 
 print("test_beta294_claude_checklist: tudo verde")

@@ -110,29 +110,29 @@ function span() {
 const clock = { children: [span(), span()] };
 const seen = () => clock.children.map(c => c.textContent).join('');
 paintClock(clock, 180.4);
-if (seen() !== '03:00.000') throw new Error('180.4 -> ' + seen());
+if (seen() !== '03:00.00') throw new Error('180.4 -> ' + seen());  // Beta 295: centesimos
 const w1 = writes;
 paintClock(clock, 180.1);  // mesmo segundo exibido, acima de 20 s
 paintClock(clock, 180.9);
 if (writes !== w1) throw new Error('repintou mostrador igual >20s');
 paintClock(clock, 179.9);
-if (seen() !== '02:59.000') throw new Error('179.9 -> ' + seen());
+if (seen() !== '02:59.00') throw new Error('179.9 -> ' + seen());  // Beta 295: >=60s sem fracao
 paintClock(clock, 20.5);
-if (seen() !== '00:20.000') throw new Error('20.5 -> ' + seen());
+if (seen() !== '00:20.50') throw new Error('20.5 -> ' + seen());  // Beta 295: centesimos <60s
 const w2 = writes;
-paintClock(clock, 20.4);  // ainda 00:20.000 na tela
-if (writes !== w2) throw new Error('repintou 00:20.000 igual');
+paintClock(clock, 20.504);  // ainda 00:20.50 na tela (Beta 295)
+if (writes !== w2) throw new Error('repintou 00:20.50 igual');
 paintClock(clock, 19.999);
-if (seen() !== '00:19.999') throw new Error('19.999 -> ' + seen());
+if (seen() !== '00:19.99') throw new Error('19.999 -> ' + seen());  // Beta 295: duas casas
 paintClock(clock, NaN);
-if (seen() !== '00:00.000') throw new Error('NaN -> ' + seen());
+if (seen() !== '00:00.00') throw new Error('NaN -> ' + seen());
 paintClock(clock, -5);
-if (seen() !== '00:00.000') throw new Error('-5 -> ' + seen());
+if (seen() !== '00:00.00') throw new Error('-5 -> ' + seen());
 // Salto entre partidas: 0,180 s e 180 s nao compartilham a chave.
 paintClock(clock, 0.180);
-if (seen() !== '00:00.180') throw new Error('0.180 -> ' + seen());
+if (seen() !== '00:00.18') throw new Error('0.180 -> ' + seen());  // Beta 295
 paintClock(clock, 180.4);
-if (seen() !== '03:00.000') throw new Error('salto 180.4 -> ' + seen());
+if (seen() !== '03:00.00') throw new Error('salto 180.4 -> ' + seen());
 console.log('CLOCK_OK');
 """
 

@@ -670,6 +670,34 @@ def csrf_guard():
     return None
 
 
+# Beta 295 (item 3): cache do gzip de estaticos por arquivo. Sem ele,
+# cada abertura recomprimia puzzles/studies/i18n inteiros. A chave
+# inclui tamanho + ETag/Last-Modified: arquivo trocado nao serve
+# gzip velho. Teto pequeno, processo unico (Render 1 instancia).
+_STATIC_GZIP_CACHE = {}
+_STATIC_GZIP_CACHE_LOCK = Lock()
+_STATIC_GZIP_CACHE_MAX = 64
+_STATIC_GZIP_EXTENSIONS = ('.js', '.css', '.svg')
+
+
+def _gzip_static_body(path, response, body):
+    """Gzip de estatico com cache; None se nao vale comprimir."""
+    key = (path, len(body), response.headers.get('ETag', ''),
+           response.headers.get('Last-Modified', ''))
+    with _STATIC_GZIP_CACHE_LOCK:
+        cached = _STATIC_GZIP_CACHE.get(key)
+    if cached is not None:
+        return cached
+    compressed = gzip.compress(body, compresslevel=6)
+    if len(compressed) >= len(body):
+        return None
+    with _STATIC_GZIP_CACHE_LOCK:
+        if len(_STATIC_GZIP_CACHE) >= _STATIC_GZIP_CACHE_MAX:
+            _STATIC_GZIP_CACHE.clear()
+        _STATIC_GZIP_CACHE[key] = compressed
+    return compressed
+
+
 def apply_security_headers(response):
     """
     Aplica os Security Headers recomendados pela OWASP e NIST.
@@ -743,22 +771,43 @@ def apply_security_headers(response):
     # comprimiam; o HTML de ~1,2 MB e os i18n iam crus. So texto
     # grande, so com Accept-Encoding, nunca streaming/SSE
     # (direct_passthrough) nem resposta ja codificada.
+    # Beta 295 (item 3): a condicao acima excluia TODO /static/
+    # (send_file usa direct_passthrough), entao puzzles/studies/
+    # tailwind/i18n iam crus mesmo com Accept-Encoding: gzip -- a
+    # hospedagem tambem nao comprime (conferido no site no ar).
+    # Estatico de texto (.js/.css/.svg) com status 200 sai do
+    # passthrough e comprime com cache por arquivo. Nunca 206,
+    # nunca Range, nunca ja codificado.
+    _is_static_text = (
+        request.path.startswith('/static/')
+        and request.path.lower().endswith(_STATIC_GZIP_EXTENSIONS))
     if (response.status_code == 200
-            and not response.direct_passthrough
             and 'gzip' in request.headers.get('Accept-Encoding', '')
             and 'Content-Encoding' not in response.headers
-            and (response.mimetype.startswith('text/')
-                 or response.mimetype in ('application/json',
-                                          'application/javascript'))
-            and response.mimetype != 'text/event-stream'):
+            and 'Content-Range' not in response.headers
+            and 'Range' not in request.headers
+            and response.mimetype != 'text/event-stream'
+            and (_is_static_text
+                 or (not response.direct_passthrough
+                     and (response.mimetype.startswith('text/')
+                          or response.mimetype in ('application/json',
+                                                   'application/javascript'))))):
+        if _is_static_text:
+            response.direct_passthrough = False
         body = response.get_data()
         if len(body) > 1024:
-            compressed = gzip.compress(body, compresslevel=6)
-            if len(compressed) < len(body):
+            compressed = (_gzip_static_body(request.path, response, body)
+                          if _is_static_text
+                          else gzip.compress(body, compresslevel=6))
+            if compressed is not None and len(compressed) < len(body):
                 response.set_data(compressed)
                 response.headers['Content-Encoding'] = 'gzip'
                 response.headers['Content-Length'] = str(len(compressed))
-                response.headers['Vary'] = 'Accept-Encoding'
+                _vary = response.headers.get('Vary', '')
+                if 'accept-encoding' not in _vary.lower():
+                    response.headers['Vary'] = (
+                        f'{_vary}, Accept-Encoding' if _vary
+                        else 'Accept-Encoding')
                 response.headers.pop('ETag', None)
     return response
 

@@ -118,7 +118,7 @@ VALS = {
     'GAME_PVP_COINS_BY_MODE': {'bullet': {'win': 15, 'draw': 5}, 'blitz': {'win': 30, 'draw': 10}, 'rapid': {'win': 50, 'draw': 15}, 'custom': {'win': 25, 'draw': 5}},
     'BOT_RATING_MIN': 200,
     'BOT_RATING_MAX': 3000,
-    'GAME_BOT_OFFICIAL_MAX_NUMBER': 12,
+    'GAME_BOT_OFFICIAL_MAX_NUMBER': 13,  # Beta 295: Mendes
     'GAME_BOT_BONUS_MIN_NUMBER': 701,
     'GAME_FIRST_MOVE_LONG_INITIAL_SECONDS': 900,
     'GAME_FIRST_MOVE_LONGER_INITIAL_SECONDS': 1800,
@@ -229,7 +229,7 @@ def _hash_normalizado():
 
 
 check(_hash_normalizado()
-      == 'a1546a3a5f853d1c1391da36e1b57ff478b0e40952fd10c2eb12695cedaabf2b',
+      == '921b258dd0ce9499a882a9018335fa03c8eaae42ebeed490181ead47d9148452',
       'AST normalizado retravado na Beta 213 (1 no: uso pre-existente vira literal 3)')
 
 

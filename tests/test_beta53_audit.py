@@ -112,7 +112,7 @@ LEGAL12_HISTORY = json.dumps([{'uci': u, 'san': u, 'turn': 'w' if i % 2 == 0 els
 with get_db() as conn:
     conn.execute(
         "UPDATE games SET fen = ?, history = ?, "
-        "turn = 'w', white_time = 1, black_time = 60, last_move_time = ? WHERE id = ?",
+        "turn = 'w', white_time = -1, black_time = 60, last_move_time = ? WHERE id = ?",  # Beta 295: bandeira ja caida (ausencia nao derruba bot)
         (LEGAL12_FEN, LEGAL12_HISTORY, time.time() - 5, gid2))
 limiter._requests.clear()
 state2 = player_client.get(f'/game/{gid2}/state')
@@ -131,7 +131,7 @@ gid3 = fresh_bot_game(player_client, color='black')
 with get_db() as conn:
     conn.execute(
         "UPDATE games SET fen = ?, history = ?, "
-        "turn = 'w', white_time = 1, black_time = 60, last_move_time = ? WHERE id = ?",
+        "turn = 'w', white_time = -1, black_time = 60, last_move_time = ? WHERE id = ?",  # Beta 295: bandeira ja caida (ausencia nao derruba bot)
         (LEGAL12_FEN, LEGAL12_HISTORY, time.time() - 5, gid3))
 limiter._requests.clear()
 claimed = player_client.post(f'/game/{gid3}/claim_timeout', json={})
@@ -155,8 +155,8 @@ check(offers['draw_offer_count'] in (0, None) and offers['status'] == 'active',
       f"cancel contra bot não consome proposta (count={offers['draw_offer_count']}, status={offers['status']})")
 
 # --- versão -----------------------------------------------------------------
-check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v294' in read('static', 'sw.js'), 'service worker v63')
+check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'service worker v63')
 
 if errors:
     print(f'\n{len(errors)} falha(s): {errors}')

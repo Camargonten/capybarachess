@@ -119,10 +119,10 @@ check("winner = fresh['winner']" not in state_src and "termination_reason = fres
 check("_effective_turn(row)" in state_src, '/state usa turno efetivo (#21)')
 
 # --- 8) versão beta108 ---
-check("APP_VERSION = '0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta108')
+check("APP_VERSION = '0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta108')
 sw = read('static', 'sw.js'); tpl = read('templates', 'index.html', 'index.html')
-check('capybara-beta-shell-v294' in sw and '?v=beta294' in sw, 'SW v103 + precache beta108')
-check('?v=beta294' in tpl, 'template ?v=beta294')
+check('capybara-beta-shell-v295' in sw and '?v=beta295' in sw, 'SW v103 + precache beta108')
+check('?v=beta295' in tpl, 'template ?v=beta295')
 
 print()
 if errors:

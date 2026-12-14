@@ -132,13 +132,15 @@ const tick = () => new Promise(r => setImmediate(r));
   // opcional -- total de versionados no install sobe de 3 para 6.
   // Beta 293 (item 5): + capybara-tailwind.css obrigatorio = 8.
   // Beta 293 (item 6): + 11 arquivos i18n no precache opcional = 19.
+  // Beta 295 (item 4): precache de i18n so o en = 9; os outros
+  // idiomas entram por mensagem (ativo) ou runtime (usados).
   check([...store.keys()].some(k => k.includes('manifest.webmanifest'))
-    && [...store.keys()].filter(k => k.includes('?v=beta')).length === 19
+    && [...store.keys()].filter(k => k.includes('?v=beta')).length === 9
     && [...store.keys()].some(k => k.includes('capybara-kids.js'))
     && [...store.keys()].some(k => k.includes('capybara-abc.js'))
     && [...store.keys()].some(k => k.includes('capybara-tailwind.css'))
     && [...store.keys()].some(k => k.includes('capybara-learning.css')),
-    'install guarda manifest + 19 assets versionados (ensino, guia, Tailwind e i18n)');
+    'install guarda manifest + 9 assets versionados (ensino, guia, Tailwind e i18n/en)');
   failAddFor = 'capybara-beta.js';
   inst = { waitUntil(p) { this.waited = p; } };
   handlers.install(inst);
@@ -150,14 +152,14 @@ const tick = () => new Promise(r => setImmediate(r));
   // Beta 140: teto do cache de runtime poda antigos, preserva shell/raiz
   store.clear();
   store.set('/', new Response('shell'));
-  store.set('/static/capybara-beta.js?v=beta294', new Response('js'));
+  store.set('/static/capybara-beta.js?v=beta295', new Response('js'));
   for (let i = 0; i < 230; i++) store.set(`/static/skins/x/${i}.svg`, new Response('s'));
   fetchImpl = async () => new Response('novo', { status: 200 });
   ev = fetchEvent('https://capy.example/static/skins/x/novo.svg');
   await ev.responded;
   await tick(); await tick(); await tick();
   check(store.size <= 220, `cache de runtime podado p/ <=220 (ficou ${store.size})`);
-  check(store.has('/') && store.has('/static/capybara-beta.js?v=beta294'),
+  check(store.has('/') && store.has('/static/capybara-beta.js?v=beta295'),
     'poda preserva raiz e shell versionado');
   check(!store.has('/static/skins/x/0.svg'), 'poda apaga os mais antigos');
 
@@ -199,6 +201,19 @@ const tick = () => new Promise(r => setImmediate(r));
   const revalidated = store.get(oldUrl);
   check(revalidated && (await revalidated.text()) === 'rede',
     'revalidacao atualiza o cache da versao velha');
+
+  // Beta 295 (item 4): mensagem cache-i18n guarda so o idioma ativo;
+  // idioma fora da lista fechada nao baixa nada.
+  store.clear();
+  const msg = { data: { type: 'cache-i18n', lang: 'es' }, waitUntil(p) { this.waited = p; } };
+  handlers.message(msg);
+  await msg.waited;
+  check([...store.keys()].filter(k => k.includes('/i18n/')).length === 1
+    && [...store.keys()].some(k => k.includes('/i18n/es.js')),
+    'cache-i18n guarda so o idioma ativo');
+  const msgBad = { data: { type: 'cache-i18n', lang: '../../etc' }, waitUntil(p) { this.waited = p; } };
+  handlers.message(msgBad);
+  check(!msgBad.waited, 'cache-i18n recusa idioma fora da lista');
 
   console.log(failures ? `\n${failures} falhas` : '\nTODOS OK');
   process.exit(failures ? 1 : 0);

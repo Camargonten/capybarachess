@@ -400,8 +400,23 @@ body.beta-focus #beta-exit-focus {
     animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 #online-ranking-list > *, #classic-ranking-list > *, #missions-list > * {
-  content-visibility: auto; contain-intrinsic-size: auto 48px;
+  content-visibility: auto; contain-intrinsic-size: auto 64px;
+  /* Beta 295 (print do Gabriel): lista flex com max-height
+     encolhia as linhas (flex-shrink padrao) em vez de rolar:
+     a linha #1 com capa aparecia cortada/sobreposta e a lista
+     nao rolava. Linha de rank nao encolhe; quem rola e a lista. */
+  flex: none;
 }
+/* Beta 295: rolagem da lista de ranks no celular (online e
+   Bermuda, todas as classes): altura util sem a barra inferior
+   esconder o fim, toque suave e respiro no fim da lista. */
+#online-ranking-list, #classic-ranking-list {
+  max-height: min(24rem, calc(100dvh - var(--beta-nav-height) - 280px));
+  min-height: 180px; overflow-y: auto; overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch; padding-bottom: 8px;
+  scroll-padding-bottom: 8px;
+}
+#rank-search-results > * { flex: none; }
 
 /* Capivara guia imersiva */
 #capybara-guide { position: fixed; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom));
@@ -1160,6 +1175,13 @@ body.beta-loser-black .board-piece[data-piece="k"] {
 @media (max-width: 1023px) {
   #btn-return-menu { position: sticky; top: 0; z-index: var(--z-return-menu); }
 }
+/* Beta 295 (print do Gabriel: folha pos-partida sem Voltar ao
+   Menu): a folha e flex-col com rolagem interna e os filhos
+   encolhiam (flex-shrink padrao) ate o primeiro botao sumir.
+   Filhos nao encolhem; Voltar ao Menu e sempre o primeiro,
+   grudado no topo, em PC, tablet e celular. */
+#post-game-controls > * { flex: none; }
+#btn-return-menu { order: -1; flex: none; }
 
 /* Beta 294: Pentacoin premium animado (molduras/pecas/nome/aura).
    Animacao leve de brilho/aurora; pausa na partida para fluidez
@@ -1167,16 +1189,18 @@ body.beta-loser-black .board-piece[data-piece="k"] {
 @keyframes penta-shine { 0% { filter: hue-rotate(0deg) brightness(1); } 50% { filter: hue-rotate(40deg) brightness(1.25); } 100% { filter: hue-rotate(0deg) brightness(1); } }
 @keyframes penta-pulse { 0%,100% { box-shadow: 0 0 6px 2px rgba(167,139,250,.55); } 50% { box-shadow: 0 0 16px 6px rgba(34,211,238,.75); } }
 [class*="frame-frame_penta_"] { border: 3px solid #a78bfa; animation: penta-shine 3s ease-in-out infinite, penta-pulse 2.4s ease-in-out infinite; }
-.frame-frame_penta_aurora { border-color: #22d3ee; }
-.frame-frame_penta_nebula { border-color: #ec4899; }
-.frame-frame_penta_solar { border-color: #f59e0b; }
-.frame-frame_penta_ocean { border-color: #0ea5e9; }
-.frame-frame_penta_ember { border-color: #f97316; }
-.frame-frame_penta_frost { border-color: #bae6fd; }
-.frame-frame_penta_prism { border-color: #f472b6; }
-.frame-frame_penta_void { border-color: #7c3aed; }
-.frame-frame_penta_bloom { border-color: #f9a8d4; }
-.frame-frame_penta_storm { border-color: #facc15; }
+/* Beta 295: cada moldura premium tem desenho proprio (estilo de
+   borda + anel + sombra), nao so cor trocada. */
+.frame-frame_penta_aurora { border: 3px solid #34d399; outline: 3px dashed #22d3ee; outline-offset: 3px; box-shadow: 0 0 18px 4px rgba(52,211,153,.75), inset 0 0 12px rgba(34,211,238,.6); }
+.frame-frame_penta_nebula { border: 4px dotted #e879f9; outline: 2px solid #7c3aed; outline-offset: 4px; box-shadow: 0 0 20px 6px rgba(192,38,211,.65); }
+.frame-frame_penta_solar { border: 5px double #facc15; outline: 3px solid #b45309; outline-offset: 2px; box-shadow: 0 0 22px 7px rgba(245,158,11,.8); }
+.frame-frame_penta_ocean { border: 4px groove #38bdf8; outline: 3px wavy #0284c7; outline-offset: 3px; box-shadow: 0 0 16px 5px rgba(14,165,233,.7), inset 0 -8px 14px rgba(2,132,199,.55); }
+.frame-frame_penta_ember { border: 4px ridge #f97316; outline: 2px dashed #bae6fd; outline-offset: 4px; box-shadow: -8px 0 18px rgba(249,115,22,.85), 8px 0 18px rgba(125,211,252,.85); }
+.frame-frame_penta_frost { border: 3px solid #e0f2fe; outline: 4px dotted #38bdf8; outline-offset: 3px; box-shadow: 0 0 18px 6px rgba(186,230,253,.9); clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); }
+.frame-frame_penta_prism { border: 4px solid #e879f9; outline: 3px solid #facc15; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(56,189,248,.55), 0 0 24px 8px rgba(232,121,249,.7); }
+.frame-frame_penta_void { border: 5px groove #4c1d95; outline: 2px solid #a78bfa; outline-offset: 5px; box-shadow: 0 0 26px 10px rgba(76,29,149,.9), inset 0 0 18px rgba(0,0,0,.8); }
+.frame-frame_penta_bloom { border: 4px dashed #22d3ee; outline: 3px dotted #f472b6; outline-offset: 4px; box-shadow: 0 0 16px 5px rgba(34,211,238,.65); }
+.frame-frame_penta_storm { border: 4px ridge #facc15; outline: 3px dashed #93c5fd; outline-offset: 3px; box-shadow: 0 0 20px 7px rgba(250,204,21,.75); }
 [class*="piece-skin-penta-"] .board-piece, [class*="piece-skin-penta-"] img { animation: penta-shine 4s ease-in-out infinite; }
 .penta-name-effect { background: linear-gradient(90deg,#22d3ee,#a78bfa,#ec4899,#facc15,#22d3ee); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: penta-name-flow 3s linear infinite; }
 @keyframes penta-name-flow { to { background-position: 200% 0; } }

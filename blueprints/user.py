@@ -2578,7 +2578,13 @@ def achievements_area():
         showcase = [r[0] for r in conn.execute(
             "SELECT CAST(item_key AS TEXT) FROM user_showcase "
             "WHERE CAST(username AS TEXT) = ? ORDER BY position", (username,)).fetchall()]
+        _inv = conn.execute(
+            "SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?",
+            (username,)).fetchone()
+        showcase_limit = 4 if 'showcase_slot_penta' in parse_inventory(
+            _inv['inventory'] if _inv else '') else 3
     return jsonify({'seals': seals, 'diplomas': diplomas, 'showcase': showcase,
+                    'showcase_limit': showcase_limit,
                     'seal_progress': seal_progress, 'seal_required': 3})
 
 
@@ -2626,6 +2632,7 @@ def save_showcase():
     items = data.get('items')
     if not isinstance(items, list) or len(items) > 4:
         return jsonify({'error': 'Escolha ate 3 itens.'}), 400
+    raw_count = len(items)  # Beta 295: duplicado nao fura o teto
     items = list(dict.fromkeys(_as_text(i).strip() for i in items))
     with get_db() as conn:
         begin_scoped_transaction(conn, f"user:{username}")
@@ -2634,7 +2641,7 @@ def save_showcase():
             (username,)).fetchone()
         _limit = 4 if 'showcase_slot_penta' in parse_inventory(
             _inv_row['inventory'] if _inv_row else '') else 3
-        if len(items) > _limit:
+        if raw_count > _limit or len(items) > _limit:
             return jsonify({'error': 'Escolha ate 3 itens.'}), 400
         seals = {r[0] for r in conn.execute(
             "SELECT CAST(seal AS TEXT) FROM achievements "

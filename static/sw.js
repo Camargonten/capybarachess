@@ -1,31 +1,33 @@
 /* Service worker: shell offline versionado por beta.
    HTML guardado vai sem token CSRF; API nunca entra no cache.
    Subiu a beta? CACHE_NAME e ?v= dos assets sobem juntos. */
-const CACHE_NAME = 'capybara-beta-shell-v294';
+const CACHE_NAME = 'capybara-beta-shell-v295';
 /* Beta 140 (500#500): install exige manifest + os 3 assets
    versionados; o resto (icones, pecas, skins) e opcional e nao
    derruba a instalacao se um arquivo faltar. */
 const REQUIRED_SHELL = [
   '/static/manifest.webmanifest',
-  '/static/capybara-custom.css?v=beta294',
-  '/static/capybara-beta.css?v=beta294',
-  '/static/capybara-beta.js?v=beta294',
-  '/static/capybara-tailwind.css?v=beta294'  // Beta 293 (item 5)
+  '/static/capybara-custom.css?v=beta295',
+  '/static/capybara-beta.css?v=beta295',
+  '/static/capybara-beta.js?v=beta295',
+  '/static/capybara-tailwind.css?v=beta295'  // Beta 293 (item 5)
 ];
 const APP_SHELL = [
   ...REQUIRED_SHELL,
   '/static/capybara-icon.svg',
-  '/static/camargo-guide.svg?v=beta294',  // Beta 290: guia Camargo no shell
+  '/static/camargo-guide.svg?v=beta295',  // Beta 290: guia Camargo no shell
   // Beta 289 (fila Kids/ABC + 500#500): assets de ensino no precache
   // opcional -- Kids/ABC abrem offline na primeira visita, sem pesar
   // no install obrigatorio (falha de um nao derruba o shell).
-  '/static/capybara-learning.css?v=beta294',
-  '/static/capybara-kids.js?v=beta294',
-  '/static/capybara-abc.js?v=beta294',
-  // Beta 293 (item 6): traducoes por idioma no precache opcional;
-  // trocar de idioma offline nao depende de rede.
-  ...['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar']
-    .map(lang => `/static/i18n/${lang}.js?v=beta294`),
+  '/static/capybara-learning.css?v=beta295',
+  '/static/capybara-kids.js?v=beta295',
+  '/static/capybara-abc.js?v=beta295',
+  // Beta 295 (item 4): precache de i18n so do ingles (reserva).
+  // Os 11 arquivos somavam ~1 MB na instalacao e anulavam o
+  // carregamento por idioma da Beta 293. O idioma ativo entra via
+  // mensagem da pagina (cache-i18n, abaixo) e os demais no cache
+  // de runtime quando usados; ja baixado, troca offline funciona.
+  '/static/i18n/en.js?v=beta295',
   // Beta 134 (500#472): puzzles/gambitos/estudos fora do shell — o
   // login nao baixa ~805 KB; entram no cache de runtime (/static/)
   // na primeira abertura de Estudos.
@@ -33,7 +35,8 @@ const APP_SHELL = [
   '/static/icons/icon-512.png',
   ...['wK','wQ','wR','wB','wN','wP','bK','bQ','bR','bB','bN','bP']
     .map(piece => `/static/pieces/${piece}.svg`),
-  ...['emerald','ice','sunset','wood','candy','neon','pixel','gold','capy','meme','galaxy','magma','prism']
+  // Beta 295: previa premium offline
+  ...['emerald','ice','sunset','wood','candy','neon','pixel','gold','capy','meme','galaxy','magma','prism','penta_aurora','penta_nebula','penta_solar','penta_ocean','penta_ember','penta_frost','penta_prism','penta_void','penta_bloom','penta_storm']
     .flatMap(skin => [`/static/skins/${skin}/wN.svg`, `/static/skins/${skin}/bQ.svg`])
 ];
 /* Beta 140 (500#500): teto do cache de runtime. Sem teto, cada
@@ -50,6 +53,9 @@ async function pruneRuntimeCache(cache) {
     if (excess <= 0) break;
     const url = new URL(request.url);
     if (PRESERVED_PATHS.has(url.pathname + url.search)) continue;
+    // Beta 295 (item 4): idioma ja baixado nao sai na poda, senao a
+    // troca offline quebra depois de baixar muita skin/peca.
+    if (/^\/static\/i18n\/[a-z]{2}\.js$/.test(url.pathname)) continue;
     if (await cache.delete(request)) excess -= 1;
   }
 }
@@ -84,6 +90,23 @@ self.addEventListener('activate', event => {
         keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))
       ))
       .then(() => self.clients.claim())
+  );
+});
+
+/* Beta 295 (item 4): a pagina avisa o idioma ativo apos registrar o
+   SW; so esse arquivo entra no cache (alem do en do precache), em
+   vez dos 11 na instalacao. Lista fechada: mensagem forjada nao
+   faz o SW baixar URL arbitraria. */
+const I18N_LANGS = ['pt', 'en', 'es', 'fr', 'ru', 'de', 'hi', 'zh', 'uk', 'tr', 'ar'];
+self.addEventListener('message', event => {
+  const data = event.data || {};
+  if (data.type !== 'cache-i18n' || !I18N_LANGS.includes(data.lang)) return;
+  const beta = (CACHE_NAME.match(/-v(\d+)$/) || [])[1];
+  const url = `/static/i18n/${data.lang}.js?v=beta${beta}`;
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then(cache => cache.add(url))
+      .catch(() => {})  // offline na primeira visita: tenta na proxima
   );
 });
 

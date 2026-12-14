@@ -1,7 +1,36 @@
 # Capybara Chess — Requisitos auditados
 
 Legenda: `[x]` atendido e auditado (com evidência), `[ ]` ainda falta
-confirmar ou fazer. Atualizado na Beta 294 (2026-12-13).
+confirmar ou fazer. Atualizado na Beta 295 (2026-12-13).
+
+## Beta 295 (revisao da 294 + adendos dos prints)
+
+- [x] Pacote sem banco/segredo: scripts/package_beta.py exclui
+  *.db/*.db-wal/*.db-shm/.env (so .env.example) e falha se entrar.
+- [x] Tailwind regenerado + teste de cobertura de classes;
+  gzip tambem em /static/ (.js/.css/.svg, nunca 206/SSE);
+  SW precache i18n so en + idioma ativo por mensagem.
+- [x] Loja premium sem aba separada: capas/pecas/molduras nas
+  abas da categoria, preco em pentacoin + selo, previas reais,
+  arte lendaria distinta, nome brilhante/aura visiveis.
+- [x] Diplomas: resgatar credita 1x, fixar na Vitrine (3, ou 4
+  com slot premium) do diploma e da aba, chips no perfil.
+- [x] Barrinha so Stockfish generico; bot nomeado na forca dele;
+  Mendes (13, 1967) jogavel na aba Bots valendo Bermuda.
+- [x] Relogio: ausencia na vez do bot nao cobra o bot; na vez do
+  jogador o tempo real fora conta; centesimos < 1 min; bateria
+  de ritmos x incremento nos dois lados.
+- [x] Coordenadas em Estudos (brancas/pretas, 11 idiomas);
+  analise com descricao visivel sem rolar e tabela alinhada;
+  Voltar ao Menu primeiro em todos os fins (teste enumera).
+- [x] Login sem flash (so primeira vez/logout manual); ABC
+  auditado (espeto corrigido); Kids so memoria embaralhada;
+  problema resolvido nao repete; i18n dinamico/options sem
+  residuo; musica para ao sair e comeca no primeiro gesto.
+- [x] Ranks mobile: lista rola sem encolher linha (flex:none),
+  altura util sem barra inferior esconder o fim.
+- [ ] Teste em aparelho real, push/deploy e resgate ADM:
+  pendentes do Gabriel. Listas 482/18 e 255/45 inalteradas.
 
 ## Beta 294 (nome/capa/moldura em tudo + relogio do bot)
 

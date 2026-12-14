@@ -126,7 +126,7 @@ _VALORES.update({
     'BOT_RATING_MIN': 200,
     'BOT_RATING_MAX': 3000,
     # Beta 190 (300#100): faixas do bot e limiares do ritmo longo
-    'GAME_BOT_OFFICIAL_MAX_NUMBER': 12,
+    'GAME_BOT_OFFICIAL_MAX_NUMBER': 13,  # Beta 295: Mendes
     'GAME_BOT_BONUS_MIN_NUMBER': 701,
     'GAME_FIRST_MOVE_LONG_INITIAL_SECONDS': 900,
     'GAME_FIRST_MOVE_LONGER_INITIAL_SECONDS': 1800,
@@ -232,8 +232,8 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(game_src) ==
-      '5e418480529ed4ece520711aefc33540ca2fb7aff6c91be24b55bb760e09b2e4',  # Beta 294: identidade/relogio  # Beta 197: retravado com LOW_CLOCK_THRESHOLD no _VALORES (dump igual ao da Beta 196 sob o mesmo _VALORES)
-      'AST normalizado identico ao da Beta 292 (re-travado: tempo so desafio) (re-travado; antes Beta 185 (hash travado)')
+      '474425974ca652fadeda75d04f370b1e077e6a7ea584281eb7aa2fe6d9637ea9',  # Beta 294: identidade/relogio  # Beta 197: retravado com LOW_CLOCK_THRESHOLD no _VALORES (dump igual ao da Beta 196 sob o mesmo _VALORES)
+      'AST normalizado re-travado na Beta 295 (relogio/Mendes/Stockfish) (re-travado: tempo so desafio) (re-travado; antes Beta 185 (hash travado)')
 _backup = '/tmp/game-beta184-original.py'
 if os.path.exists(_backup):
     with open(_backup, encoding='utf-8') as f:

@@ -43,8 +43,8 @@ def read(*parts):
     with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *parts), encoding='utf-8') as f:
         return f.read()
 
-check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v294' in read('static', 'sw.js'), 'SW v112')
+check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v295' in read('static', 'sw.js'), 'SW v112')
 
 # --- #210 nomes honestos ---------------------------------------------------
 check(has_uci_format('e2e4') and has_uci_format('a7a8q'), '#210 UCI formato válido (controle)')

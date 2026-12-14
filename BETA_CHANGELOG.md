@@ -1,3 +1,111 @@
+# Capybara Chess Beta 0.9.0-beta.295 — revisao da 294 + adendos dos prints
+
+Revisao mandada pelo Gabriel (um item por vez, reproduzir antes,
+mudancas minimas) mais os adendos de 2026-12-13 20:52-21:43.
+Sem mudar preco/regra de moeda nem rating; relogio e correcao de
+bug (novo = anterior - pensado + incremento). Kids intocado alem
+de cache e do embaralhamento da memoria autorizado. Offline
+preservado. Listas honestas MELHORIAS_500 482/18 e
+MELHORIAS_300 255/45 (nada fechado no papel).
+
+1. **Banco dentro do pacote (URGENTE)**: ZIP da 294 levou o
+   capybara.db local (868.352 bytes). scripts/package_beta.py e
+   o caminho de empacotamento: exclui *.db, *.db-wal, *.db-shm
+   e .env (so .env.example), reabre o ZIP e falha/apaga se algo
+   proibido entrou. Banco local nao apagado. Senhas em hash
+   Werkzeug (pbkdf2/scrypt); google_sub e identificador, nao
+   credencial. ZIP da 294 so entregue ao Gabriel neste chat,
+   nao publicado; .gitignore ja barrava *.db/.env no GitHub.
+   Nao compartilhar o ZIP da 294 e apagar a copia baixada.
+2. **Tailwind regenerado** com tailwindcss@3.4 (34.588 ->
+   36.508 bytes apos todas as classes novas) e teste que falha
+   se classe usada no template/static/*.js nao estiver no CSS.
+3. **Gzip nos estaticos**: puzzles 310.393 -> 56.886, studies
+   -> 27.341, tailwind.css 36.508 -> 7.223, i18n/en.js ->
+   29.472. So .js/.css/.svg 200 com Accept-Encoding, cache por
+   arquivo, Vary, nunca 206/Range/SSE/ja codificado.
+4. **SW sem baixar os 11 idiomas**: precache i18n so en; ativo
+   por mensagem cache-i18n (lista fechada), demais no runtime
+   e preservados na poda.
+5. **Loja premium sem aba separada**: capas na aba Capas,
+   pecas em Pecas, molduras em Molduras (utilidades no fim de
+   Molduras), preco em pentacoin + selo Premium, previas reais.
+   Arte lendaria refeita: 10 capas-cena SVG animadas (bullet,
+   blitz, Fish, capivara, dragao, rei/coroa, trovao, galaxia,
+   fogo/gelo, Bermuda), 10 skins x 12 pecas com emblema proprio
+   (pastas penta_* nem existiam: era o P gigante), molduras com
+   forma propria. Nome brilhante/aura com previa ao vivo e
+   efeito no nome/avatar/perfil. Grant ADM idempotente entrega
+   o catalogo a conta admin no proximo /auth/me.
+6. **Diplomas**: teto da vitrine contava apos dedupe (duplicado
+   furava e sobrescrevia); agora conta a lista crua. Resgatar
+   e Fixar lado a lado, erro visivel, aba Vitrine lista todos
+   os fixaveis, teto 3 (4 com slot premium), chips no perfil.
+7. **Forca do bot separada + Mendes**: barrinha so cria
+   "Bot: Stockfish <Elo>" generico (servidor aceita bot_number
+   0 so contra bot, sem selo/Bermuda); bot nomeado na forca
+   dele. Mendes era o bot 13 mas o teto oficial era 12: jogavel
+   na aba Bots, valendo rating Bermuda do ritmo.
+8. **Relogio (foco total)**: causa do print fora do app: a 294
+   descontava a ausencia inteira no resgate do bot e derrubava
+   a bandeira dele (reproduzido 46 x 0). Agora ausencia na vez
+   do bot nao cobra o bot (desconto = think_ms limitado), na
+   vez do jogador o tempo real fora conta inteiro, claim/state
+   coerentes, payload com relogio vivo por timestamp do
+   servidor, centesimos (2 casas) abaixo de 1 min, tick 50 ms,
+   ressincronizacao em visibilitychange/pageshow. Bateria:
+   60+0, 60+1, 120+1, 180+2, 300+0, 600+5, 900+10, 1800+30 e
+   45+3, dois lados, sub-segundo (0,3s em 1+1 = +0,7 liquido).
+9. **Coordenadas** em Estudos: brancas e pretas, virar,
+   letras/numeros ligaveis, rodada de 20, acerto/erro,
+   sequencia/pontuacao/progresso/recorde por conta, 11 idiomas.
+   Guia Camargo atualizado (pt/en) com funcoes atuais.
+10. **Analise**: descricao do mineral fixa no topo da tabela
+    (visivel sem rolar) e grade alinhada no celular.
+11. **Voltar ao Menu** primeiro em todos os caminhos: folha
+    mobile nao encolhe filhos (flex:none, order:-1, sticky),
+    replay ganhou Voltar ao Menu antes de Sair da analise,
+    timeout/espectador conferidos; teste enumera os caminhos.
+12. **Login sem flash**: tela nasce escondida, splash ate a
+    sessao resolver; login so sem sessao ou apos logout manual.
+13. **ABC auditado inteiro** (21 capitulos, python-chess):
+    espeto comecava com a torre dando xeque (posicao ilegal);
+    agora torre em d1 e Re1+ e o espeto. Demais posicoes legais.
+14. **Kids**: unica mudanca autorizada, memoria embaralha as
+    cartas a cada partida/refazer (Fisher-Yates).
+15. **Problema resolvido nao repete**: indice salvo apontava
+    pro recem-resolvido (Ataque 2/250 voltava igual); abrir/
+    continuar/proximo pula resolvidos ate o pendente (temas e
+    gambitos), so repete com tudo feito.
+16. **I18N dinamico**: options traduzem mesmo em painel oculto
+    (Qualquer Elo para cima/Bot Oficial:/Mesmo Elo/Estudos/Mais
+    nos 10 idiomas), barra inferior zh/uk/tr/ar (caia no PT),
+    Amigos/partidas ao vivo remontam na troca de idioma sem
+    residuo, frases faltantes traduzidas (gate i18n verde:
+    320 frases x 10 idiomas).
+17. **Musica**: para ao sair/minimizar (visibilitychange +
+    pagehide), retoma so se a preferencia estiver ligada e sem
+    partida; primeiro gesto em qualquer parte comeca a trilha
+    (autoplay sem gesto segue proibido pelo navegador).
+18. **Ranks no celular rolam** (print 22:37): a lista flex com
+    max-height encolhia as linhas em vez de rolar (linha #1 com
+    capa cortada/sobreposta). Linhas com flex:none, altura util
+    100dvh menos barra inferior, respiro no fim; online e
+    Bermuda, todas as classes.
+
+Testes novos: tests/test_beta295_review.py (itens 1-4) e
+tests/test_beta295_addenda.py (adendos + bateria de relogio).
+Testes alterados explicados: sw_test (precache/mensagem),
+test_beta294_pentacoin (sem aba separada), test_beta146_front
+(centesimos), test_beta200/212-222/293 (contagens/eventos),
+pinos beta294 -> beta295, snapshots/hashes re-travados com
+motivo (ids/roles/CSS/i18n/AST do relogio-Mendes-Stockfish).
+Suite: baseline da 294 = 493 arquivos, 465 ok, 28 falhas
+pre-existentes; Beta 295 = 495 arquivos, 471 ok na rodada
+completa + test_beta141_audit (flake) aprovado isolado =
+472 equivalentes, 23 falhas todas subconjunto das 28 da
+baseline (nenhuma nova); Node 8/8. Conferencia 5x no relatorio.
+
 # Capybara Chess Beta 0.9.0-beta.294 — nome/capa/moldura em tudo + relogio do bot
 
 Relatos do Gabriel (2026-12-13 18:04/18:09/18:13/18:29/18:41/18:54/18:56/19:01/19:06/19:07/19:10/19:12/19:29/19:31/19:36/19:37/19:40/19:49/19:51/19:53). Kids intocado

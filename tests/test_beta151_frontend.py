@@ -205,9 +205,9 @@ assert(clockTickDelay() === 1000, 'aba escondida: 1 s');
 document.hidden = false; clockEnabled = false;
 assert(clockTickDelay() === 1000, 'sem relogio: 1 s');
 clockEnabled = true; playerTime = 20.5;
-assert(clockTickDelay() === 100, '20,5 s (milesimos): 100 ms');
+assert(clockTickDelay() === 50, '20,5 s (centesimos Beta 295): 50 ms');
 playerTime = 20.6;
-assert(clockTickDelay() === 620, '20,6 s: acorda ao virar o segundo');
+assert(clockTickDelay() === 50, '20,6 s (centesimos Beta 295): 50 ms');
 playerTime = 65.3;
 assert(clockTickDelay() === 320, '65,3 s: 300 ms ate virar + 20');
 playerTime = 65.99;
@@ -215,9 +215,9 @@ assert(clockTickDelay() === 1000, 'teto de 1 s');
 playerTime = 65.01;
 assert(clockTickDelay() === 50, 'piso de 50 ms');
 playerTime = NaN;
-assert(clockTickDelay() === 100, 'tempo corrompido: 100 ms (seguro)');
+assert(clockTickDelay() === 50, 'tempo corrompido: 50 ms (seguro, Beta 295)');
 myTurn = false; playerTime = 600; opponentTime = 9.2;
-assert(clockTickDelay() === 100, 'vez do oponente usa o relogio dele');
+assert(clockTickDelay() === 50, 'vez do oponente usa o relogio dele (centesimos)');
 myTurn = true; opponentTime = 600;
 
 // startClocks: primeiro tick em 100 ms, reagenda adaptativo.
@@ -244,7 +244,7 @@ playerTime = 0;
 scheduled.shift().fn();
 assert(expired === 1 && timeoutChecks === 1,
        'zerou: mostra expirado e confirma com o servidor');
-assert(scheduled[0].delay === 100, 'zona de expiracao segue em 100 ms');
+assert(scheduled[0].delay === 50, 'zona de expiracao segue em 50 ms (centesimos Beta 295)');
 
 // Partida encerra dentro do tick: nao reagenda (sem loop zumbi).
 playerTime = 600; endMatchOnUpdate = true;

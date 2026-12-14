@@ -132,12 +132,12 @@ def winner_map():
 
 
 winners = winner_map()
-check(len(winners) == 2022, 'mapa de vencedores com 2022 entradas (Beta 294: pos-jogo sticky)')
+check(len(winners) == 2074, 'mapa de vencedores com 2074 entradas (Beta 295: ranks) (Beta 294: pos-jogo sticky)')
 hash_map = hashlib.sha256(json.dumps(
     {str(k): v for k, v in sorted(winners.items())},
     sort_keys=True).encode()).hexdigest()
-check(hash_map.startswith('33c53d41'),  # Beta 294
-      'mapa de vencedores identico ao da Beta 292 (re-travado: menu/conta/tempo)')
+check(hash_map.startswith('b42e6992'),  # Beta 294
+      'mapa de vencedores re-travado na Beta 295 (molduras premium/pos-jogo)')
 
 tablet = ('@media (min-width: 768px) and (max-width: 1023px)',)
 for sel in ('#game-screen > div:first-child', '#game-screen > .surface'):
@@ -158,8 +158,8 @@ for _name, text in fontes:
     for _ctx, _sel, body in parse(text):
         total_regras += 1
         total_decls += sum(1 for d in body.split(';') if ':' in d)
-check(total_regras == 607, '607 regras nas 4 fontes (Beta 294)')  # Beta 185: -2 regras (fusoes modo foco/cabecalho)
-check(total_decls == 1597, '1597 declaracoes (Beta 294) nas 4 fontes')
+check(total_regras == 611, '611 regras nas 4 fontes (Beta 294)')  # Beta 185: -2 regras (fusoes modo foco/cabecalho)
+check(total_decls == 1640, '1640 declaracoes (Beta 294) nas 4 fontes')
 
 # --- auditoria estrutural V: atributo que falha em silencio ------------
 VALID_ROLES = {
@@ -223,7 +223,7 @@ coletor.feed(tpl)
 check(len(coletor.imgs) == 27, '27 <img> no markup estatico (Beta 294: capa DM)')
 check(all('alt' in img for img in coletor.imgs),
       'toda <img> com alt (zero violacao)')
-check(len(coletor.roles) == 107, '107 role= no markup estatico (Beta 292: modal convite)')  # Beta 240: +8 role=option dos +4 idiomas
+check(len(coletor.roles) == 109, '109 role= no markup estatico (Beta 295: coordenadas/stockfish/replay)')  # Beta 240: +8 role=option dos +4 idiomas
 check(all(r in VALID_ROLES for r in coletor.roles),
       'todo role= no vocabulario ARIA')
 check(len(coletor.blank_rels) == 5, '5 links target=_blank')
@@ -231,7 +231,7 @@ check(all('noopener' in rel.split() for rel in coletor.blank_rels),
       'todo target=_blank com rel=noopener')
 check(coletor.arias <= VALID_ARIA,
       f'atributos aria-* no vocabulario ({len(coletor.arias)} nomes)')
-check(len(coletor.tabindex) == 14, '14 tabindex no markup estatico')
+check(len(coletor.tabindex) == 13, '13 tabindex no markup estatico (Beta 295)')
 check(all(re.fullmatch(r'-?\d+', t) and int(t) <= 0
           for t in coletor.tabindex),
       'tabindex inteiro e nao positivo')

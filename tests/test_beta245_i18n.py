@@ -41,8 +41,8 @@ def main():
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.294'" in read('core', 'config.py'),
-          'APP_VERSION beta.294')
+    check("'0.9.0-beta.295'" in read('core', 'config.py'),
+          'APP_VERSION beta.295')
     # Sem alias do ingles: os 19 passos sao reais nos +4.
     check('tutorial: languageText.en.tutorial' not in tpl,
           'tutorial sem alias en nos +4')

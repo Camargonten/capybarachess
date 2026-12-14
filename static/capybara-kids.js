@@ -251,7 +251,7 @@
 
   // --- Guia: Camargo de boina (Beta 290; antes era a capivara) ---
   function guideSvg() {
-    return '<img class="kids-guide-svg" src="/static/camargo-guide.svg?v=beta294" alt="" draggable="false">';
+    return '<img class="kids-guide-svg" src="/static/camargo-guide.svg?v=beta295" alt="" draggable="false">';
   }
   function candySvg() {
     return '<svg class="kids-candy" viewBox="0 0 48 48" aria-hidden="true">' +
@@ -572,13 +572,20 @@
   // errado volta sozinho depois de um instante (sem punir).
   // Sem cronômetro, sem pontos e sem ranking: só brincar.
   function startMemory() {
-    state = { mode: 'memory', flipped: [], matched: {}, lock: false, finished: false };
+    // Beta 295 (unica mudanca no Kids, pedido do Gabriel):
+    // embaralha as cartas a cada partida/refazer (Fisher-Yates).
+    var deck = MEMORY_DECK.slice();
+    for (var i = deck.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = deck[i]; deck[i] = deck[j]; deck[j] = tmp;
+    }
+    state = { mode: 'memory', deck: deck, flipped: [], matched: {}, lock: false, finished: false };
     renderMemory();
   }
 
   function renderMemory() {
     var L = t();
-    var cards = MEMORY_DECK.map(function (code, i) {
+    var cards = (state.deck || MEMORY_DECK).map(function (code, i) {
       var up = !!state.matched[i] || state.flipped.indexOf(i) >= 0;
       var label = up ? L.pieceNames[code.charAt(1).toLowerCase()] : '?';
       return '<button type="button" class="kids-card' + (state.matched[i] ? ' matched' : '') + '" data-card="' + i + '" aria-label="' + label + '">' +
@@ -603,7 +610,7 @@
     renderMemory();
     if (state.flipped.length < 2) return;
     var a = state.flipped[0], b = state.flipped[1];
-    if (MEMORY_DECK[a] === MEMORY_DECK[b]) {
+    if ((state.deck || MEMORY_DECK)[a] === (state.deck || MEMORY_DECK)[b]) {
       state.matched[a] = true; state.matched[b] = true;
       state.flipped = [];
       soundCollect();

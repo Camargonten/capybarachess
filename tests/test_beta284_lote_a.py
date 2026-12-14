@@ -68,9 +68,9 @@ html = read('templates', 'index.html', 'index.html')
 game_py = read('blueprints', 'game.py')
 
 # --- Versao ------------------------------------------------------------------
-check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.294')
-check('?v=beta294' in html and '?v=beta283' not in html, 'assets ?v=beta294')
-check('capybara-beta-shell-v294' in read('static', 'sw.js'), 'service worker v284')
+check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.295')
+check('?v=beta295' in html and '?v=beta283' not in html, 'assets ?v=beta295')
+check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'service worker v284')
 
 # --- Farm: fator do par (puro) + contagem no banco + zero repetido -----------
 from core.rating import _pair_rating_factor, _pair_settlements_last_day, settle_pvp_ratings  # noqa: E402
@@ -212,7 +212,7 @@ LEGAL12_HISTORY = json.dumps(
 gid_clock = fresh_bot_game(player, 'lote284p', color='black')
 with get_db() as conn:
     conn.execute(
-        "UPDATE games SET fen = ?, history = ?, turn = 'w', white_time = 1, "
+        "UPDATE games SET fen = ?, history = ?, turn = 'w', white_time = -1, "  # Beta 295: bandeira ja caida; ausencia nao derruba bot
         "black_time = 60, last_move_time = ? WHERE id = ?",
         (LEGAL12_FEN, LEGAL12_HISTORY, time.time() - 5, gid_clock))
 limiter._requests.clear()

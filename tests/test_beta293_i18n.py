@@ -44,10 +44,10 @@ check(len(html.encode('utf-8')) < 1400000,
 
 # contagens extraidas da 292: (page, additional, feature)
 ESPERADO = {
-    'pt': (0, 0, 0), 'en': (270, 0, 1122), 'es': (270, 0, 1122),  # Beta 294: +Jogadores/Conversar
-    'fr': (270, 0, 1122), 'ru': (2, 268, 1122), 'de': (2, 268, 1122),
-    'hi': (2, 268, 1122), 'zh': (2, 1246, 3), 'uk': (2, 1246, 3),
-    'tr': (2, 1246, 3), 'ar': (2, 1246, 3),
+    'pt': (0, 0, 0), 'en': (270, 45, 1122), 'es': (270, 45, 1122),  # Beta 295: frases novas
+    'fr': (270, 45, 1122), 'ru': (2, 313, 1122), 'de': (2, 313, 1122),
+    'hi': (2, 313, 1122), 'zh': (2, 1298, 3), 'uk': (2, 1298, 3),
+    'tr': (2, 1298, 3), 'ar': (2, 1298, 3),
 }
 for lang, esperado in ESPERADO.items():
     texto = read('static', 'i18n', lang + '.js')
@@ -63,7 +63,8 @@ for lang, esperado in ESPERADO.items():
     check(not vazias, '%s sem traducao vazia' % lang)
 
 sw = read('static', 'sw.js')
-check('/static/i18n/${lang}.js' in sw, 'i18n no precache do SW (offline)')
+check('/static/i18n/en.js' in sw and 'cache-i18n' in sw,  # Beta 295: precache so en, ativo via mensagem
+      'i18n en no precache + ativo via cache-i18n (offline)')
 
 # gzip: resposta de texto grande com Accept-Encoding sai comprimida
 os.environ.setdefault('APP_ENV', 'development')

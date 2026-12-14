@@ -83,9 +83,9 @@ def corrupt_game(game_id, **cols):
 
 
 # --- versão ---
-check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v294' in read('static', 'sw.js'), 'SW cache v93')
-check('?v=beta294' in read('static', 'sw.js'), 'SW precache beta93')
+check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'SW cache v93')
+check('?v=beta295' in read('static', 'sw.js'), 'SW precache beta93')
 
 # --- 6 (unitário): adversário com rating negativo curado para 400 ---
 check(compute_update(400, 400, 0, -500, 1.0)['delta'] == compute_update(400, 400, 0, 400, 1.0)['delta'],

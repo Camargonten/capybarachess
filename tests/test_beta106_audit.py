@@ -297,14 +297,14 @@ import re  # noqa: E402
 def read(*parts):
     with open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), *parts), encoding='utf-8') as fh:
         return fh.read()
-check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta294' in read('static', 'sw.js'), 'precache do SW em beta108')
+check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta295' in read('static', 'sw.js'), 'precache do SW em beta108')
 html = read('templates', 'index.html', 'index.html')
-check('?v=beta294' in html, 'assets ?v=beta294')
-check('capybara-beta-shell-v294' in read('static', 'sw.js'), 'cache do SW v107')
+check('?v=beta295' in html, 'assets ?v=beta295')
+check('capybara-beta-shell-v295' in read('static', 'sw.js'), 'cache do SW v107')
 sw_versions = set(re.findall(r"\?v=(beta\d+)", read('static', 'sw.js')))
 html_versions = set(re.findall(r"\?v=(beta\d+)", html))
-check(sw_versions == html_versions == {'beta294'},
+check(sw_versions == html_versions == {'beta295'},
       f'versões do precache do SW iguais às do template ({sorted(sw_versions)} x {sorted(html_versions)})')
 
 print()

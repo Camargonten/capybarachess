@@ -40,8 +40,8 @@ def read(*parts):
 
 tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
-check("'0.9.0-beta.294'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v294' in read('static', 'sw.js') and '?v=beta294' in tpl, 'SW/assets beta121')
+check("'0.9.0-beta.295'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v295' in read('static', 'sw.js') and '?v=beta295' in tpl, 'SW/assets beta121')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 for marker in ('board-kb-cursor', 'toggleTranslated', 'loadI18nLanguage',
                'sessionGeneration', 'safeArray', 'renderActiveClubDetail',

@@ -127,16 +127,16 @@ def read(*parts):
         return handle.read()
 
 
-check(re.search(r"APP_VERSION = '0\.9\.0-beta.294'",
+check(re.search(r"APP_VERSION = '0\.9\.0-beta.295'",
                 read('core', 'config.py')) is not None,
       'APP_VERSION beta.222')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v294' in sw, 'SW cache v219')
+check('capybara-beta-shell-v295' in sw, 'SW cache v219')
 tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
-check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta294'},
+check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta295'},
       'precache do SW todo em beta222')
-check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta294'},
+check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta295'},
       'assets do template todos em beta222')
 
 regra_toast = ('body.beta-focus #connection-toast { bottom: '
@@ -145,7 +145,7 @@ check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
 
 ids = re.findall(r'\bid="([^"]+)"', tpl)
-check(len(ids) == 537, f'536 ids (Beta 292: modal convite + sair/trocar) estaticos no template ({len(ids)})')
+check(len(ids) == 550, f'550 ids (Beta 295: coordenadas/stockfish/replay) estaticos no template ({len(ids)})')
 check(len(ids) == len(set(ids)), 'nenhum id duplicado no template')
 
 # --- auditoria GGG (Beta 208): id referenciado pelo JS resolve -------
@@ -170,7 +170,7 @@ inexistentes = sorted(refs - ids_estaticos - criados)
 check(not inexistentes,
       f'todo id referenciado pelo JS resolve para o template ou '
       f'para criacao em runtime (inexistentes: {inexistentes})')
-check(len(refs) == 396,
+check(len(refs) == 410,
       f'ids distintos referenciados pelo JS auditados ({len(refs)})')
 check(criados == {'beta-bottom-nav', 'beta-more-sheet',
                   'capybara-guide', 'ui-dialog', 'ui-toast-stack'},
@@ -190,7 +190,7 @@ seletores = {s for s in seletores
              if not re.fullmatch(
                  r'[0-9a-fA-F]{3}|[0-9a-fA-F]{4}'
                  r'|[0-9a-fA-F]{6}|[0-9a-fA-F]{8}', s)}
-check(len(seletores) == 119,  # Beta 290
+check(len(seletores) == 120,  # Beta 295: #rank-search-results  # Beta 290
       f'seletores #id distintos auditados ({len(seletores)})')
 # Ids de markup montado pelo JS em string (innerHTML) tambem
 # existem de verdade: o cartao beta-more-card nasce assim em
@@ -219,7 +219,7 @@ check(len(fors) == 12 and len(tokens_for) == 12,
 check(len(labelledby) == 16 and len(tokens_lab) == 14,  # Beta 292: modal convite
       f'aria-labelledby auditado ({len(labelledby)} attrs, '
       f'{len(tokens_lab)} tokens)')
-check(len(controls) == 16 and len(tokens_ctl) == 13,  # Beta 294: aba premium
+check(len(controls) == 15 and len(tokens_ctl) == 13,  # Beta 295: sem aba premium
       f'aria-controls auditado ({len(controls)} attrs, '
       f'{len(tokens_ctl)} tokens)')
 check(len(describedby) == 0,
@@ -237,9 +237,9 @@ handlers = re.findall(r'onclick="([A-Za-z_$][\w$]*)\(', tpl)
 definidas = set(re.findall(r'function\s+([A-Za-z_$][\w$]*)\s*\(', fontes_js))
 definidas |= set(re.findall(r'(?:var|let|const)\s+([A-Za-z_$][\w$]*)\s*=', fontes_js))
 definidas |= set(re.findall(r'([A-Za-z_$][\w$]*)\s*=\s*function', fontes_js))
-check(len(handlers) == 323,  # Beta 240: +8 botoes dos +4 idiomas
+check(len(handlers) == 329,  # Beta 240: +8 botoes dos +4 idiomas
       f'atributos onclick auditados ({len(handlers)})')
-check(len(set(handlers)) == 163,
+check(len(set(handlers)) == 167,
       f'funcoes distintas chamadas por onclick ({len(set(handlers))})')
 faltando_handlers = sorted(set(handlers) - definidas)
 check(not faltando_handlers,
@@ -266,10 +266,10 @@ if pieces_sw is not None:
     for piece in re.findall(r"'([wb][KQRBNP])'", pieces_sw.group(1)):
         refs_sw.add(f'/static/pieces/{piece}.svg')
 if skins_sw is not None:
-    for skin in re.findall(r"'([a-z]+)'", skins_sw.group(1)):
+    for skin in re.findall(r"'([a-z_]+)'", skins_sw.group(1)):  # Beta 295: penta_*
         refs_sw.add(f'/static/skins/{skin}/wN.svg')
         refs_sw.add(f'/static/skins/{skin}/bQ.svg')
-check(len(refs_sw) == 50,  # Beta 293: +capybara-tailwind.css
+check(len(refs_sw) == 71,  # Beta 295: +URL i18n cache-i18n +20 previas premium
       f'assets locais do SW auditados ({len(refs_sw)})')
 faltando_sw = sorted(r for r in refs_sw
                      if not os.path.exists(
@@ -287,7 +287,7 @@ check(not faltando_sw,
 # texto o dialogo de UI define em runtime (textContent de
 # okText/cancelText), entao nascem vazios de proposito.
 botoes = re.findall(r'<button\b([^>]*)>(.*?)</button>', tpl, re.S)
-check(len(botoes) == 344,  # Beta 290: voltar no topo x2  # Beta 240: +8 botoes dos +4 idiomas
+check(len(botoes) == 350,  # Beta 290: voltar no topo x2  # Beta 240: +8 botoes dos +4 idiomas
       f'botoes estaticos auditados ({len(botoes)})')
 
 
@@ -313,7 +313,7 @@ check('okButton.textContent = uiText(options.okText' in tpl
 
 # --- auditoria VII (Beta 214): <img> real com alt --------------------
 imgs_reais = [a for a in re.findall(r'<img\b([^>]*)>', tpl) if a.strip()]
-check(len(imgs_reais) == 45,
+check(len(imgs_reais) == 42,
       f'imgs reais auditadas ({len(imgs_reais)})')
 check(all('alt=' in a for a in imgs_reais),
       'toda img real tem atributo alt')
@@ -360,7 +360,7 @@ check(all(re.search(r'\bid="[^"]+"', a) for a in textareas),
 # desenho decorativo escondido da tecnologia assistiva; o
 # significado real vive no texto/aria-label do botao pai.
 svgs = re.findall(r'<svg\b([^>]*)>', tpl)
-check(len(svgs) == 36,
+check(len(svgs) == 37,
       f'svgs inline auditados ({len(svgs)})')
 check(all('aria-hidden="true"' in a for a in svgs),
       'todo svg inline tem aria-hidden="true"')
@@ -369,7 +369,7 @@ check(all('aria-hidden="true"' in a for a in svgs),
 # Todo tabindex literal do template (15) vale 0 ou -1: positivo
 # reordena a ordem de foco contra a leitura visual.
 tabindex_vals = re.findall(r'tabindex="(-?\d+)"', tpl)
-check(len(tabindex_vals) == 16,
+check(len(tabindex_vals) == 15,
       f'tabindex estaticos auditados ({len(tabindex_vals)})')
 check(set(tabindex_vals) == {'0', '-1'},
       f'tabindex so 0/-1, nenhum positivo ({sorted(set(tabindex_vals))})')

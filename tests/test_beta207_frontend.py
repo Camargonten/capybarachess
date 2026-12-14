@@ -42,15 +42,15 @@ def read(*parts):
         return handle.read()
 
 
-check(re.search(r"APP_VERSION = '0\.9\.0-beta.294'",
+check(re.search(r"APP_VERSION = '0\.9\.0-beta.295'",
                 read('core', 'config.py')) is not None,
       'APP_VERSION beta.209')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v294' in sw, 'SW cache v207')
+check('capybara-beta-shell-v295' in sw, 'SW cache v207')
 tpl = read('templates', 'index.html', 'index.html')
-check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta294'},
+check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta295'},
       'precache do SW todo em beta216')
-check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta294'},
+check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta295'},
       'assets do template todos em beta216')
 
 regra_toast = ('body.beta-focus #connection-toast { bottom: '
@@ -59,7 +59,7 @@ check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
 
 ids = re.findall(r'\bid="([^"]+)"', tpl)
-check(len(ids) == 537, f'536 ids (Beta 292: modal convite + sair/trocar) estaticos no template ({len(ids)})')
+check(len(ids) == 550, f'550 ids (Beta 295: coordenadas/stockfish/replay) estaticos no template ({len(ids)})')
 check(len(ids) == len(set(ids)), 'nenhum id duplicado no template')
 
 # --- auditoria FFF: classe literal de className resolve ----------------
@@ -86,16 +86,16 @@ for bloco in re.findall(r'class="([^"]+)"', fontes_js):
 # prefixo concatenado em runtime ('capybara-guide-' + tipo).
 TAILWIND_RUNTIME = {'bg-emerald-950/70', 'bg-red-950/70',
                     'bg-slate-500', 'border-amber-700',
-                    'disabled:opacity-60'}
+                    'disabled:opacity-60', 'disabled:opacity-70'}  # Beta 295: variante no Tailwind gerado
 FRAGMENTO_PREFIXO = {'capybara-guide-'}
 inexistentes = sorted(tokens - classes_css - classes_markup
                       - TAILWIND_RUNTIME - FRAGMENTO_PREFIXO)
 check(not inexistentes,
       f'toda classe de className resolve para CSS/markup '
       f'(inexistentes: {inexistentes})')
-check(len(refs) == 72,  # Beta 290: carregando/erro Kids-ABC
+check(len(refs) == 74,  # Beta 290: carregando/erro Kids-ABC
       f'atribuicoes className auditadas ({len(refs)})')
-check(len(tokens) == 112,
+check(len(tokens) == 113,
       f'tokens de classe distintos auditados ({len(tokens)})')
 check(TAILWIND_RUNTIME <= tokens,
       'excecoes Tailwind seguem atribuidas por className (runtime)')

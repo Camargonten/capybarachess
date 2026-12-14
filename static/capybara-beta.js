@@ -404,7 +404,13 @@
     fr: { play:'Jouer', bots:'Bots', studies:'Études', shop:'Boutique', friends:'Amis', more:'Plus', ranks:'Classements', clubs:'Clubs', missions:'Missions', achievements:'Succès', guide:'Guide', access:'Accessibilité', support:'Support', logout:'Quitter', config:'Paramètres' },
     ru: { play:'Играть', bots:'Боты', studies:'Учёба', shop:'Магазин', friends:'Друзья', more:'Ещё', ranks:'Рейтинги', clubs:'Клубы', missions:'Миссии', achievements:'Достижения', guide:'Гид', access:'Доступность', support:'Поддержка', logout:'Выйти', config:'Настройки' },
     de: { play:'Spielen', bots:'Bots', studies:'Studien', shop:'Shop', friends:'Freunde', more:'Mehr', ranks:'Ranglisten', clubs:'Clubs', missions:'Missionen', achievements:'Erfolge', guide:'Guide', access:'Barrierefreiheit', support:'Support', logout:'Abmelden', config:'Einstellungen' },
-    hi: { play:'खेलें', bots:'बॉट', studies:'अध्ययन', shop:'दुकान', friends:'दोस्त', more:'और', ranks:'रैंक', clubs:'क्लब', missions:'मिशन', achievements:'उपलब्धियाँ', guide:'गाइड', access:'पहुँच', support:'सहायता', logout:'लॉग आउट', config:'सेटिंग्स' }
+    hi: { play:'खेलें', bots:'बॉट', studies:'अध्ययन', shop:'दुकान', friends:'दोस्त', more:'और', ranks:'रैंक', clubs:'क्लब', missions:'मिशन', achievements:'उपलब्धियाँ', guide:'गाइड', access:'पहुँच', support:'सहायता', logout:'लॉग आउट', config:'सेटिंग्स' },
+    // Beta 295: zh/uk/tr/ar caiam no portugues na barra inferior
+    // (print em turco: Estudos/Loja/Amigos/Mais sem traduzir).
+    zh: { play:'对弈', bots:'机器人', studies:'学习', shop:'商店', friends:'好友', more:'更多', ranks:'排名', clubs:'俱乐部', missions:'任务', achievements:'成就', guide:'指南', access:'无障碍', support:'支持', logout:'退出', config:'设置' },
+    uk: { play:'Грати', bots:'Боти', studies:'Задачі', shop:'Магазин', friends:'Друзі', more:'Ще', ranks:'Рейтинги', clubs:'Клуби', missions:'Місії', achievements:'Досягнення', guide:'Гід', access:'Доступність', support:'Підтримка', logout:'Вийти', config:'Налаштування' },
+    tr: { play:'Oyna', bots:'Botlar', studies:'Çalışmalar', shop:'Mağaza', friends:'Arkadaşlar', more:'Daha fazla', ranks:'Sıralamalar', clubs:'Kulüpler', missions:'Görevler', achievements:'Başarılar', guide:'Rehber', access:'Erişilebilirlik', support:'Destek', logout:'Çıkış', config:'Ayarlar' },
+    ar: { play:'العب', bots:'البوتات', studies:'الدراسات', shop:'المتجر', friends:'الأصدقاء', more:'المزيد', ranks:'التصنيفات', clubs:'الأندية', missions:'المهام', achievements:'الإنجازات', guide:'الدليل', access:'إمكانية الوصول', support:'الدعم', logout:'تسجيل الخروج', config:'الإعدادات' }
   };
   function navLabels() {
     var lang = 'pt';
@@ -625,7 +631,7 @@
     el = document.createElement('div');
     el.id = 'capybara-guide';
     el.setAttribute('role', 'status');
-    el.innerHTML = '<img src="/static/camargo-guide.svg?v=beta294" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"></div>';
+    el.innerHTML = '<img src="/static/camargo-guide.svg?v=beta295" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"></div>';
     el.addEventListener('click', hide);
     document.body.appendChild(el);
     return el;
