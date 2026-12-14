@@ -144,7 +144,7 @@ for route in ['/friends', '/friends/active_games', '/clubs/list']:
     check(f"@social_bp.route('{route}', methods=['GET'])\n" in social_src and
           'rate_limit' in social_src.split(f"route('{route}'")[1].split('def ')[0],
           f'GET {route} tem rate limit')
-check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.330'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 
 print()
 if errors:

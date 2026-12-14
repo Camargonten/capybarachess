@@ -94,7 +94,7 @@ def names(data):
     return [x['name'] for x in (data or {}).get('clubs', [])]
 
 
-check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.329')
+check("'0.9.0-beta.330'" in read('core', 'config.py'), 'APP_VERSION beta.330')
 
 a = client('club324a')   # lider dos clubes publicos
 b = client('club324b')   # membro do clube 1; nao-membro do privado

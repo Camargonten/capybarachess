@@ -233,7 +233,7 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(game_src) ==
-      '4f85512c66aaeebcfe41eb061c00fe7484f3d5efc4c152851a17fc0e427e4c64',  # Beta 313: retravado (INSERT guardado do chat; hash da 312 conferido igual ao pino anterior antes de gravar)  # Beta 294: identidade/relogio  # Beta 197: retravado com LOW_CLOCK_THRESHOLD no _VALORES (dump igual ao da Beta 196 sob o mesmo _VALORES)
+      'f99da750132076379bf4c30d0a917dcf50a130a66d15b6480f610650ff75d8d3',  # Beta 313: retravado (INSERT guardado do chat; hash da 312 conferido igual ao pino anterior antes de gravar)  # Beta 294: identidade/relogio  # Beta 197: retravado com LOW_CLOCK_THRESHOLD no _VALORES (dump igual ao da Beta 196 sob o mesmo _VALORES)
       'AST normalizado (so tetos de rate) confere com o hash travado na Beta 185/307 '
       'na Beta 185 (constantes de resgate/faixa mudaram o AST cru)')
 _backup = '/tmp/game-beta182-original.py'

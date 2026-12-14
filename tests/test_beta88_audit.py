@@ -56,10 +56,10 @@ html = __import__('i18n_fonte').com_dicionarios(html)  # Beta 293 (item 6): dici
 social_py = read('blueprints', 'social.py')
 
 # --- Versão ---------------------------------------------------------------
-check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta329' in html and '?v=beta87' not in html, 'assets ?v=beta329')
-check('capybara-beta-shell-v329' in read('static', 'sw.js'), 'service worker v88')
-check('?v=beta329' in read('static', 'sw.js'), 'precache do SW em beta88')
+check("'0.9.0-beta.330'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta330' in html and '?v=beta87' not in html, 'assets ?v=beta330')
+check('capybara-beta-shell-v330' in read('static', 'sw.js'), 'service worker v88')
+check('?v=beta330' in read('static', 'sw.js'), 'precache do SW em beta88')
 
 # --- member_count/min_rating podres não vazam nem vão ao topo -------------
 c = client(); register(c, 'audit88a')

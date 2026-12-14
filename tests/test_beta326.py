@@ -89,7 +89,7 @@ def read(*parts):
         return fh.read()
 
 
-check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.329')
+check("'0.9.0-beta.330'" in read('core', 'config.py'), 'APP_VERSION beta.330')
 
 game_src = read('blueprints', 'game.py')
 check('AS waiting_same_tc' in game_src and 'AS game_status' in game_src,

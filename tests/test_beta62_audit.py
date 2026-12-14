@@ -188,9 +188,9 @@ check(count_where("SELECT COUNT(*) FROM game_aborts WHERE username = 'ResetAbort
       'reset apaga game_aborts')
 
 # --- E: versão beta62 em config, SW e assets ------------------------------
-check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v329' in read('static', 'sw.js'), 'cache do SW v63')
-check('?v=beta329' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta329')
+check("'0.9.0-beta.330'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v330' in read('static', 'sw.js'), 'cache do SW v63')
+check('?v=beta330' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta330')
 
 if errors:
     print(f'\nBeta 62: {len(errors)} falha(s): {errors}')

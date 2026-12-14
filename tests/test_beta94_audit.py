@@ -74,9 +74,9 @@ def blob_col(table, col, value, where, params=()):
 
 
 # --- versão ---
-check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v329' in read('static', 'sw.js'), 'SW cache v94')
-check('?v=beta329' in read('static', 'sw.js'), 'SW precache beta94')
+check("'0.9.0-beta.330'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v330' in read('static', 'sw.js'), 'SW cache v94')
+check('?v=beta330' in read('static', 'sw.js'), 'SW precache beta94')
 
 alice = client(); register(alice, 'audit94a')
 bob = client(); register(bob, 'audit94b')

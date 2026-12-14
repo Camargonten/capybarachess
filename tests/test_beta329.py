@@ -6,7 +6,7 @@ remetentes. Agora o display_name do remetente vem como subconsulta
 escalar com LIMIT 1 na propria SELECT de mensagens (padrao da Beta
 322): 3 SQL por chamada, payload identico (sonda probe329, 328 vs 329;
 a unica diferenca entre as sondas foi o created_at do relogio).
-DATABASE_PATH=/tmp/b329.db python3 tests/test_beta329.py
+DATABASE_PATH=/tmp/b329.db python3 tests/test_beta330.py
 """
 import os
 import sys
@@ -84,7 +84,7 @@ def read(*parts):
         return fh.read()
 
 
-check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.329')
+check("'0.9.0-beta.330'" in read('core', 'config.py'), 'APP_VERSION beta.330')
 
 game_src = read('blueprints', 'game.py')
 _c0 = game_src.index("def game_chat_list(game_id):")
@@ -184,8 +184,8 @@ r = anon.get('/game/chat329t/chat?after=0')
 check(r.status_code == 401, 'anonimo 401')
 
 if errors:
-    print(f'test_beta329 FALHOU: {len(errors)} checks')
+    print(f'test_beta330 FALHOU: {len(errors)} checks')
     for e in errors:
         print(' -', e)
     sys.exit(1)
-print('test_beta329 PASS')
+print('test_beta330 PASS')

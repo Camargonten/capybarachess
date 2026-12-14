@@ -68,9 +68,9 @@ html = read('templates', 'index.html', 'index.html')
 game_py = read('blueprints', 'game.py')
 
 # --- Versao ------------------------------------------------------------------
-check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.296')
-check('?v=beta329' in html and '?v=beta283' not in html, 'assets ?v=beta329')
-check('capybara-beta-shell-v329' in read('static', 'sw.js'), 'service worker v284')
+check("'0.9.0-beta.330'" in read('core', 'config.py'), 'APP_VERSION beta.296')
+check('?v=beta330' in html and '?v=beta283' not in html, 'assets ?v=beta330')
+check('capybara-beta-shell-v330' in read('static', 'sw.js'), 'service worker v284')
 
 # --- Farm: fator do par (puro) + contagem no banco + zero repetido -----------
 from core.rating import _pair_rating_factor, _pair_settlements_last_day, settle_pvp_ratings  # noqa: E402

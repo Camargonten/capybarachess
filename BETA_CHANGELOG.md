@@ -1,3 +1,38 @@
+# Capybara Chess Beta 0.9.0-beta.330 — latencia: identidade do oponente do /game/active na propria SELECT de partidas
+
+Rodada agendada pos-Beta 329 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o
+GET /game/active (retomar partida apos recarregar a pagina) lia as
+partidas ativas e ainda uma SELECT separada de identidades dos
+oponentes (player_identities da Beta 294, na mesma conexao desde a
+Beta 311) — 3 SQL por chamada com a sessao, cada um um round-trip
+Render<->Neon em producao.
+
+1. **Subconsultas escalares na SELECT (padrao das Betas 322/329)**:
+   nome, capa e moldura atuais do oponente vem na propria SELECT
+   de partidas como `(SELECT display_name FROM users WHERE
+   CAST(username AS TEXT) = CAST(CASE WHEN CAST(games.white_user
+   AS TEXT) = ? THEN games.black_user ELSE games.white_user END
+   AS TEXT) LIMIT 1)` (e analogas p/ active_banner/active_frame).
+   O LIMIT 1 evita erro de linha multipla no PostgreSQL com gemea
+   legada e nao duplica linha de partida (diferente de JOIN).
+   Medido local (sonda probe330, 329 vs 330): 3 -> 2 SQL por
+   chamada; payload identico campo a campo. O
+   `player_identities` saiu tambem do import do game.py (o
+   /game/active era o ultimo uso no arquivo; o lint de imports
+   mortos da Beta 133 volta a zerar).
+2. **Fallback identico**: sem linha em users (conta apagada/bot) a
+   subconsulta devolve NULL e o payload usa o username/sem
+   capa/sem moldura, igual ao fallback do player_identities de
+   antes; display_name vazio tambem cai p/ o username.
+3. **O que NAO mudou de proposito**: ordem das partidas
+   (updated_at/created_at DESC, LIMIT 3), sua vez pelo FEN,
+   clamps de tempo e o calculo de opponent intocados. O chat da
+   partida fundido (Beta 329), o /friends (Beta 328), o /state
+   (Beta 327) e o botao Voltar ao Menu (Beta 321) intocados. Kids
+   intocado; sem texto, endpoint ou i18n novo.
+
 # Capybara Chess Beta 0.9.0-beta.329 — latencia: nome do remetente do chat da partida na propria SELECT de mensagens
 
 Rodada agendada pos-Beta 328 (regra suprema do Gabriel: nao alterar

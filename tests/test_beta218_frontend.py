@@ -112,16 +112,16 @@ def read(*parts):
         return handle.read()
 
 
-check(re.search(r"APP_VERSION = '0\.9\.0-beta.329'",
+check(re.search(r"APP_VERSION = '0\.9\.0-beta.330'",
                 read('core', 'config.py')) is not None,
       'APP_VERSION beta.217')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v329' in sw, 'SW cache v217')
+check('capybara-beta-shell-v330' in sw, 'SW cache v217')
 tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
-check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta329'},
+check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta330'},
       'precache do SW todo em beta222')
-check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta329'},
+check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta330'},
       'assets do template todos em beta222')
 
 regra_toast = ('body.beta-focus #connection-toast { bottom: '

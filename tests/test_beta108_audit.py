@@ -69,13 +69,13 @@ def club_of(c, name):
     return r.get_json()['club_id']
 
 # Versão beta108 (config, SW, assets).
-check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v329' in read('static', 'sw.js'), 'cache do SW v108')
-check('?v=beta329' in read('static', 'sw.js'), 'precache do SW em beta108')
+check("'0.9.0-beta.330'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v330' in read('static', 'sw.js'), 'cache do SW v108')
+check('?v=beta330' in read('static', 'sw.js'), 'precache do SW em beta108')
 html = read('templates', 'index.html', 'index.html')
 sw_versions = set(re.findall(r"\?v=(beta\d+)", read('static', 'sw.js')))
 html_versions = set(re.findall(r"\?v=(beta\d+)", html))
-check(sw_versions == html_versions == {'beta329'},
+check(sw_versions == html_versions == {'beta330'},
       f'versões do precache do SW iguais às do template ({sorted(sw_versions)} x {sorted(html_versions)})')
 check('going_count' in html, '#111 cliente usa going_count')
 

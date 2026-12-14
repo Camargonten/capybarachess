@@ -26,10 +26,10 @@ tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 cfg = read('core', 'config.py'); sw = read('static', 'sw.js')
 # 300#299/#174: consistencia de versao APP_VERSION x SW x assets x changelog
-check("'0.9.0-beta.329'" in cfg, 'APP_VERSION beta.204')
-check('capybara-beta-shell-v329' in sw and '?v=beta329' in sw and '?v=beta329' in tpl,
+check("'0.9.0-beta.330'" in cfg, 'APP_VERSION beta.204')
+check('capybara-beta-shell-v330' in sw and '?v=beta330' in sw and '?v=beta330' in tpl,
       'SW/assets beta137 (300#299/174)')
-check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.329'),
+check(read('BETA_CHANGELOG.md').startswith('# Capybara Chess Beta 0.9.0-beta.330'),
       'changelog beta137 (300#299)')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 # auth/seguranca estrutural

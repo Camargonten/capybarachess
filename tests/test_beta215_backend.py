@@ -236,7 +236,7 @@ def _hash_normalizado():
 
 
 check(_hash_normalizado()
-      == 'd7d74166882734dc697b4cb5fe8ac19c20fa03ff9a4b0728ff5247d1344cf41a',
+      == 'bd2b914fc7eada1cf7b0c1b0baa3515703d27c2735068a189ef4e4f3d063aa01',
       'AST normalizado identico ao travado na Beta 213 (mesmo hash)')
 
 

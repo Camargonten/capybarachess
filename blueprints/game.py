@@ -49,7 +49,7 @@ from core.rating import (
     BOT_RATING_MIN, BOT_RATING_MAX, RATING_PRE_NOT_READ,  # Beta 186 (300#100): faixa valida unica do rating de bot (200..3000); Beta 327: sentinela de leitura previa do poll
 )
 from core.sanitize import safe_float as _safe_float, safe_int as _safe_int, as_text as _as_text, json_dict as _json_dict, text_field as _text_field  # Beta 99: text_field  # Beta 95: helpers únicos (antes copiados em 6 módulos)
-from core.identity import player_identities, display_name_of, banner_of, frame_of  # Beta 294: nome/capa/moldura atuais
+from core.identity import display_name_of, banner_of, frame_of  # Beta 294: nome/capa/moldura atuais (Beta 330: player_identities saiu — ultimo uso era o /game/active, agora fundido na SELECT)
 from core.daily_missions import add_daily_progress  # Beta 294: missoes do dia
 
 game_bp = Blueprint('game', __name__)
@@ -4294,19 +4294,27 @@ def game_active():
     """Partida ativa mais recente do jogador logado (para retomar após recarregar a página ou religar o servidor). Acesso: logado; so as proprias partidas."""
     username = session.get('username')
     with get_db() as conn:
+        # Beta 330 (latencia): nome/capa/moldura atuais do oponente
+        # vem na propria SELECT como subconsultas escalares com
+        # LIMIT 1 (mesmo padrao das Betas 322/329) — era um
+        # player_identities separado por chamada ao retomar (a cada
+        # carga de pagina com partida ativa). O oponente e o outro
+        # lado da partida (CASE branco/preto); sem linha em users
+        # (conta apagada/bot) a subconsulta devolve NULL e o payload
+        # cai p/ o username/sem capa, igual ao fallback de sempre.
         rows = conn.execute(
-            "SELECT id, white_user, black_user, game_type, time_initial, time_increment, turn, fen, history "
+            "SELECT id, white_user, black_user, game_type, time_initial, time_increment, turn, fen, history, "
+            "(SELECT display_name FROM users WHERE CAST(username AS TEXT) = CAST(CASE WHEN CAST(games.white_user AS TEXT) = ? THEN games.black_user ELSE games.white_user END AS TEXT) LIMIT 1) AS opp_name, "
+            "(SELECT active_banner FROM users WHERE CAST(username AS TEXT) = CAST(CASE WHEN CAST(games.white_user AS TEXT) = ? THEN games.black_user ELSE games.white_user END AS TEXT) LIMIT 1) AS opp_banner, "
+            "(SELECT active_frame FROM users WHERE CAST(username AS TEXT) = CAST(CASE WHEN CAST(games.white_user AS TEXT) = ? THEN games.black_user ELSE games.white_user END AS TEXT) LIMIT 1) AS opp_frame "
             "FROM games WHERE CAST(status AS TEXT) = 'active' AND (CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ?) "
             "ORDER BY CAST(updated_at AS TEXT) DESC, CAST(created_at AS TEXT) DESC LIMIT 3",  # Beta 120: BLOB não bagunça a ordem
-            (username, username)
+            (username, username, username, username, username)
         ).fetchall()
-        # Beta 311 (latencia): identidades dos oponentes na mesma
-        # conexao da leitura das partidas (era um segundo get_db por
-        # chamada, aberto ate sem partida ativa; leitura somente-
-        # leitura, sem SQL quando nao ha linhas).
-        _active_ids = player_identities(conn, [
-            _as_text(r['black_user']) if _as_text(r['white_user']) == username
-            else _as_text(r['white_user']) for r in rows])  # Beta 294
+        # Beta 330 (latencia): a leitura separada de identidades
+        # saiu de vez — nome/capa/moldura do oponente ja vem na
+        # SELECT acima (a Beta 311 ja tinha posto as identidades na
+        # mesma conexao; agora e o mesmo statement).
     # Beta 89: tempos crus vazavam texto corrompido ao retomar a partida.
     # Beta 93: opponent/game_type em BLOB decodificam em vez de 500 no jsonify.
     # Beta 116: turn corrompido ('x') invertia your_turn; a vez
@@ -4314,13 +4322,16 @@ def game_active():
     games = []
     for r in rows:
         effective_turn = _effective_turn(r)
+        _opponent = _as_text(r['black_user']) if _as_text(r['white_user']) == username else _as_text(r['white_user'])
         games.append({
             "game_id": _as_text(r['id']),
-            "opponent": _as_text(r['black_user']) if _as_text(r['white_user']) == username else _as_text(r['white_user']),
-            # Beta 294: nome/capa atuais do oponente ao retomar.
-            "opponent_display_name": display_name_of(_active_ids, _as_text(r['black_user']) if _as_text(r['white_user']) == username else _as_text(r['white_user'])),
-            "opponent_banner": banner_of(_active_ids, _as_text(r['black_user']) if _as_text(r['white_user']) == username else _as_text(r['white_user'])),
-            "opponent_frame": frame_of(_active_ids, _as_text(r['black_user']) if _as_text(r['white_user']) == username else _as_text(r['white_user'])),  # Beta 294
+            "opponent": _opponent,
+            # Beta 294/330: nome/capa/moldura atuais do oponente ao
+            # retomar, ja resolvidos na SELECT (fallback p/ o
+            # username quando nao ha linha em users).
+            "opponent_display_name": _as_text(r['opp_name']) or _opponent,
+            "opponent_banner": _as_text(r['opp_banner']),
+            "opponent_frame": _as_text(r['opp_frame']),  # Beta 294
             "game_type": _as_text(r['game_type']), "time_initial": _clamp_time_initial(r['time_initial'], GAME_PAYLOAD_DEFAULT_TIME_INITIAL_SECONDS),
             "time_increment": _clamp_time_increment(r['time_increment'], GAME_PAYLOAD_DEFAULT_TIME_INCREMENT_SECONDS),  # Beta 121: clamp
             "your_turn": (effective_turn == 'w') == (_as_text(r['white_user']) == username)
