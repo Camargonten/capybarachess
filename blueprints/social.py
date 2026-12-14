@@ -17,11 +17,11 @@ import time
 import unicodedata
 from flask import Blueprint, jsonify, request, session
 from werkzeug.security import generate_password_hash
-from core.db import begin_scoped_transaction, get_db, sql_placeholders, cleanup_ephemeral_sessions, lock_user_games_pair, IntegrityError, delete_club_completely, recalc_club_member_count, club_xp_ledger_key, club_xp_ledger_record, club_xp_ledger_seen, club_xp_ledger_day_totals, block_between, user_opted_out_direct_challenges, direct_challenges_opted_out_value, user_presence_invisible, presence_invisible_value, insert_game  # Beta 166 (300#41/#95): INSERT de partida unico  # Beta 137 (300#88/#93); Beta 146 (500#328): livro anti-farm; Beta 147 (500#265): bloqueio social; Beta 148 (500#244): opt-out de desafio  # Beta 116 (#78): só integridade vira 409
+from core.db import begin_scoped_transaction, get_db, sql_placeholders, cleanup_ephemeral_sessions, lock_user_games_pair, IntegrityError, delete_club_completely, recalc_club_member_count, club_xp_ledger_key, club_xp_ledger_record, club_xp_ledger_seen, club_xp_ledger_day_totals, block_between, direct_challenges_opted_out_value, user_presence_invisible, presence_invisible_value, insert_game  # Beta 166 (300#41/#95): INSERT de partida unico  # Beta 137 (300#88/#93); Beta 146 (500#328): livro anti-farm; Beta 147 (500#265): bloqueio social; Beta 148 (500#244): opt-out de desafio  # Beta 116 (#78): só integridade vira 409
 from blueprints.auth import is_user_admin  # Beta 146 (500#258): fila de denuncias so p/ admin
 from core.engine import categorize_time_control
 from core.constants import CLASSIC_MODES, CLAN_BADGES, SHOP_ITEMS, DEFAULT_TIME_CONTROL, TIME_CONTROLS, parse_time_control, canonical_time_control, is_preset_time_control  # Beta 292
-from core.security import PASSWORD_HASH_METHOD, verify_password, RESERVED_NAME_SKELETONS, club_join_failures, confusable_skeleton, name_has_unsafe_chars, rate_limit, parse_bounded_integer, google_account_is_linked  # Beta 99: hash pinado; Beta 120: esqueleto confusável; Beta 134: lockout de entrada em clube
+from core.security import PASSWORD_HASH_METHOD, verify_password, RESERVED_NAME_SKELETONS, club_join_failures, confusable_skeleton, name_has_unsafe_chars, rate_limit, parse_bounded_integer, google_account_is_linked, google_sub_sane  # Beta 99: hash pinado; Beta 120: esqueleto confusável; Beta 134: lockout de entrada em clube
 from core.sanitize import safe_int as _safe_int, as_text as _as_text, text_field as _text_field, json_dict as _json_dict, gift_refund_amount as _gift_refund_amount  # Beta 95: helpers únicos (antes copiados em 6 módulos)
 from core.identity import player_identities, display_name_of, banner_of, frame_of  # Beta 294: nome/capa/moldura atuais
 from core.pentacoin import PENTACOIN_ITEMS  # Beta 294: presente premium
@@ -46,7 +46,7 @@ _CLUB_CODE_IP_MAX_FAILURES = 20
 # Quem ja passa do teto (legado) mantem os clubes (grandfather);
 # so entrada/fundacao nova e barrada.
 CLUB_MAX_PARTICIPATIONS = 20
-CLUB_MAX_FOUNDED = 1  # Beta 301: cada conta pode fundar no maximo 1 clube
+CLUB_MAX_FOUNDED = 5
 # Beta 140 (500#295/#296): tetos diarios de XP via cofre, por clube.
 CLUB_DONATE_XP_DAILY_CAP = 500
 CLUB_XP_UPGRADES_PER_DAY = 3
@@ -78,8 +78,20 @@ PRESENCE_FUTURE_TOLERANCE_SECONDS = 5
 # Ping nao regrava presenca mais nova que isto (cliente pinga a cada
 # 45 s; escrita condicional barata no poll, Beta 136).
 PRESENCE_PING_MIN_INTERVAL_SECONDS = 30
+# Beta 309: a limpeza da gemea BLOB da propria presenca no ping roda no
+# maximo 1x/60 s por conta/processo (o 1o ping limpa na hora, como
+# sempre; repeticao dentro da janela era so um DELETE a toa a cada
+# ~45 s). A varredura global da gemea na limpeza periodica de 1 min
+# (core/db.py) e a rede de seguranca p/ quem nao pinga de novo.
+# Leituras de presenca toleram a gemea desde a Beta 124 (EXISTS /
+# ORDER BY last_seen DESC LIMIT 1), entao a espera nao muda nada
+# visivel. O dict cresce 1 entrada/conta que pinga; acima do teto ele
+# zera (so antecipa limpezas, nunca pula a do 1o ping).
+PRESENCE_TWIN_CLEANUP_INTERVAL_SECONDS = 60
+_last_presence_twin_cleanup = {}
 # Convite de desafio direto vive 2 min (envio, lista, aceite e a
 # varredura de expirados leem a mesma validade).
+# Beta 298: convite persistente de 30 min (era 2 min, sumia sem rastro).
 DIRECT_CHALLENGE_TTL_MINUTES = 30
 # Convite com created_at futuro alem disto conta como expirado, nao
 # como pendente eterno (Betas 119/121). Mesmo valor da tolerancia de
@@ -648,6 +660,22 @@ def _utcnow_naive():
     return _dt.datetime.now(_dt.timezone.utc).replace(tzinfo=None)
 
 
+def _lock_social_pair(conn, first, second):
+    """Beta 298 (fluidez): trava de escopo do PAR social.
+
+    Antes os POSTs sociais quentes usavam BEGIN IMMEDIATE, que no
+    PostgreSQL vira UMA trava advisory global: pedido de amizade de
+    um jogador esperava desafio/presente/DM de qualquer outro.
+    Agora cada par trava so o proprio par (ordem alfabetica, sem
+    ciclo). Bloquear/desfazer amizade tomam a MESMA trava do par,
+    entao conferir bloqueio/amizade e gravar continua atomico.
+    No SQLite begin_scoped_transaction e o BEGIN IMMEDIATE de sempre.
+    """
+    pair = sorted({str(first or '').lower(), str(second or '').lower()} - {''})
+    if len(pair) == 2:
+        begin_scoped_transaction(conn, f"social-pair:{pair[0]}:{pair[1]}")
+
+
 def _canonical_username(conn, name):
     # Beta 128 (500#259): destinatário digitado com caixa/acento
     # diferente ('ANA' p/ conta 'Ana') resolve p/ o username real,
@@ -730,6 +758,54 @@ def _avatar_fields(raw_avatar, known_hashes, username):
         "avatar_hash": digest,
         "avatar_unchanged": unchanged,
     }
+
+
+def _stored_avatar_fields(stored_hash, known_hashes, username):
+    """Beta 306: campos de avatar a partir do hash gravado, sem ler a foto.
+
+    Mesmo contrato da fase 1 do ranking (Beta 305): sentinela '0' =
+    sem foto confirmado; hash gravado igual ao do cliente = foto
+    inalterada omitida; qualquer outro caso precisa da fase 2
+    (_fill_pending_avatars) e o retorno diz isso no segundo valor.
+    Quem nao tem a copia local nunca recebe omissao: sem hash igual
+    ao gravado, a foto volta integral na fase 2."""
+    if stored_hash == '0':
+        return {"avatar": "", "avatar_hash": "", "avatar_unchanged": False}, False
+    if stored_hash and known_hashes.get(username) == stored_hash:
+        return {"avatar": "", "avatar_hash": stored_hash, "avatar_unchanged": True}, False
+    return {"avatar": "", "avatar_hash": stored_hash, "avatar_unchanged": False}, True
+
+
+def _fill_pending_avatars(conn, entries, pending, known_hashes):
+    """Beta 306: fase 2 dos avatares — busca a foto so de quem faltou.
+
+    pending: lista de (posicao em entries, id do usuario, username,
+    hash gravado). Preenche cada entrada com _avatar_fields sobre o
+    blob real e repara o hash gravado (digest certo, ou '0' de sem
+    foto) quando ele difere — reparo unico por linha, na mesma
+    transacao da leitura, idempotente entre chamadas concorrentes.
+    Beta 306 (conferencia 5x, corrida): o UPDATE e guardado pelo
+    hash lido na fase 1 — se outra requisicao trocou a foto (e ja
+    gravou avatar+hash novos, Beta 305) entre a fase 1 e este
+    reparo, o UPDATE casa 0 linhas e nao sobrescreve o hash novo
+    com o digest da foto velha; o cliente recebe a foto desta
+    leitura e a proxima chamada quente ve hash gravado != o dele
+    e busca a integral de novo (sem omissao eterna)."""
+    if not pending:
+        return
+    _ids = [p[1] for p in pending]
+    _marks = ','.join('?' * len(_ids))
+    _blobs = {r['id']: r['avatar'] for r in conn.execute(
+        f"SELECT id, avatar FROM users WHERE id IN ({_marks})", _ids).fetchall()}
+    for _pos, _uid, _uname, _stored in pending:
+        _fields = _avatar_fields(_blobs.get(_uid, ''), known_hashes, _uname)
+        entries[_pos].update(_fields)
+        _target_hash = _fields['avatar_hash'] or '0'
+        if _target_hash != _stored:
+            conn.execute(
+                "UPDATE users SET avatar_hash = ? WHERE id = ? "
+                "AND COALESCE(CAST(avatar_hash AS TEXT), '') = ?",
+                (_target_hash, _uid, _stored))
 
 
 def _message_has_unsafe_chars(text) -> bool:
@@ -1031,18 +1107,22 @@ def ranking_online():
     mode = _as_text(request.args.get('mode')) or 'blitz'
     if mode not in ('bullet', 'blitz', 'rapid'):
         mode = 'blitz'
-    lite_mode = _as_text(request.args.get('lite')) == '1'
-    avatar_col = "'' AS avatar" if lite_mode else "u.avatar"
+    # Beta 305: com opt-in de hashes, a consulta le so o avatar_hash
+    # gravado (16 chars) em vez do blob da foto de cada linha; as
+    # fotos de quem mudou (ou sem hash gravado) vem depois, so pelos
+    # ids que faltam. Sem opt-in, le o blob como antes.
+    known_hashes = _known_avatar_hashes()  # Beta 157 (300#149)
+    _avatar_col = 'u.avatar' if known_hashes is None else 'u.avatar_hash AS avatar_hash'
     with get_db() as conn:
         rows = conn.execute(f"""
                  SELECT u.id, u.username, u.display_name,
-                     COALESCE(op.rating, u.rating) AS rating,
-                     {avatar_col}, u.active_frame,
+                     COALESCE((SELECT op.rating FROM online_profiles op WHERE CAST(op.username AS TEXT) = CAST(u.username AS TEXT) AND CAST(op.mode AS TEXT) = '{mode}'), u.rating) AS rating,
+                     {_avatar_col}, u.active_frame,
                      u.active_banner, u.show_seal,  -- Beta 99 (500#239); Beta 134 (500#264): calibrated fora do ranking
                      (SELECT a.seal FROM achievements a WHERE CAST(a.username AS TEXT) = CAST(u.username AS TEXT) AND CAST(a.earned_at AS TEXT) <= datetime('now', '+1 day') ORDER BY CAST(a.earned_at AS TEXT) DESC LIMIT 1) AS seal,  -- Beta 124: selo futuro nao e o mais recente
-                     CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
+                     CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online,  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
+                     (SELECT COUNT(*) FROM users WHERE rating IS NOT NULL) AS total_players  -- Beta 316 (latencia): total do ranking como subconsulta escalar na mesma SELECT (padrao Beta 312), em vez de um COUNT separado em toda chamada deste poll; o total e o mesmo em todas as linhas e, sem nenhuma linha ranqueada, e 0 por definicao
                  FROM users u
-                 LEFT JOIN online_profiles op ON CAST(op.username AS TEXT) = CAST(u.username AS TEXT) AND CAST(op.mode AS TEXT) = '{mode}'
                  WHERE u.rating IS NOT NULL
                  ORDER BY CAST(rating AS INTEGER) DESC, u.id ASC
             LIMIT 100
@@ -1050,10 +1130,20 @@ def ranking_online():
 
         ranking = []
         user_rank = None
-        known_hashes = _known_avatar_hashes()  # Beta 157 (300#149)
+        _pending_avatar = []  # Beta 305: (posicao, id, username, hash gravado) p/ buscar a foto depois
         for idx, row in enumerate(rows, 1):
             uname = _as_text(row['username'])  # Beta 94: BLOB não derruba o ranking
             seal = _as_text(row['seal']) if _safe_int(row['show_seal'], 0) == 1 else ''  # Beta 99 (500#239): selo oculto não vaza no ranking
+            if known_hashes is None:
+                avatar_fields = _avatar_fields(row['avatar'], None, uname)  # Beta 94/157 (300#149)
+            else:
+                # Beta 305/306: hash gravado igual ao do cliente = foto nao
+                # lida; diferente/vazio = busca o blob na fase 2 abaixo
+                # (helper unico _stored_avatar_fields/_fill_pending_avatars).
+                _stored = _as_text(row['avatar_hash'])
+                avatar_fields, _needs_blob = _stored_avatar_fields(_stored, known_hashes, uname)
+                if _needs_blob:
+                    _pending_avatar.append((idx - 1, row['id'], uname, _stored))
 
             ranking.append({
                 "rank": idx,
@@ -1063,7 +1153,7 @@ def ranking_online():
                 "display_name": _as_text(row['display_name']) or uname,  # Beta 94
                 # Beta 86: rating em texto no banco não vaza como string no payload.
                 "rating": _safe_int(row['rating'], 400),
-                **_avatar_fields(row['avatar'], known_hashes, uname),  # Beta 94/157 (300#149)
+                **avatar_fields,  # Beta 94/157 (300#149); Beta 305: fase 2 preenche quem faltava
                 "active_frame": _as_text(row['active_frame']),  # Beta 94
                 "active_banner": _as_text(row['active_banner']),  # Beta 94
                 "seal": seal,
@@ -1074,15 +1164,31 @@ def ranking_online():
             })
             if current_user and uname == current_user:
                 user_rank = idx
-        total_players = conn.execute("SELECT COUNT(*) AS n FROM users WHERE rating IS NOT NULL").fetchone()['n']
+        _fill_pending_avatars(conn, ranking, _pending_avatar, known_hashes)  # Beta 305/306: so as fotos que faltam, pelos ids, com reparo unico
+        total_players = rows[0]['total_players'] if rows else 0  # Beta 316: total ja veio na SELECT do ranking; sem linhas ranqueadas, 0 por definicao
         if current_user and user_rank is None:
-            mine = conn.execute("SELECT id, rating FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)", (current_user,)).fetchone()
+            # Beta 325 (latencia): meu id/rating e quantos estao a frente
+            # numa SELECT so (contagem como subconsulta escalar correlata),
+            # em vez de SELECT + COUNT separados neste poll. A contagem
+            # usa o CAST do meu rating; se o rating gravado for texto
+            # corrompido e o saneado (_safe_int, Beta 86) divergir do
+            # CAST, cai no COUNT legado com o valor saneado -- payload
+            # identico em todos os casos, 1 SQL a menos no caminho comum.
+            mine = conn.execute(
+                "SELECT id, rating, CAST(rating AS INTEGER) AS rating_cast, "
+                "(SELECT COUNT(*) FROM users u2 WHERE CAST(u2.rating AS INTEGER) > CAST(users.rating AS INTEGER) "
+                "OR (CAST(u2.rating AS INTEGER) = CAST(users.rating AS INTEGER) AND u2.id < users.id)) AS ahead "
+                "FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT) LIMIT 1",
+                (current_user,)).fetchone()
             if mine and mine['rating'] is not None:
-                ahead = conn.execute(
-                    # Beta 86: compara com o rating saneado (texto cru não conta certo).
-                    "SELECT COUNT(*) AS n FROM users WHERE CAST(rating AS INTEGER) > ? OR (CAST(rating AS INTEGER) = ? AND id < ?)", (_safe_int(mine['rating'], 400), _safe_int(mine['rating'], 400), mine['id'])  # Beta 95: mesmo desempate por id do ORDER BY
-                ).fetchone()['n']
-                user_rank = ahead + 1
+                _saneado = _safe_int(mine['rating'], 400)  # Beta 86: compara com o rating saneado (texto cru não conta certo)
+                if _saneado == mine['rating_cast']:
+                    user_rank = mine['ahead'] + 1
+                else:
+                    ahead = conn.execute(
+                        "SELECT COUNT(*) AS n FROM users WHERE CAST(rating AS INTEGER) > ? OR (CAST(rating AS INTEGER) = ? AND id < ?)", (_saneado, _saneado, mine['id'])  # Beta 95: mesmo desempate por id do ORDER BY
+                    ).fetchone()['n']
+                    user_rank = ahead + 1
 
     return jsonify({
         "success": True,
@@ -1112,10 +1218,14 @@ def search_users():
     if id_match and (len(id_match.group(1)) > 10
                      or int(id_match.group(1)) > 2_147_483_647):
         return jsonify({"users": []})
+    # Beta 306: com opt-in, as consultas leem so o avatar_hash gravado
+    # (padrao da Beta 305 no ranking); sem opt-in, o blob como antes.
+    known_hashes = _known_avatar_hashes()  # Beta 157 (300#149)
+    _avatar_col = 'u.avatar' if known_hashes is None else 'u.avatar_hash AS avatar_hash'
     with get_db() as conn:
         if id_match and query.startswith('#'):
             rows = conn.execute(f"""
-                SELECT u.id, u.username, u.display_name, u.rating, u.avatar, u.active_banner, u.active_frame,
+                SELECT u.id, u.username, u.display_name, u.rating, {_avatar_col}, u.active_banner, u.active_frame,
                        CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
                 FROM users u
                 WHERE u.id = ?
@@ -1123,7 +1233,7 @@ def search_users():
             """, (int(id_match.group(1)),)).fetchall()
         elif id_match:
             rows = conn.execute(f"""
-                SELECT u.id, u.username, u.display_name, u.rating, u.avatar, u.active_banner, u.active_frame,
+                SELECT u.id, u.username, u.display_name, u.rating, {_avatar_col}, u.active_banner, u.active_frame,
                        CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
                 FROM users u
                 WHERE (u.id = ? OR LOWER(TRIM(CAST(u.username AS TEXT))) = LOWER(TRIM(CAST(? AS TEXT))) OR LOWER(TRIM(CAST(u.display_name AS TEXT))) = LOWER(TRIM(CAST(? AS TEXT))))
@@ -1144,7 +1254,7 @@ def search_users():
             # nick e nao achar nada parecia bug pro Gabriel.
             contains = '%' + _like_escape(query) + '%'
             rows = conn.execute(f"""
-                SELECT u.id, u.username, u.display_name, u.rating, u.avatar, u.active_banner, u.active_frame,
+                SELECT u.id, u.username, u.display_name, u.rating, {_avatar_col}, u.active_banner, u.active_frame,
                        CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
                 FROM users u
                 WHERE (u.username LIKE ? ESCAPE '\\' COLLATE NOCASE
@@ -1169,7 +1279,7 @@ def search_users():
                 if first_variants:
                     marks = sql_placeholders(len(first_variants))
                     extra = conn.execute(f"""
-                        SELECT u.id, u.username, u.display_name, u.rating, u.avatar, u.active_banner, u.active_frame,
+                        SELECT u.id, u.username, u.display_name, u.rating, {_avatar_col}, u.active_banner, u.active_frame,
                                CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
                         FROM users u
                         WHERE (LOWER(SUBSTR(u.username, 1, 1)) IN ({marks})
@@ -1189,19 +1299,30 @@ def search_users():
                                 or folded in _fold_accents(_as_text(row['display_name']))):
                             rows.append(row)
                             seen.add(row['id'])
-        known_hashes = _known_avatar_hashes()  # Beta 157 (300#149)
-        users = [{
-            "user_id": row['id'],
-            "formatted_id": format_user_id(row['id']),
-            "username": _as_text(row['username']),  # Beta 94
-            "display_name": _as_text(row['display_name']) or _as_text(row['username']),  # Beta 94
-            "rating": _safe_int(row['rating'], 400) or 400,  # Beta 86/296: rating podre (CAST=0) vira 400
-            **_avatar_fields(row['avatar'], known_hashes, _as_text(row['username'])),  # Beta 94/157 (300#149)
-            # Beta 294: capa/moldura na busca, igual ao ranking.
-            "active_banner": _as_text(row['active_banner']),
-            "active_frame": _as_text(row['active_frame']),
-            "online": bool(_safe_int(row['online'], 0))  # Beta 90
-        } for row in rows]
+        users = []
+        _pending_avatar = []  # Beta 306: fase 2 so p/ quem faltou
+        for _pos, row in enumerate(rows):
+            _uname = _as_text(row['username'])  # Beta 94
+            if known_hashes is None:
+                _fields = _avatar_fields(row['avatar'], None, _uname)  # Beta 94/157 (300#149)
+            else:
+                _stored = _as_text(row['avatar_hash'])
+                _fields, _needs_blob = _stored_avatar_fields(_stored, known_hashes, _uname)  # Beta 306
+                if _needs_blob:
+                    _pending_avatar.append((_pos, row['id'], _uname, _stored))
+            users.append({
+                "user_id": row['id'],
+                "formatted_id": format_user_id(row['id']),
+                "username": _uname,  # Beta 94
+                "display_name": _as_text(row['display_name']) or _uname,  # Beta 94
+                "rating": _safe_int(row['rating'], 400) or 400,  # Beta 86/296: rating podre (CAST=0) vira 400
+                **_fields,  # Beta 94/157 (300#149); Beta 306: fase 2 preenche quem faltava
+                # Beta 294: capa/moldura na busca, igual ao ranking.
+                "active_banner": _as_text(row['active_banner']),
+                "active_frame": _as_text(row['active_frame']),
+                "online": bool(_safe_int(row['online'], 0))  # Beta 90
+            })
+        _fill_pending_avatars(conn, users, _pending_avatar, known_hashes)  # Beta 306
 
     return jsonify({"users": users})
 
@@ -1216,26 +1337,47 @@ def player_profile(username):
         # Beta 131: caixa/acento diferente resolve p/ a conta real,
         # como no resto do social (500#259); 'self' tambem casa.
         username = _canonical_username(conn, username)
+        # Beta 306: opt-in (mapa ou ?avatar_hash= unico) decidido antes
+        # da consulta p/ ler so o hash gravado quando o cliente ja tem
+        # a foto (padrao da Beta 305); sem opt-in, o blob como antes.
+        known_hashes = _known_avatar_hashes()
+        if 'avatar_hash' in request.args:
+            known_hashes = dict(known_hashes or {})
+            known_hashes[username] = request.args.get('avatar_hash') or ''
+        _avatar_col = 'avatar' if known_hashes is None else 'avatar_hash AS avatar_hash'
         player = conn.execute(
             # Beta 116 (S12): CAST casa username gravado em BLOB (era 404).
-            "SELECT id, username, display_name, bio, rating, avatar, country_code, active_banner, active_frame, inventory FROM users WHERE CAST(username AS TEXT) = ?",
+            f"SELECT id, username, display_name, bio, rating, {_avatar_col}, country_code, active_banner, active_frame, inventory FROM users WHERE CAST(username AS TEXT) = ?",
             (username,)
         ).fetchone()
         if not player:
             return jsonify({"error": "Jogador não encontrado."}), 404
+        if known_hashes is None:
+            avatar_fields = _avatar_fields(player['avatar'], None, username)  # Beta 93/157 (300#149)
+        else:
+            _stored = _as_text(player['avatar_hash'])
+            avatar_fields, _needs_blob = _stored_avatar_fields(_stored, known_hashes, username)  # Beta 306
+            if _needs_blob:  # Beta 306: fase 2 — foto real + reparo unico do hash
+                _one = [dict(avatar_fields)]
+                _fill_pending_avatars(conn, _one, [(0, player['id'], username, _stored)], known_hashes)
+                avatar_fields = _one[0]
 
         friend_status = 'none'
         if viewer == username:
             friend_status = 'self'
         elif viewer:
-            # Beta 301: 1 consulta SQL única para amizade + pedido enviado/recebido (antes eram 3 idas ao banco)
-            rel = conn.execute("""
-                SELECT
-                    EXISTS(SELECT 1 FROM friendships WHERE (CAST(user_a AS TEXT) = ? AND CAST(user_b AS TEXT) = ?) OR (CAST(user_a AS TEXT) = ? AND CAST(user_b AS TEXT) = ?)) AS is_friend,
-                    EXISTS(SELECT 1 FROM friend_requests WHERE CAST(sender AS TEXT) = ? AND CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending') AS is_sent,
-                    EXISTS(SELECT 1 FROM friend_requests WHERE CAST(sender AS TEXT) = ? AND CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending') AS is_received
-            """, (viewer, username, username, viewer, viewer, username, username, viewer)).fetchone()
-            friend_status = 'friends' if (rel and rel['is_friend']) else ('sent' if (rel and rel['is_sent']) else ('received' if (rel and rel['is_received']) else 'none'))
+            if are_friends(conn, viewer, username):
+                friend_status = 'friends'
+            else:
+                sent = conn.execute(
+                    "SELECT 1 FROM friend_requests WHERE CAST(sender AS TEXT) = ? AND CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending'",
+                    (viewer, username)
+                ).fetchone()
+                received = conn.execute(
+                    "SELECT 1 FROM friend_requests WHERE CAST(sender AS TEXT) = ? AND CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending'",
+                    (username, viewer)
+                ).fetchone()
+                friend_status = 'sent' if sent else 'received' if received else 'none'
 
         # Histórico: só partidas encerradas; abortadas aparecem na lista, mas não contam nas estatísticas.
         games = conn.execute("""
@@ -1259,11 +1401,6 @@ def player_profile(username):
         _opp_ids = player_identities(conn, [
             _as_text(g['black_user']) if _as_text(g['white_user']) == username
             else _as_text(g['white_user']) for g in games])
-        # Beta 301: busca a vitrine na mesma conexão (antes abria 2a conexão só para isso)
-        showcase = [r[0] for r in conn.execute(
-            "SELECT CAST(item_key AS TEXT) FROM user_showcase "
-            "WHERE CAST(username AS TEXT) = ? ORDER BY position",
-            (username,)).fetchall()]
 
     history = []
     for game in games:
@@ -1304,11 +1441,12 @@ def player_profile(username):
     # Beta 157 (300#149): perfil aceita o mapa das listas e tambem o
     # ?avatar_hash= unico do /auth/me; sem nenhum dos dois, payload
     # identico ao de antes.
-
-    known_hashes = _known_avatar_hashes()
-    if 'avatar_hash' in request.args:
-        known_hashes = dict(known_hashes or {})
-        known_hashes[username] = request.args.get('avatar_hash') or ''
+    # Beta 294: vitrine (selos/diplomas fixados) no perfil publico.
+    with get_db() as conn:
+        showcase = [r[0] for r in conn.execute(
+            "SELECT CAST(item_key AS TEXT) FROM user_showcase "
+            "WHERE CAST(username AS TEXT) = ? ORDER BY position",
+            (username,)).fetchall()]
     return jsonify({
         "success": True,
         "user_id": player['id'],
@@ -1318,7 +1456,7 @@ def player_profile(username):
         "bio": _as_text(player['bio']),  # Beta 93: BLOB derrubava o perfil com 500
         "rating": _safe_int(player['rating'], 400),  # Beta 86: rating saneado no payload
         "country_code": _as_text(player['country_code']),  # Beta 93
-        **_avatar_fields(player['avatar'], known_hashes, username),  # Beta 93/157 (300#149)
+        **avatar_fields,  # Beta 93/157 (300#149); Beta 306: hash gravado/fase 2 resolvidos acima
         "active_banner": _as_text(player['active_banner']),  # Beta 93
         "active_frame": _as_text(player['active_frame']),  # Beta 93
         # Beta 295: nome brilhante/aura premium no perfil publico
@@ -1351,8 +1489,16 @@ def presence_ping():
         # outro tipo da mesma conta antes de gravar a canonica.
         # Beta 136 (500#243): ping nao escreve se a presenca e nova
         # (<30s; cliente pinga a cada 45s, janela de frescor 120s).
-        # A limpeza da gemea BLOB segue (barata, indice CAST).
-        conn.execute("DELETE FROM user_presence WHERE CAST(username AS TEXT) = ? AND username <> CAST(username AS TEXT)", (username,))
+        # Beta 309: o DELETE da gemea roda no maximo 1x/60 s por
+        # conta/processo (1o ping limpa na hora); ping repetido dentro
+        # da janela nao paga a escrita. A varredura global de 1 min em
+        # cleanup_ephemeral_sessions (core/db.py) cobre o resto.
+        _agora = time.time()
+        if _agora - _last_presence_twin_cleanup.get(username, 0.0) > PRESENCE_TWIN_CLEANUP_INTERVAL_SECONDS:
+            conn.execute("DELETE FROM user_presence WHERE CAST(username AS TEXT) = ? AND username <> CAST(username AS TEXT)", (username,))
+            if len(_last_presence_twin_cleanup) > 4096:
+                _last_presence_twin_cleanup.clear()
+            _last_presence_twin_cleanup[username] = _agora
         conn.execute(f"""
             INSERT INTO user_presence (username, last_seen_at) VALUES (?, CURRENT_TIMESTAMP)
             ON CONFLICT(username) DO UPDATE SET last_seen_at = CURRENT_TIMESTAMP
@@ -1395,45 +1541,74 @@ def send_direct_challenge():
         recipient = _canonical_username(conn, recipient)  # Beta 128 (500#259)
         if recipient == sender:
             return jsonify({"error": "Desafio inválido."}), 400
-        _dc_pair = sorted((sender, recipient))
-        begin_scoped_transaction(conn, f"dc:{_dc_pair[0]}:{_dc_pair[1]}")
-        # Beta 298: trava escopada no par + leitura unica do alvo.
-        # Bloqueio, opt-out, invisivel e conta inexistente seguem com
-        # o mesmo 404 indistinto; amigos offline/segundo plano recebem
-        # o convite persistente por 30 min.
-        target = conn.execute(
-            "SELECT id, display_name FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
-            (recipient,)
-        ).fetchone()
+        # Beta 298: travas de escopo (remetente=teto de pendentes,
+        # destinatario=opt-out/invisivel, par=bloqueio/amizade).
+        begin_scoped_transaction(conn, f"direct-challenge-sender:{sender}")
+        begin_scoped_transaction(conn, f"direct-challenge-recipient:{recipient}")
+        _lock_social_pair(conn, sender, recipient)
+        # Beta 147 (500#244/#265): desafio direto nao fura bloqueio;
+        # bloqueado ve o mesmo erro de jogador offline.
         _block = block_between(conn, sender, recipient)
         if _block == 'in':
             return jsonify({"error": "Este jogador não está online."}), 404
         if _block == 'out':
             return jsonify({"error": "Desafio inválido."}), 400
-        if not target or user_opted_out_direct_challenges(conn, recipient) or user_presence_invisible(conn, recipient):
-            return jsonify({"error": "Este jogador não está online."}), 404
-        if not google_account_is_linked(conn, sender):
-            return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil."}), 403
-        if not are_friends(conn, sender, recipient):
-            return jsonify({"error": "Desafio direto é só entre amigos. Adicione este jogador como amigo para desafiar."}), 403
-        if not google_account_is_linked(conn, recipient):
-            return jsonify({"error": "Este amigo ainda não vinculou uma conta Google ao perfil para jogar online."}), 403
-        dc_stats = conn.execute(f"""
+        # Beta 298 (fluidez): opt-out, Google dos dois, existencia do
+        # destinatario, amizade, pendente do par, cooldown e teto do
+        # remetente numa consulta so (antes 7 idas ao banco; em
+        # producao cada uma e um round-trip Render<->Neon). A ORDEM
+        # das respostas e a mesma de antes: bloqueio/opt-out com o
+        # 404 indistinto (sem oraculo), Google do remetente, conta
+        # inexistente, amizade, Google do destinatario, pendente,
+        # cooldown, teto. Invisivel/offline RECEBE convite
+        # persistente de 30 min: presenca nao e portao do envio.
+        checks = conn.execute(f"""
             SELECT
-                MAX(CASE WHEN CAST(recipient AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'
-                          AND CAST(created_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_TTL_MINUTES} minutes') AND datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds') THEN 1 ELSE 0 END) AS has_pending,
-                MAX(CASE WHEN CAST(recipient AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'declined'
-                          AND CAST(responded_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_DECLINE_COOLDOWN_MINUTES} minutes') AND datetime('now', '+{DIRECT_CHALLENGE_DECLINE_FUTURE_TOLERANCE_MINUTES} minutes') THEN 1 ELSE 0 END) AS has_declined,
-                SUM(CASE WHEN CAST(status AS TEXT) = 'pending'
-                          AND CAST(created_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_TTL_MINUTES} minutes') AND datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds') THEN 1 ELSE 0 END) AS pending_total
-            FROM direct_challenges
-            WHERE CAST(sender AS TEXT) = CAST(? AS TEXT)
-        """, (recipient, recipient, sender)).fetchone()
-        if dc_stats and _safe_int(dc_stats['has_pending'], 0):
+              (SELECT direct_challenges_opt_out FROM users
+                WHERE CAST(username AS TEXT) = CAST(? AS TEXT)) AS opt_out,
+              (SELECT google_sub FROM users
+                WHERE CAST(username AS TEXT) = CAST(? AS TEXT)) AS sender_google,
+              (SELECT google_sub FROM users
+                WHERE CAST(username AS TEXT) = CAST(? AS TEXT)) AS recipient_google,
+              EXISTS(SELECT 1 FROM users
+                WHERE CAST(username AS TEXT) = CAST(? AS TEXT)) AS recipient_exists,
+              EXISTS(SELECT 1 FROM friend_requests
+                WHERE CAST(status AS TEXT) = 'accepted' AND (
+                  (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT))
+                  OR (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT))
+                )) AS friends,
+              EXISTS(SELECT 1 FROM direct_challenges
+                WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)
+                  AND CAST(status AS TEXT) = 'pending'
+                  AND CAST(created_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_TTL_MINUTES} minutes') AND datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds')) AS pair_pending,
+              EXISTS(SELECT 1 FROM direct_challenges
+                WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)
+                  AND CAST(status AS TEXT) = 'declined'
+                  AND CAST(responded_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_DECLINE_COOLDOWN_MINUTES} minutes') AND datetime('now', '+{DIRECT_CHALLENGE_DECLINE_FUTURE_TOLERANCE_MINUTES} minutes')) AS pair_declined,
+              (SELECT COUNT(*) FROM direct_challenges
+                WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'
+                  AND CAST(created_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_TTL_MINUTES} minutes') AND datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds')) AS sender_pending
+        """, (recipient, sender, recipient, recipient,
+              sender, recipient, recipient, sender,
+              sender, recipient, sender, recipient, sender)).fetchone()
+        if direct_challenges_opted_out_value(checks['opt_out']):
+            return jsonify({"error": "Este jogador não está online."}), 404
+        if not google_sub_sane(checks['sender_google']):
+            return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil."}), 403
+        if not checks['recipient_exists']:
+            return jsonify({"error": "Este jogador não está online."}), 404
+        # Beta 159: desafio direto exige amizade confirmada.
+        if not checks['friends']:
+            return jsonify({"error": "Desafio direto é só entre amigos. Adicione este jogador como amigo para desafiar."}), 403
+        # Beta 298: Google do destinatario conferido no ENVIO (antes
+        # o convite chegava e o aceite dava 403 sem o remetente saber).
+        if not google_sub_sane(checks['recipient_google']):
+            return jsonify({"error": "Este amigo ainda não vinculou uma conta Google, necessária para jogar online."}), 403
+        if checks['pair_pending']:
             return jsonify({"error": "Já existe um convite pendente para este jogador."}), 409
-        if dc_stats and _safe_int(dc_stats['has_declined'], 0):
+        if checks['pair_declined']:
             return jsonify({"error": "Muitas requisições em curto intervalo. Aguarde alguns instantes."}), 429
-        if dc_stats and _safe_int(dc_stats['pending_total'], 0) >= DIRECT_CHALLENGE_MAX_PENDING_PER_SENDER:
+        if _safe_int(checks['sender_pending'], 0) >= DIRECT_CHALLENGE_MAX_PENDING_PER_SENDER:
             return jsonify({"error": f"Você já tem {DIRECT_CHALLENGE_MAX_PENDING_PER_SENDER} convites pendentes. Aguarde a resposta."}), 429
         challenge = conn.execute(
             "INSERT INTO direct_challenges (sender, recipient, time_control) VALUES (?, ?, ?)",
@@ -1467,37 +1642,51 @@ def list_direct_challenges():
                 WHERE CAST(status AS TEXT) = 'pending' AND (CAST(created_at AS TEXT) < datetime('now', '-{DIRECT_CHALLENGE_TTL_MINUTES} minutes')
                       OR CAST(created_at AS TEXT) > datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds'))  -- Beta 119/121: BLOB e futuro expiram
             """)
-        incoming_rows = conn.execute(f"""
-            SELECT c.id, c.sender, c.time_control, u.id AS user_id, u.display_name, u.active_banner
-            FROM direct_challenges c JOIN users u ON CAST(u.username AS TEXT) = CAST(c.sender AS TEXT)
-            WHERE CAST(c.recipient AS TEXT) = ? AND CAST(c.status AS TEXT) = 'pending'  -- Beta 116 (S12): status BLOB era invisível
-              AND CAST(c.created_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_TTL_MINUTES} minutes') AND datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds')  -- Beta 119/121
-            ORDER BY c.id DESC LIMIT {DIRECT_CHALLENGE_INCOMING_LIMIT}  -- Beta 117 (500#246): novos primeiro
-        """, (username,)).fetchall()
-        outgoing_rows = conn.execute(f"""
-            SELECT c.id, c.recipient, c.status, c.game_id,
-                   u.display_name AS recipient_display, u.active_banner AS recipient_banner
-            FROM direct_challenges c
-            LEFT JOIN users u ON CAST(u.username AS TEXT) = CAST(c.recipient AS TEXT)
-            WHERE CAST(c.sender AS TEXT) = ? AND CAST(c.created_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_OUTGOING_HISTORY_DAYS} day') AND datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds')  -- Beta 121
-            ORDER BY c.id DESC LIMIT {DIRECT_CHALLENGE_OUTGOING_LIMIT}
-        """, (username,)).fetchall()
-    return jsonify({
-        "incoming": [{
-            "id": row['id'], "sender": _as_text(row['sender']),  # Beta 94
-            "display_name": _as_text(row['display_name']) or _as_text(row['sender']),  # Beta 94
-            "active_banner": _as_text(row['active_banner']),  # Beta 294
-            "time_control": _as_text(row['time_control']),  # Beta 94
-            "formatted_id": format_user_id(row['user_id'])
-        } for row in incoming_rows],
-        "outgoing": [{
-            "id": row['id'], "recipient": _as_text(row['recipient']),  # Beta 94
-            # Beta 294: destinatario com nome/capa atuais.
-            "recipient_display_name": _as_text(row['recipient_display']) or _as_text(row['recipient']),
-            "recipient_banner": _as_text(row['recipient_banner']),
-            "status": _as_text(row['status']), "game_id": _as_text(row['game_id'])  # Beta 94
-        } for row in outgoing_rows]
-    })
+        # Beta 310 (latencia): entrada e saida fundidas em 1 SELECT com
+        # UNION ALL (padrao das Betas 303/304) — o poll roda a cada 8 s
+        # para TODA conta logada e fazia 2 SELECTs sequenciais por
+        # chamada (em producao, cada um e um round-trip Render<->Neon).
+        # Cada ramo mantem o proprio JOIN, janela e LIMIT de antes; a
+        # coluna kind separa as listas na volta e o ORDER BY externo
+        # (kind, id DESC) preserva a ordem de cada lista. Colunas que
+        # so um ramo usa voltam NULL no outro e o payload abaixo ignora
+        # as do ramo alheio — formato identico ao anterior.
+        fused_rows = conn.execute(f"""
+            SELECT kind, id, other_user, display_name, banner, time_control, status, game_id, user_id FROM (
+                SELECT 0 AS kind, c.id AS id, CAST(c.sender AS TEXT) AS other_user,
+                       u.display_name AS display_name, u.active_banner AS banner,
+                       c.time_control AS time_control, NULL AS status, NULL AS game_id,
+                       u.id AS user_id
+                FROM direct_challenges c JOIN users u ON CAST(u.username AS TEXT) = CAST(c.sender AS TEXT)
+                WHERE CAST(c.recipient AS TEXT) = ? AND CAST(c.status AS TEXT) = 'pending'  -- Beta 116 (S12): status BLOB era invisível
+                  AND CAST(c.created_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_TTL_MINUTES} minutes') AND datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds')  -- Beta 119/121
+                ORDER BY c.id DESC LIMIT {DIRECT_CHALLENGE_INCOMING_LIMIT}  -- Beta 117 (500#246): novos primeiro
+            ) UNION ALL SELECT kind, id, other_user, display_name, banner, time_control, status, game_id, user_id FROM (
+                SELECT 1 AS kind, c.id AS id, CAST(c.recipient AS TEXT) AS other_user,
+                       u.display_name AS display_name, u.active_banner AS banner,
+                       NULL AS time_control, c.status AS status, c.game_id AS game_id,
+                       NULL AS user_id
+                FROM direct_challenges c
+                LEFT JOIN users u ON CAST(u.username AS TEXT) = CAST(c.recipient AS TEXT)
+                WHERE CAST(c.sender AS TEXT) = ? AND CAST(c.created_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_OUTGOING_HISTORY_DAYS} day') AND datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds')  -- Beta 121
+                ORDER BY c.id DESC LIMIT {DIRECT_CHALLENGE_OUTGOING_LIMIT}
+            ) ORDER BY kind ASC, id DESC
+        """, (username, username)).fetchall()
+    incoming = [{
+        "id": row['id'], "sender": _as_text(row['other_user']),  # Beta 94
+        "display_name": _as_text(row['display_name']) or _as_text(row['other_user']),  # Beta 94
+        "active_banner": _as_text(row['banner']),  # Beta 294
+        "time_control": _as_text(row['time_control']),  # Beta 94
+        "formatted_id": format_user_id(row['user_id'])
+    } for row in fused_rows if _safe_int(row['kind'], 0) == 0]
+    outgoing = [{
+        "id": row['id'], "recipient": _as_text(row['other_user']),  # Beta 94
+        # Beta 294: destinatario com nome/capa atuais.
+        "recipient_display_name": _as_text(row['display_name']) or _as_text(row['other_user']),
+        "recipient_banner": _as_text(row['banner']),
+        "status": _as_text(row['status']), "game_id": _as_text(row['game_id'])  # Beta 94
+    } for row in fused_rows if _safe_int(row['kind'], 0) == 1]
+    return jsonify({"incoming": incoming, "outgoing": outgoing})
 
 @social_bp.route('/challenges/direct/respond', methods=['POST'])
 @rate_limit(max_requests=15, window_seconds=60)
@@ -1517,7 +1706,7 @@ def respond_direct_challenge():
         return jsonify({"error": "Convite inválido."}), 400
 
     with get_db() as conn:
-        begin_scoped_transaction(conn, f"dc_resp:{challenge_id}")
+        begin_scoped_transaction(conn, f"direct-challenge:{challenge_id}")  # Beta 298
         challenge = conn.execute(f"""
             SELECT sender, recipient, time_control FROM direct_challenges
             WHERE id = ? AND CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending'
@@ -1595,7 +1784,7 @@ def notifications():
         # viram só leitura, sem serializar escrita no SQLite.
         if time.time() - _last_notification_sweep > EXPIRY_SWEEP_INTERVAL_SECONDS:
             _last_notification_sweep = time.time()
-            begin_scoped_transaction(conn, "notif_sweep")
+            conn.execute("BEGIN IMMEDIATE")
             # Beta 106 (300#69): a varredura era filtrada pelo usuário atual
             # (sender/recipient = quem consultou) — presente/rematch vencido
             # de outro jogador nunca expirava enquanto ele não abria as
@@ -1620,70 +1809,171 @@ def notifications():
                 UPDATE rematch_requests SET status = 'expired'
                 WHERE CAST(status AS TEXT) = 'pending' AND (created_at < datetime('now', '-7 days') OR CAST(created_at AS TEXT) > datetime('now', '+1 day') OR datetime(CAST(created_at AS TEXT)) IS NULL)  -- Beta 124: futuro/ilegivel expira, como presente
             """)  # Beta 106 (300#69): expiração global, como os presentes acima
-        rows = conn.execute(f"""
-            SELECT fr.sender, u.display_name, fr.created_at
-            FROM friend_requests fr JOIN users u ON CAST(u.username AS TEXT) = CAST(fr.sender AS TEXT)
-            WHERE CAST(fr.recipient AS TEXT) = ? AND CAST(fr.status AS TEXT) = 'pending'  -- Beta 116 (S12): status BLOB era invisível
-              AND CAST(fr.created_at AS TEXT) BETWEEN datetime('now', '-{FRIEND_REQUEST_TTL_DAYS} days') AND datetime('now', '+{FRIEND_REQUEST_FUTURE_TOLERANCE_DAYS} day')  -- Beta 121: expirado (30 d) não ocupa a caixa
-            ORDER BY CAST(fr.created_at AS TEXT) DESC, fr.sender DESC LIMIT {FRIEND_INBOX_LIMIT}  -- Beta 121: mesmo teto/ordem do /friends
-        """, (username,)).fetchall()
-        rematches = conn.execute("""
-            SELECT rr.id, rr.requester, u.display_name, rr.created_at
-            FROM rematch_requests rr
-            JOIN users u ON CAST(u.username AS TEXT) = CAST(rr.requester AS TEXT)
-            WHERE CAST(rr.opponent AS TEXT) = ? AND CAST(rr.status AS TEXT) = 'pending'  -- Beta 116 (S12): idem
-              AND CAST(rr.created_at AS TEXT) BETWEEN datetime('now', '-7 days') AND datetime('now', '+1 day')  -- Beta 124: futuro nao esconde legitimo no LIMIT
-            ORDER BY CAST(rr.created_at AS TEXT) DESC, rr.id DESC LIMIT 50
-        """, (username,)).fetchall()
-        rematch_updates = conn.execute("""
-            SELECT id, status, new_game_id, responded_at
-            FROM rematch_requests
-            WHERE CAST(requester AS TEXT) = ? AND CAST(status AS TEXT) IN ('accepted', 'declined')
-              AND CAST(responded_at AS TEXT) BETWEEN datetime('now', '-1 day') AND datetime('now', '+1 day')  -- Beta 124: teto futuro idem
-            ORDER BY CAST(responded_at AS TEXT) DESC, id DESC LIMIT 50
-        """, (username,)).fetchall()
-        club_games = conn.execute("""
-            SELECT cc.game_id, cc.club_id
-            FROM club_challenges cc JOIN games g ON g.id = cc.game_id
-            WHERE CAST(cc.creator AS TEXT) = CAST(? AS TEXT) AND CAST(cc.status AS TEXT) = 'accepted' AND CAST(g.status AS TEXT) = 'active'
-            ORDER BY cc.id DESC LIMIT 5
-        """, (username,)).fetchall()
-        # Beta 135 (500#260): desafio aberto de clube do qual sou membro
-        # (e nao o criador) tambem notifica — antes so o criador via o
-        # jogo aceito e quem podia aceitar nunca ficava sabendo.
-        # Janela de 1 dia = validade do desafio aberto; teto 5.
-        club_challenges = conn.execute("""
-            SELECT cc.id, cc.club_id, c.name AS club_name, cc.creator,
-                   cc.time_control, cc.mode, cc.created_at,
-                   cu.display_name AS creator_display, cu.active_banner AS creator_banner
-            FROM club_challenges cc
-            JOIN clubs c ON c.id = cc.club_id
-            LEFT JOIN users cu ON CAST(cu.username AS TEXT) = CAST(cc.creator AS TEXT)
-            WHERE CAST(cc.status AS TEXT) = 'open'
-              AND CAST(cc.creator AS TEXT) != CAST(? AS TEXT)
-              AND CAST(cc.created_at AS TEXT) BETWEEN datetime('now', '-1 day') AND datetime('now', '+1 day')
-              AND EXISTS (SELECT 1 FROM club_members cm
-                          WHERE cm.club_id = cc.club_id
-                            AND CAST(cm.username AS TEXT) = CAST(? AS TEXT))
-            ORDER BY cc.id DESC LIMIT 5
-        """, (username, username)).fetchall()
-        gifts = conn.execute(f"""
-            SELECT gr.id, gr.sender, u.display_name, gr.item_id, gr.message,
-                   gr.item_price, gr.fee, gr.created_at
-            FROM gift_requests gr
-            JOIN users u ON CAST(u.username AS TEXT) = CAST(gr.sender AS TEXT)  -- Beta 121: remetente em BLOB sumia da caixa
-            WHERE CAST(gr.recipient AS TEXT) = ? AND CAST(gr.status AS TEXT) = 'pending'
-              AND CAST(gr.created_at AS TEXT) BETWEEN datetime('now', '-{GIFT_TTL_DAYS} days') AND datetime('now', '+{GIFT_FUTURE_TOLERANCE_DAYS} day')  -- Beta 121: vencido/futuro não esconde legítimo
-            ORDER BY CAST(gr.created_at AS TEXT) DESC, gr.id DESC LIMIT {GIFT_INBOX_LIMIT}
-        """, (username,)).fetchall()
-        direct_challenges = conn.execute(f"""
-            SELECT c.id, c.sender, c.time_control, c.created_at, u.id AS user_id, u.display_name, u.active_banner
-            FROM direct_challenges c
-            JOIN users u ON CAST(u.username AS TEXT) = CAST(c.sender AS TEXT)
-            WHERE CAST(c.recipient AS TEXT) = ? AND CAST(c.status AS TEXT) = 'pending'
-              AND CAST(c.created_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_TTL_MINUTES} minutes') AND datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds')
-            ORDER BY c.id DESC LIMIT {DIRECT_CHALLENGE_INCOMING_LIMIT}
-        """, (username,)).fetchall()
+        # Beta 304 (latencia): as 7 listas da caixa (amizade,
+        # revanche, updates de revanche, jogo de clube, desafio
+        # aberto de clube, direto e presentes) eram 7 SELECTs por
+        # chamada — o cliente consulta a cada ~60 s e, em producao,
+        # cada SELECT e um round-trip Render<->Neon. Agora e 1
+        # UNION ALL com rotulo por ramo ('kind'), os MESMOS filtros,
+        # tetos e ordens de antes: cada ramo e uma subquery
+        # subquery com LIMIT por ramo porque LIMIT por ramo
+        # so vale assim no SQLite e no PostgreSQL (sem subquery o
+        # LIMIT cai no composto inteiro); o ROW_NUMBER() do ramo
+        # guarda a ordem original e o ORDER BY externo (kind, rn)
+        # devolve cada lista na mesma sequencia. Colunas fora do
+        # ramo sao NULL com CAST explicito (TEXT/INTEGER) para o
+        # UNION casar tipos nos dois bancos. A varredura de
+        # expirados acima segue intacta (throttle de 60 s).
+        _inbox_rows = conn.execute(f"""
+            SELECT kind, rn, id, club_id, game_id, sender, display_name, created_at, status, club_name, creator, creator_display, creator_banner, time_control, mode, active_banner, item_id, message, item_price, fee FROM (
+                SELECT kind, rn, id, club_id, game_id, sender, display_name, created_at, status, club_name, creator, creator_display, creator_banner, time_control, mode, active_banner, item_id, message, item_price, fee FROM (
+                    SELECT 'friend' AS kind,
+                           ROW_NUMBER() OVER (ORDER BY CAST(fr.created_at AS TEXT) DESC, fr.sender DESC) AS rn,
+                           CAST(NULL AS INTEGER) AS id, CAST(NULL AS INTEGER) AS club_id, CAST(NULL AS TEXT) AS game_id,
+                           CAST(fr.sender AS TEXT) AS sender, CAST(u.display_name AS TEXT) AS display_name,
+                           CAST(fr.created_at AS TEXT) AS created_at, CAST(NULL AS TEXT) AS status,
+                           CAST(NULL AS TEXT) AS club_name, CAST(NULL AS TEXT) AS creator,
+                           CAST(NULL AS TEXT) AS creator_display, CAST(NULL AS TEXT) AS creator_banner,
+                           CAST(NULL AS TEXT) AS time_control, CAST(NULL AS TEXT) AS mode,
+                           CAST(NULL AS TEXT) AS active_banner, CAST(NULL AS TEXT) AS item_id,
+                           CAST(NULL AS TEXT) AS message, CAST(NULL AS INTEGER) AS item_price,
+                           CAST(NULL AS INTEGER) AS fee
+                    FROM friend_requests fr JOIN users u ON CAST(u.username AS TEXT) = CAST(fr.sender AS TEXT)
+                    WHERE CAST(fr.recipient AS TEXT) = ? AND CAST(fr.status AS TEXT) = 'pending'  -- Beta 116 (S12): status BLOB era invisivel
+                      AND CAST(fr.created_at AS TEXT) BETWEEN datetime('now', '-{FRIEND_REQUEST_TTL_DAYS} days') AND datetime('now', '+{FRIEND_REQUEST_FUTURE_TOLERANCE_DAYS} day')  -- Beta 121: expirado (30 d) nao ocupa a caixa
+                    LIMIT {FRIEND_INBOX_LIMIT}
+                )
+                UNION ALL
+                SELECT kind, rn, id, club_id, game_id, sender, display_name, created_at, status, club_name, creator, creator_display, creator_banner, time_control, mode, active_banner, item_id, message, item_price, fee FROM (
+                    SELECT 'rematch' AS kind,
+                           ROW_NUMBER() OVER (ORDER BY CAST(rr.created_at AS TEXT) DESC, rr.id DESC) AS rn,
+                           CAST(rr.id AS INTEGER) AS id, CAST(NULL AS INTEGER) AS club_id, CAST(NULL AS TEXT) AS game_id,
+                           CAST(rr.requester AS TEXT) AS sender, CAST(u.display_name AS TEXT) AS display_name,
+                           CAST(rr.created_at AS TEXT) AS created_at, CAST(NULL AS TEXT) AS status,
+                           CAST(NULL AS TEXT) AS club_name, CAST(NULL AS TEXT) AS creator,
+                           CAST(NULL AS TEXT) AS creator_display, CAST(NULL AS TEXT) AS creator_banner,
+                           CAST(NULL AS TEXT) AS time_control, CAST(NULL AS TEXT) AS mode,
+                           CAST(NULL AS TEXT) AS active_banner, CAST(NULL AS TEXT) AS item_id,
+                           CAST(NULL AS TEXT) AS message, CAST(NULL AS INTEGER) AS item_price,
+                           CAST(NULL AS INTEGER) AS fee
+                    FROM rematch_requests rr
+                    JOIN users u ON CAST(u.username AS TEXT) = CAST(rr.requester AS TEXT)
+                    WHERE CAST(rr.opponent AS TEXT) = ? AND CAST(rr.status AS TEXT) = 'pending'  -- Beta 116 (S12): idem
+                      AND CAST(rr.created_at AS TEXT) BETWEEN datetime('now', '-7 days') AND datetime('now', '+1 day')  -- Beta 124: futuro nao esconde legitimo no LIMIT
+                    LIMIT 50
+                )
+                UNION ALL
+                SELECT kind, rn, id, club_id, game_id, sender, display_name, created_at, status, club_name, creator, creator_display, creator_banner, time_control, mode, active_banner, item_id, message, item_price, fee FROM (
+                    SELECT 'rematch_update' AS kind,
+                           ROW_NUMBER() OVER (ORDER BY CAST(rr.responded_at AS TEXT) DESC, rr.id DESC) AS rn,
+                           CAST(rr.id AS INTEGER) AS id, CAST(NULL AS INTEGER) AS club_id, CAST(rr.new_game_id AS TEXT) AS game_id,
+                           CAST(NULL AS TEXT) AS sender, CAST(NULL AS TEXT) AS display_name,
+                           CAST(NULL AS TEXT) AS created_at, CAST(rr.status AS TEXT) AS status,
+                           CAST(NULL AS TEXT) AS club_name, CAST(NULL AS TEXT) AS creator,
+                           CAST(NULL AS TEXT) AS creator_display, CAST(NULL AS TEXT) AS creator_banner,
+                           CAST(NULL AS TEXT) AS time_control, CAST(NULL AS TEXT) AS mode,
+                           CAST(NULL AS TEXT) AS active_banner, CAST(NULL AS TEXT) AS item_id,
+                           CAST(NULL AS TEXT) AS message, CAST(NULL AS INTEGER) AS item_price,
+                           CAST(NULL AS INTEGER) AS fee
+                    FROM rematch_requests rr
+                    WHERE CAST(rr.requester AS TEXT) = ? AND CAST(rr.status AS TEXT) IN ('accepted', 'declined')
+                      AND CAST(rr.responded_at AS TEXT) BETWEEN datetime('now', '-1 day') AND datetime('now', '+1 day')  -- Beta 124: teto futuro idem
+                    LIMIT 50
+                )
+                UNION ALL
+                SELECT kind, rn, id, club_id, game_id, sender, display_name, created_at, status, club_name, creator, creator_display, creator_banner, time_control, mode, active_banner, item_id, message, item_price, fee FROM (
+                    SELECT 'club_game' AS kind,
+                           ROW_NUMBER() OVER (ORDER BY cc.id DESC) AS rn,
+                           CAST(NULL AS INTEGER) AS id, CAST(cc.club_id AS INTEGER) AS club_id, CAST(cc.game_id AS TEXT) AS game_id,
+                           CAST(NULL AS TEXT) AS sender, CAST(NULL AS TEXT) AS display_name,
+                           CAST(NULL AS TEXT) AS created_at, CAST(NULL AS TEXT) AS status,
+                           CAST(NULL AS TEXT) AS club_name, CAST(NULL AS TEXT) AS creator,
+                           CAST(NULL AS TEXT) AS creator_display, CAST(NULL AS TEXT) AS creator_banner,
+                           CAST(NULL AS TEXT) AS time_control, CAST(NULL AS TEXT) AS mode,
+                           CAST(NULL AS TEXT) AS active_banner, CAST(NULL AS TEXT) AS item_id,
+                           CAST(NULL AS TEXT) AS message, CAST(NULL AS INTEGER) AS item_price,
+                           CAST(NULL AS INTEGER) AS fee
+                    FROM club_challenges cc JOIN games g ON g.id = cc.game_id
+                    WHERE CAST(cc.creator AS TEXT) = CAST(? AS TEXT) AND CAST(cc.status AS TEXT) = 'accepted' AND CAST(g.status AS TEXT) = 'active'
+                    LIMIT 5
+                )
+                UNION ALL
+                SELECT kind, rn, id, club_id, game_id, sender, display_name, created_at, status, club_name, creator, creator_display, creator_banner, time_control, mode, active_banner, item_id, message, item_price, fee FROM (
+                    SELECT 'club_challenge' AS kind,
+                           ROW_NUMBER() OVER (ORDER BY cc.id DESC) AS rn,
+                           CAST(cc.id AS INTEGER) AS id, CAST(cc.club_id AS INTEGER) AS club_id, CAST(NULL AS TEXT) AS game_id,
+                           CAST(NULL AS TEXT) AS sender, CAST(NULL AS TEXT) AS display_name,
+                           CAST(cc.created_at AS TEXT) AS created_at, CAST(NULL AS TEXT) AS status,
+                           CAST(c.name AS TEXT) AS club_name, CAST(cc.creator AS TEXT) AS creator,
+                           CAST(cu.display_name AS TEXT) AS creator_display, CAST(cu.active_banner AS TEXT) AS creator_banner,
+                           CAST(cc.time_control AS TEXT) AS time_control, CAST(cc.mode AS TEXT) AS mode,
+                           CAST(NULL AS TEXT) AS active_banner, CAST(NULL AS TEXT) AS item_id,
+                           CAST(NULL AS TEXT) AS message, CAST(NULL AS INTEGER) AS item_price,
+                           CAST(NULL AS INTEGER) AS fee
+                    FROM club_challenges cc
+                    JOIN clubs c ON c.id = cc.club_id
+                    LEFT JOIN users cu ON CAST(cu.username AS TEXT) = CAST(cc.creator AS TEXT)
+                    WHERE CAST(cc.status AS TEXT) = 'open'
+                      AND CAST(cc.creator AS TEXT) != CAST(? AS TEXT)
+                      AND CAST(cc.created_at AS TEXT) BETWEEN datetime('now', '-1 day') AND datetime('now', '+1 day')
+                      AND EXISTS (SELECT 1 FROM club_members cm
+                                  WHERE cm.club_id = cc.club_id
+                                    AND CAST(cm.username AS TEXT) = CAST(? AS TEXT))
+                    LIMIT 5
+                )
+                UNION ALL
+                SELECT kind, rn, id, club_id, game_id, sender, display_name, created_at, status, club_name, creator, creator_display, creator_banner, time_control, mode, active_banner, item_id, message, item_price, fee FROM (
+                    SELECT 'direct' AS kind,
+                           ROW_NUMBER() OVER (ORDER BY c.id DESC) AS rn,
+                           CAST(c.id AS INTEGER) AS id, CAST(NULL AS INTEGER) AS club_id, CAST(NULL AS TEXT) AS game_id,
+                           CAST(c.sender AS TEXT) AS sender, CAST(u.display_name AS TEXT) AS display_name,
+                           CAST(c.created_at AS TEXT) AS created_at, CAST(NULL AS TEXT) AS status,
+                           CAST(NULL AS TEXT) AS club_name, CAST(NULL AS TEXT) AS creator,
+                           CAST(NULL AS TEXT) AS creator_display, CAST(NULL AS TEXT) AS creator_banner,
+                           CAST(c.time_control AS TEXT) AS time_control, CAST(NULL AS TEXT) AS mode,
+                           CAST(u.active_banner AS TEXT) AS active_banner, CAST(NULL AS TEXT) AS item_id,
+                           CAST(NULL AS TEXT) AS message, CAST(NULL AS INTEGER) AS item_price,
+                           CAST(NULL AS INTEGER) AS fee
+                    FROM direct_challenges c
+                    JOIN users u ON CAST(u.username AS TEXT) = CAST(c.sender AS TEXT)
+                    WHERE CAST(c.recipient AS TEXT) = ? AND CAST(c.status AS TEXT) = 'pending'
+                      AND CAST(c.created_at AS TEXT) BETWEEN datetime('now', '-{DIRECT_CHALLENGE_TTL_MINUTES} minutes') AND datetime('now', '+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds')
+                    LIMIT {DIRECT_CHALLENGE_INCOMING_LIMIT}
+                )
+                UNION ALL
+                SELECT kind, rn, id, club_id, game_id, sender, display_name, created_at, status, club_name, creator, creator_display, creator_banner, time_control, mode, active_banner, item_id, message, item_price, fee FROM (
+                    SELECT 'gift' AS kind,
+                           ROW_NUMBER() OVER (ORDER BY CAST(gr.created_at AS TEXT) DESC, gr.id DESC) AS rn,
+                           CAST(gr.id AS INTEGER) AS id, CAST(NULL AS INTEGER) AS club_id, CAST(NULL AS TEXT) AS game_id,
+                           CAST(gr.sender AS TEXT) AS sender, CAST(u.display_name AS TEXT) AS display_name,
+                           CAST(gr.created_at AS TEXT) AS created_at, CAST(NULL AS TEXT) AS status,
+                           CAST(NULL AS TEXT) AS club_name, CAST(NULL AS TEXT) AS creator,
+                           CAST(NULL AS TEXT) AS creator_display, CAST(NULL AS TEXT) AS creator_banner,
+                           CAST(NULL AS TEXT) AS time_control, CAST(NULL AS TEXT) AS mode,
+                           CAST(NULL AS TEXT) AS active_banner, CAST(gr.item_id AS TEXT) AS item_id,
+                           CAST(gr.message AS TEXT) AS message, CAST(gr.item_price AS INTEGER) AS item_price,
+                           CAST(gr.fee AS INTEGER) AS fee
+                    FROM gift_requests gr
+                    JOIN users u ON CAST(u.username AS TEXT) = CAST(gr.sender AS TEXT)  -- Beta 121: remetente em BLOB sumia da caixa
+                    WHERE CAST(gr.recipient AS TEXT) = ? AND CAST(gr.status AS TEXT) = 'pending'
+                      AND CAST(gr.created_at AS TEXT) BETWEEN datetime('now', '-{GIFT_TTL_DAYS} days') AND datetime('now', '+{GIFT_FUTURE_TOLERANCE_DAYS} day')  -- Beta 121: vencido/futuro nao esconde legitimo
+                    LIMIT {GIFT_INBOX_LIMIT}
+                )
+            )
+            ORDER BY kind ASC, rn ASC
+        """, (username, username, username, username, username, username, username, username)).fetchall()
+        # Beta 304: separa as 7 listas pelo rotulo do ramo; a ordem
+        # interna de cada lista vem do rn do ramo (ORDER BY externo).
+        _by_kind = {}
+        for _inbox_row in _inbox_rows:
+            _by_kind.setdefault(_as_text(_inbox_row['kind']), []).append(_inbox_row)
+        rows = _by_kind.get('friend', [])
+        rematches = _by_kind.get('rematch', [])
+        rematch_updates = _by_kind.get('rematch_update', [])
+        club_games = _by_kind.get('club_game', [])
+        club_challenges = _by_kind.get('club_challenge', [])
+        direct_challenges = _by_kind.get('direct', [])
+        gifts = _by_kind.get('gift', [])
 
     return jsonify({
         "notifications": [
@@ -1691,11 +1981,11 @@ def notifications():
         for row in rows
         ],
         "rematches": [
-            {"id": row['id'], "requester": _as_text(row['requester']), "display_name": _as_text(row['display_name']) or _as_text(row['requester']), "created_at": _as_text(row['created_at'])}  # Beta 94
+            {"id": row['id'], "requester": _as_text(row['sender']), "display_name": _as_text(row['display_name']) or _as_text(row['sender']), "created_at": _as_text(row['created_at'])}  # Beta 94
             for row in rematches
         ],
         "rematch_updates": [
-            {"id": row['id'], "status": _as_text(row['status']), "game_id": _as_text(row['new_game_id'])}  # Beta 94
+            {"id": row['id'], "status": _as_text(row['status']), "game_id": _as_text(row['game_id'])}  # Beta 94
             for row in rematch_updates
         ],
         "club_games": [
@@ -1713,6 +2003,14 @@ def notifications():
              "created_at": _as_text(row['created_at'])}
             for row in club_challenges
         ],
+        "direct_challenges": [
+            {"id": row['id'], "sender": _as_text(row['sender']),
+             "display_name": _as_text(row['display_name']) or _as_text(row['sender']),
+             "active_banner": _as_text(row['active_banner']),
+             "time_control": _as_text(row['time_control']),
+             "created_at": _as_text(row['created_at'])}
+            for row in direct_challenges
+        ],
         "gifts": [
             {
                 "id": row['id'], "sender": _as_text(row['sender']),  # Beta 94
@@ -1723,17 +2021,6 @@ def notifications():
                 "created_at": _as_text(row['created_at'])  # Beta 94
             }
             for row in gifts
-        ],
-        "direct_challenges": [
-            {
-                "id": row['id'], "sender": _as_text(row['sender']),
-                "display_name": _as_text(row['display_name']) or _as_text(row['sender']),
-                "active_banner": _as_text(row['active_banner']),
-                "time_control": _as_text(row['time_control']),
-                "formatted_id": format_user_id(row['user_id']),
-                "created_at": _as_text(row['created_at'])
-            }
-            for row in direct_challenges
         ]
     })
 
@@ -1761,11 +2048,11 @@ def send_gift():
     fee = 1 if _penta else GIFT_FEE_COINS
     total = item_price + fee
     with get_db() as conn:
-        recipient = _canonical_username(conn, recipient)
-        _fr_pair = sorted((sender, recipient))
-        begin_scoped_transaction(conn, f"fr:{_fr_pair[0]}:{_fr_pair[1]}")  # Beta 128 (500#259)
+        recipient = _canonical_username(conn, recipient)  # Beta 128 (500#259)
         if recipient == sender:
             return jsonify({"error": "Destinatário ou item inválido."}), 400
+        begin_scoped_transaction(conn, f"user:{sender}")  # Beta 298: mesma trava da loja
+        _lock_social_pair(conn, sender, recipient)
         recipient_row = conn.execute(
             "SELECT inventory FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
             (recipient,)
@@ -1797,12 +2084,19 @@ def send_gift():
                 f"AND {_gift_window}",
                 (sender, recipient, item_id)).fetchone():
             return jsonify({"error": "Já existe um convite pendente para este jogador."}), 409
-        _pending_sender = _safe_int(conn.execute(
-            f"SELECT COUNT(*) AS n FROM gift_requests WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND {_gift_window}",
-            (sender,)).fetchone()['n'])
-        _pending_recipient = _safe_int(conn.execute(
-            f"SELECT COUNT(*) AS n FROM gift_requests WHERE CAST(recipient AS TEXT) = CAST(? AS TEXT) AND {_gift_window}",
-            (recipient,)).fetchone()['n'])
+        # Beta 319 (latencia): as duas contagens de pendentes (remetente e
+        # destinatario) fundidas numa SELECT so — SUM(CASE) sobre a mesma
+        # janela _gift_window; a linha X->Y conta nos dois lados como nos
+        # COUNTs antigos, e o COALESCE da o 0 sem nenhuma linha na janela.
+        # Antes eram 2 COUNTs sequenciais no mesmo envio de presente.
+        _gift_counts = conn.execute(
+            f"SELECT COALESCE(SUM(CASE WHEN CAST(sender AS TEXT) = CAST(? AS TEXT) THEN 1 ELSE 0 END), 0) AS sender_n, "
+            f"COALESCE(SUM(CASE WHEN CAST(recipient AS TEXT) = CAST(? AS TEXT) THEN 1 ELSE 0 END), 0) AS recipient_n "
+            f"FROM gift_requests WHERE (CAST(sender AS TEXT) = CAST(? AS TEXT) "
+            f"OR CAST(recipient AS TEXT) = CAST(? AS TEXT)) AND {_gift_window}",
+            (sender, recipient, sender, recipient)).fetchone()
+        _pending_sender = _safe_int(_gift_counts['sender_n'])
+        _pending_recipient = _safe_int(_gift_counts['recipient_n'])
         if _pending_sender >= GIFT_MAX_PENDING_PER_SENDER or _pending_recipient >= GIFT_MAX_PENDING_PER_RECIPIENT:
             return jsonify({"error": "Muitas requisições em curto intervalo. Aguarde alguns instantes."}), 429
         # Beta 121: moeda inicial de conta nova não presenteia nas
@@ -2046,7 +2340,8 @@ def cancel_gift():
         return jsonify({"error": "Cancelamento de presente inválido."}), 400
 
     with get_db() as conn:
-        conn.execute("BEGIN IMMEDIATE")
+        begin_scoped_transaction(conn, f"gift:{gift_id}")  # Beta 298
+        begin_scoped_transaction(conn, f"user:{sender}")  # estorno na mesma trava da loja
         # So o remetente enxerga o presente aqui: para qualquer
         # outra pessoa (inclusive o destinatario) ele nao existe.
         # Beta 153 (300#101): idem — so o que o estorno le.
@@ -2094,42 +2389,57 @@ def send_friend_request():
         recipient = _canonical_username(conn, recipient)  # Beta 128 (500#259)
         if recipient == sender:
             return jsonify({"error": "Pedido de amizade inválido."}), 400
-        _fr_pair = sorted((sender, recipient))
-        begin_scoped_transaction(conn, f"fr:{_fr_pair[0]}:{_fr_pair[1]}")
-        user_rows = conn.execute(
-            "SELECT CAST(username AS TEXT) AS uname FROM users WHERE CAST(username AS TEXT) IN (CAST(? AS TEXT), CAST(? AS TEXT))",
-            (sender, recipient)
-        ).fetchall()
-        found_users = {_as_text(r['uname']) for r in user_rows}
-        if sender not in found_users:
+        _lock_social_pair(conn, sender, recipient)  # Beta 298
+        # Beta 299 (latencia): existencia dos dois, bloqueio nos dois
+        # sentidos, amizade e os dois tetos de pendentes numa consulta
+        # so (antes 7 idas ao banco; em producao cada uma e um
+        # round-trip Render<->Neon, padrao da Beta 298 no desafio).
+        # A ORDEM das respostas nao muda: remetente, destinatario,
+        # bloqueio, amizade; os tetos seguem depois de reverso/
+        # existente, como antes. Bloqueio mutuo devolve 'out' (quem
+        # bloqueou) igual ao block_between da Beta 147: quem foi
+        # bloqueado ve o mesmo 404 de conta inexistente; quem
+        # bloqueou recebe invalido generico.
+        _friend_window = ("CAST(status AS TEXT) = 'pending' AND CAST(created_at AS TEXT) "
+                          f"BETWEEN datetime('now', '-{FRIEND_REQUEST_TTL_DAYS} days') AND datetime('now', '+{FRIEND_REQUEST_FUTURE_TOLERANCE_DAYS} day')")
+        checks = conn.execute(f"""
+            SELECT
+              EXISTS(SELECT 1 FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)) AS source_exists,
+              EXISTS(SELECT 1 FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)) AS target_exists,
+              EXISTS(SELECT 1 FROM user_blocks WHERE CAST(blocker AS TEXT) = CAST(? AS TEXT) AND CAST(blocked AS TEXT) = CAST(? AS TEXT)) AS block_out,
+              EXISTS(SELECT 1 FROM user_blocks WHERE CAST(blocker AS TEXT) = CAST(? AS TEXT) AND CAST(blocked AS TEXT) = CAST(? AS TEXT)) AS block_in,
+              EXISTS(SELECT 1 FROM friend_requests WHERE CAST(status AS TEXT) = 'accepted' AND (
+                  (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT))
+                  OR (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT))
+              )) AS friends,
+              (SELECT COUNT(*) FROM friend_requests WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND {_friend_window}) AS pending_sent,
+              (SELECT COUNT(*) FROM friend_requests WHERE CAST(recipient AS TEXT) = CAST(? AS TEXT) AND {_friend_window}) AS pending_received
+        """, (sender, recipient, sender, recipient, recipient, sender,
+              sender, recipient, recipient, sender, sender, recipient)).fetchone()
+        if not checks['source_exists']:
             return jsonify({"error": "Conta remetente não encontrada."}), 404
-        if recipient not in found_users:
+        if not checks['target_exists']:
             return jsonify({"error": "Usuário não encontrado."}), 404
-        _block = block_between(conn, sender, recipient)
-        if _block == 'in':
-            return jsonify({"error": "Usuário não encontrado."}), 404
-        if _block == 'out':
+        if checks['block_out']:
             return jsonify({"error": "Pedido de amizade inválido."}), 400
+        if checks['block_in']:
+            return jsonify({"error": "Usuário não encontrado."}), 404
+        if checks['friends']:
+            return jsonify({"error": "Este usuário já é seu amigo."}), 400
 
-        pair_rows = conn.execute(
-            "SELECT CAST(sender AS TEXT) AS sender, status, created_at FROM friend_requests "
-            "WHERE (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)) "
-            "OR (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT))",
-            (sender, recipient, recipient, sender)
-        ).fetchall()
-        existing = None
-        reverse = None
-        for _pr in pair_rows:
-            _ps = _as_text(_pr['sender'])
-            _pst = _as_text(_pr['status'])
-            if _pst == 'accepted':
-                return jsonify({"error": "Este usuário já é seu amigo."}), 400
-            if _ps == recipient and _pst == 'pending':
-                reverse = _pr
-            elif _ps == sender:
-                existing = _pr
-
+        # Beta 121 (500#253): pedido expira em 30 dias (fail-closed:
+        # ilegível ou futuro além de 1 dia também). Pedido recíproco
+        # vencido não vira amizade sozinho; ele é marcado 'expired'
+        # (sem cooldown de recusa — ninguém recusou) e o pedido novo
+        # segue o caminho normal abaixo.
+        reverse = conn.execute(
+            "SELECT created_at FROM friend_requests WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'",
+            (recipient, sender)
+        ).fetchone()
         if reverse and not _timestamp_expired(reverse['created_at'], days=FRIEND_REQUEST_TTL_DAYS):
+            # Beta 294 (relato 19:10): pedido reciproco NAO aceita
+            # sozinho. Fica pendente ate o destinatario aceitar ou
+            # recusar nas notificacoes (persistido no servidor).
             return jsonify({"success": True, "accepted": False,
                             "pending_incoming": True,
                             "message": "Esta pessoa já te enviou um pedido. Aceite ou recuse nas notificações."})
@@ -2139,28 +2449,46 @@ def send_friend_request():
                 (recipient, sender)
             )
 
+        # Beta 120: teto de 20 pedidos pendentes enviados (spam de
+        # pedidos sem limite) e cooldown de 24 h por par após recusa —
+        # a linha 'declined' fica gravada com created_at = instante da
+        # recusa (todas as consultas filtram pending/accepted, então
+        # ela não aparece em lista/notificação/amizade). Passado o
+        # cooldown, o reenvio reativa a mesma linha.
+        existing = conn.execute(
+            "SELECT status, created_at FROM friend_requests WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)",
+            (sender, recipient)
+        ).fetchone()
         existing_status = _as_text(existing['status']) if existing else ''
+        # Beta 121: pendente vencido (30 d) não trava o par para sempre
+        # em "Pedido já enviado" — o reenvio reativa a mesma linha com
+        # data nova (sujeito aos tetos abaixo, como pedido novo).
         if existing_status == 'pending' and \
                 not _timestamp_expired(existing['created_at'], days=FRIEND_REQUEST_TTL_DAYS):
             return jsonify({"error": "Pedido já enviado."}), 400
+        if existing_status == 'accepted':
+            return jsonify({"error": "Este usuário já é seu amigo."}), 400
         if existing_status == 'declined':
             declined_at = _club_parse_text(_as_text(existing['created_at']))
             import datetime as _dt_friend
+            # Data ilegível não bloqueia para sempre (reativa e regrava);
+            # data no futuro conta como recusa recente (fail-closed).
             if declined_at is not None and \
                     _utcnow_naive() - declined_at < _dt_friend.timedelta(hours=FRIEND_DECLINE_COOLDOWN_HOURS):
                 return jsonify({"error": "Este pedido foi recusado recentemente. Aguarde 24 horas para enviar de novo."}), 429
-        _friend_window = ("CAST(status AS TEXT) = 'pending' AND CAST(created_at AS TEXT) "
-                          f"BETWEEN datetime('now', '-{FRIEND_REQUEST_TTL_DAYS} days') AND datetime('now', '+{FRIEND_REQUEST_FUTURE_TOLERANCE_DAYS} day')")
-        counts = conn.execute(
-            f"SELECT SUM(CASE WHEN CAST(sender AS TEXT) = CAST(? AS TEXT) THEN 1 ELSE 0 END) AS sent, "
-            f"SUM(CASE WHEN CAST(recipient AS TEXT) = CAST(? AS TEXT) THEN 1 ELSE 0 END) AS received "
-            f"FROM friend_requests WHERE {_friend_window} "
-            "AND (CAST(sender AS TEXT) = CAST(? AS TEXT) OR CAST(recipient AS TEXT) = CAST(? AS TEXT))",
-            (sender, recipient, sender, recipient)
-        ).fetchone()
-        if _safe_int(counts['sent'] if counts else 0) >= FRIEND_MAX_PENDING_SENT:
+        # Beta 121: os tetos só contam pendente dentro da validade —
+        # vencido aguardando reativação/expiração não ocupa vaga. Teto
+        # por destinatário (50, o tamanho da caixa) além do de
+        # remetente: inundar um destinatário escondia pedido legítimo
+        # além do LIMIT da lista/notificação.
+        # Beta 299: os dois contadores vieram na consulta fundida
+        # acima (checks); a janela _friend_window e a mesma. O UPDATE
+        # de reverso vencido acima nao muda os contadores: a linha do
+        # reverso nao e sender=remetente nem recipient=destinatario
+        # desta requisicao.
+        if _safe_int(checks['pending_sent']) >= FRIEND_MAX_PENDING_SENT:
             return jsonify({"error": "Você já tem 20 pedidos de amizade pendentes. Aguarde as respostas."}), 429
-        if _safe_int(counts['received'] if counts else 0) >= FRIEND_MAX_PENDING_RECEIVED:
+        if _safe_int(checks['pending_received']) >= FRIEND_MAX_PENDING_RECEIVED:
             return jsonify({"error": "Muitas requisições em curto intervalo. Aguarde alguns instantes."}), 429
         if existing:
             claimed = conn.execute(
@@ -2194,11 +2522,16 @@ def respond_friend_request():
         return jsonify({"error": "Não autenticado."}), 401
 
     with get_db() as conn:
+        # Beta 59 (bug profundo): esta era a única resposta sem trava. Aceitar
+        # e recusar ao mesmo tempo (duplo toque, duas abas) lia 'pending' nas
+        # duas, e o DELETE da recusa apagava a amizade recém-aceita — as duas
+        # respostas saiam como sucesso. Agora a transação serializa e o
+        # UPDATE/DELETE só vale sobre o pedido ainda pendente (rowcount
+        # conferido): a segunda resposta recebe 404 "já respondido".
         sender = _canonical_username(conn, sender)
-        _fr_pair = sorted((sender, recipient))
-        begin_scoped_transaction(conn, f"fr:{_fr_pair[0]}:{_fr_pair[1]}")
         if sender == recipient:
             return jsonify({"error": "Resposta inválida."}), 400
+        _lock_social_pair(conn, sender, recipient)  # Beta 298: trava do par
         req = conn.execute(
             "SELECT created_at FROM friend_requests WHERE CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT) AND CAST(status AS TEXT) = 'pending'",
             (sender, recipient)
@@ -2254,59 +2587,91 @@ def list_friends():
         # 'friends' mas sumia de 'friend_details' (payload incoerente).
         # Subconsulta: no PostgreSQL, DISTINCT + ORDER BY LOWER(friend)
         # (traducao do COLLATE NOCASE) e erro; ordenar fora resolve.
-        f_rows = conn.execute(f"""
-            SELECT friend FROM (
-                SELECT DISTINCT CAST(CASE WHEN CAST(fr.sender AS TEXT) = CAST(? AS TEXT) THEN fr.recipient ELSE fr.sender END AS TEXT) as friend
-                FROM friend_requests fr
-                JOIN users u ON CAST(u.username AS TEXT) = CAST(CASE WHEN CAST(fr.sender AS TEXT) = CAST(? AS TEXT) THEN fr.recipient ELSE fr.sender END AS TEXT)
-                WHERE CAST(fr.status AS TEXT) = 'accepted' AND (CAST(fr.sender AS TEXT) = CAST(? AS TEXT) OR CAST(fr.recipient AS TEXT) = CAST(? AS TEXT))
-            ) ORDER BY friend COLLATE NOCASE ASC
-            LIMIT {FRIENDS_LIST_LIMIT}
+        # Beta 314 (latencia): lista + detalhes numa SELECT so — antes
+        # eram 2 statements (nomes, depois detalhes com IN (...)); o
+        # JOIN externo traz as colunas do detalhe na mesma leitura.
+        # users.username e UNIQUE (e LOWER unico), entao o JOIN nao
+        # duplica amigo. Ordem, LIMIT, DISTINCT e predicados iguais.
+        # Beta 306: com opt-in, le so o hash gravado (padrao Beta 305).
+        known_hashes = _known_avatar_hashes()  # Beta 157 (300#149)
+        _avatar_col = 'u.avatar' if known_hashes is None else 'u.avatar_hash AS avatar_hash'
+        # Beta 328 (latencia): amigos + pedidos recebidos fundidos em
+        # 1 SELECT com UNION ALL (padrao das Betas 310/311) — antes eram
+        # 2 statements sequenciais por abertura/atualizacao da aba
+        # Amigos (em producao, cada um e um round-trip Render<->Neon).
+        # Cada ramo mantem o proprio ORDER BY/LIMIT de antes, dentro da
+        # subconsulta; o ROW_NUMBER() OVER grava a posicao de cada ramo
+        # nas MESMAS chaves de ordenacao e o ORDER BY externo
+        # (kind, seq) devolve as duas listas na ordem original. As
+        # colunas que so um ramo usa voltam NULL no outro e o payload
+        # abaixo ignora as do ramo alheio — formato identico ao anterior.
+        _avatar_null = 'NULL AS avatar' if known_hashes is None else 'NULL AS avatar_hash'
+        _fused_rows = conn.execute(f"""
+            SELECT kind, seq, friend, id, username, display_name, rating, {_avatar_col.split(' AS ')[-1] if ' AS ' in _avatar_col else 'avatar'}, active_banner, active_frame, online FROM (
+                SELECT 0 AS kind, ROW_NUMBER() OVER (ORDER BY friend COLLATE NOCASE ASC) AS seq, friend, id, username, display_name, rating, {_avatar_col.split(' AS ')[-1] if ' AS ' in _avatar_col else 'avatar'}, active_banner, active_frame, online FROM (
+                    SELECT friend, u.id, u.username, u.display_name, u.rating, {_avatar_col}, u.active_banner, u.active_frame,
+                           CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
+                    FROM (
+                        SELECT DISTINCT CAST(CASE WHEN CAST(fr.sender AS TEXT) = CAST(? AS TEXT) THEN fr.recipient ELSE fr.sender END AS TEXT) as friend
+                        FROM friend_requests fr
+                        WHERE CAST(fr.status AS TEXT) = 'accepted' AND (CAST(fr.sender AS TEXT) = CAST(? AS TEXT) OR CAST(fr.recipient AS TEXT) = CAST(? AS TEXT))
+                    ) JOIN users u ON CAST(u.username AS TEXT) = CAST(friend AS TEXT)
+                    ORDER BY friend COLLATE NOCASE ASC
+                    LIMIT {FRIENDS_LIST_LIMIT}
+                )
+            ) UNION ALL SELECT kind, seq, friend, id, username, display_name, rating, {_avatar_null.split(' AS ')[-1]}, active_banner, active_frame, online FROM (
+                SELECT 1 AS kind, ROW_NUMBER() OVER (ORDER BY CAST(created_sort AS TEXT) DESC, sender_sort DESC) AS seq, friend, NULL AS id, NULL AS username, display_name, NULL AS rating, {_avatar_null}, active_banner, NULL AS active_frame, NULL AS online FROM (
+                    SELECT CAST(fr.sender AS TEXT) AS friend, CAST(fr.created_at AS TEXT) AS created_sort, fr.sender AS sender_sort, u.display_name AS display_name, u.active_banner AS active_banner
+                    FROM friend_requests fr JOIN users u ON CAST(u.username AS TEXT) = CAST(fr.sender AS TEXT)
+                    WHERE CAST(fr.recipient AS TEXT) = CAST(? AS TEXT) AND CAST(fr.status AS TEXT) = 'pending'
+                      AND CAST(fr.created_at AS TEXT) BETWEEN datetime('now', '-{FRIEND_REQUEST_TTL_DAYS} days') AND datetime('now', '+{FRIEND_REQUEST_FUTURE_TOLERANCE_DAYS} day')
+                    ORDER BY CAST(fr.created_at AS TEXT) DESC, fr.sender DESC LIMIT {FRIEND_INBOX_LIMIT}
+                )
+            ) ORDER BY kind ASC, seq ASC
         """, (username, username, username, username)).fetchall()
+        f_rows = [r for r in _fused_rows if _safe_int(r['kind'], 0) == 0]
+        inc_rows = [r for r in _fused_rows if _safe_int(r['kind'], 0) == 1]  # Beta 328: sender vem como 'friend' no ramo fundido
         friends = [_as_text(r['friend']) for r in f_rows]  # Beta 94
         friend_details = []
         # Beta 44: uma consulta só para todos os amigos (antes era 1 SELECT por
         # amigo dentro do loop). A ordem da lista é preservada pelo dicionário.
         if friends:
-            placeholders = sql_placeholders(len(friends))
-            detail_rows = conn.execute(f"""
-                SELECT u.username, u.display_name, u.rating, u.avatar, u.active_banner, u.active_frame,
-                       CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
-                FROM users u
-                WHERE CAST(u.username AS TEXT) IN ({placeholders})
-            """, friends).fetchall()
-            by_name = {_as_text(row['username']): row for row in detail_rows}  # Beta 94
-            known_hashes = _known_avatar_hashes()  # Beta 157 (300#149)
+            by_name = {_as_text(row['username']): row for row in f_rows}  # Beta 94
+            _pending_avatar = []  # Beta 306: fase 2 so p/ quem faltou
             for name in friends:
                 row = by_name.get(name)
                 if row:
+                    if known_hashes is None:
+                        _fields = _avatar_fields(row['avatar'], None, name)  # Beta 94/157 (300#149)
+                    else:
+                        _stored = _as_text(row['avatar_hash'])
+                        _fields, _needs_blob = _stored_avatar_fields(_stored, known_hashes, name)  # Beta 306
+                        if _needs_blob:
+                            _pending_avatar.append((len(friend_details), row['id'], name, _stored))
                     friend_details.append({"username": _as_text(row['username']),  # Beta 94
                         "display_name": _as_text(row['display_name']) or _as_text(row['username']),  # Beta 94
                         "rating": _safe_int(row['rating'], FRIEND_RATING_FALLBACK),  # Beta 86
-                        **_avatar_fields(row['avatar'], known_hashes, name),  # Beta 94/157 (300#149)
+                        **_fields,  # Beta 94/157 (300#149); Beta 306: fase 2 preenche quem faltava
                         # Beta 294: capa/moldura do amigo na lista.
                         "active_banner": _as_text(row['active_banner']),
                         "active_frame": _as_text(row['active_frame']),
                         "online": bool(_safe_int(row['online'], 0))})  # Beta 90
+            _fill_pending_avatars(conn, friend_details, _pending_avatar, known_hashes)  # Beta 306
 
         # Beta 121: era ASC LIMIT 100 — com mais de 100 pendentes o
         # pedido mais NOVO sumia da lista (e a notificação, DESC 50,
         # mostrava outro conjunto). Agora os dois são DESC LIMIT 50,
         # só dentro da validade de 30 dias, e o teto por destinatário
-        # garante que pedido novo sempre caiba na caixa.
-        inc_rows = conn.execute(
-            # Beta 128 (500#255): remetente apagado não aparece.
-            "SELECT fr.sender, u.display_name, u.active_banner FROM friend_requests fr JOIN users u ON CAST(u.username AS TEXT) = CAST(fr.sender AS TEXT) "
-            "WHERE CAST(fr.recipient AS TEXT) = CAST(? AS TEXT) AND CAST(fr.status AS TEXT) = 'pending' "
-            f"AND CAST(fr.created_at AS TEXT) BETWEEN datetime('now', '-{FRIEND_REQUEST_TTL_DAYS} days') AND datetime('now', '+{FRIEND_REQUEST_FUTURE_TOLERANCE_DAYS} day') "
-            f"ORDER BY CAST(fr.created_at AS TEXT) DESC, fr.sender DESC LIMIT {FRIEND_INBOX_LIMIT}", (username,)
-        ).fetchall()
-        incoming = [_as_text(r['sender']) for r in inc_rows]  # Beta 94
+        # garante que pedido novo sempre caiba na caixa. Os pendentes
+        # ja vieram na SELECT fundida acima (Beta 328); o JOIN com
+        # users segue caindo remetente apagado (Beta 128, 500#255) e
+        # o sender volta na coluna 'friend' do ramo.
+        incoming = [_as_text(r['friend']) for r in inc_rows]  # Beta 94
         # Beta 294: pedido recebido com nome/capa atuais (a lista de
         # usernames segue p/ compatibilidade das acoes).
         incoming_details = [{
-            "username": _as_text(r['sender']),
-            "display_name": _as_text(r['display_name']) or _as_text(r['sender']),
+            "username": _as_text(r['friend']),
+            "display_name": _as_text(r['display_name']) or _as_text(r['friend']),
             "active_banner": _as_text(r['active_banner']),
         } for r in inc_rows]
 
@@ -2412,24 +2777,41 @@ def messages():
             return jsonify({"error": "Mensagem inválida."}), 400
 
         with get_db() as conn:
-            # Beta 147 (500#265): BEGIN IMMEDIATE serializa com o
-            # bloqueio — sem ele, conferir amizade/bloqueio e inserir
-            # em transacoes separadas deixava a DM furar um bloqueio
-            # gravado entre a conferencia e o INSERT.
-            begin_scoped_transaction(conn, f"dm:{min(username.lower(), recipient.lower())}:{max(username.lower(), recipient.lower())}")
+            # Beta 147 (500#265) + 298: a trava do par serializa com
+            # o bloqueio — sem ela, conferir amizade/bloqueio e
+            # inserir em transacoes separadas deixava a DM furar um
+            # bloqueio gravado entre a conferencia e o INSERT.
             recipient = _canonical_username(conn, recipient)  # Beta 128 (500#259)
+            _lock_social_pair(conn, sender, recipient)  # Beta 298: mesma trava do bloqueio
             # Beta 133 (500#247): amizade legada com conta apagada nao
-            # recebe mensagem nova (linha orfa sem dono).
-            if not conn.execute(
-                    "SELECT 1 FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
-                    (recipient,)).fetchone():
-                return jsonify({"error": "Você só pode conversar com amigos confirmados."}), 403
-            if not are_friends(conn, sender, recipient):
-                return jsonify({"error": "Você só pode conversar com amigos confirmados."}), 403
-            # Beta 147 (500#265): bloqueio barra a DM mesmo se uma
-            # amizade legada/corrompida sobreviver; mesmo erro de
-            # nao-amigo, sem revelar o bloqueio.
-            if block_between(conn, sender, recipient):
+            # recebe mensagem nova (linha orfa sem dono). Beta 147
+            # (500#265): bloqueio barra a DM mesmo se uma amizade
+            # legada/corrompida sobreviver; mesmo erro de nao-amigo,
+            # sem revelar o bloqueio.
+            # Beta 311 (latencia): as 3 checagens (conta existe, sao
+            # amigos, sem bloqueio) viram 1 UNION ALL rotulado com
+            # LIMIT 1 por ramo — mesmos predicados CAST de sempre e
+            # as 3 falhas dao o MESMO 403 generico, entao o resultado
+            # e identico; a trava do par continua antes, na mesma
+            # transacao do INSERT.
+            _post_kinds = {row['kind'] for row in conn.execute("""
+                SELECT kind FROM (
+                    SELECT 'exists' AS kind FROM users
+                    WHERE CAST(username AS TEXT) = CAST(? AS TEXT)
+                ) UNION ALL SELECT kind FROM (
+                    SELECT 'friend' AS kind FROM friend_requests
+                    WHERE CAST(status AS TEXT) = 'accepted' AND (
+                        (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)) OR
+                        (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)))
+                    LIMIT 1
+                ) UNION ALL SELECT kind FROM (
+                    SELECT 'block' AS kind FROM user_blocks
+                    WHERE (CAST(blocker AS TEXT) = CAST(? AS TEXT) AND CAST(blocked AS TEXT) = CAST(? AS TEXT)) OR
+                          (CAST(blocker AS TEXT) = CAST(? AS TEXT) AND CAST(blocked AS TEXT) = CAST(? AS TEXT))
+                    LIMIT 1
+                )
+            """, (recipient, sender, recipient, recipient, sender, sender, recipient, recipient, sender)).fetchall()}
+            if 'exists' not in _post_kinds or 'friend' not in _post_kinds or 'block' in _post_kinds:
                 return jsonify({"error": "Você só pode conversar com amigos confirmados."}), 403
             conn.execute(
                 "INSERT INTO messages (sender, recipient, content) VALUES (?, ?, ?)",
@@ -2443,9 +2825,56 @@ def messages():
     if not user:
         return jsonify({"error": "Não autenticado."}), 401
     with get_db() as conn:
-        friend = _canonical_username(conn, friend)  # Beta 128 (500#259)
-        if not are_friends(conn, user, friend) \
-                or block_between(conn, user, friend):  # Beta 147 (500#265)
+        # Beta 310 (latencia): o poll do chat roda a cada 4 s e fazia 5
+        # SQL no endpoint (canonico, amizade, bloqueio, mensagens,
+        # identidades). Agora as identidades dos dois lados sao lidas
+        # primeiro com o nome cru do parametro: no acerto exato (o
+        # caminho normal — o cliente manda o username da lista de
+        # amigos) essa leitura ja e o nome canonico E o mapa da
+        # Beta 294, sem repetir a consulta no fim. Amizade+bloqueio
+        # viram 1 UNION ALL rotulado com LIMIT 1 por ramo (mesmos
+        # predicados CAST de are_friends/block_between; aqui so
+        # importa existe-ou-nao, a direcao do bloqueio nao e usada —
+        # o LIMIT por ramo garante que linha duplicada de amizade nao
+        # esconda o bloqueio). Sem acerto exato (caixa/acento
+        # diferente ou conta inexistente), cai no _canonical_username
+        # de sempre e as identidades sao resolvidas no fim.
+        _friend_raw = friend
+        _dm_ids = {name: {'display_name': name, 'active_banner': '', 'active_frame': ''}
+                   for name in {user, _friend_raw} if name}
+        _exact_names = set()
+        for _id_row in conn.execute(
+                "SELECT username, display_name, active_banner, active_frame "
+                "FROM users WHERE CAST(username AS TEXT) IN (?, ?)",
+                (user, _friend_raw)).fetchall():
+            _id_name = _as_text(_id_row['username'])
+            if _id_name in _dm_ids:
+                _dm_ids[_id_name] = {
+                    'display_name': _as_text(_id_row['display_name']) or _id_name,
+                    'active_banner': _as_text(_id_row['active_banner']),
+                    'active_frame': _as_text(_id_row['active_frame']),
+                }
+                _exact_names.add(_id_name)
+        if _friend_raw in _exact_names:
+            friend = _friend_raw  # acerto exato: canonico e o proprio nome
+        else:
+            friend = _canonical_username(conn, _friend_raw)  # Beta 128 (500#259)
+            _dm_ids = None  # resolve de novo no fim, com o nome canonico
+        _check_kinds = {row['kind'] for row in conn.execute("""
+            SELECT kind FROM (
+                SELECT 'friend' AS kind FROM friend_requests
+                WHERE CAST(status AS TEXT) = 'accepted' AND (
+                    (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)) OR
+                    (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)))
+                LIMIT 1
+            ) UNION ALL SELECT kind FROM (
+                SELECT 'block' AS kind FROM user_blocks
+                WHERE (CAST(blocker AS TEXT) = CAST(? AS TEXT) AND CAST(blocked AS TEXT) = CAST(? AS TEXT)) OR
+                      (CAST(blocker AS TEXT) = CAST(? AS TEXT) AND CAST(blocked AS TEXT) = CAST(? AS TEXT))
+                LIMIT 1
+            )
+        """, (user, friend, friend, user, user, friend, friend, user)).fetchall()}
+        if 'friend' not in _check_kinds or 'block' in _check_kinds:  # Beta 147 (500#265): mesmo 403 generico de nao-amigo/bloqueado
             return jsonify({"error": "Você só pode conversar com amigos confirmados."}), 403
         # Beta 127 (500#257): sem 'after', a tela quer as ULTIMAS 50 (antes
         # vinha o lote mais antigo e mensagem nova nunca aparecia depois
@@ -2466,7 +2895,9 @@ def messages():
             """, (user, friend, friend, user)).fetchall()
         # Beta 294: remetente com nome atual (a comparacao de "sou
         # eu" segue no username) e capa do amigo p/ o cabecalho.
-        _dm_ids = player_identities(conn, [user, friend])
+        # Beta 310: no acerto exato o mapa ja veio da leitura inicial.
+        if _dm_ids is None:
+            _dm_ids = player_identities(conn, [user, friend])
         messages_list = [{"id": r['id'], "sender": _as_text(r['sender']),
                           "sender_display_name": display_name_of(_dm_ids, r['sender']),
                           "content": _as_text(r['content']), "sent_at": _as_text(r['sent_at']), "edited_at": _as_text(r['edited_at']) or None} for r in rows]  # Beta 94; Beta 146 (500#258): edited_at anuncia edicao
@@ -2640,30 +3071,42 @@ def clubs_list():
         # Beta 72: recomendados ordena no SQL antes do LIMIT (antes ordenava
         # só os 50 primeiros por tamanho, escondendo clubes mais adequados)
         # e a busca escapa % _ \\ do LIKE; NULLs viram 0 via COALESCE.
-        my_rating = None
-        if sort == 'recommended' and username:
-            me = conn.execute(
-                f"SELECT COALESCE(CAST(rating AS INTEGER), {CLUB_RATING_FALLBACK}) AS rating FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
-                (username,)).fetchone()
-            my_rating = _safe_int(me['rating'], CLUB_RATING_FALLBACK) if me else None  # Beta 88: rating texto não distorce o recomendado
-        select = """
-            SELECT id, name, description, leader, badge_id, privacy,
+        # Beta 324 (latencia): rating do recomendado fundido na ORDER BY
+        # via subquery escalar (antes era um SELECT separado de users a
+        # cada chamada recommended). Mesmo CAST/COALESCE de antes, com
+        # o teto do _safe_int refeito no SQL (magnitude >10^15 volta ao
+        # fallback, como o _safe_int fazia com o valor ja castado);
+        # sem linha de usuario (corrida apos o guard de sessao), a
+        # subquery vem NULL e os dois primeiros termos viram constantes,
+        # caindo na ordenacao padrao de antes.
+        _rating_sql = (f"(SELECT CASE WHEN COALESCE(CAST(rating AS INTEGER), {CLUB_RATING_FALLBACK}) > 1000000000000000 "
+                       f"OR COALESCE(CAST(rating AS INTEGER), {CLUB_RATING_FALLBACK}) < -1000000000000000 "
+                       f"THEN {CLUB_RATING_FALLBACK} ELSE COALESCE(CAST(rating AS INTEGER), {CLUB_RATING_FALLBACK}) END "
+                       "FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT) LIMIT 1)") if username else None
+        # Beta 323 (latencia): "sou membro?" fundido na SELECT principal
+        # via EXISTS (antes era um SELECT separado de club_members a
+        # cada chamada; mesmo predicado CAST de username de antes).
+        _mine_sql = ("EXISTS(SELECT 1 FROM club_members cm "
+                     "WHERE CAST(cm.username AS TEXT) = CAST(? AS TEXT) "
+                     "AND cm.club_id = clubs.id) AS is_mine, ") if username else "0 AS is_mine, "
+        select = f"""
+            SELECT {_mine_sql}id, name, description, leader, badge_id, privacy,
                    COALESCE(CAST(min_rating AS INTEGER), 0) AS min_rating,
                    COALESCE(CAST(member_count AS INTEGER), 0) AS member_count, created_at,
                    COALESCE(xp, 0) AS xp, COALESCE(trophies, 0) AS trophies,
                    tag, slogan, recruiting_open
             FROM clubs
         """
-        where, params = '', []
+        where, params = '', ([username] if username else [])  # Beta 323: ? do EXISTS vem antes do WHERE na ordem posicional
         if query:
             pattern = '%' + _like_escape(query) + '%'
             where = " WHERE LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(COALESCE(tag, '')) LIKE ? ESCAPE '\\'"
-            params = [pattern, pattern]
-        if sort == 'recommended' and my_rating is not None:
-            order = (" ORDER BY COALESCE(CAST(recruiting_open AS INTEGER), 0) DESC,"  # Beta 91: texto 'abc' ordenava acima de 1 aberto
-                     " ABS(COALESCE(CAST(min_rating AS INTEGER), 0) - ?) ASC,"  # Beta 88: CAST como no B5
+            params = params + [pattern, pattern]
+        if sort == 'recommended' and username:
+            order = (f" ORDER BY CASE WHEN {_rating_sql} IS NULL THEN 0 ELSE COALESCE(CAST(recruiting_open AS INTEGER), 0) END DESC,"  # Beta 91: texto 'abc' ordenava acima de 1 aberto
+                     f" CASE WHEN {_rating_sql} IS NULL THEN 0 ELSE ABS(COALESCE(CAST(min_rating AS INTEGER), 0) - {_rating_sql}) END ASC,"  # Beta 88: CAST como no B5
                      f" COALESCE(CAST(member_count AS INTEGER), 0) DESC, id ASC LIMIT {CLUB_LIST_LIMIT}")
-            params = params + [my_rating]
+            params = params + [username, username, username]  # Beta 324: ?s das 3 subqueries da ORDER BY, apos os ? do WHERE
         elif sort == 'ranking':
             order = (" ORDER BY COALESCE(CAST(trophies AS INTEGER), 0) DESC, COALESCE(CAST(xp AS INTEGER), 0) DESC,"  # Beta 87 (B5)
                      f" COALESCE(CAST(member_count AS INTEGER), 0) DESC, id ASC LIMIT {CLUB_LIST_LIMIT}")  # Beta 88: member_count também com CAST
@@ -2674,10 +3117,6 @@ def clubs_list():
         # Beta 294: lider com nome/capa atuais (clube oculto segue
         # sem revelar nada, como o leader ja era zerado).
         _leader_ids = player_identities(conn, [r['leader'] for r in rows])
-        user_club_ids = set()
-        if username:
-            u_clubs = conn.execute("SELECT club_id FROM club_members WHERE CAST(username AS TEXT) = CAST(? AS TEXT)", (username,)).fetchall()
-            user_club_ids = {r['club_id'] for r in u_clubs}
 
     clubs = []
     for r in rows:
@@ -2694,7 +3133,7 @@ def clubs_list():
         # pontos, e nivel/divisao derivados) zeram — antes a lista
         # vazava o conteudo que o detalhe ja protegia com 403.
         # Privacy corrompida conta como nao-publica (fail-closed).
-        _hidden = _as_text(r['privacy']) != 'public' and cid not in user_club_ids
+        _hidden = _as_text(r['privacy']) != 'public' and not _safe_int(r['is_mine'], 0)  # Beta 323: EXISTS fundido substitui o conjunto de clubes do usuario
         clubs.append({
             "id": cid,
             "name": _as_text(r['name']),  # Beta 93: BLOB derrubava a lista com 500
@@ -2708,7 +3147,7 @@ def clubs_list():
             "has_password": _as_text(r['privacy']) == 'private_password',  # Beta 94: BLOB comparava errado
             "min_rating": _safe_int(r['min_rating'], 0),  # Beta 88: texto podre não vaza como string
             "member_count": _safe_int(r['member_count'], 0),  # Beta 88: idem (a Beta 87 B5 castou só trophies/xp)
-            "is_member": cid in user_club_ids,
+            "is_member": bool(_safe_int(r['is_mine'], 0)),  # Beta 323: idem
             "is_leader": not _hidden and _as_text(r['leader']) == username,  # Beta 106 (300#105); Beta 134: lider oculto nao se revela
             "xp": 0 if _hidden else _safe_int(r['xp'], 0), "level": _club_level(0 if _hidden else r['xp']),  # Beta 80/134
             "trophies": 0 if _hidden else _safe_int(r['trophies'], 0), "division": _club_division(0 if _hidden else r['trophies']),  # Beta 80/134
@@ -2776,7 +3215,7 @@ def clubs_create():
             "WHERE CAST(founder AS TEXT) = CAST(? AS TEXT)",
             (username,)).fetchone()['n']
         if _safe_int(_founded) >= CLUB_MAX_FOUNDED:
-            return jsonify({"error": "Você já fundou o limite de 1 clube."}), 409
+            return jsonify({"error": "Você já fundou o limite de 5 clubes."}), 409
         # Beta 140 (500#266): fundar tambem e participar — sem isto,
         # quem ja esta em 20 clubes fundava o 21o e furava o teto.
         _parts = conn.execute(
@@ -2964,9 +3403,12 @@ def clubs_detail(club_id):
             request.args.get('messages_limit'), 1, CLUB_DETAIL_MESSAGES_MAX_LIMIT) or CLUB_DETAIL_MESSAGES_DEFAULT_LIMIT
         messages_before_id = parse_bounded_integer(
             request.args.get('messages_before_id'), 1, 2_147_483_647)
+        # Beta 306: com opt-in, le so o hash gravado (padrao Beta 305).
+        known_hashes = _known_avatar_hashes()  # Beta 157 (300#149)
+        _avatar_col = 'u.avatar' if known_hashes is None else 'u.avatar_hash AS avatar_hash'
         m_rows = conn.execute(f"""
-            SELECT cm.username, cm.role, cm.nickname, cm.title,
-                   COALESCE(u.rating, {CLUB_RATING_FALLBACK}) AS rating, u.avatar, u.active_frame,
+            SELECT cm.username, cm.role, cm.nickname, cm.title, u.id,
+                   COALESCE(u.rating, {CLUB_RATING_FALLBACK}) AS rating, {_avatar_col}, u.active_frame,
                    u.display_name, u.active_banner
             FROM club_members cm
             JOIN users u ON CAST(cm.username AS TEXT) = CAST(u.username AS TEXT)
@@ -2981,17 +3423,28 @@ def clubs_detail(club_id):
             "SELECT COUNT(DISTINCT CAST(username AS TEXT)) AS n "
             "FROM club_members WHERE club_id = ?", (club_id,)).fetchone()['n'])
         m_rows = m_rows[members_offset:members_offset + members_limit]
-        known_hashes = _known_avatar_hashes()  # Beta 157 (300#149)
-        member_list = [{
-            "username": _as_text(r['username']), "role": _as_text(r['role']), "rating": _safe_int(r['rating'], CLUB_RATING_FALLBACK),  # Beta 86/94
-            # Beta 294: nome ATUAL da conta + capa; apelido do clube
-            # segue a parte (subtitulo na tela, nao substitui o nome).
-            "display_name": _as_text(r['display_name']) or _as_text(r['username']),
-            "active_banner": _as_text(r['active_banner']),
-            "nickname": _as_text(r['nickname']), "title": _as_text(r['title']),  # Beta 94
-            **_avatar_fields(r['avatar'], known_hashes, _as_text(r['username'])),  # Beta 94/157 (300#149)
-            "active_frame": _as_text(r['active_frame'])  # Beta 94
-        } for r in m_rows]
+        member_list = []
+        _pending_avatar = []  # Beta 306: fase 2 so dos membros exibidos
+        for r in m_rows:
+            _uname = _as_text(r['username'])
+            if known_hashes is None:
+                _fields = _avatar_fields(r['avatar'], None, _uname)  # Beta 94/157 (300#149)
+            else:
+                _stored = _as_text(r['avatar_hash'])
+                _fields, _needs_blob = _stored_avatar_fields(_stored, known_hashes, _uname)  # Beta 306
+                if _needs_blob:
+                    _pending_avatar.append((len(member_list), r['id'], _uname, _stored))
+            member_list.append({
+                "username": _uname, "role": _as_text(r['role']), "rating": _safe_int(r['rating'], CLUB_RATING_FALLBACK),  # Beta 86/94
+                # Beta 294: nome ATUAL da conta + capa; apelido do clube
+                # segue a parte (subtitulo na tela, nao substitui o nome).
+                "display_name": _as_text(r['display_name']) or _uname,
+                "active_banner": _as_text(r['active_banner']),
+                "nickname": _as_text(r['nickname']), "title": _as_text(r['title']),  # Beta 94
+                **_fields,  # Beta 94/157 (300#149); Beta 306: fase 2 preenche quem faltava
+                "active_frame": _as_text(r['active_frame'])  # Beta 94
+            })
+        _fill_pending_avatars(conn, member_list, _pending_avatar, known_hashes)  # Beta 306
 
         # Beta 79: o histórico do chat é conversa interna — clube público
         # mostra preview (nome/descrição/membros/desafios), mas as
@@ -3552,6 +4005,7 @@ def remove_friend():
         # Beta 128 (500#259): caixa trocada remove a amizade real;
         # sem linha apagada, 404 em vez de sucesso falso.
         friend = _canonical_username(conn, friend)
+        _lock_social_pair(conn, username, friend)  # Beta 298
         removed = conn.execute(
             # Beta 117 (500#254): remover tambem cancela pedido pendente.
             "DELETE FROM friend_requests WHERE CAST(status AS TEXT) IN ('accepted', 'pending') AND "
@@ -3585,8 +4039,8 @@ def block_user():
     if not target:
         return jsonify({"error": "Dados inválidos."}), 400
     with get_db() as conn:
-        begin_scoped_transaction(conn, f"mute:{username.lower()}:{target.lower()}")
         target = _canonical_username(conn, target)  # Beta 128 (500#259)
+        _lock_social_pair(conn, username, target)  # Beta 298: mesma trava dos POSTs do par
         if target == username:
             return jsonify({"error": "Dados inválidos."}), 400
         if not conn.execute(
@@ -3710,10 +4164,11 @@ def set_direct_challenge_opt_out():
                         "error_code": "invalid_data"}), 400
     opt_out = data['opt_out']
     with get_db() as conn:
-        # BEGIN IMMEDIATE: ligar o opt-out e recusar os pendentes e
-        # atomico com o envio de desafio novo (que tambem toma a
-        # trava), sem janela p/ convite nascer depois da recusa.
-        begin_scoped_transaction(conn, f"opt:{username.lower()}")
+        # Beta 298: trava do destinatario — atomico com o envio de
+        # desafio novo p/ esta conta (que toma a mesma trava), sem
+        # janela p/ convite nascer depois da recusa e sem travar o
+        # resto do servidor.
+        begin_scoped_transaction(conn, f"direct-challenge-recipient:{username}")
         updated = conn.execute(
             "UPDATE users SET direct_challenges_opt_out = ? "
             "WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
@@ -3780,9 +4235,8 @@ def set_presence_invisible():
                         "error_code": "invalid_data"}), 400
     invisible = data['invisible']
     with get_db() as conn:
-        # BEGIN IMMEDIATE: ligar e expirar pendentes e atomico com o
-        # envio de desafio novo (que tambem toma a trava).
-        begin_scoped_transaction(conn, f"inv:{username.lower()}")
+        # Beta 298: trava do destinatario (ver opt-out).
+        begin_scoped_transaction(conn, f"direct-challenge-recipient:{username}")
         updated = conn.execute(
             "UPDATE users SET presence_invisible = ? "
             "WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
@@ -4637,16 +5091,9 @@ def _club_war_payload(conn, war, club_id, include_messages=True):
          if not roster or _as_text(u) in roster),  # roster vazio = guerra legada
         key=lambda item: (-item['points'], item['username']))[:CLUB_WAR_MEMBER_STATS_LIMIT]
     mvp = member_stats[0]['username'] if member_stats else None
-    rival_usernames = [u for u, cid in roster.items() if _safe_int(cid) == opponent_id][:15] if include_messages else []
-    # Beta 294/301: guerra com nome/capa atuais (stats, MVP, chat e elenco rival).
+    # Beta 294: guerra com nome/capa atuais (stats, MVP, chat).
     _war_ids = player_identities(conn, [m['username'] for m in member_stats]
-                                 + rival_usernames
                                  + [_as_text(war['created_by'])])
-    rival_roster = [{
-        'username': u,
-        'display_name': display_name_of(_war_ids, u),
-        'active_banner': banner_of(_war_ids, u),
-    } for u in rival_usernames]
     for _m in member_stats:
         _m['display_name'] = display_name_of(_war_ids, _m['username'])
         _m['active_banner'] = banner_of(_war_ids, _m['username'])
@@ -4692,7 +5139,6 @@ def _club_war_payload(conn, war, club_id, include_messages=True):
         'games': games, 'mvp': mvp,
         'mvp_display_name': display_name_of(_war_ids, mvp) if mvp else None,  # Beta 294
         'member_stats': member_stats,
-        'rival_roster': rival_roster,
         # Beta 139 (500#317): vencedor so se for um dos dois clubes.
         'winner_club_id': (_safe_int(war['winner_club_id'])
                            if _safe_int(war['winner_club_id']) in
@@ -4903,23 +5349,38 @@ def _club_extra_payload(conn, club, username, role):
     member_rows.sort(key=lambda m: (-CLUB_ROLE_RANK.get(m['role'], 0), -m['rating'], m['username']))
     ratings = [m['rating'] for m in member_rows] or [0]
     week_games = sum(m['week_games'] for m in member_rows)
-    messages_total = conn.execute(
-        "SELECT COUNT(*) AS n FROM club_messages WHERE club_id = ?", (club_id,)).fetchone()['n']
     # Beta 139 (500#303): missao/relatorio SEMANAIS contam so a semana
     # corrente (seg-dom UTC, mesma janela da meta). Antes checkins
     # cumulativos e mensagens historicas fechavam a missao para sempre.
     # Check-in da semana vem do feed de eventos (kind='checkin'), que
     # tem timestamp; a coluna checkins do membro e cumulativa.
     _wk_start, _wk_end = _club_week_bounds(now)
-    week_messages = _safe_int(conn.execute(
-        "SELECT COUNT(*) AS n FROM club_messages WHERE club_id = ? "
-        "AND CAST(sent_at AS TEXT) >= ? AND CAST(sent_at AS TEXT) < ?",
-        (club_id, _wk_start, _wk_end)).fetchone()['n'])
-    week_checkins = _safe_int(conn.execute(
-        "SELECT COUNT(*) AS n FROM club_events WHERE club_id = ? "
-        "AND CAST(kind AS TEXT) = 'checkin' "
+    # Beta 318: total + semana fundidos numa SELECT so (SUM(CASE) com o
+    # mesmo predicado CAST da semana; COALESCE da o 0 do COUNT antigo
+    # no clube sem mensagens). Antes eram 2 COUNTs sequenciais no
+    # mesmo detalhe do clube.
+    # Beta 320 (latencia): o COUNT de check-ins da semana (club_events)
+    # entra na mesma leitura via UNION ALL rotulado ('msg'/'chk') —
+    # antes eram 2 SELECTs sequenciais no mesmo detalhe (a fusao da
+    # Beta 318 + esta). Cada ramo e um agregado sem GROUP BY, entao
+    # devolve exatamente 1 linha mesmo no clube vazio (COUNT/SUM = 0),
+    # igual aos COUNTs antigos; predicados CAST, janela e filtro
+    # club_id identicos nos dois ramos.
+    _count_rows = conn.execute(
+        "SELECT 'msg' AS k, COUNT(*) AS total_n, "
+        "COALESCE(SUM(CASE WHEN CAST(sent_at AS TEXT) >= ? "
+        "AND CAST(sent_at AS TEXT) < ? THEN 1 ELSE 0 END), 0) AS week_n, "
+        "0 AS checkins_n FROM club_messages WHERE club_id = ? "
+        "UNION ALL "
+        "SELECT 'chk', 0, 0, COUNT(*) FROM club_events "
+        "WHERE club_id = ? AND CAST(kind AS TEXT) = 'checkin' "
         "AND CAST(created_at AS TEXT) >= ? AND CAST(created_at AS TEXT) < ?",
-        (club_id, _wk_start, _wk_end)).fetchone()['n'])
+        (_wk_start, _wk_end, club_id, club_id, _wk_start, _wk_end)).fetchall()
+    _msg_row = next((r for r in _count_rows if r['k'] == 'msg'), None)
+    _chk_row = next((r for r in _count_rows if r['k'] == 'chk'), None)
+    messages_total = _safe_int(_msg_row['total_n']) if _msg_row else 0
+    week_messages = _safe_int(_msg_row['week_n']) if _msg_row else 0
+    week_checkins = _safe_int(_chk_row['checkins_n']) if _chk_row else 0
     # Beta 106 (300#82): checkins_total já vem real do loop acima.
     # Atividade dos últimos 7 dias (partidas encerradas dos membros por dia).
     # Beta 72: uma consulta agregada em vez de uma por dia.

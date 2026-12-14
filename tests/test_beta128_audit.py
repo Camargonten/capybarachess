@@ -32,8 +32,8 @@ def read(*parts):
 
 tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
-check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v298' in read('static', 'sw.js') and '?v=beta302' in tpl,
+check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v329' in read('static', 'sw.js') and '?v=beta329' in tpl,
       'SW/assets beta128')
 check('body.beta-focus #connection-toast' in tpl,
       'regra CSS do Gabriel preservada')
@@ -53,8 +53,8 @@ for phrase in ('A revanche foi recusada há pouco. Aguarde alguns minutos.',
                'Amizade não encontrada.', 'Copie o link abaixo:'):
     check(phrase in tpl, f'frase beta128 nos idiomas: {phrase[:30]}')
 social_py = read('blueprints', 'social.py')
-check('SELECT friend FROM (' in social_py,
-      'amigos DISTINCT em subconsulta (PG sem erro de ORDER BY)')
+check('SELECT friend, u.id' in social_py and 'SELECT DISTINCT CAST(CASE WHEN' in social_py,
+      'amigos DISTINCT em subconsulta fundida c/ detalhes (Beta 314; PG sem erro de ORDER BY)')
 check('.utcnow()' not in social_py.replace('datetime.utcnow() depreciado', ''),
       'sem utcnow depreciado em social (300#91)')
 
@@ -341,7 +341,7 @@ check(r.status_code == 200 and not _m1.get('earned_note'),
 
 limiter._requests.clear()
 r = ana.get('/health')
-check(r.status_code == 200 and '0.9.0-beta.302' in r.get_data(as_text=True),
+check(r.status_code == 200 and '0.9.0-beta.329' in r.get_data(as_text=True),
       'health beta128')
 check(ana.get('/').status_code == 200, 'home 200')
 

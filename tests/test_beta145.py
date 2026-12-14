@@ -31,7 +31,7 @@ def read(*parts):
         return f.read()
 
 
-check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 
 # --- Avaliacao: empate reclamavel (50 lances/tripla) ----------------
 import chess  # noqa: E402
@@ -123,20 +123,20 @@ _bot_rescue_backoff.clear()
 now = time.monotonic()
 check(_bot_rescue_allowed('g1', now=now), 'sem falha resgate liberado')
 _bot_rescue_failed('g1', now=now)
-check(not _bot_rescue_allowed('g1', now=now + 1),
+check(not _bot_rescue_allowed('g1', now=now + 0.5),  # Beta 298: base 1s
       'falha agenda backoff (poll seguinte nao chama motor)')
-check(_bot_rescue_allowed('g1', now=now + 3.1),
-      'backoff base de 3s vence')
-_bot_rescue_failed('g1', now=now + 3.1)
-check(not _bot_rescue_allowed('g1', now=now + 8),
-      'segunda falha dobra o atraso (6s)')
-check(_bot_rescue_allowed('g1', now=now + 9.2), 'atraso dobrado vence')
+check(_bot_rescue_allowed('g1', now=now + 1.1),
+      'backoff base de 1s vence (Beta 298)')
+_bot_rescue_failed('g1', now=now + 1.1)
+check(not _bot_rescue_allowed('g1', now=now + 2.5),
+      'segunda falha dobra o atraso (2s)')
+check(_bot_rescue_allowed('g1', now=now + 3.2), 'atraso dobrado vence')
 _bot_rescue_succeeded('g1')
 check(_bot_rescue_allowed('g1', now=now) and 'g1' not in _bot_rescue_backoff,
       'sucesso limpa o backoff')
 _bot_rescue_failed('g2', low_clock=True, now=now)
-check(_bot_rescue_allowed('g2', now=now + 2.1),
-      'relogio baixo limita backoff a 2s')
+check(_bot_rescue_allowed('g2', now=now + 1.1),
+      'relogio baixo limita backoff a 1s (Beta 298)')
 check('_bot_rescue_allowed(game_id)' in read('blueprints', 'game.py'),
       'resgate do /state respeita o backoff')
 

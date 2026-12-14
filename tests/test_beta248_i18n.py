@@ -47,7 +47,7 @@ def main():
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.302'" in read('core', 'config.py'),
+    check("'0.9.0-beta.329'" in read('core', 'config.py'),
           'APP_VERSION beta.296')
     # additionalPagePhrases: 181 chaves por idioma nos +4,
     # placeholders iguais aos da chave em portugues.
@@ -61,7 +61,7 @@ def main():
         entradas = re.findall(r"^                '(.*?)': '(.*?)',?$",  # Beta 293: helper
                               bloco, re.M)
         pares[lang] = dict(entradas)
-        check(len(entradas) == 1326,  # Beta 293: mesclado
+        check(len(entradas) == 1331,  # Beta 293: mesclado
               'additionalPagePhrases %s: 1326 frases (Beta 293) (%d)'
               % (lang, len(entradas)))
         ruins = [k for k, v in entradas

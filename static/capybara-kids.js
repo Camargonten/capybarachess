@@ -251,7 +251,7 @@
 
   // --- Guia: Camargo de boina (Beta 290; antes era a capivara) ---
   function guideSvg() {
-    return '<img class="kids-guide-svg" src="/static/camargo-guide.svg?v=beta302" alt="" draggable="false">';
+    return '<img class="kids-guide-svg" src="/static/camargo-guide.svg?v=beta329" alt="" draggable="false">';
   }
   function candySvg() {
     return '<svg class="kids-candy" viewBox="0 0 48 48" aria-hidden="true">' +

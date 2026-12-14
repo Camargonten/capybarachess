@@ -56,11 +56,11 @@ def read(*parts):
 def main():
     tpl = read('templates', 'index.html', 'index.html')
 
-    check("'0.9.0-beta.302'" in read('core', 'config.py'),
+    check("'0.9.0-beta.329'" in read('core', 'config.py'),
           'APP_VERSION beta.296')
-    check('capybara-beta-shell-v298' in read('static', 'sw.js'),
+    check('capybara-beta-shell-v329' in read('static', 'sw.js'),
           'SW shell-v296')
-    check('?v=beta302' in tpl, 'assets ?v=beta302 no template')
+    check('?v=beta329' in tpl, 'assets ?v=beta329 no template')
     # Fatia 33: guardas do tutorial guiado.
     check(tpl.count('(languageText[currentLanguage] || '
                     'languageText.en).tutorial.length - 1') == 2,

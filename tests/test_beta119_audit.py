@@ -35,8 +35,8 @@ def read(*parts):
 
 tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
-check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v298' in read('static', 'sw.js') and '?v=beta302' in tpl, 'SW/assets beta119')
+check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v329' in read('static', 'sw.js') and '?v=beta329' in tpl, 'SW/assets beta119')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 for marker in ('loadI18nLanguage', "localizeStaticPhrase('Reproduzir')",
                "localizeStaticPhrase('Pausar')", 'localizeSealDescription(sealDescriptions[userData.seal])'):
@@ -79,7 +79,7 @@ scripts.forEach(code=>{new Function(code)});
 let fails=0;const ok=(c,l)=>{console.log((c?'ok   ':'FALHA')+' [node] '+l);if(!c)fails++};
 ok(scripts.length>=1,'inline sintaxe ok');
 const counts=['en','es','fr','ru','de','hi'].map(l=>{const sb={window:{}};require('vm').runInNewContext(require('fs').readFileSync('static/i18n/'+l+'.js','utf8'),sb);return Object.keys(sb.window.__capybaraI18n[l].feature).length;});
-ok(counts.every(c=>c===1122),'feature 1122 chaves nos 6 idiomas (Beta 293)');
+ok(counts.every(c=>c===1132),'feature 1132 chaves nos 6 idiomas (Beta 298: desafio/link)');
 // dados dos gambitos carregam e ideias nao caem mais para EN
 global.window={}; require('./static/capybara-gambits.js');
 const G=window.CAPYBARA_GAMBITS;

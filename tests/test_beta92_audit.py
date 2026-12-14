@@ -101,10 +101,10 @@ social_py = read('blueprints', 'social.py')
 db_py = read('core', 'db.py')
 
 # --- Versão (atualizada na Beta 92) -----------------------------------------
-check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta302' in html and '?v=beta91' not in html, 'assets ?v=beta302')
-check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'service worker v93')
-check('?v=beta302' in read('static', 'sw.js'), 'precache do SW em beta93')
+check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta329' in html and '?v=beta91' not in html, 'assets ?v=beta329')
+check('capybara-beta-shell-v329' in read('static', 'sw.js'), 'service worker v93')
+check('?v=beta329' in read('static', 'sw.js'), 'precache do SW em beta93')
 
 a = client(); register(a, 'audit92a')
 b = client(); register(b, 'audit92b')
@@ -216,8 +216,8 @@ check(rchg.status_code == 200 and (rchg.get_json() or {}).get('success') is True
 with get_db() as conn:
     conn.execute("UPDATE users SET password = ? WHERE username = 'audit92a'",
                  (generate_password_hash(PASSWORD),))
-    conn.execute("UPDATE users SET display_name = ?, bio = ?, inventory = ?, avatar = ? WHERE username = 'audit92b'",
-                 (sqlite3.Binary(b'Bob92'), sqlite3.Binary(b'bio92'), sqlite3.Binary(b'[]'), sqlite3.Binary(b'ava92.png')))
+    conn.execute("UPDATE users SET display_name = ?, bio = ?, inventory = ?, avatar = ?, avatar_hash = '' WHERE username = 'audit92b'",
+                 (sqlite3.Binary(b'Bob92'), sqlite3.Binary(b'bio92'), sqlite3.Binary(b'[]'), sqlite3.Binary(b'ava92.png')))  # Beta 307: legado pre-305 com hash vazio (escritor real grava avatar+hash juntos)
 rme2 = b.get('/auth/me'); me2 = rme2.get_json() or {}
 # Beta 297: audit92b resgatou unlock_all acima, entao o /auth/me
 # entrega catalogo premium + 100 pentacoins (retroativo) mesmo com

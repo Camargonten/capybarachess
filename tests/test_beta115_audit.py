@@ -28,8 +28,8 @@ def read(*parts):
 
 tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
-check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v298' in read('static', 'sw.js') and '?v=beta302' in tpl, 'SW/assets beta115')
+check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v329' in read('static', 'sw.js') and '?v=beta329' in tpl, 'SW/assets beta115')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 check('history_sig=${historySignature(currentGameHistory)}' in tpl, 'G2 poll manda assinatura')
 check("String(value ?? '')" in tpl, 'escapeHtml nulo vira vazio')

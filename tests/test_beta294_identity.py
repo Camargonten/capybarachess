@@ -274,9 +274,15 @@ check("returnMenuButton.classList.remove('hidden')" in html
 with open(os.path.join(ROOT, 'static', 'capybara-beta.css'),
           encoding='utf-8') as fh:
     _css = fh.read()
-check('#post-game-controls { position: static; }' in _css
+# Beta 321: a folha deixou de ser static no PC -- o sticky so do
+# botao soltava ao rolar a notacao (caixa da folha ~280px < rolagem
+# ~600px, medido na replica). Agora a folha inteira e sticky no
+# topo do painel e o wrapper cresce com o conteudo; o botao segue
+# grudado dentro dela. O intento da 294 (visivel sem rolar de
+# volta, sem sobrepor o historico alem do topo) continua.
+check('#post-game-controls { position: sticky; top: 0; z-index: var(--z-return-menu); }' in _css
       and '#btn-return-menu' in _css and 'position: sticky' in _css,
-      'CSS: pos-jogo no fluxo sem sobrepor, Voltar grudado (19:29)')
+      'CSS: pos-jogo grudado no topo do painel, Voltar grudado (Beta 321)')
 for _lang in ('en', 'es', 'fr', 'ru', 'de', 'hi', 'zh', 'ar', 'uk', 'tr'):
     with open(os.path.join(ROOT, 'static', 'i18n', _lang + '.js'),
               encoding='utf-8') as fh:

@@ -43,11 +43,11 @@
   /* Beta 241: tabuleiro sempre LTR (a-h nunca espelha, mesmo com a
      pagina em RTL no arabe; mesmo cuidado do tabuleiro principal). */
   direction: ltr;
-  display: grid; grid-template-columns: repeat(8, 1fr); width: min(100%, 520px) /* Beta 291: 92vw estourava o contêiner com padding e cortava a coluna h */;
+  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); width: min(100%, 520px); box-sizing: border-box;
   border-radius: 18px; overflow: hidden; border: 4px solid #ff8fb3; margin: .4rem auto;
 }
 .kids-sq {
-  aspect-ratio: 1; min-height: 52px; border: 0; padding: 0; cursor: pointer;
+  aspect-ratio: 1; min-height: 0; min-width: 0; /* Beta 298: min-height 52px + aspect-ratio forcava 416px de largura e cortava a coluna h em 360px */ border: 0; padding: 0; cursor: pointer;
   background: #fff3f8; display: flex; align-items: center; justify-content: center; position: relative;
 }
 .kids-sq.dark { background: #ffd9e8; }
@@ -93,15 +93,15 @@
 /* Fatia 4 (Beta 234): jogo de memória das peças e diploma. */
 .kids-big-btn.wide { width: 100%; margin-top: .6rem; }
 .kids-memory-grid {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: .6rem;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6rem;  /* Beta 298 */
   width: min(100%, 520px) /* Beta 291: 92vw estourava o contêiner com padding e cortava a coluna h */; margin: .4rem auto;
 }
 .kids-card {
-  min-height: 72px; border-radius: 18px; border: 3px solid #ff8fb3;
+  min-width: 0; min-height: 72px;  /* Beta 298: encolhe em 360px */ border-radius: 18px; border: 3px solid #ff8fb3;
   background: linear-gradient(180deg, #fff6fa, #ffe3ef); cursor: pointer;
   display: flex; align-items: center; justify-content: center; padding: 8px;
 }
-.kids-card img { width: 56px; height: 56px; pointer-events: none; }
+.kids-card img { width: min(56px, 100%); height: auto; aspect-ratio: 1; pointer-events: none; }
 .kids-card.matched { border-color: #2a9d8f; background: #e6fff8; }
 .kids-card-q { font-size: 2rem; font-weight: 900; color: #ff5f8f; }
 .kids-diploma {
@@ -143,15 +143,15 @@
 .abc-btn:hover { background: #b45309; }
 .abc-btn.ghost { background: #334155; }
 .abc-btn.small { min-height: 44px; font-size: .9rem; padding: .45rem .9rem; margin-top: 0; }
-.abc-board-holder { position: relative; max-width: 100%; box-sizing: border-box; width: min(100%, 520px) /* Beta 291: 92vw estourava o contêiner com padding e cortava a coluna h */; margin: 0 auto; }
+.abc-board-holder { position: relative; width: min(100%, 520px); max-width: 100%; box-sizing: border-box; margin: 0 auto; }
 .abc-board {
   /* Beta 241: idem Kids — coordenadas do ABC nunca espelham em RTL. */
   direction: ltr;
-  display: grid; grid-template-columns: repeat(8, 1fr); width: 100%; box-sizing: border-box;
+  display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); width: 100%; max-width: 100%; box-sizing: border-box;
   border-radius: 10px; overflow: hidden; border: 3px solid #475569;
 }
 .abc-sq {
-  aspect-ratio: 1; min-height: 0; min-width: 0; border: 0; padding: 0; cursor: pointer;
+  aspect-ratio: 1; min-height: 0; min-width: 0; /* Beta 298: idem Kids (44px x 8 + borda estourava 360px) */ border: 0; padding: 0; cursor: pointer;
   background: #eeeed2; display: flex; align-items: center; justify-content: center; position: relative;
 }
 .abc-sq.dark { background: #769656; }
@@ -164,7 +164,7 @@
   border-radius: 50%; background: rgba(59, 130, 246, .8); pointer-events: none;
 }
 .abc-dot { width: 26%; height: 26%; border-radius: 50%; background: rgba(59, 130, 246, .8); }
-.abc-coords { direction: ltr; display: grid; grid-template-columns: repeat(8, 1fr); text-align: center; color: #94a3b8; font-size: .8rem; margin-top: .2rem; } /* Beta 241: fileiras a-h alinhadas ao tabuleiro LTR */
+.abc-coords { direction: ltr; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); max-width: 100%; box-sizing: border-box; text-align: center; color: #94a3b8; font-size: .8rem; margin-top: .2rem; } /* Beta 241: fileiras a-h alinhadas ao tabuleiro LTR */
 .abc-arrow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .abc-status { text-align: center; font-weight: 700; color: #86efac; min-height: 1.5em; margin-top: .5rem; }
 .abc-entry-card {
@@ -196,8 +196,3 @@
 /* Beta 291: número da fileira dentro da casa a (coordenadas completas do ABC). */
 .abc-rank { position: absolute; left: 3px; top: 1px; font-size: .68rem; font-weight: 700; color: #334155; pointer-events: none; }
 .abc-sq.dark .abc-rank { color: #eeeed2; }
-
-@media (max-width: 480px) {
-  .kids-board { box-sizing: border-box; max-width: 100%; }
-  .kids-sq { min-height: 0; min-width: 0; }
-}

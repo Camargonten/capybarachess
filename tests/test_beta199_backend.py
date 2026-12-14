@@ -52,7 +52,7 @@ def read(*parts):
 game_src = read('blueprints', 'game.py')
 ESPERADAS = {
     'GAME_BOT_SIGNATURE_CACHE_MAX': (8, 2),
-    'GAME_AVATAR_HASH_PREFIX_CHARS': (16, 2),
+    'GAME_AVATAR_HASH_PREFIX_CHARS': (16, 3),  # Beta 307: +1 uso (fase 2 do poll),
     'GAME_PGN_DATE_PREFIX_CHARS': (10, 2),
 }
 for nome, (valor, usos) in ESPERADAS.items():
@@ -218,7 +218,7 @@ def _hash_normalizado():
 
 
 check(_hash_normalizado()
-      == 'a7c38fce8b241fa9630c242dcd2a6be2d54af44cd73e943b69f82bed68491c95',
+      == 'd7d74166882734dc697b4cb5fe8ac19c20fa03ff9a4b0728ff5247d1344cf41a',
       'AST normalizado re-travado na Beta 295 (relogio/Mendes/Stockfish) (re-travado: menu/conta/tempo) (re-travado: missoes em lote + PGN nick atual + fallback bot fraco casual)')
 
 # --- constantes no modulo real ------------------------------------------

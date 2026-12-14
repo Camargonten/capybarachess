@@ -97,7 +97,7 @@ for nome, fonte in (('capybara-beta.css', css),
     check(not literais, 'sem z-index literal em ' + nome)
 usos = re.findall(r'z-index\s*:\s*var\((--z-[a-z-]+)\)(\s*!important)?',
                   css + custom + tpl)
-check(len(usos) == 37, '37 usos tokenizados (Beta 294)')  # Beta 186: setas fundidas (300#292)
+check(len(usos) == 40, '40 usos tokenizados (Beta 298: faixa do link) (Beta 321: folha/timeout tokenizados)')  # Beta 186: setas fundidas (300#292)
 check(all(nome in CAMADAS for nome, _ in usos),
       'todo uso aponta para camada definida')
 check(sum(1 for _, imp in usos if imp) == 1,
@@ -180,8 +180,10 @@ ESPERADO = [
     ('beta', '@media (max-width: 767px) :: #notifications-panel',
      70, False),
     ('beta', '.study-promotion-overlay', 80, False),
+    ('beta', '@media (min-width: 1024px) :: #post-game-controls', 3, False),  # Beta 321: folha grudada no painel
     ('beta', '@media (min-width: 1024px) :: #btn-return-menu', 3, False),  # Beta 294
     ('beta', '@media (max-width: 1023px) :: #btn-return-menu', 3, False),  # Beta 294
+    ('beta', '@media (max-width: 1023px) :: #timeout-back-bar:not(.hidden)', 54, False),  # Beta 321: saida do timeout fixa
     ('inline', '#boot-loading', 9999, False),
     ('inline', '#connection-toast', 58, False),
     ('inline', '#ui-toast-stack', 90, False),
@@ -196,7 +198,7 @@ ESPERADO = [
 obtido = mapa()
 check(obtido == ESPERADO,
       'mapa seletor->z-index resolvido identico ao de antes '
-      '(34 entradas, ordem e important incluidos)%s'
+      '(36 entradas, ordem e important incluidos)%s'
       % ('' if obtido == ESPERADO else
          ' difere: %r' % ([(a, b) for a, b in zip(obtido, ESPERADO)
                            if a != b],)))

@@ -707,25 +707,38 @@ def settle_bermuda_pvp_rating(conn, game_id, classic_mode, white_user, black_use
     return deltas.get(white_user, 0)
 
 
-def describe_ratings(conn, game_type, classic_mode, bot_number, bot_rating, white_user, black_user, current_user):
+# Beta 327 (latencia): sentinela de "sem leitura previa" do
+# describe_ratings. O poll /state (800 ms) ja le as linhas dos dois
+# jogadores para nome/capa; passar essas linhas aqui dispensa as
+# releituras de rating/perfil DESTE poll — so na 1a chamada, antes de
+# qualquer escrita (as chamadas pos-liquidacao seguem sem os
+# parametros e releem frescas, como sempre). None explicito = linha
+# confirmadamente inexistente na leitura previa; a sentinela = nao
+# lida (comportamento legado, SQL de sempre).
+RATING_PRE_NOT_READ = object()
+
+
+def describe_ratings(conn, game_type, classic_mode, bot_number, bot_rating, white_user, black_user, current_user,
+                     pre_user=RATING_PRE_NOT_READ, pre_opp_user=RATING_PRE_NOT_READ,
+                     pre_profile=RATING_PRE_NOT_READ, pre_opp_profile=RATING_PRE_NOT_READ):
     """Ratings que o cabeçalho da partida deve mostrar para quem está jogando."""
     if current_user not in (white_user, black_user):
         return {}
     opponent = black_user if current_user == white_user else white_user
-    user = conn.execute(
+    user = pre_user if pre_user is not RATING_PRE_NOT_READ else conn.execute(
         "SELECT rating, calib_base_rating, calib2_games FROM users WHERE CAST(username AS TEXT) = ?",  # Beta 119; Beta 144 (300#36): calibrated/calibration_games nao eram lidos
         (current_user,)
     ).fetchone()
     if not user:
         return {}
     if classic_mode:
-        profile = conn.execute(
+        profile = pre_profile if pre_profile is not RATING_PRE_NOT_READ else conn.execute(
             "SELECT rating, calib_base_rating, calib2_games FROM classic_profiles WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?",
             (current_user, classic_mode)
         ).fetchone()
         opp_rating = bot_rating
         if game_type == 'pvp' and opponent:
-            opp_profile = conn.execute(
+            opp_profile = pre_opp_profile if pre_opp_profile is not RATING_PRE_NOT_READ else conn.execute(
                 "SELECT rating FROM classic_profiles WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?", (opponent, classic_mode)
             ).fetchone()
             opp_rating = opp_profile['rating'] if opp_profile else None
@@ -763,7 +776,10 @@ def describe_ratings(conn, game_type, classic_mode, bot_number, bot_rating, whit
             "calibrating": calibrating,
             "calibration_step": my_calib2 + 1 if calibrating else 0,
         }
-    opp_row = conn.execute("SELECT rating FROM users WHERE CAST(username AS TEXT) = ?", (opponent,)).fetchone() if opponent else None
+    # Beta 327: linha previa do adversario (mesma leitura do cabecalho)
+    # dispensa o SELECT separado; sem ela, o SELECT legado de sempre.
+    opp_row = (pre_opp_user if pre_opp_user is not RATING_PRE_NOT_READ
+               else conn.execute("SELECT rating FROM users WHERE CAST(username AS TEXT) = ?", (opponent,)).fetchone()) if opponent else None
     return {
         "kind": "online", "mode": "", "my_rating": my_rating,
         "opp_rating": ((max(MIN_RATING, min(MAX_RATING, _safe_int(opp_row['rating'], INITIAL_RATING) or INITIAL_RATING))) if opp_row else None),

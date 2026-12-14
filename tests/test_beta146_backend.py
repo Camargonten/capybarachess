@@ -31,7 +31,7 @@ def read(*parts):
         return f.read()
 
 
-check("'0.9.0-beta.302'" in read('core', 'config.py'),
+check("'0.9.0-beta.329'" in read('core', 'config.py'),
       'APP_VERSION beta.204')
 
 from _csrf_client import install  # noqa: E402

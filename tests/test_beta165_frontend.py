@@ -304,8 +304,8 @@ check('piece-skin-' in fontes and "capybara-guide-' + (mood" in fontes_js,
       'prefixos dinamicos piece-skin-/capybara-guide- provam as vivas')
 
 # Seguranca intacta: nenhum JS/template alterado nesta frente.
-check(tpl.count('escapeHtml(') == 297, 'escapeHtml intacto (297, Beta 297: busca + tempo personalizado)')
-check(tpl.count('innerHTML') == 85, 'innerHTML auditado (85, Beta 297: busca + poll + perfil Carregando)')
+check(tpl.count('escapeHtml(') == 300, 'escapeHtml intacto (300, Beta 298: sino do desafio)')
+check(tpl.count('innerHTML') == 86, 'innerHTML auditado (86, Beta 298: faixa do link)')
 
 print()
 if errors:

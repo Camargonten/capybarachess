@@ -232,8 +232,8 @@ with get_db() as conn:
 check(n_rating == 2, f'C3b: rating do empate liquidado uma vez ({n_rating})')
 
 # --- versão -----------------------------------------------------------------
-check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'service worker v63')
+check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v329' in read('static', 'sw.js'), 'service worker v63')
 
 if errors:
     print(f'\n{len(errors)} falha(s): {errors}')

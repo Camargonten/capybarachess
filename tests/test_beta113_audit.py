@@ -33,9 +33,9 @@ tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 beta = read('static', 'capybara-beta.js')
 studies = read('static', 'capybara-studies.js')
 
-check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v298' in read('static', 'sw.js') and 'beta297' in read('static', 'sw.js'), 'SW v113 + precache beta113')
-check('?v=beta302' in tpl and '?v=beta113' not in tpl, 'assets ?v=beta302 no template')
+check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v329' in read('static', 'sw.js') and 'beta329' in read('static', 'sw.js'), 'SW v113 + precache beta113')
+check('?v=beta329' in tpl and '?v=beta113' not in tpl, 'assets ?v=beta329 no template')
 # Regra CSS do Gabriel (toast de conexão em modo foco) preservada.
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 

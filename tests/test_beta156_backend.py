@@ -79,8 +79,8 @@ check(body.get('avatar') == '' and body.get('avatar_unchanged') is False,
 
 # --- com foto grande: sem parametro vem inteira + hash ---------------
 avatar = 'data:image/png;base64,' + 'A' * 200000
-db.execute("UPDATE users SET avatar = ? WHERE username = 'alice156'",
-           (avatar,))
+db.execute("UPDATE users SET avatar = ?, avatar_hash = ? WHERE username = 'alice156'",
+           (avatar, digest(avatar)))  # Beta 307: escritor real grava avatar+hash juntos (Beta 305)
 db.commit()
 resp, body = me(alice)
 check(body.get('avatar') == avatar
@@ -106,8 +106,8 @@ for bad in ('0' * 16, 'lixo', 'A' * 5000, '%20' + digest(avatar)):
 
 # --- trocou a foto (outro aparelho): hash velho nao segura a nova ----
 novo = 'data:image/png;base64,' + 'B' * 5000
-db.execute("UPDATE users SET avatar = ? WHERE username = 'alice156'",
-           (novo,))
+db.execute("UPDATE users SET avatar = ?, avatar_hash = ? WHERE username = 'alice156'",
+           (novo, digest(novo)))  # Beta 307: idem
 db.commit()
 _, body = me(alice, f"?avatar_hash={digest(avatar)}")
 check(body.get('avatar') == novo
@@ -119,7 +119,7 @@ check(body.get('avatar') == '' and body.get('avatar_unchanged') is True,
       'hash da foto nova omite de novo (300#149)')
 
 # --- removeu a foto: nem hash velho nem vazio marcam inalterado ------
-db.execute("UPDATE users SET avatar = '' WHERE username = 'alice156'")
+db.execute("UPDATE users SET avatar = '', avatar_hash = '' WHERE username = 'alice156'")  # Beta 307: remocao real zera junto
 db.commit()
 for query in (f"?avatar_hash={digest(novo)}", '?avatar_hash=', ''):
     _, body = me(alice, query)
@@ -128,8 +128,8 @@ for query in (f"?avatar_hash={digest(novo)}", '?avatar_hash=', ''):
           f'foto removida ({query[:20]}): vazio explicito (300#149)')
 
 # --- dado corrompido: avatar em BLOB nao derruba nem vaza cru --------
-db.execute("UPDATE users SET avatar = ? WHERE username = 'alice156'",
-           (sqlite3.Binary(b'data:image/png;base64,\xff\xfe'),))
+db.execute("UPDATE users SET avatar = ?, avatar_hash = '' WHERE username = 'alice156'",
+           (sqlite3.Binary(b'data:image/png;base64,\xff\xfe'),))  # Beta 307: legado pre-305 nasce com hash vazio
 db.commit()
 resp, body = me(alice)
 blob_text = b'data:image/png;base64,\xff\xfe'.decode('utf-8', 'replace')
@@ -155,8 +155,8 @@ check(body.get('username') == 'mallory156' and body.get('avatar') == ''
       'outra conta com hash alheio: so o proprio payload vazio (300#149)')
 
 # --- login devolve foto integral + hash p/ o cliente guardar ---------
-db.execute("UPDATE users SET avatar = ? WHERE username = 'alice156'",
-           (avatar,))
+db.execute("UPDATE users SET avatar = ?, avatar_hash = ? WHERE username = 'alice156'",
+           (avatar, digest(avatar)))  # Beta 307: idem
 db.commit()
 limiter._requests.clear()
 fresh = app.test_client()

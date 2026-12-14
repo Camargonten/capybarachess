@@ -172,7 +172,7 @@ check(estado == ('accepted' if vencedores == ['aceitar'] else 'declined'),
 social = read('blueprints', 'social.py')
 trecho_amizade = social[social.index("def respond_friend_request"):]
 trecho_amizade = trecho_amizade[:trecho_amizade.index("@social_bp.route('/friends',")]
-check('BEGIN IMMEDIATE' in trecho_amizade
+check('_lock_social_pair' in trecho_amizade  # Beta 298: trava do par, nao global
       and trecho_amizade.count("AND CAST(status AS TEXT) = 'pending'") == 5  # Beta 133: + expira fantasma
       and 'claimed.rowcount != 1' in trecho_amizade,
       'E1: /friends/respond com trava e guarda pending nos dois ramos')
@@ -220,9 +220,9 @@ c1.close()
 c2.close()
 
 # --- versão -------------------------------------------------------------------
-check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'service worker v63')
-check('?v=beta302' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta302')
+check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v329' in read('static', 'sw.js'), 'service worker v63')
+check('?v=beta329' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta329')
 
 if errors:
     print(f'\n{len(errors)} falha(s): {errors}')

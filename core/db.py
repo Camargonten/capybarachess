@@ -460,6 +460,14 @@ def cleanup_ephemeral_sessions(conn, current_username: str | None = None) -> Non
     # Beta 137 (500#237): sessao de conta que nao existe mais (excluida
     # por caminho antigo/manual) e orfa — expurga na limpeza de 60s.
     purge_orphan_auth_sessions(conn)
+    # Beta 309: gemea BLOB legada de user_presence (username gravado em
+    # tipo diferente do canonico TEXT) sai nesta varredura de 1 min, nao
+    # mais a cada ping de cada conta — o ping limpa a propria gemea com
+    # throttle por conta (blueprints/social.py) e esta varredura global
+    # cobre quem nao pinga de novo. Mesmo predicado do ping desde a
+    # Beta 119; fica antes da marca do timestamp (Beta 133: falha nao
+    # marca, a proxima chamada repete).
+    conn.execute("DELETE FROM user_presence WHERE username <> CAST(username AS TEXT)")
     conn.execute("""
         DELETE FROM ranked_queue
         WHERE CAST(status AS TEXT) = 'waiting' AND NOT EXISTS (
@@ -954,8 +962,9 @@ def init_db():
                 skip_animation INTEGER DEFAULT 0,
                 bgm_choice INTEGER DEFAULT 1,
                 confirm_moves INTEGER DEFAULT 0,
-                show_seal INTEGER DEFAULT 1,
+                show_seal INTEGER DEFAULT 0,
                 avatar TEXT DEFAULT '',
+                avatar_hash TEXT DEFAULT '',
                 google_sub TEXT UNIQUE,
                 google_email TEXT,
                 country_code TEXT NOT NULL DEFAULT '',
@@ -984,8 +993,13 @@ def init_db():
             'skip_animation': "INTEGER DEFAULT 0",
             'bgm_choice': "INTEGER DEFAULT 1",
             'confirm_moves': "INTEGER DEFAULT 0",
-            'show_seal': "INTEGER DEFAULT 1",
+            'show_seal': "INTEGER DEFAULT 0",
             'avatar': "TEXT DEFAULT ''",
+            # Beta 305: sha256[:16] da foto saneada (mesmo digest do
+            # _avatar_fields); gravado em toda troca de foto e reparado
+            # no ranking quando vazio/velho ('0' = sem foto confirmado).
+            # Base antiga nasce '' e a foto volta integral ate o reparo.
+            'avatar_hash': "TEXT DEFAULT ''",
             'google_sub': "TEXT",
             'google_email': "TEXT",
             'country_code': "TEXT NOT NULL DEFAULT ''",

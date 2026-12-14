@@ -84,7 +84,7 @@ ESPERADAS = {
     'AUTH_STATE_FLAG_FUTURE_TOLERANCE_SECONDS': (300, 3),
     'AUTH_ACHIEVEMENTS_PAYLOAD_LIMIT': (100, 2),
     'AUTH_PAYLOAD_NUMBER_SANE_CAP': (1000000000000000, 2),
-    'AUTH_AVATAR_HASH_LENGTH': (16, 2),
+    'AUTH_AVATAR_HASH_LENGTH': (16, 3),  # Beta 307: +1 uso (len do hash gravado na fase 1)
     'AUTH_BGM_MIN': (1, 2),
     'AUTH_BGM_MAX': (4, 2),
     'AUTH_BGM_DEFAULT': (1, 3),
@@ -185,8 +185,8 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(auth_src) ==
-      '84ae2f5b7e5ae4c50d1f56cfecf70129c23f19ffdf8a032671d95b9f2bf64ba7',
-      'AST normalizado identico ao da Beta 180 (hash travado)')
+      'c922c31160548e4ab14fd9ef13d44e8cbbdaf66466f9f7c7a3d640c80707c58e',
+      'AST normalizado re-travado na Beta 312 (total de conquistas como subconsulta escalar na SELECT dos selos; hash travado)')
 _backup = '/tmp/auth-beta180-original.py'
 if os.path.exists(_backup):
     with open(_backup, encoding='utf-8') as f:
@@ -286,8 +286,9 @@ check(len(me['achievements']) == 100
       'selos cortados nos 100 recentes, total/truncamento explicitos')
 
 # Avatar: hash curto de 16 e inalterado nao reenvia a foto.
-ex("UPDATE users SET avatar = 'data:image/png;base64,AAAA' "
-   "WHERE username = 'alice181'")
+ex("UPDATE users SET avatar = 'data:image/png;base64,AAAA', "
+   "avatar_hash = ? WHERE username = 'alice181'",
+   (hashlib.sha256(b'data:image/png;base64,AAAA').hexdigest()[:16],))  # Beta 307: escritor real grava avatar+hash juntos
 me = alice.get('/auth/me').get_json()
 check(len(me['avatar_hash']) == 16 and me['avatar'] != '',
       'avatar_hash com 16 caracteres')

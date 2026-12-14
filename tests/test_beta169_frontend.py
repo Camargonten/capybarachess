@@ -202,7 +202,9 @@ PINADOS = {
     # Beta 185: os dois pares do beta.css foram fundidos
     # (modo foco e cabecalho mobile); nenhum par adjacente
     # identico resta no beta.css.
-    'beta': [],
+    # Beta 321: folha pos-partida e botao compartilham o corpo
+    # sticky identico de proposito (mesma regra visual).
+    'beta': [('#post-game-controls', '#btn-return-menu')],
 }
 for nome, texto in fontes:
     regras = [r for r in parse(texto)

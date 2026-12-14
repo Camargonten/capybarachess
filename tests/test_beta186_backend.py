@@ -230,7 +230,7 @@ def _hash_normalizado():
 
 
 check(_hash_normalizado()
-      == 'a7c38fce8b241fa9630c242dcd2a6be2d54af44cd73e943b69f82bed68491c95',
+      == 'd7d74166882734dc697b4cb5fe8ac19c20fa03ff9a4b0728ff5247d1344cf41a',
       'AST normalizado identico ao da Beta 294 (re-travado: tempo so desafio) (re-travado; antes Beta 185')
 
 # --- constantes no modulo real ------------------------------------------

@@ -9,8 +9,6 @@ resgate uma vez, recompensa proporcional à economia reajustada
 """
 
 # (chave, métrica, meta, raridade, recompensa)
-from core.constants import SEAL_ELIGIBLE_SEALS
-
 DIPLOMAS = [
     ('abc_start', 'abc', 1, 'comum', 40),
     ('abc_half', 'abc', 10, 'raro', 120),
@@ -38,7 +36,7 @@ DIPLOMAS = [
     ('analyst_10', 'analyses', 10, 'raro', 120),
     ('analyst_50', 'analyses', 50, 'epico', 300),
     ('seals_6', 'seals', 6, 'epico', 300),
-    ('seals_all', 'seals', len(SEAL_ELIGIBLE_SEALS), 'lendario', 800),
+    ('seals_all', 'seals', 13, 'lendario', 800),
     ('rating_1500', 'rating', 1500, 'epico', 350),
     ('bermuda_1500', 'classic_rating', 1500, 'epico', 350),
     ('daily_20', 'daily_claimed', 20, 'raro', 180),
@@ -46,6 +44,15 @@ DIPLOMAS = [
 
 _STUDY_THEMES = ('attack', 'defense', 'mate1', 'mate2', 'mate3',
                  'pawn', 'knight', 'bishop', 'queen', 'king')
+
+
+def _as_count(value):
+    """Beta 302: inteiro de contagem vinda de agregado (NULL vira 0;
+    texto podre tambem — mesma postura de _count)."""
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
 
 
 def _count(conn, sql, params):
@@ -59,37 +66,58 @@ def _count(conn, sql, params):
 
 
 def diploma_metrics(conn, username):
-    """Métricas reais da conta (uma passada, consultas agregadas)."""
+    """Métricas reais da conta (uma passada, consultas agregadas).
+
+    Beta 302 (latência): study_solved era lido 4x (abc, kids,
+    kids_stars e o GROUP BY de temas) e games 3x (jogos, vitórias,
+    mates) — 15 consultas por chamada, e esta função roda em
+    GET /achievements, claim de diploma e salvar vitrine. Agora:
+    1 leitura de study_solved (DISTINCT por puzzle via conjunto em
+    Python — gêmea TEXT+BLOB não conta duas vezes, como no
+    COUNT(DISTINCT) SQL; puzzle NULL fora, como no COUNT) e 1
+    agregado de games com SUM(CASE). Estrelas seguem somadas por
+    LINHA (duplicata inclusa), como antes. Total: 15 -> 10.
+    O prefixo abc:/kids: usa lower() espelhando o LIKE do SQLite
+    (case-insensitive) das consultas antigas.
+    Beta 303: as 6 contagens por tabela do fim viraram 1 UNION ALL
+    (amizades/clube/mensagens/análises/selos/diárias) — total
+    10 -> 5 consultas por chamada, métricas idênticas."""
     u = (username,)
     metrics = {}
-    metrics['abc'] = _count(conn,
-        "SELECT COUNT(DISTINCT CAST(puzzle_id AS TEXT)) FROM study_solved "
-        "WHERE CAST(username AS TEXT) = ? AND CAST(puzzle_id AS TEXT) LIKE 'abc:%'", u)
-    metrics['kids'] = _count(conn,
-        "SELECT COUNT(DISTINCT CAST(puzzle_id AS TEXT)) FROM study_solved "
-        "WHERE CAST(username AS TEXT) = ? AND CAST(puzzle_id AS TEXT) LIKE 'kids:%'", u)
+    abc_ids = set()
+    kids_ids = set()
     stars = 0
-    for row in conn.execute(
-            "SELECT CAST(theme AS TEXT) AS theme FROM study_solved "
-            "WHERE CAST(username AS TEXT) = ? AND CAST(puzzle_id AS TEXT) LIKE 'kids:%'", u):
-        theme = row[0] or ''
-        if theme.startswith('kids:'):
-            try:
-                stars += max(0, min(3, int(theme[5:])))
-            except ValueError:
-                pass
-    metrics['kids_stars'] = stars
     theme_counts = {t: 0 for t in _STUDY_THEMES}
     gambit_counts = {}
+    seen_theme_puzzle = set()
     for row in conn.execute(
-            "SELECT CAST(theme AS TEXT) AS theme, "
-            "COUNT(DISTINCT CAST(puzzle_id AS TEXT)) AS n FROM study_solved "
-            "WHERE CAST(username AS TEXT) = ? GROUP BY CAST(theme AS TEXT)", u):
-        theme, n = row[0] or '', int(row[1] or 0)
+            "SELECT CAST(puzzle_id AS TEXT) AS pid, CAST(theme AS TEXT) AS theme "
+            "FROM study_solved WHERE CAST(username AS TEXT) = ?", u):
+        pid = row[0]
+        if pid is None:
+            continue  # COUNT(DISTINCT NULL) ignorava; LIKE em NULL tambem
+        theme = row[1] or ''
+        pid_lower = pid.lower()
+        if pid_lower.startswith('abc:'):
+            abc_ids.add(pid)
+        if pid_lower.startswith('kids:'):
+            kids_ids.add(pid)
+            if theme.startswith('kids:'):
+                try:
+                    stars += max(0, min(3, int(theme[5:])))
+                except ValueError:
+                    pass
+        pair = (theme, pid)
+        if pair in seen_theme_puzzle:
+            continue
+        seen_theme_puzzle.add(pair)
         if theme in theme_counts:
-            theme_counts[theme] += n
+            theme_counts[theme] += 1
         elif theme.startswith('gambit_'):
-            gambit_counts[theme] = gambit_counts.get(theme, 0) + n
+            gambit_counts[theme] = gambit_counts.get(theme, 0) + 1
+    metrics['abc'] = len(abc_ids)
+    metrics['kids'] = len(kids_ids)
+    metrics['kids_stars'] = stars
     metrics['study'] = sum(theme_counts.values())
     metrics['study_mate'] = (theme_counts['mate1'] + theme_counts['mate2']
                              + theme_counts['mate3'])
@@ -97,46 +125,65 @@ def diploma_metrics(conn, username):
     metrics['gambit'] = sum(gambit_counts.values())
     metrics['gambit_each'] = (min(gambit_counts.values())
                               if len(gambit_counts) >= 10 else 0)
-    metrics['games'] = _count(conn,
-        "SELECT COUNT(*) FROM games WHERE (CAST(white_user AS TEXT) = ? "
-        "OR CAST(black_user AS TEXT) = ?) AND CAST(winner AS TEXT) IN ('white','black','draw')",
-        (username, username))
-    metrics['wins'] = _count(conn,
-        "SELECT COUNT(*) FROM games WHERE "
-        "(CAST(white_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'white') OR "
-        "(CAST(black_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'black')",
-        (username, username))
-    metrics['checkmates'] = _count(conn,
-        "SELECT COUNT(*) FROM games WHERE CAST(termination_reason AS TEXT) LIKE '%mate%' AND "
-        "((CAST(white_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'white') OR "
-        "(CAST(black_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'black'))",
-        (username, username))
-    metrics['friends'] = _count(conn,
-        "SELECT COUNT(*) FROM friend_requests WHERE CAST(status AS TEXT) = 'accepted' "
-        "AND (CAST(sender AS TEXT) = ? OR CAST(recipient AS TEXT) = ?)",
-        (username, username))
-    metrics['club'] = _count(conn,
-        "SELECT COUNT(*) FROM club_members WHERE CAST(username AS TEXT) = ?", u)
-    metrics['club_messages'] = _count(conn,
-        "SELECT COUNT(*) FROM club_messages WHERE CAST(sender AS TEXT) = ?", u)
-    metrics['analyses'] = _count(conn,
-        "SELECT COUNT(*) FROM game_analysis a JOIN games g ON CAST(g.id AS TEXT) = CAST(a.game_id AS TEXT) "
-        "WHERE CAST(g.white_user AS TEXT) = ? OR CAST(g.black_user AS TEXT) = ?",
-        (username, username))
-    # Beta 303: contabiliza apenas os 11 selos oficiais elegíveis
-    _seal_ph = ','.join('?' for _ in SEAL_ELIGIBLE_SEALS)
-    metrics['seals'] = _count(conn,
-        f"SELECT COUNT(DISTINCT CAST(seal AS TEXT)) FROM achievements "
-        f"WHERE CAST(username AS TEXT) = ? AND CAST(seal AS TEXT) IN ({_seal_ph})",
-        (username, *SEAL_ELIGIBLE_SEALS))
+    # Beta 302: jogos/vitorias/mates num agregado so. O filtro
+    # winner IN (...) da contagem de jogos nao muda wins/mates:
+    # as duas condicoes ja exigem winner = 'white'/'black'.
+    _win = ("(CAST(white_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'white') "
+            "OR (CAST(black_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'black')")
+    _grow = conn.execute(
+        "SELECT COUNT(*) AS games, "
+        f"SUM(CASE WHEN {_win} THEN 1 ELSE 0 END) AS wins, "
+        "SUM(CASE WHEN CAST(termination_reason AS TEXT) LIKE '%mate%' "
+        f"AND ({_win}) THEN 1 ELSE 0 END) AS mates "
+        "FROM games WHERE (CAST(white_user AS TEXT) = ? "
+        "OR CAST(black_user AS TEXT) = ?) "
+        "AND CAST(winner AS TEXT) IN ('white','black','draw')",
+        (username,) * 6).fetchone()
+    metrics['games'] = _as_count(_grow[0]) if _grow else 0
+    metrics['wins'] = _as_count(_grow[1]) if _grow else 0
+    metrics['checkmates'] = _as_count(_grow[2]) if _grow else 0
+    # Beta 303 (latencia): as 6 contagens restantes por tabela
+    # (amizades, clube, mensagens de clube, analises, selos e
+    # diarias) viraram 1 UNION ALL com rotulo por ramo — mesma
+    # semantica de cada _count antigo, 1 ida ao banco em vez de 6.
+    # UNION ALL (nao subconsulta escalar) nao tem o risco da Beta
+    # 302: nenhum ramo le users, entao gemea legada nao quebra.
+    # rating/classic_rating seguem separados de proposito (gemea
+    # em users devolveria 2 linhas p/ o ramo e o fetchone tolera).
+    for _key in ('friends', 'club', 'club_messages', 'analyses',
+                 'seals', 'daily_claimed'):
+        metrics[_key] = 0
+    for _row in conn.execute(
+            "SELECT 'friends' AS k, COUNT(*) AS n FROM friend_requests "
+            "WHERE CAST(status AS TEXT) = 'accepted' "
+            "AND (CAST(sender AS TEXT) = ? OR CAST(recipient AS TEXT) = ?) "
+            "UNION ALL "
+            "SELECT 'club', COUNT(*) FROM club_members "
+            "WHERE CAST(username AS TEXT) = ? "
+            "UNION ALL "
+            "SELECT 'club_messages', COUNT(*) FROM club_messages "
+            "WHERE CAST(sender AS TEXT) = ? "
+            "UNION ALL "
+            "SELECT 'analyses', COUNT(*) FROM game_analysis a "
+            "JOIN games g ON g.id = a.game_id "
+            "WHERE CAST(g.white_user AS TEXT) = ? "
+            "OR CAST(g.black_user AS TEXT) = ? "
+            "UNION ALL "
+            "SELECT 'seals', COUNT(DISTINCT CAST(seal AS TEXT)) "
+            "FROM achievements WHERE CAST(username AS TEXT) = ? "
+            "UNION ALL "
+            "SELECT 'daily_claimed', COUNT(*) FROM daily_missions "
+            "WHERE CAST(username AS TEXT) = ? "
+            "AND COALESCE(CAST(claimed AS INTEGER), 0) >= 1",
+            (username, username, username, username,
+             username, username, username, username)):
+        if _row[0] in metrics:
+            metrics[_row[0]] = _as_count(_row[1])
     metrics['rating'] = _count(conn,
         "SELECT rating FROM users WHERE CAST(username AS TEXT) = ?", u)
     metrics['classic_rating'] = _count(conn,
         "SELECT MAX(CAST(rating AS INTEGER)) FROM classic_profiles "
         "WHERE CAST(username AS TEXT) = ?", u)
-    metrics['daily_claimed'] = _count(conn,
-        "SELECT COUNT(*) FROM daily_missions WHERE CAST(username AS TEXT) = ? "
-        "AND COALESCE(CAST(claimed AS INTEGER), 0) >= 1", u)
     return metrics
 
 

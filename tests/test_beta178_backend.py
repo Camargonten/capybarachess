@@ -79,7 +79,7 @@ ESPERADAS = {
     'CLUB_MY_INVITES_RATE_LIMIT': (60, 2),
     'CLUB_LIST_LIMIT': (50, 4),
     'CLUB_RANKING_LIMIT': (50, 2),
-    'CLUB_RATING_FALLBACK': (400, 19),  # Beta 180: payload reusou + comentario
+    'CLUB_RATING_FALLBACK': (400, 21),  # Beta 180: payload reusou + comentario; Beta 324: subquery escalar do rating (+4) menos SELECT/_safe_int removidos (-2)
     'CLUB_RANKING_POINTS_PER_TROPHY': (10, 3),
     'CLUB_RANKING_XP_PER_POINT': (10, 3),
     'CLUB_BADGE_ID_DEFAULT': (1, 10),
@@ -194,8 +194,8 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(social_src) ==
-      '63b5a583eae7040086ce71f641de28be9bc5717c46f449293000083e5e0cb7f3',  # Beta 294: identidade/relogio
-      'AST normalizado re-travado na Beta 295 (re-travado: tempo so desafio) (hash re-travado: 500#224/#275/#312)')
+      '2b721dd4bdc680e207f3496a06cabe44b9a1384032fab678cf14b07ebaff8f49',  # Beta 310: polls fundidos (re-travado; antes Beta 306)
+      'AST normalizado re-travado na Beta 295 (re-travado: tempo so desafio) (hash re-travado: 500#224/#275/#312) (re-travado Beta 314: /friends fundido) (re-travado Beta 323: /clubs/list EXISTS fundido) (re-travado Beta 328: /friends amigos+pendentes fundidos)')
 _backup = '/tmp/social-beta177-original.py'
 if os.path.exists(_backup):
     with open(_backup, encoding='utf-8') as f:

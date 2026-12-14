@@ -82,8 +82,8 @@ with get_db() as conn:
     check(cur.fetchone() is not None, 'statement seguinte funciona apos erro')
 
 # Musica premium.
-check(PENTACOIN_ITEMS.get('music_match_penta') == 14, 'music_match_penta = 14P')
-check(PENTACOIN_ITEMS.get('playlist_penta') == 22, 'playlist_penta = 22P')
+check(PENTACOIN_ITEMS.get('music_match_penta') == 6, 'music_match_penta = 6P')
+check(PENTACOIN_ITEMS.get('playlist_penta') == 10, 'playlist_penta = 10P')
 limiter._requests.clear()
 r = a.post('/purchase', json={'item': 'playlist_penta'})
 check(r.status_code == 400, 'sem pentacoin: compra recusada')

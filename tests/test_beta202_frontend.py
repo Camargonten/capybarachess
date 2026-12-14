@@ -49,15 +49,15 @@ def read(*parts):
         return handle.read()
 
 
-check(re.search(r"APP_VERSION = '0\.9\.0-beta.297'",
+check(re.search(r"APP_VERSION = '0\.9\.0-beta.329'",
                 read('core', 'config.py')) is not None,
       'APP_VERSION beta.204')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v298' in sw, 'SW cache v201')
+check('capybara-beta-shell-v329' in sw, 'SW cache v201')
 tpl = read('templates', 'index.html', 'index.html')
-check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta297'},
+check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta329'},
       'precache do SW todo em beta204')
-check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta297'},
+check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta329'},
       'assets do template todos em beta204')
 
 regra_toast = ('body.beta-focus #connection-toast { bottom: '
@@ -66,7 +66,7 @@ check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
 
 ids = re.findall(r'\bid="([^"]+)"', tpl)
-check(len(ids) == 560, f'560 ids (Beta 297: tempo personalizado min/s) estaticos no template ({len(ids)})')
+check(len(ids) == 563, f'563 ids (Beta 298: faixa do link) estaticos no template ({len(ids)})')
 check(len(ids) == len(set(ids)), 'nenhum id duplicado no template')
 
 # --- auditoria YY: handlers inline on* definidos -----------------------
@@ -118,10 +118,10 @@ inexistentes = sorted(geb - ids_estaticos - criados)
 check(not inexistentes,
       f'todo getElementById literal existe ou e criado pelo JS '
       f'(inexistentes: {inexistentes})')
-check(len(geb) == 404,  # Beta 230: +ids Kids/ABC
+check(len(geb) == 402,  # Beta 298: faixa do link, sem Desafiar busca/clube
       f'ids literais de getElementById auditados ({len(geb)})')
-check(criados == {'beta-more-sheet', 'capybara-guide', 'ui-dialog',
-                  'ui-toast-stack'},
+check(criados == {'beta-more-sheet', 'capybara-guide', 'join-retry-banner',
+                  'ui-dialog', 'ui-toast-stack'},  # Beta 298
       f'ids criados dinamicamente conferidos ({sorted(criados)})')
 
 # --- auditoria AAA: classes literais de querySelector existem ----------

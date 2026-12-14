@@ -117,8 +117,8 @@ check(social_src.count("_safe_int(r['rating'], 400)") == 1,  # Beta 294 pesquisa
       'payload extra sem rating 400 literal no saneamento')
 # Definicao + usos anteriores + os 2 usos novos do payload + a
 # mencao no comentario do bloco da Beta 180.
-check(social_src.count('CLUB_RATING_FALLBACK') == 19,
-      'CLUB_RATING_FALLBACK reusada no payload extra')
+check(social_src.count('CLUB_RATING_FALLBACK') == 21,
+      'CLUB_RATING_FALLBACK reusada no payload extra (re-travado Beta 324: subquery escalar do rating)')
 
 # AST normalizado identico ao original da Beta 179: constantes do
 # dominio (e a reusada) viram os valores, as definicoes novas
@@ -180,8 +180,8 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(social_src) ==
-      '4a6293987c620dc91dd636e566c7bf30a8e11544507a1245faa230b93a8b67fe',  # Beta 296: busca por trecho
-      'AST normalizado identico ao da Beta 292 (re-travado: tempo so desafio) (re-travado; antes Beta 179 (hash travado)')
+      '485bff140b91680e9ce8ed17a2fd5c23843bb03b0942fa81b18bd0f9592ba2bd',  # Beta 310: polls fundidos (re-travado; antes Beta 306)
+      'AST normalizado identico ao da Beta 292 (re-travado Beta 314: /friends lista+detalhes fundidos) (re-travado Beta 318: /friends lista+detalhes fundidos) (re-travado Beta 323: /clubs/list EXISTS fundido) (re-travado Beta 328: /friends amigos+pendentes fundidos) (re-travado: tempo so desafio) (re-travado; antes Beta 179 (hash travado)')
 _backup = '/tmp/social-beta179-original.py'
 if os.path.exists(_backup):
     with open(_backup, encoding='utf-8') as f:

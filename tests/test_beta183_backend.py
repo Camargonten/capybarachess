@@ -232,8 +232,8 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(game_src) ==
-      '854f79069c0b4cf388a9238776db0a1b6e4cc9611d1ff515c8e5ca02ed9baeb0',  # Beta 294: identidade/relogio  # Beta 197: retravado com LOW_CLOCK_THRESHOLD no _VALORES (dump igual ao da Beta 196 sob o mesmo _VALORES)
-      'AST normalizado re-travado na Beta 295 (relogio/Mendes/Stockfish) (re-travado: tempo so desafio) (re-travado; antes Beta 185 (hash travado)')
+      '7f0912033097a98ed6ae7f92ec07598617eb845f9479e3ea54b479f0121955d6',  # Beta 294: identidade/relogio  # Beta 197: retravado com LOW_CLOCK_THRESHOLD no _VALORES (dump igual ao da Beta 196 sob o mesmo _VALORES)
+      'AST normalizado re-travado na Beta 295 (relogio/Mendes/Stockfish) (re-travado: tempo so desafio) (re-travado Beta 307: avatar do poll pelo hash gravado; antes Beta 185 (hash travado)')
 _backup = '/tmp/game-beta184-original.py'
 if os.path.exists(_backup):
     with open(_backup, encoding='utf-8') as f:

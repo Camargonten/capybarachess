@@ -37,7 +37,7 @@ def read(*parts):
         return f.read()
 
 
-check("'0.9.0-beta.302'" in read('core', 'config.py'),
+check("'0.9.0-beta.329'" in read('core', 'config.py'),
       'APP_VERSION beta.204 (integrador sobe)')
 
 from _csrf_client import install  # noqa: E402
@@ -105,8 +105,11 @@ check(r_opt.status_code == 404 and r_opt.get_json() == r_off.get_json(),
 ex("UPDATE users SET direct_challenges_opt_out=0, presence_invisible=1 "
    "WHERE username='carol159'")
 r_inv = bob.post('/challenges/direct', json={'recipient': 'carol159'})
-check(r_inv.status_code == 404 and r_inv.get_json() == r_off.get_json(),
-      'invisivel nao-amigo segue 404 de offline (500#244)')
+# Beta 298: invisivel nao barra mais o envio (convite persistente
+# p/ amigo); nao-amigo invisivel recebe o mesmo 403 de amizade de
+# qualquer nao-amigo, sem revelar a invisibilidade.
+check(r_inv.status_code == 403 and 'amigos' in r_inv.get_json().get('error', ''),
+      'invisivel nao-amigo: 403 de amizade, sem oraculo (Beta 298)')
 ex("UPDATE users SET presence_invisible=0 WHERE username='carol159'")
 ex("INSERT INTO user_blocks (blocker, blocked) VALUES ('carol159', 'bob159')")
 r_blk = bob.post('/challenges/direct', json={'recipient': 'carol159'})

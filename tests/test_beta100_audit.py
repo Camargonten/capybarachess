@@ -226,7 +226,7 @@ check(html.count("Promise.reject(new Error('clipboard unavailable'))") == 3, 'cl
 for flag in ('friendRequestBusy', 'giftRespondBusy', 'rematchRespondBusy', 'friendRespondBusy',
              'createClubBusy', 'joinClubBusy', 'clubJoinReqBusy', 'clubChallengeBusy', 'clubInviteBusy'):
     check(flag in html, f'trava de duplo envio: {flag}')
-check("${localizeStaticPhrase('Adicionar')}" in html and "${localizeStaticPhrase('Desafiar')}" in html
+check("${localizeStaticPhrase('Adicionar')}" in html and "${escapeHtml(localizeStaticPhrase('Desafiar'))}" in html  # Beta 298: Desafiar na lista de Amigos
       and "${localizeStaticPhrase('Nenhum usuário encontrado.')}" in html, 'busca de usuários traduzida')
 bjs = read('static', 'capybara-beta.js')
 check("L('Copie o resumo:')" in bjs and "L('Resumo copiado para compartilhar.')" in bjs, 'resumo do beta.js no idioma escolhido')

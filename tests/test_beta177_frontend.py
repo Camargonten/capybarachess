@@ -181,7 +181,7 @@ def regras_com(texto, seletor_exato, ctx):
 # --- 1. Fatoracoes: comum numa regra so, resto na sua ---------------
 M767 = ('@media (max-width: 767px)',)
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 612, '612 regras (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 620, '620 regras (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 for sel, ctx, n in (
         ('#in-game-controls, #post-game-controls', M767, 10),
         ('#board .legal-move-square::after, '
@@ -200,7 +200,7 @@ for sel, ctx, corpo in (
           [('padding', '4px'), ('gap', '4px')]]),
         ('#post-game-controls', M767,
          [('z-index', 'var(--z-game-controls)'),
-          ('padding', '8px'), ('max-height', '46dvh'),
+          ('padding', '8px'), ('max-height', '38dvh'),  # Beta 298
           ('overflow-y', 'auto'),
           ('overscroll-behavior', 'contain')]),
         ('#board .legal-move-square::after', (),
@@ -245,7 +245,7 @@ for sel, prop, valor, ctx in (
         ('#post-game-controls', '-webkit-backdrop-filter',
          'blur(10px)', M767),
         ('#post-game-controls', 'padding', '8px', M767),
-        ('#post-game-controls', 'max-height', '46dvh', M767),
+        ('#post-game-controls', 'max-height', '38dvh', M767),
         ('#post-game-controls', 'overflow-y', 'auto', M767),
         ('#in-game-controls', 'max-height', None, M767),
         ('#in-game-controls', 'flex-wrap', 'wrap', M767),
@@ -290,6 +290,10 @@ RM = ('@media (prefers-reduced-motion: reduce)',)
 M767 = ('@media (max-width: 767px)',)
 TABLET = ('@media (min-width: 768px) and (max-width: 1023px)',)
 PINADAS = {
+    # Beta 321: folha pos-partida e botao com o mesmo corpo
+    # sticky no desktop (mesma regra visual, de proposito).
+    ('beta', ('@media (min-width: 1024px)',)): [
+        '#btn-return-menu', '#post-game-controls'],
     ('custom', ()): [
         '[role="button"], textarea', 'summary',
         'input[type="text"], input[type="password"], '

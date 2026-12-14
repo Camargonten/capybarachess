@@ -28,7 +28,7 @@ def read(*parts):
         return f.read()
 
 
-check("'0.9.0-beta.302'" in read('core', 'config.py'),
+check("'0.9.0-beta.329'" in read('core', 'config.py'),
       'APP_VERSION beta.204 (integrador sobe)')
 
 from core.db import presence_invisible_value  # noqa: E402
@@ -151,13 +151,15 @@ check(not any(alice_online_everywhere().values()),
       'invisivel: offline em ranking/busca/amigos/perfil/clube (500#263)')
 r_inv = bob.post('/challenges/direct', json={'recipient': 'alice149'})
 r_off = bob.post('/challenges/direct', json={'recipient': 'ninguem149'})
-check(r_inv.status_code == 404 and r_off.status_code == 404
-      and r_inv.get_json() == r_off.get_json()
-      and 'error_code' not in r_inv.get_json(),
-      'invisivel responde o mesmo 404 de offline, sem revelar (500#263)')
-check(not q("SELECT 1 FROM direct_challenges WHERE recipient='alice149' "
-            "AND status='pending'"),
-      'desafio barrado nao cria convite')
+# Beta 298: amigo invisivel RECEBE convite persistente (presenca
+# nao e portao); invisibilidade segue sem revelar online em
+# ranking/busca/perfil (check acima).
+check(r_inv.status_code == 200 and r_off.status_code == 404,
+      'invisivel amigo recebe convite persistente (Beta 298)')
+check(q("SELECT 1 FROM direct_challenges WHERE recipient='alice149' "
+        "AND status='pending'"),
+      'convite p/ invisivel criado')
+bob.post('/challenges/direct/cancel', json={'challenge_id': r_inv.get_json()['challenge_id']})
 # Partida ativa de amigo invisivel some da descoberta de espectador.
 ex("INSERT INTO friend_requests (sender, recipient, status) "
    "VALUES ('alice149', 'carol149', 'accepted')")

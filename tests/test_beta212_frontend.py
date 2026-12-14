@@ -65,16 +65,16 @@ def read(*parts):
         return handle.read()
 
 
-check(re.search(r"APP_VERSION = '0\.9\.0-beta.297'",
+check(re.search(r"APP_VERSION = '0\.9\.0-beta.329'",
                 read('core', 'config.py')) is not None,
       'APP_VERSION beta.216')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v298' in sw, 'SW cache v212')
+check('capybara-beta-shell-v329' in sw, 'SW cache v212')
 tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
-check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta297'},
+check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta329'},
       'precache do SW todo em beta216')
-check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta297'},
+check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta329'},
       'assets do template todos em beta216')
 
 regra_toast = ('body.beta-focus #connection-toast { bottom: '
@@ -83,7 +83,7 @@ check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
 
 ids = re.findall(r'\bid="([^"]+)"', tpl)
-check(len(ids) == 560, f'560 ids (Beta 297: tempo personalizado min/s) estaticos no template ({len(ids)})')
+check(len(ids) == 563, f'563 ids (Beta 298: faixa do link) estaticos no template ({len(ids)})')
 check(len(ids) == len(set(ids)), 'nenhum id duplicado no template')
 
 # --- auditoria GGG (Beta 208): id referenciado pelo JS resolve -------
@@ -108,10 +108,10 @@ inexistentes = sorted(refs - ids_estaticos - criados)
 check(not inexistentes,
       f'todo id referenciado pelo JS resolve para o template ou '
       f'para criacao em runtime (inexistentes: {inexistentes})')
-check(len(refs) == 411,  # Beta 297: campos min/s
+check(len(refs) == 416,  # Beta 298: faixa do link  # Beta 297: campos min/s
       f'ids distintos referenciados pelo JS auditados ({len(refs)})')
-check(criados == {'beta-bottom-nav', 'beta-more-sheet',
-                  'capybara-guide', 'ui-dialog', 'ui-toast-stack'},
+check(criados == {'beta-bottom-nav', 'beta-more-sheet', 'capybara-guide',
+                  'join-retry-banner', 'ui-dialog', 'ui-toast-stack'},  # Beta 298
       f'ids criados em runtime travados ({sorted(criados)})')
 check(sorted(refs - ids_estaticos) == sorted(criados),
       'referencias fora do template sao exatamente as criadas')

@@ -896,17 +896,31 @@ def session_identity_is_valid() -> bool:
     if not username or not isinstance(user_id, int) or isinstance(user_id, bool) \
             or not isinstance(auth_version, int) or isinstance(auth_version, bool):
         return False
+    family = session.get("session_family")
+    family_ok = isinstance(family, str) and _SESSION_FAMILY_RE.fullmatch(family)
     with get_db() as conn:
-        user = conn.execute(
-            "SELECT id, auth_version FROM users WHERE CAST(username AS TEXT) = ?", (username,)  # Beta 110: BLOB
-        ).fetchone()
+        # Beta 298 (fluidez): identidade valida em TODA requisicao
+        # autenticada; usuario + nascimento da familia numa consulta
+        # so (antes 2 idas ao banco por requisicao).
+        if family_ok:
+            user = conn.execute(
+                "SELECT id, auth_version, "
+                "(SELECT MIN(CAST(created_at AS TEXT)) FROM auth_sessions "
+                " WHERE CAST(username AS TEXT) = ? AND CAST(family_id AS TEXT) = ?) AS family_born, "
+                "(SELECT COUNT(*) FROM auth_sessions "
+                " WHERE CAST(username AS TEXT) = ? AND CAST(family_id AS TEXT) = ?) AS family_rows "
+                "FROM users WHERE CAST(username AS TEXT) = ?",
+                (username, family, username, family, username)).fetchone()
+        else:
+            user = conn.execute(
+                "SELECT id, auth_version FROM users WHERE CAST(username AS TEXT) = ?", (username,)  # Beta 110: BLOB
+            ).fetchone()
         # Beta 72: auth_version/id em texto corrompido viram padrão, sem 500.
         if not user or _safe_int(user["id"]) != user_id \
                 or sane_auth_version(user["auth_version"]) != auth_version:
             return False
         now = time.time()
-        family = session.get("session_family")
-        if not isinstance(family, str) or not _SESSION_FAMILY_RE.fullmatch(family):
+        if not family_ok:
             # Beta 142 (500#23): sessao legada (anterior ao vinculo)
             # migra na primeira requisicao valida: ganha familia
             # propria (linha-marcador cujo token ninguem conhece,
@@ -933,8 +947,17 @@ def session_identity_is_valid() -> bool:
             session["session_last_seen_at"] = now
             return True
         # Beta 142 (500#23): familia apagada (logout neste aparelho)
-        # invalida tambem a copia do cookie de sessao.
-        born = _family_born_epoch(conn, username, family)
+        # invalida tambem a copia do cookie de sessao. Beta 298: o
+        # nascimento veio na mesma consulta do usuario.
+        born = None
+        if _safe_int(user["family_rows"]):
+            try:
+                born = datetime.strptime(
+                    _as_text(user["family_born"]).strip(),
+                    "%Y-%m-%d %H:%M:%S").replace(
+                        tzinfo=timezone.utc).timestamp()
+            except ValueError:
+                born = None
         if born is None:
             return False
     started = _sane_epoch(session.get("session_started_at")) or born

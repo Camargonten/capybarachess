@@ -1,7 +1,905 @@
 # Capybara Chess — Requisitos auditados
 
 Legenda: `[x]` atendido e auditado (com evidência), `[ ]` ainda falta
-confirmar ou fazer. Atualizado na Beta 295 (2026-12-13).
+confirmar ou fazer. Atualizado na Beta 312 (2026-12-14).
+
+## Beta 312 (rodada agendada 06:51 — latencia: total de conquistas do /auth/me fundido na SELECT dos selos)
+
+- [x] GET /auth/me com o total de conquistas na mesma SELECT dos
+  selos: build_auth_payload fazia um COUNT(*) separado e depois
+  a SELECT dos 100 mais recentes em toda chamada. Agora o total
+  e uma subconsulta escalar `(SELECT COUNT(*) ... WHERE
+  CAST(username AS TEXT) = ?)` na propria SELECT (mesmo
+  predicado CAST; o total e o mesmo em todas as linhas e, sem
+  nenhuma linha, 0 por definicao — o mesmo valor do COUNT).
+  Quente 8 -> 7 SQL no trace (1 statement a menos na conexao do
+  payload), payloads identicos campo a campo 311 vs 312 nas
+  variantes quente/hash errado/sem selos/selo BLOB (sonda
+  antes/depois). Ordem, LIMIT, reversao e saneamento BLOB
+  intactos.
+- [x] Conferencia 5x: (1) diff linha a linha vs 311 — dump AST
+  funcao a funcao provou que so build_auth_payload mudou em
+  auth.py; resto so repin 311->312 (249 arquivos) + docs +
+  tests/test_beta312.py novo; (2) borda/corrompido provados em
+  tests/test_beta312.py (14 checks): 150 selos (total 150,
+  truncado, corte dos 100 mais recentes em ordem), 0 selos
+  (total 0 sem linha), selo BLOB decodificado e contado, hash
+  errado do cliente mantem selos/total, anonimo 401, nenhum
+  COUNT solto restou no auth.py; (3) corrida/transacao:
+  somente-leitura na mesma conexao/transacao de antes (agora
+  num snapshot unico das duas leituras), nenhuma escrita nova;
+  (4) seguranca: sem endpoint/texto novo (i18n intacto),
+  valores so via placeholder (2x ?), traducao PostgreSQL
+  conferida (translate_sql: ?->%s nas 2 ocorrencias e
+  rowid->ctid, sem residuo); (5) regressao: suite completa +
+  Node 8/8 + node --check, com os contadores de SQL do
+  test_beta307 atualizados (8 -> 7, 9 -> 8) e o pino AST do
+  auth.py no test_beta181 re-travado um a um (hash antigo
+  conferido igual ao da 311 antes de gravar).
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300
+  255/45 inalteradas (nenhum item fechado nesta rodada — so
+  latencia medida, sem fechar item no papel).
+- [ ] Pendente: prova em producao/aparelho real (deploy/teste
+  do Gabriel); proximos candidatos registrados = fundir
+  lista+detalhes do GET /friends (3 statements) e sondar o
+  POST do chat da partida.
+
+## Beta 311 (rodada agendada 06:30, entregue na rodada 06:48 apos a emenda do Gabriel as 06:50 — latencia: chat da partida, partida ativa e envio de DM)
+
+- [x] GET /game/<id>/chat e GET /game/active em 1 contexto de banco:
+  os dois polls abriam um segundo get_db so para resolver as
+  identidades (Beta 294) — no active, ate sem partida ativa.
+  Agora as identidades sao resolvidas na mesma conexao da leitura
+  principal (somente-leitura, sem SQL quando nao ha linhas):
+  conexoes por chamada 3 -> 2 nos dois endpoints (auth+endpoint),
+  SQL quente inalterado, payloads identicos campo a campo
+  310 vs 311. Filtros de bloqueio/mute do chat, criador aguardando
+  e sua vez pelo FEN intactos.
+- [x] POST /messages com as 3 checagens fundidas: conta existe,
+  amizade e bloqueio eram 3 SELECTs sequenciais sob a trava do
+  par. Agora 1 UNION ALL rotulado (exists/friend/block, LIMIT 1
+  por ramo, mesmos predicados CAST de sempre); as 3 falhas dao o
+  mesmo 403 generico e a trava do par + INSERT seguem na mesma
+  transacao. Envio ok 8 -> 6 SQL no trace, nao-amigo 6 -> 5.
+  Evidencia: tests/test_beta311.py (bloqueio barra mesmo com
+  amizade duplicada, amizade em BLOB envia, anonimo nao envia).
+- [x] Revalidacao na entrega (rodada 06:48): diff 310->311 conferido
+  linha a linha (so game.py/social.py de codigo + repin de versao
+  e docs); tests/test_beta311.py verde e Node 8/8 na candidata
+  retida; sonda extra provou busca com underscore via
+  ?query=gui_unico311x e criacao do Mendes oficial (bot 13,
+  1967) com resgate Beta 298 jogando nos polls sem motor local.
+  Suite completa da candidata: 490 verdes / 21 falhas frontend
+  pre-existentes identicas a 310 (0 novas), medida na rodada
+  06:30. Pendente: prova em producao/aparelho real; push/deploy
+  e do Gabriel (subir direto a 311, que inclui 298-310).
+
+## Beta 310 (rodada agendada 06:09 — gargalo/latência: polls de desafios e do chat)
+
+- [x] GET /challenges/direct quente em 1 SELECT: o poll de desafios
+  diretos (a cada 8 s, toda conta logada) fazia 2 SELECTs
+  sequenciais (entrada e saida) por chamada na Beta 309. Agora um
+  unico UNION ALL rotulado (kind 0/1) em blueprints/social.py,
+  com JOIN/janela/LIMIT por ramo identicos aos anteriores
+  (entrada: JOIN users, pending, TTL 30 min, LIMIT 10; saida:
+  LEFT JOIN users, janela de 1 dia, LIMIT 20) e ORDER BY externo
+  (kind ASC, id DESC) preservando a ordem de cada lista; a
+  varredura de expiracao throttled de 1 min segue antes, intocada.
+  Medido local (sonda 309 vs 310, mesma contagem das Betas
+  297-309): quente 3 -> 2 SQL no trace (endpoint 2 -> 1
+  statements), payload identico campo a campo. Evidencia:
+  tests/test_beta310.py — entrada/saida frescas, vencido fora,
+  remetente apagado fora pelo JOIN, destinatario apagado com
+  fallback de nome/capa vazia pelo LEFT JOIN, status em BLOB
+  aparecendo, limites 10/20 com ordem DESC apos o corte, terceiro
+  sem desafios com listas vazias, anonimo 401 e varredura
+  expirando o vencido.
+- [x] GET /messages quente de 5 para 3 SQL no endpoint: o poll do
+  chat de amigo (a cada 4 s com a conversa aberta) fazia canonico
+  (Beta 128), amizade, bloqueio (Beta 147), mensagens e
+  identidades (Beta 294) em 5 consultas separadas na Beta 309.
+  Agora as identidades dos dois lados sao lidas primeiro com o
+  nome cru do parametro (mesmas colunas e fallback do
+  player_identities): no acerto exato — o caminho normal, o
+  cliente manda o username da lista de amigos — essa leitura ja
+  e o nome canonico e o mapa de nomes/capas/molduras, sem repetir
+  a consulta no fim; amizade+bloqueio viram 1 UNION ALL com
+  LIMIT 1 por ramo e os mesmos predicados CAST de
+  are_friends/block_between (aqui so importa existe-ou-nao; o
+  LIMIT por ramo impede que amizade duplicada esconda bloqueio,
+  provado em teste com linha reciproca + bloqueio). Sem acerto
+  exato (caixa/acento diferente, conta inexistente, friend
+  vazio), cai no _canonical_username de sempre e as identidades
+  sao resolvidas no fim pelo player_identities; o caminho frio
+  paga 1 SQL a mais de leitura de identidades (so no erro/forma
+  estranha, nunca no poll normal). Medido local: quente 6 -> 4
+  SQL no trace (endpoint 5 -> 3), payload identico campo a campo
+  nos dois ramos (ultimas 50 e ?after=). POST /messages segue
+  como estava (envio nao e poll).
+- [x] Perguntas novas conferidas no código: (a) o ramo de saida
+  do desafio perdia o fallback de destinatario apagado na fusao?
+  Nao: LEFT JOIN preservado no ramo kind=1 e provado (nome cai
+  para o username gravado, capa vazia). (b) LIMIT 2 no UNION da
+  checagem do chat esconderia o bloqueio atras de amizades
+  duplicadas? Esconderia — por isso LIMIT 1 por ramo em
+  subconsulta, nao no composto; teste com amizade reciproca +
+  bloqueio segue 403. (c) Gemea TEXT+BLOB em users muda o mapa
+  de identidades da leitura inicial? Nao: o CAST casa as duas e
+  a ultima linha vence, exatamente como o player_identities de
+  antes (mesmo loop, mesmas colunas). (d) Quem mais chama
+  are_friends/block_between pagando 2 SQL por poll? POST
+  /messages e outros fluxos sociais pontuais — fora do poll, nao
+  entram nesta rodada; os helpers seguem intocados para todos
+  os demais chamadores.
+- [x] Conferencia 5x: (1) diff linha a linha vs 309 (social.py:
+  list_direct_challenges fundido e ramo GET do messages; resto
+  so repin de versao 309->310 em 249 arquivos, sem residuos
+  fora do test_beta309 historico, changelogs e listas — a
+  passada pegou o risco do LIMIT no composto do UNION, trocado
+  por LIMIT 1 por ramo antes do teste); (2) borda/corrompidos
+  provados no teste novo (status BLOB de amizade e de desafio,
+  conta apagada dos dois lados, vencido, caixa alta no
+  canonico, friend vazio, consigo mesmo, amizade reciproca
+  duplicada com bloqueio); (3) corrida/transacao: GETs
+  somente-leitura na mesma transacao de antes (identidades
+  lidas no inicio da mesma conexao; nenhum INSERT/UPDATE novo;
+  varredura throttled e o seu timestamp intocados); (4)
+  seguranca: sem endpoint/texto novo (i18n intacto), valores so
+  via placeholder, mesmo 403 generico sem revelar bloqueio,
+  anonimo 401 nos dois endpoints; (5) regressao: suite 510
+  arquivos (509 test_*.py + smoke) — 1a passada 480 verdes/30
+  falhas; rerun isolado recuperou 6 pinos de changelog no topo
+  (a secao 310 entrou no changelog durante a passada) e os 3
+  pinos AST do social.py (test_beta178/179/180) foram
+  re-travados um a um apos provar por dump de AST funcao a
+  funcao que so list_direct_challenges e messages mudaram
+  (hashes 697927ad->168c569f, 0691ebd5->29ff2470,
+  6ba8893b->e4177d02, conferidos contra a 309 antes de gravar);
+  as 21 frontend restantes rodadas contra beta309-src: 21/21
+  falham iguais nas duas — pre-existentes, 0 novas. Final
+  efetivo: 489 verdes / 21 pre-existentes; Node 8/8 + smoke
+  verde na suite, isolado e na copia limpa do ZIP.
+- Pendente: prova de latencia em producao/aparelho real apos
+  deploy; proximos candidatos menores medidos endpoint por
+  endpoint nas rodadas seguintes; push/deploy da 310 direto
+  (inclui 298-309).
+
+## Beta 309 (rodada agendada 05:51 — gargalo/latência: ping de presença)
+
+- [x] presence/ping quente sem DELETE repetido da gemea BLOB: o
+  POST /presence/ping (a cada ~45 s por conta logada) executava
+  sempre o DELETE da linha gemea de user_presence com username em
+  BLOB (Beta 119) — 5 SQL no trace no ping quente (sessao, BEGIN,
+  DELETE gemea, INSERT upsert, COMMIT) na Beta 308, mesmo sem
+  gemea nenhuma. Agora o DELETE roda no maximo 1x/60 s por
+  conta/processo (_last_presence_twin_cleanup em
+  blueprints/social.py; o 1o ping limpa a propria gemea na hora,
+  contrato da Beta 119 intacto) e a varredura global da gemea
+  (mesmo predicado, sem filtro de usuario) entrou no bloco
+  throttled de 1 min de cleanup_ephemeral_sessions (core/db.py,
+  antes da marca do timestamp da Beta 133), cobrindo quem nao
+  pinga de novo e os INSERTs de presenca do ranked, que nunca
+  limparam a gemea. Medido local (sonda 308 vs 309, mesma
+  contagem das Betas 297-308): ping quente 5 -> 4 SQL no trace
+  (endpoint 2 -> 1 statements), ping frio 12 -> 13 pela varredura
+  do minuto, payloads identicos campo a campo (sonda antes/depois
+  em probe309.py). Evidencia: tests/test_beta309.py (21 checks) —
+  gemea sozinha normalizada no 1o ping, semantica da Beta 136
+  (fresca nao regrava / velha regrava / futura corrige), gemea
+  coexistente sem efeito visivel (EXISTS de online, subquery de
+  clube ORDER BY DESC LIMIT 1, ranking sem duplicar — Beta 124),
+  varredura removendo gemea de quem pinga e de quem nunca pingou,
+  anonimo 401 sem gravar. Pinos AST do social.py re-travados um a
+  um (test_beta178/179/180: 263fb589->697927ad,
+  f37b5f80->0691ebd5, bc3be1f6->6ba8893b).
+- [x] Perguntas novas conferidas no código: (a) quem mais grava
+  presenca sem limpar gemea? Os 3 INSERTs do ranked (join/status/
+  heartbeat em game.py) — nunca limparam; a varredura global de
+  1 min agora cobre os tres caminhos, melhor que o desenho
+  anterior (so o ping limpava). (b) Processo reinicia toda hora
+  (scale-to-zero)? Throttle e timestamps zeram juntos: o 1o ping
+  pos-restart limpa a propria gemea e a 1a limpeza varre tudo —
+  so se perde a economia, nunca a corretude. (c) A varredura
+  global sem filtro usa indice? Nao (predicado de tipo nao e
+  faixa), mas user_presence tem 1 linha/conta e a varredura roda
+  <=1x/60 s/processo; o DELETE por conta do ping segue no indice
+  CAST existente. (d) Dict do throttle cresce sem limite? 1
+  entrada/conta que pinga, com teto de 4096 (zera e recomeça —
+  so antecipa limpezas).
+- [x] Conferencia 5x: (1) diff linha a linha vs 308 (social.py:
+  constante+dict e bloco do ping; db.py: 1 DELETE na limpeza;
+  resto so repin 308->309 em 249 arquivos, grep sem residuos
+  beta.308 fora do historico 308/changelogs/listas; pino 'v309'
+  puro do test_beta80 corrigido) — pegou os pinos AST do
+  social.py (178/179/180) re-travados um a um; (2) borda/
+  corrompidos provados no teste novo (gemea sozinha, gemea velha
+  coexistente, presenca fresca/velha/futura, usuario que nunca
+  pingou, anonimo); (3) corrida/transacao: throttle e
+  check-then-set por conta (concorrentes so repetem o DELETE
+  idempotente, mesmo desenho de hoje); varredura na mesma
+  transacao da limpeza e antes da marca da Beta 133 (falha nao
+  marca — test_beta133 verde); ordem DELETE->INSERT do ping
+  preservada quando o DELETE roda; (4) seguranca: sem
+  endpoint/texto novo (i18n intacto), varredura sem entrada de
+  usuario, ping segue so-sessao com rate limit; (5) regressao:
+  suite 509 arquivos — 1a passada 472 verdes/37 falhas; rerun
+  isolado das 16 nao-pre-existentes recuperou 16/16 (10 pinos de
+  changelog no topo apos a secao 309 + 3 AST re-travados +
+  beta147/time_controls/beta141 flakes de relogio sob carga);
+  as 21 frontend restantes rodadas contra beta308-src: 21/21
+  falham iguais nas duas — pre-existentes, 0 novas. Final
+  efetivo: 488 verdes / 21 pre-existentes; Node 8/8 +
+  node --check; smoke verde na suite, isolado e na copia limpa
+  do ZIP.
+- Pendente: prova de latencia em producao/aparelho real apos
+  deploy; proximos candidatos menores medidos endpoint por
+  endpoint nas rodadas seguintes; push/deploy da 309 direto
+  (inclui 298-308).
+
+## Beta 308 (rodada agendada 05:30 — gargalo/latência: poll da fila ranqueada)
+
+- [x] ranked/status quente sem releituras: o poll de quem esta
+  esperando (GET /matchmaking/ranked/status, ~2 s) fazia 10 SQL
+  no endpoint na Beta 307 — SELECT da vaga no status, SELECT da
+  vaga de novo no rematch, SELECT users.rating separado no
+  refresh (Beta 134), SELECT DISTINCT da canonizacao de ritmos a
+  cada poll e INSERT de presenca incondicional repetido (o status
+  ja gravava a presenca throttled no topo, Beta 136). Agora a
+  consulta da vaga traz rating/min/max + user_rating/user_exists
+  (subqueries na mesma leitura/transacao); o rematch reaproveita
+  a linha e o rating pre-lidos (presence_done), e a canonizacao
+  no caminho do poll roda no maximo 1x/60 s por processo (propria
+  vaga legada canoniza na hora por checagem local; join canoniza
+  sem throttle, como sempre). Medido local (sonda 307 vs 308):
+  quente esperando 13 -> 9 SQL no trace (10 -> 6 no endpoint;
+  1o poll 10 com a canonizacao), payloads identicos campo a
+  campo; pareamento do poll e do join provados em
+  tests/test_beta308.py (20 checks), refresh +137 pelo pre-lido,
+  legada propria canonizada, conta apagada = 401 sem 500.
+  Conferencia 5x: (1) diff linha a linha vs 307 (game.py: status,
+  _refresh, rematch, _canonicalize; resto so repin 307->308);
+  (2) borda/corrompidos provados no teste novo (legado 0180,2,
+  conta orfa, rating NULL via _safe_int intacto); (3)
+  corrida/transacao: snapshot unico da leitura e mais fresco que
+  3 leituras separadas; claim/trava do pareamento intocados;
+  (4) seguranca: sem endpoint/texto novo (i18n intacto), valores
+  so via placeholder, subqueries com CAST igual ao SELECT antigo;
+  (5) regressao: suite 508 arquivos — 1a passada 453
+  verdes/55 falhas; pinos AST do game.py (test_beta182/183 +
+  184-215) re-travados um a um pelo metodo das rodadas
+  anteriores; rerun isolado das 55 recuperou 34 (32 AST +
+  test_beta152/test_beta169, flakes de paralelismo); restam 21
+  frontend de contadores rodados contra beta307-src: 21/21
+  falham iguais nas duas — pre-existentes, 0 novas. Final
+  efetivo: 487 verdes / 21 pre-existentes; Node 8/8 +
+  node --check; smoke verde na suite e na copia limpa do ZIP.
+- Pendente: presence/ping quente (5 SQL no trace; DELETE da gemea
+  BLOB a cada ping) como proximo candidato menor; prova de
+  latencia em producao/aparelho real apos deploy; push/deploy da
+  308 direto (inclui 298-307).
+
+## Beta 307 (rodada agendada 05:06 — gargalo/latência: /auth/me e /state sem reler a foto)
+
+- [x] /auth/me e adversário no /state sem reler o blob na
+  chamada quente: build_auth_payload (GET /auth/me) e a
+  consulta dos dois lados do GET /game/<id>/state liam
+  users.avatar (base64 de até ~1 MB; no /state, dos dois
+  jogadores) em toda chamada, mesmo com o cliente mandando o
+  hash certo e o payload omitindo o blob (Betas 138/156) — o
+  custo morava na leitura do banco e no sha256 em Python por
+  poll. Agora os dois leem só users.avatar_hash (16 chars) na
+  consulta principal e a foto só volta numa fase 2 pelo id, de
+  quem mudou (ou sem hash gravado) — mesmo desenho das Betas
+  305/306. O reparo único guardado pelo hash lido na fase 1
+  ('0' = sem foto confirmado) acontece no /auth/me; no /state
+  NÃO há escrita de propósito (poll somente-leitura; UPDATE de
+  reparo ali travou o lance concorrente no test_beta54 —
+  pego na conferência 5x desta rodada). Nos dois, a omissão
+  rápida exige
+  hash gravado hex16 igual ao ?avatar_hash= cru do cliente
+  (sem a validação do mapa das listas): 'lixo' gravado nunca
+  omite. Medido local (sonda 306 vs 307, fotos de 200 KB,
+  mesma contagem das Betas 297-306): /auth/me quente 8 SQL/
+  688 B nas duas, /state quente 6 SQL/1.199 B nas duas;
+  consultas com a coluna avatar na quente 1 -> 0 nos dois;
+  payloads idênticos campo a campo (fria/quente/sem
+  parâmetro/hash errado); leitura quente de ~200 mil chars
+  de blob (no /state ~400 mil) para ~16 chars de hash. Sem
+  parâmetro a fase 2 soma 1 SQL no /state (sem escrita) e
+  1 SQL no /auth/me (+1 do reparo só na 1ª vez). Evidência:
+  tests/test_beta307.py (42 checks verdes).
+- [x] Perguntas novas conferidas no código: (a) cliente manda
+  hash mas não tem a cópia local? Nunca omite por conta
+  própria — omitir só acontece com hash gravado hex16 igual
+  ao do cliente, e o cliente só manda hash de foto que já
+  guardou (Betas 156/158); sem cópia, vem a integral na
+  fase 2. (b) Restou algum leitor de blob em caminho quente?
+  grep em blueprints/core: não — só as fases 2 frias das
+  Betas 305-307; /ranking/search nem lê a foto. (c) Escritor
+  de avatar sem gravar o hash junto? grep: só user.py
+  (troca/remoção/reset, avatar+hash no mesmo UPDATE) mais os
+  INSERTs de conta nova (sem foto, hash vazio pelo DEFAULT);
+  a guarda por fonte do test_beta307 segue valendo — e foi
+  ela que provou que as simulações dos testes 92/156/181
+  (foto sem hash) não representam mais nenhum escritor real.
+- [x] Conferência 5x: (1) diff linha a linha contra a 306 —
+  blueprints/auth.py (consulta principal + fase 1/2 no
+  build_auth_payload) e blueprints/game.py (consulta dos
+  dois lados + fase 2 só do adversário + hash final reusado,
+  contra bot intocado), resto só repin de versão 306->307 em
+  249 arquivos (grep sem resíduos fora dos testes históricos
+  305/306, changelogs e listas) e re-trave dos pinos AST do
+  auth.py/game.py (181-215) um a um pelo método das rodadas
+  anteriores; a passada pegou as simulações de escritor dos
+  testes 92/156/181 (alinhadas sem mudar asserção) e a
+  contagem de uso das constantes de hash (+1 cada). (2)
+  borda/corrompidos provados no teste novo: hash gravado
+  'lixo' com cliente mandando 'lixo' não omite (reparo pelo
+  /auth/me), foto removida pelo escritor real vira sentinela
+  '0' no /auth/me, BLOB
+  legado saneado com hash certo, cliente com hash velho
+  recebe integral, sem foto segue vazia, login integral,
+  espectador quente sem blob, contra bot sem foto. (3)
+  corrida/transação: no /state não há escrita (poll
+  somente-leitura provado pelo test_beta54 verde e pelo
+  check 16 do teste novo); no /auth/me o reparo é UPDATE por
+  id na mesma transação da leitura, guardado pelo hash lido
+  na fase 1 (COALESCE(CAST(avatar_hash AS TEXT),'') = hash
+  lido) — troca concorrente não é sobrescrita (provado no
+  check 16); escrita só quando o hash gravado difere do
+  real. (4)
+  segurança: sem endpoint/texto novo (i18n intacto); o hash
+  é sha256[:16] de foto que o próprio payload já expõe
+  quando não omitida; ids/valores só via placeholder
+  (translate_sql confere ?->%s nas statements novas, sem
+  PostgreSQL real nesta VM); anônimo 401 no /auth/me e 404
+  no /state sem foto nem hash provados. (5) regressão:
+  suíte 507 arquivos (506 test_*.py + smoke) — 1ª passada
+  443 verdes/64 falhas; rerun isolado das 64 recuperou 42
+  (11 de changelog no topo, 30 pinos AST do game.py
+  re-travados um a um, simulação do test_beta92 alinhada);
+  a passada 5 pegou uma regressão real desta beta — o
+  reparo com UPDATE dentro do poll do /state travava o
+  lance concorrente no test_beta54 (database locked):
+  reparo removido do poll (poll somente-leitura), pinos
+  re-travados de novo e conjunto afetado 37/37 verde no
+  rerun (AST 184-215, 182/183, 54, 92, 156, 181, 307).
+  Restam 21 falhas frontend de contadores (!important,
+  declarações, seletores #id) rodadas contra a beta306-src:
+  21/21 falham iguais nas duas, mesmas mensagens — pré-
+  existentes, 0 novas. Final efetivo: 486 verdes / 21
+  pré-existentes; Node 8/8 + node --check nos static/*.js;
+  smoke verde na suíte e na cópia limpa do ZIP (/health
+  0.9.0-beta.307 + home 200).
+- [ ] Pendências registradas: ranked/status quente (6 SQL a
+  cada ~2 s, Beta 303) e presence/ping quente (5 SQL, sonda
+  desta rodada) como próximos candidatos; prova de latência
+  em produção/aparelho real após deploy; push/deploy da 307
+  (direto, se 298-306 ainda não subiram — cada beta nova
+  inclui a anterior).
+
+## Beta 306 (rodada agendada 04:27 — gargalo/latência: foto fora da busca/perfil/amigos/clube)
+
+- [x] Busca/perfil/amigos/clube sem reler o blob na chamada
+  quente: o padrão de hash gravado da Beta 305 valia só no
+  GET /ranking/online; GET /users/search (até 10 + passada sem
+  acento de até 300 linhas), GET /players/<username>,
+  GET /friends e GET /clubs/<id> (membros até 500) liam
+  users.avatar (base64 de até ~900 KB/linha) em toda chamada
+  com opt-in, mesmo com o payload omitindo o blob (Beta 157) —
+  o custo morava na leitura do banco e no sha256 em Python.
+  Agora os quatro leem só users.avatar_hash na consulta
+  principal e as fotos de quem mudou (ou sem hash gravado) vêm
+  numa segunda consulta só pelos ids que faltam, com reparo
+  único do hash gravado ('0' = sem foto confirmado) — helper
+  único _stored_avatar_fields/_fill_pending_avatars, que o
+  ranking também passou a usar. Sem opt-in, blob inline como
+  antes. Medido local (sonda 305 vs 306, fotos de 200 KB e
+  50 KB, mesma contagem das Betas 297-305): payloads idênticos
+  em bytes nas 12 variantes (search 250.490/444 B, perfil
+  200.430/407 B, amigos 200.285/262 B, clube 258.911/8.865 B;
+  no clube só o timestamp da sonda difere); SQL quente
+  inalterado (3/9/4/33); consultas com a coluna avatar na
+  quente de 1-2 por endpoint para 0; leitura quente de ~250
+  mil chars de blob para ~16 chars de hash por linha. Fria
+  pós-deploy paga fase 2 + reparo uma vez por usuário (search
+  8 SQL, perfil 10, amigos 5, clube 38). Evidência:
+  tests/test_beta306.py (42 checks verdes).
+- [x] Perguntas novas conferidas no código: (a) cliente manda
+  hash mas não tem a cópia local? Nunca omite por conta
+  própria — omitir só acontece com hash gravado igual ao do
+  cliente, e o cliente só manda hash de foto que já guardou
+  (Beta 158); sem cópia, vem a integral na fase 2. (b) E os
+  outros leitores de avatar (/auth/me em auth.py, adversário
+  no /state em game.py)? Leem 1 linha por chamada (a própria
+  foto / a do adversário), não até 500 como no clube — ficam
+  como candidatos menores registrados, sem prometer. (c)
+  Escritor de avatar sem gravar o hash junto? grep em todo o
+  app: só user.py (troca, remoção, reset — os 3 UPDATEs da
+  Beta 305, avatar+hash no mesmo UPDATE); a guarda do
+  test_beta305 segue valendo.
+- [x] Conferência 5x: (1) diff linha a linha contra a 305 —
+  blueprints/social.py (2 helpers novos, ranking refatorado
+  para o helper único sem mudar o contrato, 4 endpoints com
+  coluna de avatar de duas opções fixas via placeholder),
+  resto só repin de versão 305->306, grep sem resíduos beta305
+  fora dos testes históricos 304/305, changelogs e listas.
+  A passada pegou uma corrida no reparo do hash (ver item 3).
+  (2) borda/corrompidos provados no teste novo: hash gravado
+  'lixo' reparado, foto removida com hash velho vira
+  sentinela, BLOB legado saneado com hash certo, cliente com
+  hash velho recebe integral, sem foto segue vazia, sem
+  opt-in sem campos de hash, sentinela '0' resolve sem blob.
+  (3) corrida/transação: o reparo é UPDATE por id na mesma
+  transação da leitura, guardado pelo hash lido na fase 1
+  (COALESCE(CAST(avatar_hash AS TEXT),'') = hash lido) — troca
+  de foto concorrente entre a fase 1 e o reparo não é
+  sobrescrita pelo digest velho; sem casar, nada grava e a
+  próxima quente busca a integral (provado no check 15);
+  escrita só quando o hash gravado difere do real. (4)
+  segurança: sem endpoint/texto novo (i18n intacto); o hash é
+  sha256[:16] de foto já pública nos 4 endpoints; ids e
+  valores só via placeholder, nome de coluna de duas opções
+  fixas no código; anônimo 401 sem foto e clube privado
+  não-membro 403 sem foto nem hash provados; translate_sql
+  confere ?->%s na estrutura nova (sem PostgreSQL real nesta
+  VM; o UPDATE guardado segue o padrão das guardas existentes
+  desde a Beta 57). (5) regressão: suíte 506 arquivos
+  (505 test_*.py + smoke) — 1ª passada paralela 440
+  verdes/66 falhas; rerun isolado das 66 após a entrada do
+  changelog e o re-trave dos pinos AST do social.py
+  (test_beta178/179/180, método conferido reproduzindo os
+  hashes da 305) recuperou 17 (136-141, 235-238 e 285 de
+  changelog; 178/179/180 de AST; 147/152/295 de flake de
+  relógio sob carga); test_time_controls falhou nas duas
+  passadas sob carga e passou isolado em silêncio (flake de
+  premove/tempo, sem toque em relógio nesta beta). Final:
+  458 verdes / 48 falhas pré-existentes idênticas às da 305
+  (as 48 rodadas contra beta305-src: 48 falham iguais, 0
+  novas); Node 8/8 + node --check nos static/*.js; smoke
+  verde na suíte e na cópia limpa do ZIP (test_beta306 +
+  smoke verdes extraídos; /health 0.9.0-beta.306).
+- [ ] Pendências registradas: leitores de 1 linha (/auth/me,
+  adversário no /state) como candidatos menores; prova de
+  latência em produção/aparelho real após deploy; push/deploy
+  da 306 (direto, se 298-305 ainda não subiram — cada beta
+  nova inclui a anterior).
+
+## Beta 305 (rodada agendada 03:06 — gargalo/latência: ranking não relê a foto)
+
+- [x] GET /ranking/online sem reler o blob na chamada quente: a
+  consulta lia users.avatar (base64 de até ~900 KB/linha, 100
+  linhas) em toda chamada, mesmo com o cliente já tendo a foto
+  (payload omitido desde a Beta 157) — o custo estava na leitura
+  do banco e no sha256 em Python por linha. Agora
+  users.avatar_hash guarda o mesmo digest do _avatar_fields
+  (sha256[:16] da foto saneada), gravado em toda troca/remoção/
+  reset pela API; com opt-in, a consulta principal lê só o hash
+  e as fotos de quem mudou (ou sem hash gravado) vêm numa
+  segunda consulta só pelos ids que faltam, com reparo único do
+  hash gravado ('0' = sem foto confirmado). Sem opt-in, blob
+  inline como antes. Medido local (sonda com fotos de 200 KB e
+  50 KB, mesma contagem das Betas 297-304): quente segue 3 SQL,
+  payload idêntico em bytes (967) e campo a campo nas 4 variantes
+  (fria/quente/sem opt-in) contra a Beta 304; a leitura do banco
+  na quente cai de 250.044 chars de blob para ~64 chars de hash.
+  Evidência: tests/test_beta305.py (24 checks verdes).
+- [x] Pergunta nova conferida no código: cliente que manda hash
+  mas não tem a cópia local da foto? O servidor nunca omite por
+  conta própria — omitir só acontece quando o hash gravado é
+  igual ao hash que o cliente mandou, e o cliente só manda hash
+  de foto que ele já guardou em memória (Beta 158); sem cópia,
+  vem a integral na fase 2. Hash gravado lixo/velho idem: cai
+  para o blob, responde certo e se repara uma vez. Troca de foto
+  entre a fase 1 e a fase 2 lê a foto mais nova pelo id, e toda
+  troca pela API grava avatar+hash no mesmo UPDATE.
+- [x] Conferência 5x: (1) diff linha a linha contra a 304 —
+  1 bloco em ranking_online (social.py), coluna avatar_hash em
+  core/db.py (CREATE TABLE + columns_to_add, mesmo padrão da
+  Beta 149) e 3 UPDATEs em user.py (troca, remoção, reset);
+  resto só repin de versão 304->305 em 248 arquivos, grep sem
+  resíduos beta304 fora dos testes históricos 303/304,
+  changelogs e do pino 'v304' puro do test_beta80_audit.py,
+  corrigido. A passada pegou um `#` de comentário Python dentro
+  do CREATE TABLE (SQL inválido, tabela não nascia) antes da
+  sonda. (2) borda/corrompidos provados no teste novo: BLOB
+  legado saneado com hash certo, hash gravado 'lixo' reparado,
+  foto removida com hash velho vira sentinela, cliente com hash
+  velho recebe integral, sem foto segue vazia, sem opt-in sem
+  campos de hash. (3) corrida/transação: reparo é UPDATE por id
+  na mesma transação da leitura, idempotente (concorrentes
+  gravam o mesmo digest); sem trava nova; escrita só quando o
+  hash gravado difere do real — uma vez por linha, nunca por
+  repetição do mesmo valor. (4) segurança: sem endpoint/texto
+  novo (i18n intacto); o hash é sha256[:16] de foto já pública
+  no ranking; ids e valores só via placeholder, nome de coluna
+  de duas opções fixas no código; translate_sql confere ?->%s
+  na estrutura nova (sem PostgreSQL real nesta VM; ALTER de
+  coluna nova segue o padrão em produção desde a Beta 149 e o
+  boot com savepoint por statement da Beta 296). (5) regressão:
+  suíte 505 arquivos — 1ª passada 452 verdes/53 falhas; rerun
+  isolado recuperou o test_beta147 (flake de relógio sob carga);
+  a falha real era de simulação no test_beta157 (trocava a foto
+  no banco sem gravar o hash junto — nenhum escritor real faz
+  isso desde esta beta): simulação alinhada aos escritores
+  reais + guarda nova no test_beta305 que falha se aparecer
+  escritor de avatar sem hash; pinos AST dos
+  test_beta178/179/180 re-travados um a um (hashes novos
+  fa3cd6d9..., a288a5d6..., 5f4392d2...). Final: 457 verdes /
+  48 falhas pré-existentes idênticas às da 304 (as 48 rodadas
+  contra beta304-src: 48 falham iguais, 0 novas); Node 8/8 +
+  node --check nos static/*.js; smoke verde na suíte e na
+  cópia limpa do ZIP (/health 0.9.0-beta.305).
+- [ ] Pendências registradas: mesmo padrão nos outros usos do
+  _avatar_fields (busca de jogadores, perfil, membros de clube)
+  nas próximas rodadas; prova de latência em produção/aparelho
+  real após deploy; push/deploy da 305 (direto, se 298-304 ainda
+  não subiram — cada beta nova inclui a anterior).
+
+## Beta 304 (rodada agendada 02:45 — gargalo/latência: caixa de avisos fundida)
+
+- [x] GET /notifications fundido: as 7 listas da caixa (amizades
+  pendentes, revanches pendentes, updates de revanche, jogo
+  aceito de clube, desafio aberto de clube, desafios diretos e
+  presentes) eram 7 SELECTs por chamada (+1 do middleware de
+  auth = 8 SQL na chamada quente; o cliente consulta a cada
+  ~60 s e em produção cada SELECT é um round-trip Render<->Neon).
+  Agora 1 UNION ALL com rótulo por ramo ('kind'), os mesmos
+  filtros CAST, tetos e ordens: cada ramo é subquery com LIMIT
+  próprio (sem subquery o LIMIT cai no composto inteiro no
+  SQLite e no PostgreSQL — provado em SQLite local antes de
+  editar) e o ROW_NUMBER() do ramo guarda a ordem original;
+  colunas fora do ramo são NULL com CAST TEXT/INTEGER para o
+  UNION casar tipos nos dois bancos. A varredura de expirados
+  (throttle de 60 s) segue intacta acima da leitura. Medido
+  local (mesma contagem das Betas 297-303, sonda com as 7 listas
+  semeadas): quente 8 -> 2 SQL; 1ª chamada com varredura
+  14 -> 8 SQL; payload idêntico em bytes (1.269) e campo a
+  campo contra a Beta 303. Evidência: tests/test_beta304.py
+  (12 checks verdes, endpoint incluso).
+- [x] Pergunta nova conferida no código: o fallback de nome da
+  revanche lia a coluna requester — nas linhas fundidas o ramo
+  grava em sender, então o fallback antigo derrubava a caixa
+  inteira com 500 quando o remetente não tinha display_name.
+  Corrigido para sender e provado em teste (revanche sem nome
+  cai para o username). O /presence/ping quente segue 5 SQL
+  (auth + DELETE da gêmea + upsert throttled + BEGIN/COMMIT) e
+  o /classic/ranking de conta nova segue dominado pela
+  semeadura em lotes da Beta 300 — sem fusão nova nesta rodada.
+- [x] Conferência 5x: (1) diff linha a linha de
+  blueprints/social.py contra a 303 (1 bloco: a fusão + 2
+  ajustes de coluna no jsonify; resto só repin de versão
+  303->304 em 248 arquivos, conferido por grep sem resíduos
+  beta303 fora dos testes históricos 302/303, dos changelogs e
+  do pino 'v303' puro do test_beta80_audit.py, corrigido) —
+  conferiu coluna a coluna do superconjunto contra os 7 ramos
+  (payload da sonda idêntico ao da 303, campo a campo).
+  (2) Borda/corrompido provados em teste: status em BLOB entra
+  pelo CAST, amizade expirada (40 d), direto além do TTL (40 min
+  > 30) e presente vencido varrido ficam fora, remetente sem
+  display_name cai para o username na revanche, usuário sem
+  dados = 7 listas vazias com as mesmas 2 consultas, sem sessão
+  = 401. (3) Corrida/transação: leitura em 1 statement
+  somente-leitura, sem trava nova; a varredura throttled acima
+  não muda — 1 statement é snapshot mais fresco que 7 leituras.
+  (4) Permissões/segurança: sem endpoint/texto/resposta nova;
+  rótulos 'kind' literais fixos, username só via placeholder
+  (8 no UNION ALL, ordem conferida contra os ramos;
+  translate_sql ?->%s e reescrita de datetime conferidos na
+  estrutura nova, sem PG real nesta VM). (5) Regressão: suíte
+  completa 504 arquivos — 437 verdes / 67 falhas na 1ª passada;
+  rerun isolado das 67 (com a entrada do changelog) recuperou
+  11 = 448 verdes; as 56 restantes rodadas contra a
+  beta303-src: 49 falham iguais nas duas (pré-existentes, pinos
+  históricos de versão/AST) e 7 passavam na 303 — todas
+  tratadas: 2 eram bug real desta rodada (fallback requester
+  do item acima; test_beta116/124 verdes após a correção), 2 a
+  regra sem SELECT * das auditorias 154/168 (8 embrulhos
+  `SELECT * FROM (subquery)` viraram lista explícita de 20
+  colunas; verdes), 3 hash AST travado do social.py inteiro
+  (test_beta178/179/180 re-travados sobre o código novo,
+  conferidos um a um). Final: 455 verdes / 49 falhas
+  pré-existentes idênticas às da 303, 0 novas. Node 8/8 verde;
+  smoke local /health + home/SW 200 (smoke_api na suíte).
+- [ ] Avatar do ranking online sem blob inline na primeira carga
+  segue pendente (registrado desde a Beta 298).
+- [ ] Prova de latência em produção (Render<->Neon) e em aparelho
+  real: pendentes do push/deploy/teste do Gabriel.
+- [x] MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas
+  (nenhum item de lista fechado nesta rodada).
+
+## Beta 303 (rodada agendada 02:27 — gargalo/latência: contagens de diploma fundidas)
+
+- [x] Contagens restantes de diploma_metrics fundidas em 1 UNION
+  ALL: amizades aceitas, clube, mensagens de clube, análises,
+  selos distintos e diárias resgatadas eram 1 SELECT COUNT por
+  tabela (6 consultas) a cada chamada em GET /achievements, claim
+  de diploma e salvar vitrine. Agora 1 UNION ALL com rótulo por
+  ramo e os mesmos filtros CAST de antes; nenhum ramo lê users,
+  então não tem o risco de gêmea legada em subconsulta escalar
+  no PostgreSQL que manteve rating/classic_rating separados na
+  Beta 302. Medido local (mesma contagem das Betas 297-302):
+  diploma_metrics 10 -> 5 SQL; GET /achievements quente 16 -> 11
+  SQL, payload idêntico em bytes (3.695). Evidência:
+  tests/test_beta303.py (18 checks verdes, endpoint incluso).
+- [x] Pergunta nova conferida no código: o /ranked/status (poll
+  de 2s) e o /presence/ping mereciam fusão? Não agora: as
+  escritas de presença/heartbeat já têm teto de 5s da Beta 136
+  (o poll não escreve a cada vez) e a varredura de expirados é
+  throttled; medido 6 SQL no poll quente e 5 SQL no ping, sem
+  escrita repetida. Avatar inline do ranking online segue como
+  pendência registrada (o hash da Beta 157 já omite repetido).
+- [x] Conferência 5x: (1) diff linha a linha de core/diplomas.py
+  contra a 302 (1 bloco: UNION ALL das 6 contagens + docstring;
+  resto só repin de versão 302->303 em 248 arquivos, conferido
+  por grep sem resíduos beta302 fora dos testes históricos
+  301/302 e dos changelogs) — pegou 2 pinos na regressão: o
+  assert de contagem do test_beta302.py (10 -> 5, semântica
+  intacta) e um pino 'v302' puro do test_beta80_audit.py que o
+  repin não alcançava, corrigidos e reverdes isolados.
+  (2) Borda/corrompido provados em teste: pedido pendente fora
+  de friends, claimed 'x' (CAST=0) fora das diárias, análise de
+  jogo alheio fora, usuário sem dados = zeros com os mesmos
+  5 SQL; filtros CAST idênticos por ramo. (3)
+  Corrida/transação: função só-leitura, sem trava nova, mesma
+  conexão; 1 statement é snapshot mais fresco que 6 leituras.
+  (4) Permissões/segurança: sem endpoint/texto/resposta nova;
+  rótulos literais fixos, username só via placeholder (8 no
+  UNION ALL, ordem conferida contra os ramos; translate_sql
+  ?->%s confere, sem PG real nesta VM). (5) Regressão: suíte
+  completa 503 arquivos — 444 verdes / 59 falhas na 1ª passada;
+  rerun isolado das 59 recuperou 9 (audits 136-140/147/152
+  rodaram antes da entrada do changelog, time_controls e o
+  test_beta302 já corrigido) e +2 isolados (beta80 corrigido,
+  beta141 flake de determinismo sob carga paralela já
+  documentado desde a Beta 203) = 455 verdes / 48 falhas
+  pré-existentes idênticas às da 302 (rodadas as mesmas 50
+  contra beta302-src: 48 falham iguais, 0 novas). Node 8/8
+  verde; smoke local /health 0.9.0-beta.303 + home/SW 200.
+- [ ] Avatar do ranking online sem blob inline na primeira carga
+  segue pendente (registrado desde a Beta 298).
+- [ ] Prova de latência em produção (Render<->Neon) e em aparelho
+  real: pendentes do push/deploy/teste do Gabriel.
+- [x] MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas
+  (nenhum item de lista fechado nesta rodada).
+
+## Beta 302 (rodada agendada 02:12 — gargalo/latência: métricas de diploma fundidas)
+
+- [x] diploma_metrics fundido: study_solved era lido 4x (COUNT
+  DISTINCT abc, COUNT DISTINCT kids, estrelas kids, GROUP BY de
+  temas) e games 3x (jogos, vitórias, mates) — 15 consultas por
+  chamada em GET /achievements, claim de diploma e salvar
+  vitrine. Agora 1 leitura de study_solved (DISTINCT por puzzle
+  via conjunto em Python; puzzle NULL fora como no COUNT) e 1
+  agregado de games com SUM(CASE) sob o filtro winner IN (...) —
+  as condições de vitória/mate já exigem winner white/black, então
+  o filtro não muda as contagens. Medido local (mesma contagem das
+  Betas 297-301): diploma_metrics 15 -> 10 SQL; payload completo
+  (metrics + claimed) 31 -> 21 SQL na mesma medição. Evidência:
+  tests/test_beta302.py (16 checks verdes, endpoint incluso).
+- [x] Pergunta nova conferida no código: rating e classic_rating
+  poderiam virar 1 SELECT com subconsultas escalares? Não de
+  propósito — no PostgreSQL subconsulta escalar com gêmea legada
+  em users (2 linhas) é erro ("more than one row"), e o fetchone
+  atual tolera. Ficam separados; registrado como pendência com o
+  desenho exigido (tolerar gêmea antes de fundir).
+- [x] Conferência 5x: (1) diff linha a linha de core/diplomas.py
+  contra a 301 (1 bloco: leitura única de study_solved + agregado
+  de games + helper _as_count; resto só repin de versão 301->302
+  em 248 arquivos de código, conferido por grep sem resíduos e
+  test_beta301.py intacto). (2) Borda/corrompido provados em
+  teste: gêmea TEXT+BLOB do mesmo puzzle conta 1x no DISTINCT mas
+  soma estrela 2x (idêntico ao SQL antigo); puzzle NULL fora
+  (schema atual é NOT NULL — guarda é defesa); estrela 'kids:x'
+  vale 0 e 'kids:5' clampa em 3; winner 'xyz' fora de
+  jogos/vitórias/mates; usuário sem nada = tudo zero sem erro.
+  Prefixo abc:/kids: com lower() espelha o LIKE case-insensitive
+  do SQLite das consultas antigas. (3) Corrida/transação: função
+  só-leitura, sem trava nova, mesma conexão; leitura única é
+  snapshot mais fresco que 4+3 leituras separadas. (4)
+  Permissões/segurança: sem endpoint/texto/resposta nova; mesmos
+  filtros CAST por username; parâmetros sempre via placeholder
+  (o f-string só repete o fragmento _win constante, 6x). (5)
+  Regressão: suíte completa 501 arquivos — 442 verdes, 59
+  falhas na 1ª passada; baseline rodada arquivo a arquivo contra
+  a Beta 301: 49 das 59 já falham na 301 (pré-existentes), e as
+  outras 11 eram só o pino do topo do changelog (audits 136-141,
+  learning 235-238, asset_signature 285), corrigidas com a
+  entrada da Beta 302 no BETA_CHANGELOG.md e reverificadas verdes
+  uma a uma — restam 48 falhas pré-existentes idênticas às da
+  301, nenhuma nova. Node 8/8 verde; smoke sem 5xx.
+- [ ] Contagens restantes de diploma_metrics (amizades, clube,
+  mensagens de clube, análises, selos, ratings, diárias): 6
+  consultas, 1 por tabela — fundir exige desenho que tolere
+  gêmea legada no PostgreSQL (ver acima).
+- [ ] Avatar do ranking online sem blob inline na primeira carga
+  segue pendente (registrado desde a 298).
+- [ ] Prova de latência em produção (Render<->Neon) e em aparelho
+  real: pendentes do push/deploy/teste do Gabriel.
+- [x] MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas
+  (nenhum item de lista fechado nesta rodada).
+
+## Beta 301 (rodada agendada 01:54 — gargalo/latência: rating_peak em lote)
+
+- [x] Leitura das missoes rating_peak do GET /missions em lote:
+  o laco que restou na Beta 300 fazia 1 SELECT por missao (16 no
+  total) sob a trava user:{username}, logo apos a semeadura em
+  lote. Agora 1 SELECT unico com IN sobre os ids das definicoes
+  rating_peak (guarda via CAST igual a do SELECT por linha),
+  relido na mesma transacao/trava (Beta 115). Medido local (mesma
+  contagem das Betas 297-300): 1a carga de conta nova 42 -> 27 SQL
+  (16 SELECTs -> 1; os 16 UPDATEs guardados seguem, so onde o
+  progresso muda); rating 2100 antes da 1a carga 58 -> 43 SQL;
+  carga quente segue 6 SQL sem escrita. Evidencia:
+  tests/test_beta301.py.
+- [x] Pergunta nova conferida no codigo: com o rating_peak ja
+  sincronizado mas outra missao faltante, o caminho de escrita
+  relia as 16 missoes linha a linha (16 SELECTs, 0 UPDATEs) so
+  para confirmar que nada mudava; agora relê em 1 SELECT e nao
+  escreve nada (provado no teste).
+- [x] Conferencia 5x: (1) diff linha a linha de user.py contra a
+  300 (1 bloco: SELECT em lote + dicionario; resto so repin de
+  versao 300->301 em 248 arquivos, conferido arquivo a arquivo
+  fora os testes). Achado de desenho: fundir tambem o UPDATE em
+  CASE perderia o rowcount por missao que decide o premio (Beta
+  65) — gemea duplicada atualiza 2 linhas e nao premia; mantidos
+  UPDATE guardado e premio por linha, byte a byte. (2)
+  Borda/corrompido: gemea BLOB unica casa pelo CAST e nao
+  duplica; gemeas duplicadas legado recebem o UPDATE nas duas e
+  seguem sem premio (provado); NULL de progress/completed cura
+  pela mesma guarda COALESCE da Beta 89 (provado); missao sem
+  linha apos a semeadura e pulada em vez de derrubar a lista com
+  500 (a semeadura na mesma transacao garante a linha hoje; o
+  pulo e defesa p/ definicao futura). (3) Corrida/transacao:
+  mesma trava de escopo e mesma transacao; a leitura unica e um
+  snapshot mais fresco que 16 leituras separadas; a guarda por
+  linha da Beta 65 segue recusando escrita sobre valor mexido
+  por outra liquidacao, sem premio duplicado. (4)
+  Permissoes/seguranca: sem endpoint/texto/resposta nova; ids
+  sempre via placeholder (o f-string so repete CAST(? AS TEXT),
+  contagem constante); traducao PG conferida via translate_sql
+  (17 placeholders, IN intacto) — servidor PG real nao disponivel
+  nesta VM, padrao CAST ja em producao desde as Betas 117/119.
+  (5) Regressao: suite completa 501 arquivos (500 tests + smoke)
+  — 453 verdes; 48 falhas pre-existentes IDENTICAS na Beta 300
+  (conferido arquivo a arquivo rodando os mesmos 48 contra
+  beta300-src: 0 verdes, mesmos 48, nenhum a mais, nenhum a
+  menos). A 1a passada da suite marcou 97 falhas: pinos de versao
+  simples ('beta300'/'v300' entre aspas em 42 testes antigos) que
+  o repin inicial nao pegou + 5 logs vazios na janela em que o
+  /tmp desta VM encheu (512 MB, scratch das rodadas 296-300);
+  pinos corrigidos e arquivos repetidos ate os 453/48 acima.
+  Node 8/8 verde; smoke local /health 0.9.0-beta.301 + home 200;
+  teste novo verde tambem na copia limpa do ZIP.
+- [ ] UPDATEs guardados das rating_peak em lote (16 na 1a carga
+  de conta nova): segue candidato, mas exige desenho que preserve
+  o rowcount por missao do premio (Beta 65) — nao fazer sem a
+  prova de gemeas/rowcount.
+- [ ] Avatar do ranking online sem blob inline na primeira carga
+  segue pendente (registrado desde a 298).
+- [ ] Prova de latencia em producao (Render<->Neon) e em aparelho
+  real: pendentes do push/deploy/teste do Gabriel.
+- [x] MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas
+  (nenhum item de lista fechado nesta rodada).
+
+## Beta 300 (rodada agendada 01:39 — gargalo/latência: semeadura em lote)
+
+- [x] Semeadura de conta nova (ensure_classic_profile): bots
+  (copia do blitz + semente), missoes e perfis gravados em lotes
+  VALUES...WHERE NOT EXISTS (padrao Beta 290), com a mesma guarda
+  via CAST das Betas 117/119/124. Medido local (mesma contagem das
+  Betas 297-299): 1a carga do ranking Bermuda 2.249 -> 41 SQL
+  (2.237 INSERTs -> 27 lotes de bots + 1 missoes + 1 perfis);
+  ranking quente segue 10 SQL, 0 escrita. Evidencia:
+  tests/test_beta300.py.
+- [x] Missoes nos 3 caminhos (ensure, GET /missions, sync de
+  Estudos): ~101 INSERTs -> 1 consulta por caminho. Medido:
+  /missions de conta nova 142 -> 42 SQL, payload identico
+  (18.714 bytes). Restam 16 SELECT+UPDATE do laco rating_peak so
+  na 1a carga — candidato registrado p/ proxima rodada.
+- [x] Conferencia 5x: (1) diff linha a linha de user.py contra a
+  299 (2 helpers novos + 4 trocas de executemany; resto so repin
+  de versao 299->300). Achado de desenho ANTES do codigo: lote
+  unico copia+semente quebraria a copia — dentro de 1 INSERT o
+  NOT EXISTS nao ve as linhas do proprio lote, a semente
+  duplicaria/resetaria o rating copiado; corrigido com chamadas
+  separadas copia->semente (provado pelo teste de reparo com
+  rating 1234). (2) Borda/corrompido: gemea BLOB de missao nao
+  duplica (provado); lote vazio nao emite SQL (copia vazia na
+  conta nova); bots por modo 1..711 exatos, sem duplicar;
+  ensure repetido idempotente; lote de 80 = 720 parametros
+  (< 999 do SQLite antigo e do PG). (3) Corrida/transacao:
+  mesmas travas de escopo e mesma transacao de antes
+  (classic:{usuario} no ensure, user:{usuario} no /missions);
+  lotes sao statements sequenciais na mesma transacao, copia
+  grava antes da semente como no executemany original.
+  (4) Permissoes/seguranca: sem endpoint/texto/resposta nova;
+  valores sempre via placeholder (so contagem de placeholders e
+  nomes de coluna constantes entram no f-string); traducao PG
+  conferida via translate_sql (?->%s, WITH intacto) — servidor
+  PG real nao disponivel nesta VM, padrao identico ao da Beta
+  290 ja em producao. (5) Regressao: suite completa 500
+  arquivos (499 tests + smoke) — 452 verdes; 48 falhas
+  pre-existentes IDENTICAS na Beta 299 (conferido arquivo a
+  arquivo rodando os 48 contra beta299-src: mesmos 48, nenhum
+  a mais, nenhum a menos); Node 8/8 verde; smoke local
+  /health 0.9.0-beta.300 + home 200.
+- [ ] Laco rating_peak do /missions em lote (16 SELECT+UPDATE
+  na 1a carga): proxima rodada, com o mesmo cuidado de guarda
+  por linha da Beta 65.
+- [ ] Avatar do ranking online sem blob inline na primeira carga
+  segue pendente (registrado desde a 298).
+- [ ] Prova de latencia em producao (Render<->Neon) e em aparelho
+  real: pendentes do push/deploy/teste do Gabriel.
+- [x] MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas
+  (nenhum item de lista fechado nesta rodada).
+
+## Beta 299 (rodada agendada 01:12 — gargalo/latência, endpoint por endpoint)
+
+- [x] Pedido de amizade (POST /friends/request): existencia dos
+  dois, bloqueio nos dois sentidos, amizade e tetos de pendentes
+  fundidos em 1 consulta (antes 7 idas ao banco so nessas
+  checagens). Medido local (mesma contagem das Betas 297/298):
+  13 -> 8 SQL por requisicao. Ordem/textos das respostas identicos;
+  bloqueio mutuo segue devolvendo o lado de quem bloqueou
+  (block_between, Beta 147); reverso/existente/cooldown intactos.
+  Evidencia: tests/test_beta299.py.
+- [x] Ranking Bermuda (GET /classic/ranking) com simulacao
+  vencida (>=10 min): a escrita da simulacao gravava 1 UPDATE por
+  bot (711) mesmo sem mudanca; agora so os bots mudados, em UPDATE
+  unico por lote de 80 (CASE WHEN), com a mesma guarda por bot da
+  Beta 65 (rating = valor lido no inicio). Medido: rodada vencida
+  de 1 dia 726 -> 20 SQL no total, 711 UPDATEs -> 5 em lote (352
+  bots mudados de 711); ranking quente segue 10 SQL, 0 UPDATE.
+  Evidencia: tests/test_beta299.py + sonda CASE com bot_number
+  inteiro/BLOB e guarda (feita na conferencia 5x).
+- [x] Conferencia 5x: (1) diff linha a linha das duas mudancas;
+  pegou 1 placeholder faltando na consulta fundida (12 no SQL,
+  11 fornecidos -> erro reproduzido pelo teste novo e corrigido
+  antes da suite; pins de versao repinados (beta298->beta299 nos
+  testes) e AST de social.py re-travado nos 3 testes que passam na
+  298 (178/179/180) com o motivo Beta 299). (2) Borda/corrompido: EXISTS/COUNT fundidos sao
+  deterministas (gemeas BLOB via CAST como antes); CASE casa
+  bot_number int/texto/BLOB porque o parametro vem da propria
+  linha lida; lote vazio nao emite UPDATE. (3) Corrida/transacao:
+  trava do par segue antes da leitura fundida; contadores
+  fundidos sao neutros ao UPDATE do reverso vencido (a linha do
+  reverso nao conta em nenhum dos dois tetos); simulacao segue
+  sob a trava classic:{usuario}:{modo} com claim guardado.
+  (4) Permissoes/seguranca: sem endpoint novo, sem texto novo de
+  resposta, oraculo de bloqueio preservado (404 indistinto).
+  (5) Regressao: suite Python completa 498 arquivos — 450 verdes;
+  48 falhas pre-existentes identicas na Beta 298 (conferido arquivo
+  a arquivo: mesmos rotulos de contadores/AST antigos), nenhuma
+  nova. Node 8/8 verde.
+- [ ] Avatar do ranking online sem blob inline na primeira carga
+  segue pendente (hash ja omite repetido desde a Beta 157/298;
+  primeira carga com 100 fotos segue inline — coluna de hash/
+  endpoint dedicado fica p/ rodada propria com desenho).
+- [ ] Prova de latencia em producao (Render<->Neon) e em aparelho
+  real: pendentes do push/deploy/teste do Gabriel.
+- [x] MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas
+  (nenhum item de lista fechado nesta rodada; os itens abertos
+  restantes dependem do Gabriel/infra).
+
+## Beta 298 (fluidez e partida que funciona)
+
+- [x] Bot nunca trava: resgate 4s, backoff curto, fallback legal
+  heuristico apos falhas repetidas (tests/test_beta298.py).
+- [x] Relogio sem pulo: /state desconta vez do bot com teto;
+  cliente monotono na mesma assinatura; desistir congela e retenta.
+- [x] Desafio direto persistente 30 min p/ amigo offline/invisivel,
+  sino com aceitar/recusar, Desafiar em Amigos e so p/ amigo,
+  Google do destinatario no envio.
+- [x] Link ?join= so sai apos sucesso; retry persistente; retoma
+  apos tutorial; error_code google/active acionavel.
+- [x] Latencia: travas de escopo nos POSTs sociais quentes;
+  checagens do desafio 7->1 consulta; identidade 2->1.
+  Pendente: avatar do ranking sem blob inline (hash ja omite
+  repetido) e prova de latencia em producao.
+- [x] Largura 360px: casas Kids/ABC sem min-height forcando
+  largura; notacao rola no wrap; pos-partida 38dvh.
+  Pendente: prova em aparelho real (Gabriel/Guilherme).
 
 ## Beta 295 (revisao da 294 + adendos dos prints)
 
@@ -4589,3 +5487,136 @@ confirmar ou fazer. Atualizado na Beta 295 (2026-12-13).
 - [ ] Teste em aparelho real da 297: pendente do Gabriel (rolagem e busca).
 - [x] Conta que resgatou o codigo ADM recebe catalogo premium completo (inclusive itens futuros) + 100 pentacoins uma unica vez, retroativo e no resgate novo, sem virar admin e sem vazar p/ conta comum/promo publico.
 - [ ] Performance do servidor em producao (lentidao geral relatada 2026-12-14): frente da proxima beta, por decisao do Gabriel.
+
+## Beta 313 — latencia: teto do chat da partida dentro do INSERT (2026-12-14)
+- [x] POST /game/<id>/chat sem COUNT separado: INSERT ... SELECT guardado pelo teto (subconsulta escalar, mesmo CAST), rowcount decide sucesso/teto. Envio ok 6 -> 5 SQL no trace (sonda 312 vs 313), payloads identicos (success; 400 de teto sem gravar). Trava de escopo, participante/status e demais erros intocados.
+- [x] Conferencia 5x: (1) diff linha a linha 312->313 — so o bloco teto/INSERT de game_chat_send mudou em game.py (resto e bump de versao); (2) borda/corrompido em tests/test_beta313.py — 300a entra e 301a recusa sem gravar, BLOB envia, bot 400, waiting/abortada 400, encerrada gg 200, terceiro 403, inexistente 404, anonimo 401, invalida/vazia/longa 400; (3) corrida/transacao — INSERT guardado atomico na mesma begin_scoped_transaction de antes, recusa grava 0 linhas; (4) permissoes/seguranca/PG — participante conferido antes como sempre, valores so via placeholder, traducao do INSERT...SELECT executada no tradutor (5x ?->%s + RETURNING id do game_chat); (5) regressao suite completa + Node (numeros na entrega).
+- [x] Pinos re-travados com prova: AST normalizado do game.py nos testes 182 (7609d0a8...), 183 (c263d569...), 184 (a444b301...), 185 (8cdc12f8...) e grupo 186-215 (472c3f61...) — hash de cada normalizacao conferido igual ao pino anterior sobre a Beta 312 antes de gravar; pino 'v312'->'v313' do SW no test_beta80.
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 313).
+- [ ] Proximos candidatos menores: fundir lista+detalhes do GET /friends (exige desenho com subconsulta aninhada p/ manter o LIMIT antes do JOIN; conferir traducao PG) e demais endpoints sondados nas rodadas seguintes.
+
+## Beta 314 — latencia: lista+detalhes do GET /friends numa SELECT (2026-12-14)
+- [x] GET /friends sem a segunda SELECT de detalhes: a subconsulta DISTINCT de nomes (Beta 128) virou base de JOIN com users trazendo id/nome/rating/avatar-ou-hash (Beta 306)/capa/moldura/presenca (Betas 124/149) na mesma leitura; ordem NOCASE, LIMIT 500, DISTINCT e CAST iguais; username UNIQUE+LOWER unico impede duplicacao no JOIN. Quente com amigos 4 -> 3 SQL no trace (sonda 313 vs 314, probe314), payloads identicos campo a campo (com/sem amigos, hash errado, anonimo).
+- [x] Conferencia 5x: (1) diff linha a linha 313->314 filtrado do bump — so o bloco de list_friends mudou em social.py (+ pino AST do test_beta180 re-travado com prova e contador 4->3 do test_beta306); (2) borda/corrompido em tests/test_beta314.py (21 checks) — reciproca legada dedupada, conta apagada fora da lista, invisivel offline e online de verdade, pedido expirado fora da caixa, avatar frio integral com reparo e quente sem blob (fase 2 intacta sobre as linhas fundidas), sem amigos 3 SQL como antes, anonimo 401, guarda de fonte sem sql_placeholders na rota; (3) corrida/transacao — somente-leitura, agora num snapshot unico (lista+detalhe da mesma leitura); fase 2 do avatar segue na mesma conexao com reparo guardado como sempre; nenhuma escrita nova; (4) permissoes/seguranca/PG — sessao exigida como sempre, valores so via placeholder (3x ?), LIMIT e constante do modulo (500) como antes, traducao da forma fundida executada no tradutor (?->%s, COLLATE NOCASE->LOWER(friend), provado em teste); (5) regressao suite completa + Node (numeros na entrega).
+- [x] Pinos re-travados com prova: AST normalizado do social.py nos testes 178 (1349a492...), 179 (4a8ee6ce...) e 180 (58f4e5cb...) — hash de cada normalizacao calculado sobre a Beta 313 conferido igual ao pino anterior de cada teste antes de gravar; contador de SQL do /friends no test_beta306 atualizado 4->3; guarda de formato do test_beta128 atualizada p/ a subconsulta fundida.
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 314).
+- [ ] Proximos candidatos menores: sondar demais polls quentes restantes (ex.: /clubs e rankings ja sondados em rodadas anteriores) e seguir com medicao antes/depois.
+
+## Beta 315 — latencia: auto-abort do /state reaproveita a linha ja lida (2026-12-14)
+- [x] GET /game/<id>/state sem a releitura do auto-abort: o poll de 800 ms lia a linha completa da partida no topo (_GAME_ROW_COLUMNS) e auto_abort_idle_game relia time_initial/white_time/black_time/game_type/rated/classic_mode numa segunda SELECT na mesma requisicao. Agora o /state passa a linha pronta (clock_row=row, parametro opcional com padrao None em auto_abort_idle_game); sem ela, a leitura segue identica (caminho do /move intocado). Quente 6 -> 5 SQL no trace (sonda 314 vs 315, probe315), payloads identicos campo a campo (quente, anonimo 404, inexistente 404).
+- [x] Conferencia 5x: (1) diff linha a linha 314->315 filtrado do bump — so assinatura/corpo de auto_abort_idle_game + a chamada do /state mudaram em game.py (resto e bump de versao 314->315 + SW); (2) borda/corrompido em tests/test_beta315.py (19 checks) — aborto do primeiro lance parado pelo /state com a linha reaproveitada, treino contra bot nunca aborta, chamada direta sem clock_row (caminho do /move) aborta igual, lance fresco nao aborta, ritmo/rated em texto decidem igual, anonimo 404; (3) corrida/transacao — snapshot unico da requisicao (a mesma linha que o payload ja usa); o UPDATE do aborto segue guardado por last_move_time como sempre, e o reparo de last_move_time do /state roda antes e entra pelo parametro separado (clock_row nao contem last_move_time); nenhuma escrita nova; (4) permissoes/seguranca/PG — sem endpoint/texto novo (i18n intacto), autorizacao do /state intocada antes das leituras, nenhuma SQL nova (so a releitura removida), nada a traduzir no PostgreSQL; (5) regressao suite completa + Node (numeros na entrega).
+- [x] Pinos re-travados com prova: AST normalizado do game.py nos testes 182 (e12ab798...), 183 (393bde5f...), 184 (e63f0f5c...), 185 (fdfb9af6...) e grupo 186-215 (77e8b3de...) — hash de cada normalizacao calculado sobre a Beta 314 conferido igual ao pino anterior antes de gravar (script de re-trave com a normalizacao de cada teste); pino 'v314'->'v315' do SW no test_beta80.
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas (nenhum item fechado nesta rodada — so latencia medida, sem fechar item no papel).
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 315).
+- [ ] Proximos candidatos menores: sondar os polls restantes (ex.: /ranking/online com COUNT separado do total, 3 SQL a cada 15 s) e seguir com medicao antes/depois.
+
+## Beta 316 — latencia: total do /ranking/online fundido na SELECT (2026-12-14)
+- [x] GET /ranking/online sem COUNT separado: o total_players virou subconsulta escalar (SELECT COUNT(*) FROM users WHERE rating IS NOT NULL) AS total_players na mesma SELECT do top 100 (padrao Beta 312 no /auth/me); sem linhas ranqueadas, total 0 por definicao (o COUNT tambem daria 0). Quente anonimo 2 -> 1 SQL no trace (sonda 315 vs 316, probe316.py); logado no topo 3 -> 2; fora do top 100, 5 -> 4. Payloads e bytes identicos campo a campo (anonimo, topo, fora do top 100, sem rating, modo rapid). Ordem, LIMIT 100, presenca/selo/avatar e rank proprio intocados.
+- [x] Conferencia 5x: (1) diff linha a linha 315->316 filtrado do bump — so a subconsulta na SELECT e a leitura rows[0]['total_players'] em ranking_online mudaram em social.py (resto e bump de versao 315->316 + SW); (2) borda/corrompido em tests/test_beta316.py (9 checks) — banco sem ranqueados (ranking [] e total 0, sem 500), rating NULL fora do ranking e do total, ordem intacta, anonimo quente com 1 SQL, logado no topo rank 1, sem rating rank None, modo rapid ok; (3) corrida/transacao — somente-leitura num snapshot unico (linhas e total da mesma leitura, mais consistente que as duas leituras de antes); nenhuma escrita nova; (4) permissoes/seguranca/PG — endpoint publico e modo por whitelist como sempre, nenhum parametro novo (subconsulta sem placeholder; ?->%s do tradutor intocado), nada a traduzir de novo; (5) regressao suite completa + Node (numeros na entrega).
+- [x] Pinos re-travados com prova: AST normalizado do social.py nos testes 178 (883fe9b7...), 179 (361d167a...) e 180 (f5de3473...) — hash de cada normalizacao calculado sobre a Beta 315 conferido igual ao pino anterior antes de gravar; pino 'v315'->'v316' do SW no test_beta80.
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas (nenhum item fechado nesta rodada — so latencia medida, sem fechar item no papel).
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 316).
+- [ ] Proximos candidatos menores: sondar os polls restantes e seguir com medicao antes/depois.
+
+## Beta 317 — latencia: tetos de criacao de partida fundidos numa SELECT (2026-12-14)
+- [x] POST /game/create com os tetos conferidos em 1 SELECT: as duas contagens de _creation_limit_error (ativas white/black + waiting creator/white/black) viraram SUM(CASE...) AS active_n/waiting_n na mesma leitura, com COALESCE p/ o caso sem linhas (0 como o COUNT antigo). A funcao roda 2x por criacao (pre-checagem + reconferencia na transacao), entao eram 4 COUNTs; agora 2 leituras. Criacao ok 8 -> 6 SQL no trace (sonda 316 vs 317, probe317.py); teto de pendentes 3 -> 2; teto de ativas 2 -> 2 (curto-circuito ja parava no 1o COUNT). Payloads de erro identicos; limites (3 ativas, 10 pendentes), mensagens e campos intocados.
+- [x] Conferencia 5x: (1) diff linha a linha 316->317 filtrado do bump — so o corpo de _creation_limit_error em game.py mudou (resto e bump de versao 316->317 + SW + pinos); (2) borda/corrompido em tests/test_beta317.py (16 checks) — criacao ok com 6 SQL e a SELECT fundida 2x sem COUNT separado, teto de ativas 409 com a mensagem da 316 e so 1 SELECT (pre-checagem), teto de pendentes 409 com 2 SQL, borda 9 (2+7) cria, linha creator-only active fora da conta de ativas, waiting como white dentro da conta de pendentes, guarda de fonte sem COUNT restado; (3) corrida/transacao — as duas contagens agora vem do mesmo snapshot na mesma conexao (mais consistente que as duas leituras de antes), nos mesmos dois pontos de chamada (pre-checagem e reconferencia dentro da transacao escopada); nenhuma escrita nova; (4) permissoes/seguranca/PG — sem endpoint/texto novo, valores so via placeholder (8x ?), traducao PostgreSQL conferida via translate_sql (SUM(CASE) e CAST intactos, sem residuo de ?); (5) regressao suite completa + Node (numeros na entrega).
+- [x] Pinos re-travados com prova: AST normalizado do game.py nos testes 182 (5e2f766f...), 183 (9b556e13...), 184/185 e grupo 186-215 (0475f418...) — hash de cada normalizacao calculado sobre a Beta 316 conferido igual ao pino anterior antes de gravar (repin_ast317.py/repin_ast317b.py); pino 'v316'->'v317' do SW no test_beta80.
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas (nenhum item fechado nesta rodada — so latencia medida, sem fechar item no papel).
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 317).
+- [ ] Proximos candidatos menores: sondar os polls restantes e seguir com medicao antes/depois (ex.: contagens gêmeas do detalhe do clube).
+
+## Beta 318 — latencia: contagens de mensagens do clube fundidas numa SELECT (2026-12-14)
+- [x] GET /clubs/<id> com total + semana de club_messages em 1 SELECT: COUNT(*) AS total_n + COALESCE(SUM(CASE WHEN CAST(sent_at AS TEXT) >= ? AND < ? THEN 1 ELSE 0 END), 0) AS week_n em _club_extra_payload (social.py), mesmos predicado CAST, filtro club_id e janela _club_week_bounds. Membro quente 37 -> 36 SQL no trace (sonda 317 vs 318, probe318.py); visitante 23 -> 22; clube vazio 36 -> 35. Payloads identicos campo a campo (so o timestamp de criacao do clube difere entre as sondas); missao messages, relatorio semanal, chat50 e zeragem do visitante (Beta 138) intocados.
+- [x] Conferencia 5x: (1) diff linha a linha 317->318 filtrado do bump — so o bloco das duas contagens em social.py mudou (resto e bump de versao 317->318 em 252 arquivos + SW + pinos); (2) borda/corrompido em tests/test_beta318.py (22 checks) — SELECT fundida 1x sem nenhum COUNT separado, 3 da semana + 2 velhas fora, clube vazio 0/0 pelo COALESCE, chat50 desbloqueado com 50 no total, visitante zerado, anonimo 401 com 0 SQL, contadores 36/22/35; (3) corrida/transacao — as duas contagens vem do mesmo snapshot na mesma conexao (mais consistente que as duas leituras de antes); nenhuma escrita nova; (4) permissoes/seguranca/PG — sem endpoint/texto novo, valores so via placeholder (3x ?), traducao PostgreSQL conferida via translate_sql (COALESCE/SUM(CASE)/CAST intactos, sem residuo de ?); (5) regressao suite completa + Node (numeros na entrega).
+- [x] Pinos re-travados com prova: AST normalizado do social.py nos testes 178 (41766b49...), 179 (797e41f8...) e 180 (2dd2fdbc...) — hash de cada normalizacao calculado sobre a Beta 317 conferido igual ao pino anterior antes de gravar (repin_ast318.py/repin_ast318b.py); pino 'v317'->'v318' do SW no test_beta80; contador do clube quente no test_beta306 33 -> 32 com comentario Beta 318.
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas (nenhum item fechado nesta rodada — so latencia medida, sem fechar item no papel).
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 318).
+- [ ] Proximos candidatos menores: sondar os polls restantes e seguir com medicao antes/depois.
+
+## Beta 319 — latencia: contagens de presentes pendentes fundidas numa SELECT (2026-12-14)
+- [x] POST /gifts com pendentes do remetente + destinatario em 1 SELECT: COALESCE(SUM(CASE WHEN CAST(sender...) THEN 1 ELSE 0 END),0) AS sender_n + COALESCE(SUM(CASE WHEN CAST(recipient...) THEN 1 ELSE 0 END),0) AS recipient_n sobre (sender = ? OR recipient = ?) AND _gift_window em send_gift (social.py), mesmos predicado CAST, janela de 7 dias e tetos (20/50). Linha X->Y conta nos dois lados como nos COUNTs antigos; COALESCE da o 0 sem linhas. Envio ok 14 -> 13 SQL no trace (sonda 318 vs 319, probe319.py); teto remetente 10 -> 9; teto destinatario 10 -> 9. Payloads identicos campo a campo; duplicado 409, nao-amigo 403, debito guardado e saldo intocados.
+- [x] Conferencia 5x: (1) diff linha a linha 318->319 filtrado do bump — so o bloco das duas contagens em social.py mudou (resto e bump de versao 318->319 em 253 arquivos + SW + pinos); (2) borda/corrompido em tests/test_beta319.py (23 checks) — envio ok com 13 SQL e SELECT fundida 1x sem COUNT separado, duplicado pendente 409 sem gravar, bordas 19 envia / 20 recusa e 49 envia / 50 recusa sem gravar, 25 vencidos (30 dias) fora da janela nao contam, nao-amigo 403, anonimo 401; (3) corrida/transacao — as duas contagens vem do mesmo snapshot na mesma conexao, dentro da mesma begin_scoped_transaction user:{sender} e _lock_social_pair de sempre; nenhuma escrita nova; (4) permissoes/seguranca/PG — sem endpoint/texto novo, valores so via placeholder (4x ?), traducao PostgreSQL conferida via translate_sql (SUM(CASE)/COALESCE/CAST intactos, sem residuo de ?); (5) regressao suite completa + Node (numeros na entrega).
+- [x] Pinos re-travados com prova: AST normalizado do social.py nos testes 178 (a8cdbb92...), 179 (8ea11207...) e 180 (72e0e0e0...) — hash de cada normalizacao calculado sobre a Beta 318 conferido igual ao pino anterior antes de gravar (repin319.py); pino 'v318'->'v319' do SW no test_beta80.
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas (nenhum item fechado nesta rodada — so latencia medida, sem fechar item no papel).
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 319).
+- [ ] Proximos candidatos menores: sondar os polls restantes e seguir com medicao antes/depois.
+
+## Beta 320 — latencia: check-ins da semana fundidos na leitura do detalhe do clube (2026-12-14)
+- [x] GET /clubs/<id> com total/semana de mensagens + check-ins da semana em 1 leitura: UNION ALL rotulado ('msg'/'chk') em _club_extra_payload (social.py) — ramo msg identico ao da Beta 318 (COUNT total_n + COALESCE(SUM(CASE) week_n, 0 AS checkins_n) + ramo chk COUNT(*) de club_events kind='checkin', mesmos predicado CAST, filtro club_id e janela _club_week_bounds (seg-dom UTC). Cada ramo agregado sem GROUP BY devolve 1 linha mesmo no clube vazio. Membro quente 36 -> 35 SQL no trace (sonda 319 vs 320, probe320.py); visitante 22 -> 21; clube vazio 35 -> 34. Payloads identicos campo a campo (missao checkins progress 2 com velho/outro-kind fora, relatorio semanal 3 msg/2 check-ins, chat50 e zeramento do visitante Beta 138 intocados).
+- [x] Conferencia 5x: (1) diff linha a linha 319->320 filtrado do bump — so o bloco das contagens em social.py mudou (resto e bump de versao 319->320 em 254 arquivos + SW + pinos); (2) borda/corrompido em tests/test_beta320.py (25 checks) — UNION ALL 1x sem COUNT separado de check-ins, 2 check-ins da semana contam, 1 velho (30 d) e 1 donation da semana fora, clube vazio 0/0, chat50 desbloqueado com 50 no total, visitante zerado, anonimo 401 com 0 SQL, contadores 35/21/34; (3) corrida/transacao — as tres contagens vem do mesmo snapshot na mesma conexao (mais consistente que as duas leituras de antes); nenhuma escrita nova; (4) permissoes/seguranca/PG — sem endpoint/texto novo, valores so via placeholder (6x ?), traducao PostgreSQL conferida via translate_sql (UNION ALL/CAST/COALESCE/SUM(CASE) intactos, sem residuo de ?); (5) regressao suite completa + Node (numeros na entrega).
+- [x] Pinos re-travados com prova: AST normalizado do social.py nos testes 178 (985add8d...), 179 (7b5b9760...) e 180 (d2bd18ca...) — hash de cada normalizacao calculado sobre a Beta 319 conferido igual ao pino anterior antes de gravar (repin320.py); pino 'v319'->'v320' do SW no test_beta80; contadores do detalhe do clube atualizados em test_beta306 (32->31) e test_beta318 (36/22/35 -> 35/21/34, placeholders 3->6).
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas (nenhum item fechado nesta rodada — so latencia medida, sem fechar item no papel).
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 320).
+- [ ] Proximos candidatos menores: sondar os polls restantes e seguir com medicao antes/depois.
+## Beta 321 — Voltar ao Menu garantido no fim da partida (prioridade do Gabriel, 2026-12-14)
+- [x] Botao Voltar ao Menu visivel e clicavel ao fim da partida em todos os modos/fins (bot, online, Bermuda; mate, desistir, empate, tempo, aborto), celular/tablet/PC, sem rolar e sem sobreposicao, primeiro botao da folha pos-partida. Reproduzido ANTES em Chromium (replica com HTML/CSS reais) e jsdom (JS real): (1) PC — sticky do botao preso a caixa da folha (~280px) soltava ao rolar o painel (~600px de notacao): topo relativo -321 no fim da rolagem; (2) timeout — #timeout-back-bar em fluxo ficava abaixo da dobra no celular com a barra em jogo escondida; (3) foco — com CapybaraBeta ausente, beta-focus ficava apos o fim e o painel seguia display:none (jsdom 320: beta-focus=true depois; 321: false).
+- [x] Correcao minima (so visibilidade; regra suprema do Gabriel): CSS desktop — folha inteira sticky no topo do painel + wrapper com altura do conteudo (flex:none) p/ a faixa do sticky ser o painel inteiro (medido depois: topo relativo 17 ate o fim dos 765px); CSS <=1023px — #timeout-back-bar:not(.hidden) fixa na base (z das barras) so visivel; CSS geral — #post-game-controls:not(.hidden){display:flex} sem depender do .flex do Tailwind; JS — remove beta-focus direto apos exitFocus, scrollIntoView nearest guardado no botao e na barra do timeout. Nenhum texto novo (sem i18n novo), nenhum endpoint, Kids intocado, offline preservado (SW v321).
+- [x] Conferencia 5x: (1) diff linha a linha 320->321 filtrado do bump — so 3 blocos CSS (capybara-beta.css) + 3 blocos JS (index.html) alem do bump de versao (252 arquivos, padrao das rodadas); (2) borda/corrompido — tests/test_beta321.py (21 checks) + jsdom com JS real nos 3 caminhos (foco ligado via CapybaraBeta real, foco presetado sem CapybaraBeta, timeout) sem excecao e com painel/botoes visiveis; Chromium replica 360x740/768x1024/1280x800 (pos-partida clicavel no centro, timeout fixo visivel, desktop grudado ate o fim); (3) corrida/transacao — nenhuma escrita; scrollIntoView nearest e no-op quando ja visivel (mobile fixo) e so rola o recipiente necessario (PC); remove beta-focus idempotente apos o exitFocus (se o script externo voltar, o toggle segue dono do estado); (4) permissoes/seguranca — sem endpoint/texto novo, sem afrouxar nada (botao segue backToLobby, folha segue pos-partida); (5) regressao suite completa na 321: 500 verdes / 21 falhas pre-existentes frontend (mesmas da 320) / 0 novas — as 27 diferencas iniciais eram pinos de versao/CSS/JS re-travados com motivo (12 auditorias SW rodaram antes do repin e passam isoladas; 14 frontend re-travados: mapa z-index 167, par identico 169, regras 617->620 em 174-178, mapa de vencedores 2106->2119/hash fe5844fb/1669 decls em 184-187 com o metodo conferido reproduzindo os pinos da 320, classList 442 em 205, var() 63 em 206, scrollIntoView 6 em 289) e 1 flaky de timing (test_beta147_backend, credito de 0,1 s, verde isolado). Node 8/8.
+- [x] Pinos re-travados com motivo: test_beta294_identity (folha static -> sticky da Beta 321, intento preservado); pinos de versao ?v=beta321/shell-v321/beta.321 nos testes de auditoria/frontend (padrao de toda beta).
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas (nenhum item fechado no papel — correcao de bug com prova local).
+- [ ] Prova em aparelho real: pendente do Gabriel (subir so a 321, que inclui a 320).
+
+## Beta 322 — latencia: rating+identidade do ranking Bermuda fundidos numa SELECT (2026-12-14)
+- [x] GET /classic/ranking com rating do perfil + identidade propria em 1 leitura: UNION ALL rotulado ('rating'/'me') em classic_ranking (user.py) — ramo rating com o mesmo predicado CAST(username/mode) e LIMIT 1, ramo me com o mesmo CAST em users e LIMIT 1; rating volta como TEXTO p/ o _safe_int aplicar a mesma regra ao valor cru. Bots e jogadores na mesma conexao (snapshot unico; antes a segunda metade abria outra conexao so p/ jogadores+identidade). Quente 10 -> 9 SQL e 5 -> 4 conexoes no trace (sonda 321 vs 322); frio 41 -> 40. Payloads identicos campo a campo (blitz, rapid/en, modo invalido, rating 'abc' -> 400, rating texto '725' -> 725, compare322 entre as copias 321/322).
+- [x] Conferencia 5x: (1) diff linha a linha 321->322 filtrado do bump — so o bloco do classic_ranking em user.py mudou (UNION + remocao do 2o with/SELECT de identidade), resto e bump de versao 321->322 em 249 arquivos + SW + docs + tests/test_beta322.py novo; (2) borda/corrompido em tests/test_beta322.py (21 checks) — quente 9 SQL/4 conexoes com UNION 1x e nenhum SELECT separado, player com nome/capa/moldura atuais, 711 bots, jogador na lista, rating 'abc' -> 400, rating texto '725' -> 725, gemea BLOB do perfil 200 com rating de uma das linhas, ramos ausentes no UNION direto (0 linhas / so ramo me), anonimo 401, modo invalido -> blitz; (3) corrida/transacao — somente-leitura num snapshot unico na mesma conexao (mais consistente que as duas conexoes de antes); ensure/simulate seguem antes, intocados; nenhuma escrita nova; (4) permissoes/seguranca/PG — sem endpoint/texto novo, valores so via placeholder (3x ?), traducao PostgreSQL conferida via translate_sql (UNION ALL/CAST/LIMIT 1 intactos, sem residuo de ?; LIMIT 1 por ramo impede erro de linha multipla no PostgreSQL com gemea em users/perfis); (5) regressao suite completa na 322: 500 verdes / 21 falhas pre-existentes frontend (mesmas da 321; test_beta209_frontend conferido com as MESMAS falhas nas copias 321 e 322) / 0 novas — as 40 diferencas da 1a passada eram DBs de teste residuais em /tmp e DATABASE_PATH nao exportado no runner caseiro; re-rodadas isoladas com DATABASE_PATH fresco por teste, as 40 passam (105/107/114/117/119/123/124/129 com DB limpo; 120/146-150/159/225/226/305/56/58/59/68/69/71/72/86-93/97/99/persistence/store_readiness com DATABASE_PATH explicito; 289_final_b/c e 294_identity conferidos a parte). Node 8/8.
+- [x] Pinos re-travados com prova: apenas pinos de versao do bump em massa (beta.322/?v=beta322/shell-v322/'beta322'/'v322' em 249 arquivos de codigo/testes; historico .md e referencias a tests/test_beta321.py intactos por desenho). Nenhum pino de AST do user.py existe nos grupos 178-215 (social/game/auth) — a suite completa confirma.
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas (nenhum item fechado nesta rodada — so latencia medida, sem fechar item no papel).
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 322, que inclui a 321).
+- [ ] Proximos candidatos menores: sondar os polls restantes e seguir com medicao antes/depois (ex.: /clubs/list com a leitura de clubes do usuario fundivel via EXISTS; leitores de 1 linha restantes).
+
+## Beta 323 — latencia: "sou membro?" do /clubs/list fundido via EXISTS (2026-12-14)
+- [x] GET /clubs/list logado com a membership do usuario na SELECT principal: coluna is_mine via EXISTS(SELECT 1 FROM club_members cm WHERE CAST(cm.username AS TEXT) = CAST(? AS TEXT) AND cm.club_id = clubs.id) em clubs_list (social.py), mesmo predicado CAST de antes; anonimo (sem username) usa literal 0 AS is_mine, sem placeholder. O ? do EXISTS precede os placeholders do WHERE na ordem posicional (params = [username] + LIKEs + rating do recommended). Quente 4 -> 3 SQL (recommended 5 -> 4) no trace, mesma conexao/snapshot (sonda probe323, 322 vs 323). Payloads identicos campo a campo (membro com publico completo, lider com privado completo + is_leader, nao-membro com privado oculto no cartao de visita da Beta 134, busca q, ranking, recommended, anonimo 401).
+- [x] Conferencia 5x: (1) diff linha a linha 322->323 filtrado do bump — so o bloco do clubs_list em social.py mudou (EXISTS + params + remocao da leitura separada de club_members + _hidden/is_member via is_mine); resto e bump de versao 322->323 (0.9.0-beta.323, forma escapada em regex, ?v=beta323, shell-v323, 'beta323', 'v323' no test_beta80) + docs + tests/test_beta323.py novo; (2) borda/corrompido em tests/test_beta323.py (19 checks) — quente 3 SQL com EXISTS 1x e nenhum SELECT separado, gemea BLOB de username em club_members mantem is_member via CAST, privado oculto p/ nao-membro e completo p/ lider, anonimo 401, busca/ranking/recommended; (3) corrida/transacao — somente-leitura num snapshot unico (mais consistente que as duas leituras de antes na mesma conexao); nenhuma escrita nova; (4) permissoes/seguranca/PG — sem endpoint/texto novo, username so da sessao, valores so via placeholder (1x ? no EXISTS), traducao PostgreSQL conferida via translate_sql (EXISTS/CAST intactos, sem residuo de ?); (5) regressao suite completa na 323: 502 verdes / 21 falhas pre-existentes frontend (mesmas da 322 — test_beta209_frontend e test_beta165_frontend conferidos com FALHAs identicas nas copias 322 e 323) / 0 novas. As diferencas da 1a passada eram pinos de versao/AST do bump re-travados com prova (abaixo) + 2 flakies de DB residuo em /tmp (test_beta141_audit e test_time_controls verdes isolados com DATABASE_PATH fresco). Node 8/8; tests/test_beta321.py PASS na 323 (botao Voltar ao Menu intocado).
+- [x] Pinos re-travados com prova: AST normalizado do social.py nos testes 178 (0aa97ab9...), 179 (a49b79dd...) e 180 (62069c92...) — hash de cada normalizacao calculado sobre a Beta 322 conferido igual ao pino anterior antes de gravar (repin323.py, prova nas 3); rotulos dos checks ganharam "(re-travado Beta 323: /clubs/list EXISTS fundido)"; pino 'v322'->'v323' do SW no test_beta80_audit; pinos de asset ?v=beta323 nos testes 99/127 (forma ?v=betaNNN, sem o prefixo 0.9.0-).
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas (nenhum item fechado nesta rodada — so latencia medida, sem fechar item no papel).
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 323, que inclui 322 e 321).
+- [ ] Proximos candidatos menores: sondar os polls restantes e seguir com medicao antes/depois (leitores de 1 linha restantes, ex.: rating do recommended do /clubs/list via subquery escalar).
+
+## Beta 324 — latencia: rating do recomendado do /clubs/list fundido via subquery escalar (2026-12-14)
+- [x] GET /clubs/list?sort=recommended com o rating do usuario na propria ORDER BY: subquery escalar `(SELECT CASE WHEN COALESCE(CAST(rating AS INTEGER), 400) > 1000000000000000 OR ... < -1000000000000000 THEN 400 ELSE COALESCE(...) END FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT) LIMIT 1)` em clubs_list (social.py), mesmo predicado CAST e mesmo COALESCE de antes; o teto de magnitude do _safe_int (abs > 10^15 volta ao fallback) refeito no SQL sobre o valor ja castado. Sem linha de usuario a subquery vem NULL e os dois primeiros termos da ordenacao (recruiting_open, ABS) viram constantes via CASE WHEN ... IS NULL, caindo na ordenacao padrao (member_count DESC, id ASC) como o ramo `my_rating is None` de antes. Os 3 ? da subquery vem apos EXISTS/WHERE na ordem posicional. Recommended 4 -> 3 SQL no trace em todas as variantes (sonda probe324, 323 vs 324), mesma conexao/snapshot. Payloads identicos campo a campo, ordem incluida (rating 900, 'zzz', NULL, gigante, '725', padrao, ranking, busca, anonimo 401).
+- [x] Conferencia 5x: (1) diff linha a linha 323->324 filtrado do bump — so o bloco do clubs_list em social.py mudou (subquery escalar + CASEs da ORDER BY + params; remocao do SELECT separado de rating e do _safe_int local); resto e bump de versao 323->324 (0.9.0-beta.324, ?v=beta324, shell-v324, 'beta324', 'v324' no test_beta80) + docs + tests/test_beta324.py novo + contador do recommended no test_beta323 (4->3); (2) borda/corrompido em tests/test_beta324.py — recomendado com 5 clubes de min_rating/recruiting/member_count distintos: rating 900 ordena exato>perto>empate por membros>fechado por ultimo, 'zzz' CAST 0, NULL 400, gigante '999...9' volta a 400 pelo teto (sem a ordem invertida do valor cru), texto '725' CAST 725, gemea BLOB de username em club_members mantem is_member via CAST, privado oculto p/ nao-membro e completo p/ lider, anonimo 401; (3) corrida/transacao — somente-leitura num snapshot unico na mesma conexao (mais consistente que as duas leituras de antes); nenhuma escrita nova; (4) permissoes/seguranca/PG — sem endpoint/texto novo, username so da sessao, valores so via placeholder (6x ? conferidos no translate_sql: EXISTS + 2 LIKEs + 3 subqueries, CASE/LIMIT 1/CAST intactos, sem residuo de ?); (5) regressao suite completa na 324: 524 arquivos — 503 verdes / 21 falhas pre-existentes frontend (mesmas da 323, conferidas identicas nas copias 323 e 324: test_beta209_frontend seletores 125, test_beta165_frontend !important/z-index, test_beta182_frontend 620 regras/1669 declaracoes) / 0 novas. A 1a passada paralela deu 480/44: 23 diferencas eram o padrao escapado `0\.9\.0-beta.323` (ultimo ponto sem escape) esquecido no bump inicial em 35 testes frontend — corrigido e re-rodados isolados com DATABASE_PATH fresco, os 23 passam (incl. flakies de timing test_beta147_backend e test_time_controls, verdes isolados como nas rodadas anteriores). Node 8/8 + node --check em static/*.js. tests/test_beta321.py PASS na 324 (botao Voltar ao Menu intocado), tests/test_beta323.py PASS com o contador atualizado.
+- [x] Pinos re-travados com prova: AST normalizado do social.py nos testes 178/179/180 (repin324.py, hash da 323 conferido igual ao pino anterior antes de gravar o novo da 324); pino 'v323'->'v324' do SW no test_beta80_audit; contador de SQL do recommended no test_beta323 (4->3); contador de usos de CLUB_RATING_FALLBACK nos testes 178/180 (19->21: +4 na subquery escalar, -2 do SELECT/_safe_int removidos); padrao escapado `0\.9\.0-beta.323`->324 em 35 testes frontend (forma com o ultimo ponto sem escape, pega pela 1a passada da suite).
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas (nenhum item fechado nesta rodada — so latencia medida, sem fechar item no papel).
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 324, que inclui 323, 322 e 321).
+- [ ] Proximos candidatos menores: sondar os polls restantes e seguir com medicao antes/depois.
+
+## Beta 325 — latencia: meu rank do /ranking/online fundido numa SELECT (2026-12-14)
+- [x] GET /ranking/online com o rank proprio na mesma leitura: para usuario logado fora do top 100, id/rating e a contagem de quem esta a frente vem numa SELECT so — `(SELECT COUNT(*) FROM users u2 WHERE CAST(u2.rating AS INTEGER) > CAST(users.rating AS INTEGER) OR (CAST(u2.rating AS INTEGER) = CAST(users.rating AS INTEGER) AND u2.id < users.id)) AS ahead` com LIMIT 1, mesmo CAST e mesmo desempate por id (Beta 95). Se o rating gravado for texto corrompido e o saneado (_safe_int, Beta 86) divergir do CAST, o COUNT legado roda com o valor saneado (fallback, payload identico). Medido local (sonda probe325, 324 vs 325): logado fora do top 100 4 -> 3 SQL em blitz/rapid/bullet (rating inteiro, texto '725', float e BLOB numerico); rating NULL 3 -> 3 (rank None, total 107); 'zzz' e '1_000' 4 -> 4 pelo fallback; gigante satura o CAST e cai no topo (2 SQL, rank 1, inalterado); anonimo quente 1 SQL, topo 2 SQL, vazio 3 SQL — todos inalterados. Payloads identicos campo a campo nos 18 cenarios (a menos do flag online de presenca, nao tocado pela mudanca). Snapshot unico na mesma conexao; nenhuma escrita nova. Botao Voltar ao Menu da 321 intocado (tests/test_beta321.py PASS na 325); Kids intocado (diff so ?v= do bump); sem texto/endpoint/i18n novo.
+- [x] Conferencia 5x: (1) diff linha a linha 324->325 filtrado do bump — so o bloco do ranking_online em social.py mudou (SELECT fundida + gate saneado==CAST + fallback legado verbatim); resto e bump de versao 324->325 (0.9.0-beta.325, ?v=beta325, shell-v325, 'beta325', 'v325' no test_beta80, forma escapada beta\.325) em 252 arquivos + docs (changelog/LISTA R33/REQUISITOS) + tests/test_beta325.py novo; (2) borda/corrompido em tests/test_beta325.py (20 checks): fonte sem o SELECT separado, COUNT legado 1x, gate presente; PG via translate_sql (1 placeholder, CAST/LIMIT 1 intactos); comportamento com 105 ranqueados sinteticos: anonimo 1 SQL total 108, rank 1/rank 2 no topo, fora do top 100 rank 108 com 3 SQL, rapid igual, NULL rank None total 107, 'zzz'/'1_000' rank 108 pelo saneado no fallback com 4 SQL, '725' fundido com 3 SQL, gigante rank 1 pela saturacao do CAST; (3) corrida/transacao — leitura unica em snapshot (mais consistente que as duas leituras sequenciais de antes); nenhuma escrita nova; (4) permissoes/seguranca/PG — sem endpoint/texto novo, username so da sessao, valores so via placeholder (1x ? conferido no translate_sql da forma fundida completa: subconsulta correlata/CAST/LIMIT 1 intactos, sem residuo de ?); (5) regressao suite completa na 325: 525 arquivos — 1a passada 489 verdes/36 falhas: 11 eram o topo do changelog ainda na 324 (audits 136-141, learning 235-238, asset 285 — escritos antes da re-rodada), 152 (timing 250x711 sob carga paralela) e 169 (fronteira de 89 s da presenca) flakies de carga, 147_backend e time_controls flakies conhecidos; re-rodados isolados com DATABASE_PATH fresco, os 15 passam. Final: 504 verdes / 21 falhas pre-existentes frontend (165/166/179-183/209-222, mesmas da 324) / 0 novas. Node 8/8 + node --check em static/*.js. tests/test_beta321.py PASS na 325 (botao Voltar ao Menu intocado).
+- [x] Pinos re-travados com prova: AST normalizado do social.py nos testes 178/179/180 (repin325.py, hash da 324 conferido igual ao pino anterior nas 3 antes de gravar o novo da 325: 1041f4d5.../1a7b35ca.../1b498dc9...); bump 324->325 nas formas literais em 252 arquivos de codigo/teste (docs .md fora do bump, historico preservado).
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas (nenhum item fechado nesta rodada — so latencia medida, sem fechar item no papel).
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 325, que inclui 324, 323, 322 e 321).
+- [ ] Proximos candidatos menores: sondar os polls restantes e seguir com medicao antes/depois.
+
+## Beta 326 — latencia: COUNT e status do jogo fundidos na SELECT da vaga da fila ranqueada (2026-12-14)
+- [x] GET /matchmaking/ranked/status com waiting_same_tc (COUNT dos waiting do mesmo ritmo) e game_status (status do jogo pareado) como subqueries na SELECT da propria vaga em ranked_queue_status (game.py) — mesmos predicados CAST de antes; o CASE do COUNT espelha _as_text(NULL)='' do COUNT legado. O gate _cast_fiel so usa o valor fundido quando CAST(x AS TEXT) == _as_text(x) por construcao (texto, NULL ou BLOB utf-8 valido); BLOB invalido e numeros rodam o SELECT/COUNT legado verbatim (mesmo padrao de gate da Beta 325). Medido local (sonda probe326, 325 vs 326): waiting 9-10 -> 8-9 SQL por poll (~2 s), matched ativo/BLOB 7 -> 6, matched finalizado/inexistente 8 -> 7 (SELECT fundida + DELETE), idle 14 -> 14 (1a chamada com varredura, inalterado), anonimo 0 -> 0, tc BLOB invalido 8 -> 8 pelo COUNT legado. Payloads identicos campo a campo nos 12 cenarios (a menos de queued_seconds, relogio). Snapshot unico na mesma conexao; nenhuma escrita nova alem do DELETE existente do matched sem jogo ativo. Botao Voltar ao Menu da 321 intocado (tests/test_beta321.py PASS na 326); Kids intocado (diff so ?v= do bump); sem texto/endpoint/i18n novo.
+- [x] Conferencia 5x: (1) diff linha a linha 325->326 filtrado do bump — so o bloco do ranked_queue_status em game.py mudou (2 subqueries + _cast_fiel + ramos com fallback legado); resto e bump de versao 325->326 (0.9.0-beta.326, ?v=beta326, shell-v326, 'beta326', 'v326' no test_beta80, forma escapada beta\.326) em 253 arquivos + docs (changelog/LISTA R34/REQUISITOS) + tests/test_beta326.py novo; (2) borda/corrompido em tests/test_beta326.py (24 checks): fonte com as 2 subqueries + gate + legados 1x cada; PG via translate_sql (1 placeholder, COUNT/CASE/rq2 intactos); comportamento — anonimo 401 0 SQL, idle quente 6 SQL, waiting sozinho/com outros (3)/tc BLOB valido (2) sem COUNT separado no trace, tc BLOB invalido waiting_players 1 pelo COUNT legado no trace, matched ativo e game_id BLOB valido matched sem SELECT separado de games (6 SQL == idle), matched finalizado/inexistente idle + vaga apagada (idle+DELETE), allow_other=1 mantido; (3) corrida/transacao — leitura unica em snapshot (mais consistente que as leituras sequenciais de antes); rematch segue recebendo a vaga ja lida (Beta 308) e o DELETE do matched sem jogo ativo segue so da propria vaga (Beta 129); nenhuma escrita nova; (4) permissoes/seguranca/PG — sem endpoint/texto novo, username so da sessao, valores so via placeholder (1x ? conferido no translate_sql da forma fundida completa: subqueries correlatas/CAST/CASE intactos, sem residuo de ?); (5) regressao suite completa na 326: 526 arquivos — 1a passada paralela 472 verdes/54 falhas: 30 eram pinos AST do game.py nos testes backend 184-215 (re-travados com prova via repin326b.py, hash da 325 conferido igual ao pino anterior em cada um antes de gravar o da 326), 21 frontend pre-existentes (165/166/179-183/209-222, FALHAs conferidas identicas nas copias 325 e 326 no test_beta209_frontend) e 3 flakies de carga conhecidos (test_beta141_audit analise deterministica, test_beta147_backend e test_time_controls timing). Re-rodados isolados com DATABASE_PATH fresco, os 33 (30 repinados + 3 flakies) passam. Final: 505 verdes / 21 falhas pre-existentes frontend / 0 novas. Node 8/8 + node --check em static/*.js. tests/test_beta321.py PASS na 326 (botao Voltar ao Menu intocado).
+- [x] Pinos re-travados com prova: AST normalizado do game.py nos testes 182/183 (repin326.py: 2262db03.../afd8304d...) e nos testes backend 184-215 (repin326b.py, _hash_normalizado() de cada arquivo: hash da 325 conferido igual ao pino anterior nos 30 antes de gravar o novo da 326 — 87d94c96... no 184, df91e22d... no 185, 3bb9b3f6... nos demais).
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas (nenhum item fechado nesta rodada — so latencia medida, sem fechar item no papel).
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 326, que inclui 325, 324, 323, 322 e 321).
+- [ ] Proximos candidatos menores: sondar os polls restantes e seguir com medicao antes/depois.
+
+## Beta 327 — latencia: rating do cabecalho do /state reusado da leitura dos dois lados (2026-12-14)
+- [x] GET /game/<id>/state (poll de 800 ms) com o describe_ratings inicial reusando as linhas ja lidas no poll: a SELECT de identidade dos dois lados (game.py) ja traz rating/calib2_games (sem SQL novo) e os perfis Bermuda dos dois vem num unico `IN (?, ?)` com CAST(mode); contra bot, a leitura do humano traz rating/calib2_games na mesma SELECT (era player_identities + SELECT separado do describe). Os parametros pre_* do describe_ratings (core/rating.py) tem a sentinela RATING_PRE_NOT_READ como padrao (= legado SQL de sempre) e None explicito = linha confirmadamente inexistente na leitura previa. Reuso so com exatamente 0/1 linha por conta (gemeo volta ao legado) e, contra bot, so quando o humano lido e o ator; as chamadas pos-liquidacao (retry de liquidacao incompleta e encerramento neste poll) seguem SEM os parametros, relendo o rating novo. Medido local (sonda probe327, 326 vs 327): PvP online quente 6 -> 4 SQL, PvP Bermuda 7 -> 5, bot online 4 -> 3, bot Bermuda 5 -> 4, adversario sem conta 5 -> 3; espectador 4 e anonimo 1 inalterados. Payloads identicos campo a campo nos 10 cenarios (a menos dos relogios, +-1 s). Botao Voltar ao Menu da 321 intocado (tests/test_beta321.py PASS na 327); Kids intocado (diff so ?v= do bump); sem texto/endpoint/i18n novo.
+- [x] Conferencia 5x: (1) diff linha a linha 326->327 filtrado do bump — so os blocos do /state em game.py (SELECT de identidade estendida, IN de perfis, leitura do humano do bot, chamada inicial com pre_*) e o describe_ratings em rating.py (sentinela + 4 parametros opcionais com fallback legado) mudaram; resto e bump de versao 326->327 (0.9.0-beta.327, ?v=beta327, shell-v327, 'beta327', 'v327' no test_beta80, forma escapada beta\.327) em 254 arquivos + docs (changelog/LISTA R35/REQUISITOS) + tests/test_beta327.py novo + contadores de SQL do /state nos testes 307 (5->3 quente, 6->4 sem parametro) e 315 (5->4) atualizados com a medicao + pinos AST do game.py re-travados; (2) borda/corrompido em tests/test_beta327.py (26 checks): fonte com a SELECT estendida, reuso so na chamada inicial (3 chamadas no total, 2 pos-liquidacao sem pre), sentinela presente; PG via translate_sql (identidade 2 placeholders, perfis IN 3, humano 1, sem residuo de ?); comportamento — espectador display_ratings vazio com 4 SQL, PvP online branco (725/900) e preto (900/725, calibrating) sem SELECT de rating no trace com SQL <= espectador, PvP Bermuda (800/650) com 1 SELECT de perfis IN e SQL <= espectador+1, Bermuda sem perfil None/None calibrating, bot online (725/1200) e bot Bermuda (800/1500) sem SELECT separado, adversario fantasma opp None, rating corrompido texto ('abc'->400, '725'->725), describe sem pre rele fresco apos UPDATE (725->730), gemeo BLOB de perfil Bermuda cai no legado com payload igual ao describe legado e SELECT legado no trace (gemeo de username nem existe: o indice unico de lower(username) recusa o INSERT, provado na sonda); (3) corrida/transacao — reuso so na 1a chamada, antes de qualquer escrita do poll (avatar fase 2 e somente-leitura; reparo/timeout/terminal/resgate escrevem depois e as chamadas pos-liquidacao releem frescas na mesma conexao, como sempre); nenhuma escrita nova; (4) permissoes/seguranca/PG — sem endpoint/texto novo, linhas reusadas sao as dos dois lados ja expostos no cabecalho do proprio poll, valores so via placeholder (conferidos no translate_sql das 3 SELECTs novas); (5) regressao suite completa na 327: 527 arquivos — 1a passada paralela 502 verdes/25 falhas: 21 frontend pre-existentes (165/166/179-183/209-222, mesmas da 326 — FALHAs do test_beta209_frontend conferidas identicas modulo versao nas copias 326 e 327), contadores de SQL do /state nos testes 307 e 315 (atualizados 5->3/6->4 e 5->4 com a medicao da sonda, re-rodados isolados passam) e 2 flakies de carga conhecidos (test_beta147_backend credito parcial e test_time_controls teto de 0,25 s, verdes isolados com DATABASE_PATH fresco). Final: 506 verdes / 21 falhas pre-existentes frontend / 0 novas. Node 8/8 + node --check em static/*.js. tests/test_beta321.py PASS na 327 (botao Voltar ao Menu intocado).
+- [x] Pinos re-travados com prova: AST normalizado do game.py nos testes 182/183 (repin327.py: b66570fe.../f6cf9a78..., hash da 326 conferido igual ao pino anterior antes de gravar) e nos testes backend 184-215 (repin327b.py, 30 arquivos: hash da 326 conferido igual ao pino anterior em cada um antes de gravar o novo da 327 — f818664e...); contadores de SQL do /state nos testes 307/315 atualizados com medicao (probe327) e re-rodados isolados verdes.
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas (nenhum item fechado nesta rodada — so latencia medida, sem fechar item no papel).
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 327, que inclui 326, 325, 324, 323, 322 e 321).
+- [ ] Proximos candidatos menores: sondar os polls restantes e seguir com medicao antes/depois.
+
+## Beta 328 — latencia: /friends com amigos e pedidos recebidos fundidos numa SELECT (2026-12-14)
+- [x] GET /friends com amigos confirmados (com detalhes) e pedidos recebidos pendentes numa SELECT so com UNION ALL (padrao das Betas 310/311) em list_friends (social.py): cada ramo mantem o proprio ORDER BY/LIMIT dentro da subconsulta (amigos: DISTINCT + nome COLLATE NOCASE, LIMIT 500, JOIN users com detalhes/avatar conforme opt-in; pendentes: created_at DESC, sender DESC, LIMIT 50, JOIN users) e o ROW_NUMBER() OVER grava a posicao de cada ramo nas mesmas chaves de ordenacao; o ORDER BY externo (kind, seq) devolve as duas listas na ordem original. Colunas que so um ramo usa voltam NULL no outro e o payload ignora as do ramo alheio (sender do pendente vem na coluna 'friend'). Medido local (sonda probe328, 327 vs 328): 3 -> 2 SQL por chamada nos cenarios principal, vazio e so-pendentes; 4 -> 3 com o opt-in de avatar_hashes (Beta 306); conexoes inalteradas (2). Payloads identicos campo a campo nos 4 cenarios (inclui duplicado reciproco dedupado, remetente/amigo apagados fora, pendente velho fora da TTL de 30 dias e futuro fora da tolerancia de 1 dia). Snapshot unico na mesma conexao (antes eram 2 statements); nenhuma escrita nova. Botao Voltar ao Menu da 321 intocado (tests/test_beta321.py PASS na 328); Kids intocado (diff so ?v= do bump); sem texto/endpoint/i18n novo.
+- [x] Conferencia 5x: (1) diff linha a linha 327->328 filtrado do bump — so o bloco do list_friends em social.py mudou (SELECT fundida + f_rows/inc_rows separados por kind + leitura do sender pela coluna friend); resto e bump de versao 327->328 (0.9.0-beta.328, ?v=beta328, shell-v328, 'beta328', 'v328' no test_beta80, forma escapada beta\\.328) em 255 arquivos + docs (changelog/LISTA R36/REQUISITOS) + tests/test_beta328.py novo + contadores de SQL do /friends nos testes 306 (3->2) e 314 (3->2 nos 3 checks) atualizados com a medicao + pinos AST do social.py re-travados; (2) borda/corrompido em tests/test_beta328.py (21 checks): fonte com os 2 ROW_NUMBER, sem a SELECT avulsa de pendentes, 1 UNION ALL de SQL; PG via translate_sql da forma fundida (2 placeholders, sem COLLATE cru, ROW_NUMBER preservado); comportamento — amigos em ordem NOCASE com reciproco deduplicado e apagado fora, pendentes DESC por created_at com apagado/velho/futuro fora, detalhes com nome/capa/moldura atuais, quente 2 SQL com 1 SELECT fundida no trace e sem a avulsa, opt-in com as mesmas listas, vazio com listas vazias e 2 SQL; (3) corrida/transacao — leitura unica em snapshot (mais consistente que os 2 statements sequenciais de antes: um pedido aceito entre as leituras nao aparece mais nas duas listas); nenhuma escrita nova; (4) permissoes/seguranca/PG — sem endpoint/texto novo, mesmo rate limit e mesma sessao, username so via placeholder (4x ? na ordem dos ramos), ROW_NUMBER()+COLLATE NOCASE viram LOWER() no translate_sql sem DISTINCT no nivel da janela; (5) regressao suite completa na 328: 528 arquivos — 1a passada paralela 490 verdes/38 falhas: 21 frontend pre-existentes (165/166/179-183/209-222, mesmas da 327), 9 de changelog ainda no topo 327 (audits 136-141, learning 235-238, asset 285 — corrigidos com a entrada da 328 no BETA_CHANGELOG.md), 3 pinos AST do social.py nos testes 178/179/180 (re-travados com prova via repin328.py), 4 contadores de SQL do /friends nos testes 306/314 (atualizados 3->2 com a medicao da sonda) e 1 flake de carga conhecido (test_time_controls). Re-rodados isolados com DATABASE_PATH fresco, os 17 passam. Final: 507 verdes / 21 falhas pre-existentes frontend / 0 novas. Node 8/8 + node --check em static/*.js. tests/test_beta321.py PASS na 328 (botao Voltar ao Menu intocado).
+- [x] Pinos re-travados com prova: AST normalizado do social.py nos testes 178/179/180 (repin328.py: hash da 327 conferido igual ao pino anterior nas 3 antes de gravar o novo da 328 — 2b721dd4.../1326cf12.../485bff14...); contadores de SQL do /friends nos testes 306/314 atualizados com medicao (probe328) e re-rodados isolados verdes.
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas (nenhum item fechado nesta rodada — so latencia medida, sem fechar item no papel).
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 328, que inclui 327, 326, 325, 324, 323, 322 e 321).
+- [ ] Proximos candidatos menores: sondar os polls restantes e seguir com medicao antes/depois.
+
+## Beta 329 — latencia: nome do remetente do chat da partida na propria SELECT (2026-12-14)
+- [x] GET /game/<id>/chat com o display_name do remetente como subconsulta escalar com LIMIT 1 na propria SELECT de mensagens em game_chat_list (game.py), padrao da Beta 322: era um player_identities separado por poll de 6 s em toda partida PvP (sessao + participante + mensagens + identidades = 4 SQL quentes). Sem linha em users a subconsulta devolve NULL e o payload cai p/ o username (mesmo fallback do player_identities); display_name vazio tambem cai p/ o username. Medido local (sonda probe329, 328 vs 329, 25 endpoints): 4 -> 3 SQL por chamada no chat; payload identico (unica diferenca entre as sondas: created_at do relogio). LIMIT 1 evita erro de linha multipla no PostgreSQL com gemea legada e nao duplica mensagem (diferente de JOIN).
+- [x] Conferencia 5x: (1) diff linha a linha 328->329 filtrado do bump — so o bloco do game_chat_list em game.py mudou (coluna sender_name na SELECT + saida do player_identities + fallback no payload); resto e bump de versao 328->329 em 256 arquivos + docs (changelog/LISTA R37/REQUISITOS) + tests/test_beta329.py novo + pinos AST do game.py re-travados; (2) borda/corrompido em tests/test_beta329.py (20 checks): fonte com a subconsulta e sem o player_identities avulso, PG via translate_sql (3 placeholders, LIMIT 1 preservado), bloqueado fora da lista, nomes atuais, remetente apagado com fallback, has_more/next_after, pagina cheia 100+has_more e resto de 8, quente 3 SQL com 1 SELECT de mensagens e sem a SELECT avulsa de identidades, erros intactos (anonimo 401, bot 400, nao-participante 403, inexistente 404); (3) corrida/transacao — leitura somente-leitura num snapshot unico (antes mensagens e identidades eram 2 statements na mesma conexao; um nome trocado entre eles podia sair inconsistente por um poll); nenhuma escrita nova; (4) permissoes/seguranca/PG — sem endpoint/texto novo, mesmo rate limit e mesma sessao, sender so correlacionado via CAST (sem placeholder novo); (5) regressao suite completa na 329: 529 arquivos — 1a passada paralela 464 verdes/65 falhas: 21 frontend pre-existentes identicas as da 328 (165/166/179-183/209-222), 9 de changelog ainda no topo 328 (corrigidos com a entrada da 329), 33 pinos AST do game.py nos testes 182-215 (re-travados com prova via repin329.py: hash da 328 conferido igual ao pino anterior nos 33 antes de gravar o novo da 329) e 1 flake de carga (test_beta147_backend, orcamento do relogio). Re-rodadas isoladas com DATABASE_PATH fresco, as 44 passam. Final: 508 verdes / 21 falhas pre-existentes frontend / 0 novas. Node 8/8 + node --check em static/*.js. tests/test_beta321.py PASS na 329 (botao Voltar ao Menu intocado).
+- [x] Pinos re-travados com prova: AST normalizado do game.py nos testes 182/183 (_hash_ast_normalizado) e 184-215 (_hash_normalizado) via repin329.py (hash da 328 == pino anterior nos 33 arquivos antes de gravar o hash da 329).
+- [x] Contagem honesta: MELHORIAS_500 482/18 e MELHORIAS_300 255/45 inalteradas (nenhum item fechado nesta rodada — so latencia medida, sem fechar item no papel).
+- [ ] Prova em producao/aparelho real: pendente do Gabriel (subir so a 329, que inclui 328, 327, 326, 325, 324, 323, 322 e 321).
+- [ ] Proximos candidatos menores: sondar os polls restantes (ex.: /clubs/invites/me e /game/active ainda fazem SELECT de identidades separada, 3 SQL quentes) e seguir com medicao antes/depois.

@@ -132,12 +132,12 @@ def winner_map():
 
 
 winners = winner_map()
-check(len(winners) == 2094, 'mapa de vencedores com 2094 entradas (Beta 297: rolagem rank) (Beta 294: pos-jogo sticky)')
+check(len(winners) == 2119, 'mapa de vencedores com 2119 entradas (Beta 321: regras pos-partida/timeout) (Beta 297: rolagem rank) (Beta 294: pos-jogo sticky)')
 hash_map = hashlib.sha256(json.dumps(
     {str(k): v for k, v in sorted(winners.items())},
     sort_keys=True).encode()).hexdigest()
-check(hash_map.startswith('32d57265'),  # Beta 297: rolagem rank
-      'mapa de vencedores re-travado na Beta 297 (rolagem rank)')
+check(hash_map.startswith('fe5844fb'),  # Beta 297: rolagem rank  # Beta 321: regras pos-partida/timeout
+      'mapa de vencedores re-travado na Beta 298 (pos-jogo/game-screen)')
 
 tablet = ('@media (min-width: 768px) and (max-width: 1023px)',)
 for sel in ('#game-screen > div:first-child', '#game-screen > .surface'):
@@ -158,8 +158,8 @@ for _name, text in fontes:
     for _ctx, _sel, body in parse(text):
         total_regras += 1
         total_decls += sum(1 for d in body.split(';') if ':' in d)
-check(total_regras == 612, '612 regras (Beta 297: lista rola com a pagina no celular) nas 4 fontes (Beta 294)')  # Beta 185: -2 regras (fusoes modo foco/cabecalho)
-check(total_decls == 1645, '1645 declaracoes (Beta 297) nas 4 fontes')
+check(total_regras == 620, '620 regras (Beta 321: folha/timeout) (Beta 298) (Beta 297: lista rola com a pagina no celular) nas 4 fontes (Beta 294)')  # Beta 185: -2 regras (fusoes modo foco/cabecalho)
+check(total_decls == 1669, '1669 declaracoes (Beta 321) (Beta 298) nas 4 fontes')
 
 # --- auditoria estrutural V: atributo que falha em silencio ------------
 VALID_ROLES = {

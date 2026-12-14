@@ -42,15 +42,15 @@ def read(*parts):
         return handle.read()
 
 
-check(re.search(r"APP_VERSION = '0\.9\.0-beta.297'",
+check(re.search(r"APP_VERSION = '0\.9\.0-beta.329'",
                 read('core', 'config.py')) is not None,
       'APP_VERSION beta.209')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v298' in sw, 'SW cache v207')
+check('capybara-beta-shell-v329' in sw, 'SW cache v207')
 tpl = read('templates', 'index.html', 'index.html')
-check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta297'},
+check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta329'},
       'precache do SW todo em beta216')
-check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta297'},
+check(set(re.findall(r'\?v=(beta\d+)', tpl)) == {'beta329'},
       'assets do template todos em beta216')
 
 regra_toast = ('body.beta-focus #connection-toast { bottom: '
@@ -59,7 +59,7 @@ check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
 
 ids = re.findall(r'\bid="([^"]+)"', tpl)
-check(len(ids) == 560, f'560 ids (Beta 297: tempo personalizado min/s) estaticos no template ({len(ids)})')
+check(len(ids) == 563, f'563 ids (Beta 298: faixa do link) estaticos no template ({len(ids)})')
 check(len(ids) == len(set(ids)), 'nenhum id duplicado no template')
 
 # --- auditoria FFF: classe literal de className resolve ----------------
@@ -93,9 +93,9 @@ inexistentes = sorted(tokens - classes_css - classes_markup
 check(not inexistentes,
       f'toda classe de className resolve para CSS/markup '
       f'(inexistentes: {inexistentes})')
-check(len(refs) == 75,  # Beta 290: carregando/erro Kids-ABC
+check(len(refs) == 76,  # Beta 298: faixa do link  # Beta 290: carregando/erro Kids-ABC
       f'atribuicoes className auditadas ({len(refs)})')
-check(len(tokens) == 113,
+check(len(tokens) == 118,  # Beta 298: faixa do link
       f'tokens de classe distintos auditados ({len(tokens)})')
 check(TAILWIND_RUNTIME <= tokens,
       'excecoes Tailwind seguem atribuidas por className (runtime)')

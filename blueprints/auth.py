@@ -206,10 +206,15 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
     # nao e segredo nem prova de posse.
     with get_db() as conn:
         user = conn.execute("""
-                 SELECT id, username, display_name, display_name_changes, bio, coins, rating, inventory, avatar, google_sub, google_email, country_code, country_locked, is_admin,  -- Beta 144 (300#36): calibrated nao era lido (payload devolve True fixo)
+                 SELECT id, username, display_name, display_name_changes, bio, coins, rating, inventory, avatar_hash, google_sub, google_email, country_code, country_locked, is_admin,  -- Beta 144 (300#36): calibrated nao era lido (payload devolve True fixo)
                      active_frame, active_banner, active_piece_skin, calibration_games, colorblind_mode, skip_animation, bgm_choice, confirm_moves, show_seal, pentacoins
             FROM users WHERE CAST(username AS TEXT) = ?
         """, (username,)).fetchone()  # Beta 110: username em BLOB não derruba o /auth/me
+        # Beta 307: a consulta principal le so o avatar_hash gravado
+        # (16 chars, Beta 305) em vez do blob da foto — mesmo padrao
+        # das listas sociais (Betas 305/306). O blob so e lido na
+        # fase 2 abaixo, quando o cliente nao tem a foto igual a
+        # gravada (login, troca de foto, hash vazio/lixo legado).
         if not user:
             return None
         
@@ -219,12 +224,16 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
         # crescente — o selo mais recente (o que a tela mostra) sumia.
         # Agora vêm os 100 mais recentes (reordenados p/ exibição), com o
         # total e a marca de truncamento explícitos no payload.
-        achievements_total = conn.execute(
-            "SELECT COUNT(*) AS total FROM achievements WHERE CAST(username AS TEXT) = ?", (username,)
-        ).fetchone()['total']
+        # Beta 312 (latencia): o total vinha de um COUNT separado em
+        # toda chamada do /auth/me. Agora ele e uma subconsulta
+        # escalar na mesma SELECT dos selos (1 statement a menos na
+        # chamada quente; o total e o mesmo em todas as linhas e,
+        # sem nenhuma linha, o total e 0 por definicao). Ordem,
+        # LIMIT e saneamento seguem identicos.
         achievements_rows = list(reversed(conn.execute(
-            f"SELECT seal FROM achievements WHERE CAST(username AS TEXT) = ? ORDER BY earned_at DESC, rowid DESC LIMIT {AUTH_ACHIEVEMENTS_PAYLOAD_LIMIT}", (username,)
+            f"SELECT seal, (SELECT COUNT(*) FROM achievements WHERE CAST(username AS TEXT) = ?) AS total FROM achievements WHERE CAST(username AS TEXT) = ? ORDER BY earned_at DESC, rowid DESC LIMIT {AUTH_ACHIEVEMENTS_PAYLOAD_LIMIT}", (username, username)
         ).fetchall()))
+        achievements_total = achievements_rows[0]['total'] if achievements_rows else 0
         # Beta 93: selo em BLOB era o único campo cru do payload — 500 no /auth/me.
         achievements = [_as_text(r['seal']) for r in achievements_rows]
         # Beta 294 (19:07): ADM ganha catalogo premium completo.
@@ -261,13 +270,45 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
         # seguro) e so entao hasheia; avatar vazio tem hash vazio e
         # nunca conta como "inalterado" (cliente sem foto nao pode
         # ficar com foto velha de outra conta no mesmo aparelho).
-        avatar_text = _as_text(user['avatar'])
-        avatar_hash = hashlib.sha256(
-            avatar_text.encode('utf-8', 'replace')).hexdigest()[:AUTH_AVATAR_HASH_LENGTH] \
-            if avatar_text else ''
-        avatar_unchanged = bool(avatar_hash) and \
-            isinstance(known_avatar_hash, str) and \
-            known_avatar_hash == avatar_hash
+        # Beta 307: sem ler o blob quando da p/ decidir pelo hash
+        # gravado — sentinela '0' = sem foto confirmado pelo reparo
+        # (Beta 306); hash gravado hex16 igual ao do cliente = foto
+        # inalterada omitida. O ?avatar_hash= aqui e cru (sem a
+        # validacao hex do mapa das listas), entao lixo gravado
+        # nunca omite: cai p/ a fase 2, que le o blob, hasheia e
+        # repara o hash guardado pelo valor lido na fase 1 (troca
+        # de foto concorrente ja gravou avatar+hash novos, Beta 305,
+        # e o UPDATE casa 0 linhas em vez de sobrescrever).
+        _stored_avatar_hash = _as_text(user['avatar_hash']) \
+            if 'avatar_hash' in user.keys() else ''
+        if _stored_avatar_hash == '0':
+            avatar_text = ''
+            avatar_hash = ''
+            avatar_unchanged = False
+        elif len(_stored_avatar_hash) == AUTH_AVATAR_HASH_LENGTH \
+                and all(c in '0123456789abcdef' for c in _stored_avatar_hash) \
+                and isinstance(known_avatar_hash, str) \
+                and known_avatar_hash == _stored_avatar_hash:
+            avatar_text = ''
+            avatar_hash = _stored_avatar_hash
+            avatar_unchanged = True
+        else:
+            _blob_row = conn.execute(
+                "SELECT avatar FROM users WHERE id = ?", (user['id'],)).fetchone()
+            avatar_text = _as_text(_blob_row['avatar']) if _blob_row else ''
+            avatar_hash = hashlib.sha256(
+                avatar_text.encode('utf-8', 'replace')).hexdigest()[:AUTH_AVATAR_HASH_LENGTH] \
+                if avatar_text else ''
+            avatar_unchanged = bool(avatar_hash) and \
+                isinstance(known_avatar_hash, str) and \
+                known_avatar_hash == avatar_hash
+            _target_avatar_hash = avatar_hash or '0'
+            if 'avatar_hash' in user.keys() \
+                    and _target_avatar_hash != _stored_avatar_hash:
+                conn.execute(
+                    "UPDATE users SET avatar_hash = ? WHERE id = ? "
+                    "AND COALESCE(CAST(avatar_hash AS TEXT), '') = ?",
+                    (_target_avatar_hash, user['id'], _stored_avatar_hash))
         return {
             "success": True,
             "user_id": _safe_number(user['id']),  # Beta 110: id corrompido não vaza cru

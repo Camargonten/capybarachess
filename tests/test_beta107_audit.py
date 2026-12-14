@@ -52,16 +52,16 @@ def reg(name):
     limiter._requests.clear(); return c
 
 # Versão beta108 (config, SW, assets) e dicionários sem duplicar.
-check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'cache do SW v107')
-check('?v=beta302' in read('static', 'sw.js'), 'precache do SW em beta108')
+check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v329' in read('static', 'sw.js'), 'cache do SW v107')
+check('?v=beta329' in read('static', 'sw.js'), 'precache do SW em beta108')
 html = read('templates', 'index.html', 'index.html')
 html = __import__('i18n_fonte').com_dicionarios(html)  # Beta 293 (item 6): dicionarios em static/i18n/
 sw_versions = set(re.findall(r"\?v=(beta\d+)", read('static', 'sw.js')))
 html_versions = set(re.findall(r"\?v=(beta\d+)", html))
-check(sw_versions == html_versions == {'beta297'},
+check(sw_versions == html_versions == {'beta329'},
       f'versões do precache do SW iguais às do template ({sorted(sw_versions)} x {sorted(html_versions)})')
-check('?v=beta302' in html, 'assets ?v=beta302')
+check('?v=beta329' in html, 'assets ?v=beta329')
 check('history_len=${currentGameHistory.length}' in html, 'polls mandam history_len (300#58)')
 check("unknown: 'Sem resultado'" in html, 'rótulo unknown no perfil (300#65)')
 lines = html.split('\n')

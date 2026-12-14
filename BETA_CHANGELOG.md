@@ -1,30 +1,1278 @@
-# Capybara Chess Beta 0.9.0-beta.302
+# Capybara Chess Beta 0.9.0-beta.329 — latencia: nome do remetente do chat da partida na propria SELECT de mensagens
 
-- **Marcos extremos de Pentacoin (Beta 302)**: 8 novos marcos raros e únicos por conta (`wins_100` +3P, `wins_500` +8P, `pvp_wins_50` +4P, `pvp_wins_200` +10P, `elo_1800` +5P, `elo_2100` +12P, `seals_all_13` +8P, `study_all_2500` +6P), somados aos marcos já existentes (diploma lendário +2P, selo Stockfish +3P, selo Super GM +2P), sem conversão barata de Camacoins.
-- **Aba Pentacoin em Conquistas**: visualização completa do progresso em cada marco raro na tela de Conquistas, mantendo a Loja sem aba separada.
+Rodada agendada pos-Beta 328 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o
+GET /game/<id>/chat (poll de 6 s em toda partida PvP) lia a
+partida (participante), a pagina de mensagens e ainda uma SELECT
+separada de identidades dos remetentes — 4 SQL por chamada com a
+sessao, cada um um round-trip Render<->Neon em producao.
 
-# Beta 301 (0.9.0-beta.301)
-- **Música & Playlist (`index.html`)**: corrigido áudio mudo em celular aguardando `ctx.resume()` antes de agendar notas em `startBackgroundMusic()`, ganho inicial imediato em `createMusicBus()` e feedback claro em `togglePlaylistPlay()`.
-- **Notificações de Desafios (`index.html`)**: intervalo reduzido de 60s para 20s e atualização imediata do sino (`refreshNotifications()`) assim que `pollDirectChallenges()` detecta mudança nos convites.
-- **Aborto e Relógios (`blueprints/game.py`, `index.html`)**: `FIRST_MOVE_LIMIT_SECONDS` aumentado para 45s (evita abortar durante carregamento lento); relógios principais de Brancas e Pretas agora ficam congelados até ambos fazerem o 1º lance (`_both_sides_moved` no servidor e `bothSidesMovedClient()` no cliente).
-- **Latência de Ranks e Perfil (`blueprints/social.py`, `blueprints/user.py`)**: `LEFT JOIN online_profiles` no ranking online, fusão das 3 queries de amizade em 1 no `player_profile`, reuso da mesma conexão para `user_showcase` e `classic_ranking`.
-- **Clubes & Guerra de Clubes (`blueprints/social.py`, `index.html`)**: limite corrigido para `CLUB_MAX_FOUNDED = 1` clube criado por conta, MVP da guerra clicável para abrir perfil, status traduzido e instrução clara de pontuação na guerra.
+1. **Subconsulta escalar na SELECT (padrao da Beta 322)**: o
+   display_name atual do remetente vem na propria SELECT de
+   mensagens como `(SELECT display_name FROM users WHERE
+   CAST(username AS TEXT) = CAST(game_chat.sender AS TEXT)
+   LIMIT 1) AS sender_name`. O LIMIT 1 evita erro de linha
+   multipla no PostgreSQL com gemea legada e nao duplica linha
+   de mensagem (diferente de JOIN). Medido local (sonda probe329,
+   328 vs 329): 4 -> 3 SQL por chamada; payload identico (a
+   unica diferenca entre as sondas foi o created_at do relogio).
+2. **Fallback identico**: sem linha em users (conta apagada) a
+   subconsulta devolve NULL e o payload usa o username, igual
+   ao fallback do player_identities de antes; display_name
+   vazio tambem cai p/ o username, como antes.
+3. **O que NAO mudou de proposito**: checagem de participante
+   (404/400/403), filtros de bloqueio/mute no SQL, busca de
+   101 p/ has_more, pagina de 100 e next_after, saneamento de
+   caracteres do texto e o POST do chat intocados. O /friends
+   fundido (Beta 328), o /state (Beta 327) e o botao Voltar ao
+   Menu (Beta 321) intocados. Kids intocado; sem texto,
+   endpoint ou i18n novo.
 
-# Beta 300 (0.9.0-beta.300)
-- **QA & Imersão**: fechamento automático do modal de promoção (`#promotion-modal`), limpeza de `pendingPromotionMove`, ocultação da barra de voltar lance (`#takeback-request-bar`) e reset dos timers do watchdog do bot ao encerrar partida (`handleGameOverState`).
-- **Sobreposições (`capybara-beta.css`)**: `--z-notifications` e `--z-guide` ajustados para `57` (abaixo dos modais `z-[60]+`), mantendo `--z-guide-tour: 80` para o tour interativo em tela cheia.
-- **Limpeza de Memória (`index.html`)**: `revokePlaylistUrls()`, `clearPlaylist()`, limite `PLAYLIST_MAX_TRACKS = 100`, revogação no `logout()` e `unload`, e limpeza explícita de `spectatorClockInterval`, `firstMovePollInterval`, `firstMoveTickInterval` e `_musicPreviewTimer`.
-- **Segurança & Consolidação**: inclui todas as correções de fluidez, relógio autoritativo do servidor, desafio direto persistente de 30 min, link `?join=`, travas por escopo, consultas SQL fundidas, ranking `?lite=1` e largura 360px.
+# Capybara Chess Beta 0.9.0-beta.328 — latencia: /friends com amigos e pedidos recebidos fundidos numa SELECT so
 
-# Capybara Chess Beta 0.9.0-beta.298 — fluidez, relogio, bot, desafio direto, link e largura mobile
+Rodada agendada pos-Beta 327 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o
+GET /friends lia a lista de amigos confirmados (com detalhes) e
+os pedidos recebidos pendentes em 2 SELECTs sequenciais na mesma
+conexao — 3 SQL por chamada com a sessao (4 com o opt-in de
+avatar_hashes da Beta 306), cada um um round-trip Render<->Neon
+em producao.
 
-1. **Bot nunca para de jogar**: retry automatico em queda de processo (`EngineTerminatedError`/`BrokenPipeError`/`EOFError`/`OSError`) em `core/engine.py`, lease reduzido para 20s, resgate com lance legal em `game_state` para qualquer rating quando ha backoff/relogio baixo/stall e watchdog no cliente (`botTurnWaitStartAt` > 8.5s).
-2. **Desistir encerra na hora**: trava local imediata (`localTerminalFreeze` + `resignInFlight`), limpa intervalos na hora, atualiza relogios e trata `game_over: true` mesmo se a partida ja encerrou no servidor, com "Voltar ao Menu" em primeiro lugar no pos-partida.
-3. **Relogio estavel e pos-partida sem sobrepor**: servidor como autoridade unica (removido incremento otimista no cliente), `setClocks` chamado apos `new Chess(state.fen)` para orientacao correta, anti-jitter de 1.5s durante o turno, ressincronizacao no `visibilitychange` e `#post-game-controls` em fluxo (`position: static`) abaixo do tabuleiro no mobile/tablet.
-4. **Desafio direto persistente**: TTL aumentado de 2 para 30 minutos, convites entregues mesmo com amigo em segundo plano/offline (mantendo amizade obrigatoria, bloqueio, invisivel e opt-out com 404 anti-oraculo), checagem de Google vinculado ja no envio para remetente e destinatario, botao Desafiar na lista de Amigos e convites visiveis no sino.
-5. **Link de desafio (?join=) resiliente**: preserva `?join=` na URL e no `sessionStorage` ate entrar com sucesso, exibe banner persistente com "Entrar na partida" e caminho de vinculo Google mantendo retorno ao link, e retoma o join ao concluir o tutorial.
-6. **Latencia reduzida**: substituicao de `BEGIN IMMEDIATE` global por `begin_scoped_transaction` nos caminhos quentes de desafio direto, amizade e varredura de notificacoes; fusao de consultas SQL sequenciais em `send_friend_request` e `send_direct_challenge`; modo `?lite=1` no ranking online omitindo avatares pesados no polling.
-7. **Largura mobile (360px)**: `.abc-sq`, `.kids-sq` (mobile), `.board-wrap`, `#study-board-wrap`, `#gambit-board-wrap` e `#replay-board-wrap` ajustados para `max-width: 100%` / `min(100%, ...)` sem overflow nem corte da coluna `h`, e `scrollIntoView` bloqueado durante partida ativa.
+1. **Fusao com UNION ALL (padrao das Betas 310/311)**: os dois
+   ramos vem numa SELECT so; cada ramo mantem o proprio ORDER BY
+   e LIMIT dentro da subconsulta (amigos: DISTINCT + nome NOCASE,
+   LIMIT 500; pendentes: created_at DESC, sender DESC, LIMIT 50)
+   e o ROW_NUMBER() OVER grava a posicao de cada ramo nas mesmas
+   chaves de ordenacao. O ORDER BY externo (kind, seq) devolve
+   as duas listas na ordem original, e as colunas que so um ramo
+   usa voltam NULL no outro (payload ignora as do ramo alheio).
+   Medido local (sonda probe328, 327 vs 328): 3 -> 2 SQL por
+   chamada nos cenarios principal, vazio e so-pendentes; 4 -> 3
+   com o opt-in de avatar_hashes. Payloads identicos campo a
+   campo nos 4 cenarios sondados (inclui duplicado reciproco,
+   remetente/amigo apagados, pendente velho fora da TTL de 30
+   dias e futuro fora da tolerancia).
+2. **Snapshot unico**: amigos e pendentes agora vem da mesma
+   leitura — antes eram 2 statements e um pedido aceito entre
+   eles podia aparecer nas duas listas por um instante; nada
+   muda no uso normal.
+3. **O que NAO mudou de proposito**: avatar fase 1/2 (Beta 306),
+   lista+detalhes numa SELECT (Beta 314), presenca online e
+   invisivel (Betas 124/149), TTL dos pedidos (Beta 121), poll
+   do /state (Beta 327), fila ranqueada (Beta 326) e o botao
+   Voltar ao Menu (Beta 321) intocados. Kids intocado; sem
+   texto, endpoint ou i18n novo.
+
+# Capybara Chess Beta 0.9.0-beta.327 — latencia: rating do cabecalho do /state reusado da leitura dos dois lados
+
+Rodada agendada pos-Beta 326 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o
+GET /game/<id>/state (poll de 800 ms, o mais quente do jogo) lia
+as contas dos dois lados para nome/capa e o describe_ratings
+RE-lia o rating do ator (+ do adversario no PvP online, + o perfil
+e o perfil do adversario no Bermuda) em SELECTs separados.
+
+1. **Linhas reusadas na 1a chamada**: a SELECT de identidade dos
+   dois lados ja traz rating/calib2_games (sem SQL novo) e os
+   perfis Bermuda dos dois vem num IN unico; contra bot, a leitura
+   do humano (antes player_identities) ja traz rating/calib2_games
+   na mesma SELECT. A 1a chamada do describe_ratings reusa essas
+   linhas via parametros opcionais pre_* (sentinela
+   RATING_PRE_NOT_READ = legado de sempre; None explicito = linha
+   confirmadamente inexistente). Medido local (sonda probe327,
+   326 vs 327): PvP online quente 6 -> 4 SQL por poll, PvP Bermuda
+   7 -> 5, bot online 4 -> 3, bot Bermuda 5 -> 4, adversario sem
+   conta 5 -> 3; espectador (4) e anonimo (1) inalterados.
+   Payloads identicos campo a campo nos 10 cenarios sondados.
+2. **Gates de borda**: o reuso so vale com exatamente 0/1 linha por
+   conta (gemeo BLOB de perfil volta aos SELECTs legados — provado
+   em teste; gemeo de username nem existe, o indice unico de
+   lower(username) recusa) e, contra bot, so quando o humano lido e
+   o ator. As duas chamadas pos-liquidacao do /state (retry de
+   liquidacao incompleta e encerramento neste poll) seguem SEM os
+   parametros, relendo o rating novo como sempre.
+3. **O que NAO mudou de proposito**: resgate do bot, relogio,
+   liquidacoes, avatar fase 1/2 (Beta 307), auto-abort (Beta 315),
+   fila ranqueada (Beta 326), ranking online (Beta 325), clubes
+   (Betas 323/324), ranking Bermuda (Beta 322) e o botao Voltar ao
+   Menu (Beta 321) intocados. Kids intocado; sem texto, endpoint
+   ou i18n novo.
+
+# Capybara Chess Beta 0.9.0-beta.326 — latencia: fila ranqueada com COUNT e status do jogo fundidos na SELECT da vaga
+
+Rodada agendada pos-Beta 325 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o
+GET /matchmaking/ranked/status (poll de ~2 s de quem espera na
+fila ranqueada) fazia, depois da SELECT da propria vaga, +1 SQL no
+ramo waiting (COUNT de quem espera no mesmo ritmo) e +1 SQL no
+ramo matched (SELECT do status do jogo pareado).
+
+1. **Subqueries na SELECT da vaga**: waiting_same_tc (COUNT dos
+   waiting do mesmo ritmo, mesmo CAST de antes) e game_status
+   (status do jogo pareado) vem na propria leitura da vaga, no
+   mesmo snapshot. O gate _cast_fiel so usa o valor fundido quando
+   CAST(x AS TEXT) == _as_text(x) por construcao (texto, NULL ou
+   BLOB utf-8 valido); BLOB invalido e numeros rodam o SELECT/COUNT
+   legado verbatim. Medido local (sonda probe326, 325 vs 326):
+   waiting 9-10 -> 8-9 SQL e matched 7-8 -> 6-7 SQL por poll;
+   idle e anonimo inalterados; tc BLOB invalido segue no COUNT
+   legado (8 -> 8); payloads identicos campo a campo nos 12
+   cenarios sondados, vaga apagada nos ramos finalizado/inexistente
+   inclusive.
+2. **O que NAO mudou de proposito**: pareamento/rematch, heartbeat
+   throttled (Beta 136), presenca, fila e o DELETE da propria vaga
+   no matched sem jogo ativo (Beta 129); ranking online (Beta 325),
+   clubes (Betas 323/324), ranking Bermuda (Beta 322) e o botao
+   Voltar ao Menu (Beta 321) intocados. Kids intocado; sem texto,
+   endpoint ou i18n novo.
+
+# Capybara Chess Beta 0.9.0-beta.325 — latencia: meu rank do /ranking/online fundido numa SELECT
+
+Rodada agendada pos-Beta 324 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o
+GET /ranking/online (poll de 15 s), para usuario logado fora do
+top 100, fazia a SELECT do ranking + um SELECT do proprio
+id/rating + um COUNT de quantos estao a frente.
+
+1. **SELECT fundida do meu rank**: id, rating e a contagem de
+   quantos estao a frente vem numa SELECT so — contagem como
+   subconsulta escalar correlata na propria leitura (mesmo CAST
+   de antes, mesmo desempate por id da Beta 95, LIMIT 1). Se o
+   rating gravado for texto corrompido e o saneado (_safe_int,
+   Beta 86) divergir do CAST, cai no COUNT legado com o valor
+   saneado: payload identico em todos os casos. Medido local
+   (sonda probe325, 324 vs 325): logado fora do top 100 4 -> 3 SQL
+   (blitz/rapid/bullet, rating inteiro ou texto numerico); rating
+   NULL 3 -> 3 (a SELECT fundida substitui a separada); 'zzz' e
+   '1_000' 4 -> 4 (fallback legado); anonimo, topo e vazio
+   inalterados; payloads identicos campo a campo nos 18 cenarios
+   sondados (a menos do flag online, de presenca, nao tocado).
+2. **O que NAO mudou de proposito**: ordem do ranking, total de
+   jogadores (Beta 316), selo/presenca/avatar (Betas 305/306),
+   clubes (Betas 323/324), ranking Bermuda (Beta 322) e o botao
+   Voltar ao Menu da Beta 321 (tests/test_beta321.py PASS). Sem
+   endpoint, texto ou i18n novo; Kids intocado.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha: so o bloco do ranking_online em social.py alem do bump;
+   borda/corrompido provados em teste — NULL sem rank, 'zzz' e
+   '1_000' pelo saneado no fallback, gigante satura no CAST e cai
+   no topo, texto '725' fundido; corrida/transacao: leitura unica
+   na mesma conexao, nenhuma escrita nova; permissoes/seguranca/
+   PG: username so da sessao, valores so via placeholder (1x ?),
+   traducao PostgreSQL conferida via translate_sql; regressao:
+   suite completa (numeros na entrega), Node 8/8).
+
+Testes: tests/test_beta325.py. Listas inalteradas:
+MELHORIAS_500 482/18, MELHORIAS_300 255/45. Pendente: subir so a
+325 (inclui 324, 323, 322 e 321) e testar em aparelho real.
+
+# Capybara Chess Beta 0.9.0-beta.324 — latencia: rating do recomendado do /clubs/list fundido via subquery escalar
+
+Rodada agendada pos-Beta 323 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o
+GET /clubs/list?sort=recommended fazia, antes da SELECT de clubes,
+um SELECT separado do rating do usuario em users so p/ ordenar por
+ABS(min_rating - meu_rating).
+
+1. **Subquery escalar fundida na ORDER BY**: o rating vem de
+   (SELECT CASE WHEN ... END FROM users WHERE CAST(username AS
+   TEXT) = CAST(? AS TEXT) LIMIT 1) na propria ordenacao, com o
+   mesmo CAST/COALESCE de antes e o teto de magnitude do _safe_int
+   refeito no SQL (>10^15 volta ao fallback 400). Sem linha de
+   usuario (corrida apos o guard de sessao), a subquery vem NULL e
+   os dois primeiros termos viram constantes, caindo na ordenacao
+   padrao de antes. Os 3 ? da subquery vem depois dos ? do WHERE
+   na ordem posicional. Medido local (sonda probe324, 323 vs 324):
+   recommended 4 -> 3 SQL em todas as variantes de rating (900,
+   texto podre, NULL, gigante, texto numerico), mesma conexao
+   (snapshot unico); payloads identicos campo a campo, ordem
+   incluida.
+2. **O que NAO mudou de proposito**: ordenacao relativa, LIMIT,
+   busca com escape de LIKE, cartao de visita de clube nao-publico
+   (Beta 134), membership via EXISTS da Beta 323, identidades de
+   lider em lote (Beta 294) e o botao Voltar ao Menu da Beta 321
+   (tests/test_beta321.py PASS). Sem endpoint, texto ou i18n novo;
+   Kids intocado.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha: so o bloco do clubs_list em social.py alem do bump;
+   borda/corrompido provados em teste — rating 'zzz' CAST 0, NULL
+   400, gigante volta a 400 pelo teto, texto '725' CAST 725, gemea
+   BLOB de username em club_members mantem membership; corrida/
+   transacao: leitura unica, nenhuma escrita nova; permissoes/
+   seguranca/PG: username so da sessao, valores so via placeholder
+   (6x ?), traducao PostgreSQL conferida via translate_sql;
+   regressao: suite completa (numeros na entrega), Node 8/8).
+
+Testes: tests/test_beta324.py. Listas inalteradas:
+MELHORIAS_500 482/18, MELHORIAS_300 255/45. Pendente: subir so a
+324 (inclui 323, 322 e 321) e testar em aparelho real.
+
+# Capybara Chess Beta 0.9.0-beta.323 — latencia: "sou membro?" do /clubs/list fundido via EXISTS
+
+Rodada agendada pos-Beta 322 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o
+GET /clubs/list logado fazia, apos a SELECT de clubes, um SELECT
+separado de club_members p/ montar o conjunto de clubes do usuario
+(usado no cartao oculto de clube privado e no is_member).
+
+1. **EXISTS fundido na SELECT principal**: a coluna is_mine
+   (EXISTS correlacionado com o mesmo predicado CAST de username
+   de antes; anonimo sem username usa literal 0, sem placeholder)
+   substitui a leitura separada. O ? do EXISTS vem antes dos
+   placeholders do WHERE na ordem posicional — params montados
+   nessa ordem. Medido local (sonda 322 vs 323): quente 4 -> 3
+   SQL, recommended 5 -> 4 SQL, mesma conexao (snapshot unico);
+   payloads identicos campo a campo (membro, lider, nao-membro
+   com privado oculto, busca q, ranking, recommended, anonimo 401).
+2. **O que NAO mudou de proposito**: ordenacao e LIMIT da lista,
+   busca com escape de LIKE, cartao de visita de clube nao-publico
+   (Beta 134), identidades de lider em lote (Beta 294) e o botao
+   Voltar ao Menu da Beta 321 (tests/test_beta321.py PASS).
+   Sem endpoint, texto ou i18n novo; Kids intocado.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha: so o bloco do clubs_list em social.py alem do bump;
+   borda/corrompido provados em teste — gemea BLOB de username em
+   club_members mantem membership via CAST, privado oculto p/
+   nao-membro e completo p/ lider; corrida/transacao: leitura
+   unica, nenhuma escrita nova; permissoes/seguranca/PG: username
+   so da sessao, predicado CAST identico, traducao PostgreSQL
+   conferida via translate_sql; regressao: suite completa
+   502 verdes / 21 pre-existentes (frontend, identicos aos da
+   322) / 0 novas, Node 8/8).
+
+Testes: tests/test_beta323.py (19 checks). Listas inalteradas:
+MELHORIAS_500 482/18, MELHORIAS_300 255/45. Pendente: subir so a
+323 (inclui 322 e 321) e testar em aparelho real.
+
+# Capybara Chess Beta 0.9.0-beta.322 — latencia: rating+identidade do ranking Bermuda fundidos
+
+Rodada agendada pos-Beta 321 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o ranking
+Bermuda (GET /classic/ranking, poll de 15 s) lia o rating do perfil
+em classic_profiles e a identidade propria em users em 2 SELECTs
+separados, em 2 conexoes get_db() distintas.
+
+1. **Rating + identidade em 1 UNION ALL rotulado**: ramo 'rating'
+   (SELECT rating FROM classic_profiles com os mesmos CAST de
+   username/mode, LIMIT 1) UNION ALL ramo 'me' (display_name/
+   active_banner/active_frame de users com o mesmo CAST, LIMIT 1).
+   O LIMIT por ramo devolve no maximo a linha que o fetchone antigo
+   pegava; sem linha no ramo, valem os mesmos padroes (rating 400,
+   nome vazio -> username). O rating volta como TEXTO p/ o _safe_int
+   aplicar a mesma regra ao valor cru (texto podre/real -> padrao).
+   Medido local (sonda 321 vs 322): quente 10 -> 9 SQL e 5 -> 4
+   conexoes no trace; frio 41 -> 40 SQL; payloads identicos campo a
+   campo (blitz, rapid/en, modo invalido, rating 'abc' -> 400,
+   rating texto '725' -> 725).
+2. **Uma conexao so**: bots e jogadores entram na mesma leitura
+   (snapshot unico da requisicao, mais consistente que as duas
+   conexoes de antes). Nenhuma escrita nova.
+3. **O que NAO mudou de proposito**: ensure/simulate do Bermuda,
+   dedup de bots gemeos (Beta 133), jogadores com MAX/agrupamento
+   (Betas 124/131/294), rank/rating do payload e o endpoint
+   /classic/matchmake (que le o rating do perfil do seu jeito, fora
+   de poll). Botao Voltar ao Menu da Beta 321 intocado (sem CSS/JS
+   de partida nesta rodada). Sem endpoint, texto ou i18n novo.
+4. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha: so o bloco do classic_ranking em user.py alem do bump;
+   borda/corrompido provados em teste — rating texto podre/texto
+   numerico, gemea BLOB do perfil sem erro, ramos ausentes, anonimo
+   401, modo invalido; corrida/transacao: snapshot unico, nenhuma
+   escrita nova; permissoes/seguranca/PG: 3 placeholders via ?,
+   traducao PostgreSQL conferida via translate_sql, LIMIT 1 por
+   ramo evita linha multipla em subconsulta; regressao: suite
+   completa + Node).
+
+Testes: tests/test_beta322.py (21 checks). Listas inalteradas:
+MELHORIAS_500 482/18, MELHORIAS_300 255/45. Pendente: prova em
+producao/aparelho real (subir so a 322, que inclui a 321).
+
+# Capybara Chess Beta 0.9.0-beta.321 — Voltar ao Menu garantido no fim da partida (todos os modos/fins)
+
+Prioridade maxima do Gabriel (9a cobranca, 2026-12-14 09:52): o botao
+Voltar ao Menu nao aparecia quando a partida terminava. A Beta 321
+inclui a 320 (latencia do detalhe do clube, check-ins fundidos) e
+corrige a visibilidade do botao em todos os caminhos de fim, sem
+mudar regra, visual ou comportamento de quem ja funciona.
+
+Causa raiz (reproduzida e medida antes da correcao, Chromium
+360x740/768/1280 + jsdom com o JS real): o botao dependia de tres
+condicoes frageis ao mesmo tempo. (1) No PC, o sticky do botao so
+valia dentro da caixa da folha pos-partida (~280px), mas o painel
+rola ~600px com a notacao longa: ao rolar, o botao sumia (medido:
+topo relativo -321 no fim da rolagem). (2) No tempo esgotado, a
+barra de saida (#timeout-back-bar) era em fluxo no painel -- no
+celular fica abaixo da dobra enquanto a barra em jogo e escondida:
+jogador sem botao de saida visivel. (3) Em modo foco, a saida
+dependia so de CapybaraBeta.exitFocus() do script externo; se ele
+falhasse ou viesse velho do cache, a classe beta-focus ficava e o
+painel inteiro (com o botao) seguia display:none (provado em
+jsdom na 320: beta-focus preso apos o fim; na 321, removido).
+
+1. **PC (>=1024px): a folha pos-partida inteira gruda no topo do
+   painel** (`position:sticky` na folha) e o wrapper interno passa
+   a ter altura do conteudo (`flex:none`), para a faixa do sticky
+   ser o painel inteiro. Medido depois: botao grudado (topo
+   relativo 17) do inicio ao fim da rolagem (765px), antes -321.
+2. **Celular/tablet (<=1023px): a barra do timeout vira fixa na
+   base** (`#timeout-back-bar:not(.hidden)`, mesmo lugar/z das
+   barras de partida) so enquanto visivel; no PC segue em fluxo e
+   o JS rola o painel ate ela. Medido: barra fixa, botao visivel
+   e clicavel a 360x740 e 768x1024.
+3. **Folha visivel por regra propria**: `#post-game-controls:not(.hidden){display:flex}`
+   — nao depende mais da classe .flex do Tailwind gerado (cache
+   velho podia ter o .hidden sem o .flex).
+4. **JS do fim de partida**: remove `beta-focus` direto (alem do
+   exitFocus) e rola o Voltar ao Menu para a tela
+   (`scrollIntoView` nearest, guardado em try/catch); o timeout
+   rola o painel ate a barra no PC. Provado em jsdom com o JS
+   real: foco ligado, CapybaraBeta ausente e timeout terminam com
+   painel/botoes visiveis, sem excecao.
+5. **Nada mais mudou**: mesmo botao (primeiro da folha, grande,
+   backToLobby), mesmas regras de fim (mate/desistir/empate/
+   tempo/aborto, bot/online/Bermuda), Kids intocado, offline
+   preservado, nenhum texto novo (sem traducao nova). Pino da
+   Beta 294 re-travado com o motivo (tests/test_beta294_identity.py).
+
+Testes: tests/test_beta321.py (21 checks: versao, botao primeiro,
+regras CSS/JS novas, /health, home e fim real por desistir via
+API) + prova de tela Chromium/jsdom descrita acima. Suite
+completa e Node 8/8: numeros na secao Beta 321 do REQUISITOS.md.
+Listas inalteradas: MELHORIAS_500 482/18, MELHORIAS_300 255/45.
+Pendente: teste do Gabriel em aparelho real (a prova local e
+replica fiel do HTML/CSS/JS, nao o aparelho dele).
+
+# Capybara Chess Beta 0.9.0-beta.320 — latencia: check-ins da semana fundidos na leitura do detalhe do clube
+
+Rodada agendada pos-Beta 319 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o detalhe
+do clube (GET /clubs/<id>) fazia a SELECT fundida da Beta 318
+(total + semana de club_messages) e, logo depois, um COUNT separado
+em club_events (check-ins da semana) — 2 leituras sequenciais na
+mesma requisicao, na mesma janela _club_week_bounds.
+
+1. **Check-ins fundidos via UNION ALL rotulado**:
+   SELECT 'msg' AS k, COUNT(*) AS total_n, COALESCE(SUM(CASE...), 0)
+   AS week_n, 0 AS checkins_n FROM club_messages WHERE club_id = ?
+   UNION ALL SELECT 'chk', 0, 0, COUNT(*) FROM club_events
+   WHERE club_id = ? AND CAST(kind AS TEXT) = 'checkin'
+   AND CAST(created_at AS TEXT) >= ? AND < ?, na mesma conexao.
+   Cada ramo e um agregado sem GROUP BY: devolve exatamente 1 linha
+   mesmo no clube vazio (COUNT/SUM = 0, igual aos antigos).
+   Medido local (sonda 319 vs 320, probe320.py): membro quente
+   36 -> 35 SQL no trace; visitante 22 -> 21; clube vazio 35 -> 34;
+   payloads identicos campo a campo.
+2. **O que NAO mudou de proposito**: predicados CAST, janela semanal
+   (seg-dom UTC), missao checkins/messages, relatorio semanal,
+   conquista chat50 e todos os campos do payload (inclusive o
+   zeramento do visitante da Beta 138). Sem endpoint, texto ou
+   i18n novo.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha: so o bloco das contagens em social.py; borda/corrompido
+   provados em teste — velho/outro-kind fora, clube vazio 0/0,
+   chat50 intacto, anonimo 401; corrida/transacao: snapshot unico
+   na mesma conexao, nenhuma escrita nova; permissoes/seguranca/PG:
+   sem endpoint/texto novo, 6 placeholders via ?, traducao
+   PostgreSQL conferida; regressao: suite completa + Node).
+
+# Capybara Chess Beta 0.9.0-beta.319 — latencia: contagens de presentes pendentes fundidas numa SELECT
+
+Rodada agendada pos-Beta 318 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o envio de
+presente (POST /gifts) fazia 2 COUNTs sequenciais em gift_requests
+— pendentes do remetente (teto 20) e pendentes do destinatario
+(teto 50) — na mesma janela _gift_window (7 dias), a cada envio.
+
+1. **Duas contagens fundidas numa SELECT so**:
+   COALESCE(SUM(CASE WHEN CAST(sender AS TEXT) = CAST(? AS TEXT)
+   THEN 1 ELSE 0 END), 0) AS sender_n +
+   COALESCE(SUM(CASE WHEN CAST(recipient AS TEXT) = CAST(? AS TEXT)
+   THEN 1 ELSE 0 END), 0) AS recipient_n sobre
+   (sender = ? OR recipient = ?) AND _gift_window, na mesma
+   transacao escopada e trava do par de sempre. A linha X->Y conta
+   nos dois lados como nos COUNTs antigos; sem nenhuma linha na
+   janela, o COALESCE devolve 0 (o COUNT antigo tambem).
+   Medido local (sonda 318 vs 319, probe319.py): envio ok
+   14 -> 13 SQL no trace; teto do remetente 10 -> 9; teto do
+   destinatario 10 -> 9; payloads identicos campo a campo.
+2. **O que NAO mudou de proposito**: tetos (20 remetente / 50
+   destinatario), janela de 7 dias, duplicado pendente 409,
+   nao-amigo 403, saldo/taxa/debito guardado e todos os campos do
+   payload. Sem endpoint, texto ou i18n novo.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha: so o bloco das duas contagens em social.py;
+   borda/corrompido provados em teste — bordas 19/20 e 49/50,
+   vencidos fora da janela, duplicado 409, nao-amigo 403,
+   anonimo 401, recusado nao grava; corrida/transacao: snapshot
+   unico das duas contagens na mesma conexao/transacao de
+   sempre, nenhuma escrita nova; permissoes/seguranca/PG:
+   4 placeholders ? -> %s no tradutor, SUM(CASE)/CAST intactos;
+   regressao: suite completa + Node, numeros na entrega).
+
+# Capybara Chess Beta 0.9.0-beta.318 — latencia: contagens de mensagens do clube fundidas numa SELECT
+
+Rodada agendada pos-Beta 317 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o detalhe
+do clube (GET /clubs/<id>) fazia 2 COUNTs sequenciais em
+club_messages dentro de _club_extra_payload — o total historico
+(conquista chat50) e a contagem da semana corrente (missao
+messages + relatorio semanal) — a cada abertura do clube.
+
+1. **Duas contagens fundidas numa SELECT so**: COUNT(*) AS total_n
+   + COALESCE(SUM(CASE WHEN CAST(sent_at AS TEXT) >= ? AND < ?
+   THEN 1 ELSE 0 END), 0) AS week_n na mesma leitura, com o mesmo
+   predicado CAST da semana e o mesmo filtro club_id = ?. Sem
+   nenhuma mensagem, o COALESCE devolve 0 (o COUNT antigo tambem).
+   Medido local (sonda 317 vs 318, probe318.py): membro quente
+   37 -> 36 SQL no trace; visitante 23 -> 22; clube vazio 36 -> 35;
+   payloads identicos campo a campo nos casos sondados (a unica
+   diferenca entre as sondas e o timestamp de criacao do clube).
+2. **O que NAO mudou de proposito**: janela da semana (seg-dom
+   UTC via _club_week_bounds), missao, relatorio, conquista
+   chat50, zeragem do visitante (Beta 138) e todos os campos do
+   payload. Sem endpoint, texto ou i18n novo. A contagem de
+   check-ins da semana (club_events) segue separada: e outra
+   tabela, sem fusao possivel sem UNION artificial.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha: so o bloco das duas contagens em social.py;
+   borda/corrompido provados em teste — clube vazio 0/0 pelo
+   COALESCE, velhas fora da semana, chat50 com 50 no total,
+   visitante zerado, anonimo 401 sem SQL; corrida/transacao:
+   snapshot unico das duas contagens na mesma conexao, nenhuma
+   escrita nova; permissoes/seguranca/PG: 3 placeholders ? -> %s
+   no tradutor, SUM(CASE)/CAST intactos; regressao: suite
+   completa + Node, numeros na entrega).
+
+# Capybara Chess Beta 0.9.0-beta.317 — latencia: tetos de criacao de partida fundidos numa SELECT
+
+Rodada agendada pos-Beta 316 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o
+POST /game/create conferia os tetos de criacao (maximo de 3 ativas
+e soma ativas+waiting <= 10) com 2 COUNTs separados dentro de
+_creation_limit_error — e essa funcao e chamada 2x por criacao
+(pre-checagem fora da transacao + reconferencia dentro dela), ou
+seja 4 leituras de contagem por partida criada.
+
+1. **Duas contagens fundidas numa SELECT so**: as contagens de
+   ativas e de waiting viraram SUM(CASE...) na mesma SELECT
+   (active_n/waiting_n), com os mesmos predicados CAST, limites
+   e mensagens de 409. Ativa conta so white/black; waiting conta
+   creator/white/black — linha so com creator e status active
+   nao entra em nenhuma das duas, como antes. Sem nenhuma linha
+   do usuario, o COALESCE devolve 0 (o COUNT antigo devolvia 0
+   numa linha so). Medido local (sonda 316 vs 317, probe317.py):
+   criacao ok 8 -> 6 SQL no trace; teto de pendentes 3 -> 2;
+   teto de ativas 2 -> 2 (o caminho ja parava no primeiro COUNT);
+   payloads de erro identicos campo a campo nos dois tetos
+   (nos sucessos a diferenca e so a cor sorteada e o lance
+   inicial do bot, nao a mudanca).
+2. **O que NAO mudou de proposito**: os limites (3 ativas,
+   10 pendentes), as mensagens, a ordem das checagens, os dois
+   pontos de chamada (pre-checagem e reconferencia dentro da
+   transacao escopada do bot e do PvP) e todos os campos do
+   payload. Sem endpoint, texto ou i18n novo.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha: so o corpo de _creation_limit_error em game.py;
+   borda/corrompido provados em teste — teto de ativas, teto de
+   pendentes, borda 9 cria, creator-only active fora da conta,
+   waiting como white dentro da conta; corrida/transacao:
+   snapshot unico das duas contagens na mesma conexao/transacao
+   de antes, nenhuma escrita nova; permissoes/seguranca/PG:
+   8 placeholders ? -> %s no tradutor, SUM(CASE) e CAST intactos;
+   regressao: suite completa + Node, numeros na entrega).
+
+# Capybara Chess Beta 0.9.0-beta.316 — latencia: total do ranking online fundido na SELECT
+
+Rodada agendada pos-Beta 315 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o
+GET /ranking/online (poll de 15 s) fazia a SELECT do top 100 e, logo
+depois, um SELECT COUNT(*) separado so para o total_players do
+payload (2 statements no caminho quente anonimo).
+
+1. **Total fundido na SELECT do ranking**: o total virou
+   subconsulta escalar na mesma SELECT das linhas —
+   (SELECT COUNT(*) FROM users WHERE rating IS NOT NULL) AS
+   total_players — padrao da Beta 312 no /auth/me. O total e o
+   mesmo em todas as linhas e, sem nenhuma linha ranqueada, e 0
+   por definicao (o COUNT tambem daria 0). Medido local
+   (sonda 315 vs 316, probe316.py): anonimo quente 2 -> 1 SQL;
+   logado no topo 3 -> 2; logado fora do top 100, 5 -> 4; bytes e
+   payloads identicos campo a campo nos cinco casos sondados
+   (anonimo, topo, fora do top 100, sem rating, modo rapid).
+2. **O que NAO mudou de proposito**: ordem do ranking (rating
+   DESC, id ASC), LIMIT 100, presenca/selo/avatar (fases Beta
+   124/149/157/305/306), rank proprio (inclusive o calculo fora
+   do top 100) e todos os campos do payload. Sem endpoint, texto
+   ou i18n novo.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha: so a subconsulta na SELECT + a leitura do total em
+   ranking_online; borda/corrompido provados em teste — sem
+   ranqueados total 0, rating NULL fora do total, ordem intacta,
+   quente anonimo com 1 SQL; corrida/transacao: snapshot unico
+   das linhas e do total, nenhuma escrita nova;
+   permissoes/seguranca/PG: sem parametro novo, nenhuma SQL nova
+   alem da subconsulta sem placeholder; regressao: suite
+   completa + Node, numeros na entrega da rodada).
+
+# Capybara Chess Beta 0.9.0-beta.315 — latencia: poll /state sem releitura no auto-abort
+
+Rodada agendada pos-Beta 314 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o
+GET /game/<id>/state, o poll mais quente do jogo (800 ms durante a
+partida), lia a linha completa da partida no topo da requisicao e
+relia as colunas de relogio/ritmo mais adiante, dentro de
+auto_abort_idle_game, so para decidir o aborto do primeiro lance.
+
+1. **Linha reaproveitada no auto-abort**: auto_abort_idle_game
+   ganhou o parametro opcional clock_row=None. O /state passa a
+   linha que ja leu (_GAME_ROW_COLUMNS, que contem time_initial,
+   white_time, black_time, game_type, rated e classic_mode) e nao
+   paga a segunda SELECT; sem o parametro, a leitura e exatamente
+   a de antes (caminho do /move intocado). Medido local
+   (sonda 314 vs 315): quente 6 -> 5 SQL no trace; payloads
+   identicos campo a campo (quente, anonimo 404, inexistente 404).
+2. **O que NAO mudou de proposito**: a regra do aborto (limites,
+   guarda por last_move_time, texto do motivo), o reparo de
+   relogio, a autorizacao do /state e todos os campos do payload.
+   Sem endpoint, texto ou i18n novo.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha: so assinatura/corpo do auto_abort_idle_game + a chamada
+   do /state em game.py; borda/corrompido provados em teste —
+   aborto pelo /state, treino sem aborto, caminho do /move
+   relendo igual, ritmo em texto; corrida/transacao: snapshot
+   unico da requisicao e UPDATE guardado como sempre;
+   permissoes/seguranca/PG: nenhuma SQL nova; regressao: suite
+   completa + Node, numeros na entrega da rodada).
+
+# Capybara Chess Beta 0.9.0-beta.314 — latencia: lista e detalhes de amigos numa SELECT so
+
+Rodada agendada pos-Beta 313 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o
+GET /friends fazia 2 statements para os amigos — a lista de nomes
+numa SELECT DISTINCT e, depois, os detalhes numa segunda SELECT
+com IN (...) — mais 1 dos pedidos recebidos.
+
+1. **Lista + detalhes numa leitura so**: a subconsulta DISTINCT de
+   nomes virou a base de um JOIN com users que ja traz as colunas
+   do detalhe (id, nome, rating, avatar ou avatar_hash conforme o
+   opt-in da Beta 306, capa, moldura e a presenca online da Beta
+   124/149) na mesma SELECT. Ordem NOCASE, LIMIT 500, DISTINCT e
+   predicados CAST iguais; users.username e UNIQUE (LOWER unico),
+   entao o JOIN nao duplica amigo. O ramo de avatar (frio/quente/
+   fase 2 com reparo) e o loop que monta friend_details seguem
+   identicos, agora sobre as linhas fundidas. Medido local
+   (sonda 313 vs 314): quente com amigos 4 -> 3 SQL no trace;
+   payloads identicos campo a campo (com amigos, sem amigos,
+   hash errado, anonimo 401).
+2. **O que NAO mudou de proposito**: quem aparece na lista (so
+   amizade aceita e conta existente), a caixa de pedidos recebidos
+   (30 dias, teto e ordem), os campos do payload e os erros. Sem
+   endpoint, texto ou i18n novo.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha: so o bloco de list_friends mudou em social.py; borda/
+   corrompido provados em teste — reciproca legada dedupada,
+   conta apagada fora, invisivel offline, expirado fora da caixa,
+   avatar frio/quente sem blob; corrida/transacao: somente-leitura
+   num snapshot unico, fase 2 do avatar na mesma conexao;
+   permissoes/seguranca/PG: sessao como sempre, 3 placeholders,
+   traducao da forma fundida provada no tradutor; regressao:
+   suite completa + Node, numeros na entrega).
+
+# Capybara Chess Beta 0.9.0-beta.313 — latencia: teto do chat da partida conferido dentro do INSERT
+
+Rodada agendada pos-Beta 312 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o
+POST /game/<id>/chat fazia um COUNT(*) separado para conferir o
+teto de 300 mensagens e so depois o INSERT — 2 statements no
+caminho de sucesso de cada mensagem enviada no chat da partida.
+
+1. **Teto guardado na propria instrucao de envio**: o INSERT agora
+   e `INSERT ... SELECT ?, ?, ? WHERE (SELECT COUNT(*) ...) < teto`,
+   com o mesmo predicado CAST de sempre: grava a mensagem se ainda
+   cabe e nao grava nada se estourou; o rowcount distingue os dois
+   casos sem segunda consulta. A trava de escopo da partida
+   (begin_scoped_transaction), a conferencia de participante/status
+   e os erros seguem identicos e antes do INSERT. Medido local
+   (sonda 312 vs 313): envio ok 6 -> 5 SQL no trace (1 statement a
+   menos por mensagem — um round-trip Render<->Neon a menos em
+   producao); payloads identicos (success no envio; mesmo 400 de
+   teto na recusa, sem gravar linha nova).
+2. **O que NAO mudou de proposito**: teto de 300 mensagens e de
+   200 caracteres, quem pode enviar (so os dois jogadores, criador
+   em 'waiting' como participante), estados aceitos (ativa e
+   encerrada de verdade; abortada e 'waiting' recusam como antes),
+   o GET do chat e seus filtros. Sem endpoint, texto ou i18n novo.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha: so o bloco do teto/INSERT mudou em game.py; borda/
+   corrompido provados em teste — fronteira 299->300 entra e a
+   301a recusa sem gravar, partida BLOB envia, bot/waiting/
+   abortada/404/401/403 e mensagens invalidas iguais; corrida/
+   transacao: INSERT guardado e atomico dentro da mesma trava de
+   escopo de antes; seguranca/PG: valores so via placeholder e
+   traducao conferida no tradutor (?->%s nas 5 ocorrencias +
+   RETURNING id do game_chat, INSERT...SELECT valido); regressao
+   com a suite completa + Node). Evidencia: tests/test_beta313.py;
+   pinos AST do game.py re-travados nos testes das Betas
+   182/183/184/185 e no grupo 186-215 (hash de cada normalizacao
+   conferido igual ao pino anterior sobre a Beta 312 antes de
+   gravar) e pino v312->v313 do SW no test_beta80.
+
+---
+
+# Capybara Chess Beta 0.9.0-beta.312 — latencia: total de conquistas do /auth/me fundido na SELECT dos selos
+
+Rodada agendada pos-Beta 311 (regra suprema do Gabriel: nao alterar
+o que ja funciona, exceto latencia medida; comportamento, payload
+e visual identicos). Alvo medido por sonda nesta rodada: o
+GET /auth/me fazia 2 statements sequenciais so para os selos —
+um COUNT(*) separado e a SELECT dos 100 mais recentes — em toda
+chamada (abertura do app, refresh de perfil, pos-partida).
+
+1. **Total de conquistas como subconsulta escalar na mesma
+   SELECT**: a consulta dos selos agora traz o total numa
+   subconsulta escalar `(SELECT COUNT(*) ... WHERE username =
+   ?)` ao lado do seal, com o mesmo predicado CAST de sempre. O
+   total e o mesmo em todas as linhas; sem nenhuma linha, o
+   total e 0 por definicao (mesmo valor que o COUNT daria).
+   Ordem (earned_at DESC, rowid DESC), LIMIT 100, reversao em
+   Python e saneamento de selo BLOB seguem identicos. Medido
+   local (sonda 311 vs 312): /auth/me quente 8 -> 7 SQL no
+   trace (1 statement a menos na conexao do payload, um
+   round-trip Render<->Neon a menos por chamada em producao);
+   payloads identicos campo a campo nas variantes quente, hash
+   errado, sem selos e selo BLOB (sonda antes/depois, bytes
+   iguais).
+2. **O que NAO mudou de proposito**: campos
+   achievements/achievements_total/achievements_truncated e
+   seus valores, o corte dos 100 mais recentes com total e
+   marca de truncamento explicitos (Beta 110), a fase 2 da foto
+   pelo hash gravado (Beta 307) e o reparo guardado, o check de
+   unlock ADM e os demais campos do payload. Sem endpoint,
+   texto ou i18n novo.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha com dump AST provando que so build_auth_payload
+   mudou; borda/corrompido provados em teste — 150 selos com
+   truncamento, 0 selos, selo BLOB, hash errado, anonimo 401;
+   corrida/transacao: leituras na mesma conexao, nenhuma
+   escrita nova; seguranca: valores so via placeholder, traducao
+   PostgreSQL conferida (?->%s nas 2 ocorrencias, rowid->ctid);
+   regressao com a suite completa + Node + smoke). Evidencia:
+   tests/test_beta312.py; contadores de SQL do test_beta307
+   atualizados (8 -> 7) e pino AST do auth.py re-travado no
+   test_beta181 (hash conferido contra a Beta 311 antes de
+   gravar).
+
+---
+
+# Capybara Chess Beta 0.9.0-beta.311 — latencia: chat da partida, partida ativa e envio de DM em 1 contexto/1 consulta
+
+Rodada agendada pos-Beta 310 (foco do Gabriel: eliminar gargalo e
+latencia, endpoint por endpoint, com medicao antes/depois). Alvos =
+candidatos registrados na Beta 310, medidos na sonda: o chat da
+partida e o /game/active abriam dois contextos de banco por chamada
+e o POST /messages fazia 3 checagens separadas.
+
+1. **Chat da partida resolve os remetentes na mesma conexao**: o
+   GET /game/<id>/chat (poll de 6 s durante a partida PvP) lia a
+   partida e as mensagens num get_db e abria um SEGUNDO get_db so
+   p/ resolver nome/capa dos remetentes (player_identities da Beta
+   294). Agora a pagina e fatiada e as identidades sao resolvidas
+   dentro da mesma conexao/transacao da leitura (a leitura ja e
+   somente-leitura). Medido local (sonda 310 vs 311): quente segue
+   4 SQL no trace, mas as conexoes caem de 3 para 2 por poll
+   (auth+endpoint; no Postgres e um round-trip Render<->Neon a
+   menos a cada 6 s de cada jogador em partida); payload identico
+   campo a campo (na sonda, so o created_at da semeadura difere).
+2. **/game/active em 1 contexto**: o GET /game/active abria um
+   segundo get_db so p/ as identidades dos oponentes — inclusive
+   quando nao havia partida ativa nenhuma (conexao aberta a toa,
+   player_identities sem SQL). Agora resolve na mesma conexao da
+   leitura das partidas: conexoes 3 -> 2 por chamada, tambem no
+   caso vazio; SQL quente segue 3 no trace e o payload (ordem por
+   updated_at DESC, nome/capa atuais, sua vez pelo FEN) identico.
+3. **Envio de DM funde as 3 checagens em 1 consulta**: o
+   POST /messages conferia conta-existe, amizade e bloqueio em 3
+   SELECTs separados dentro da transacao travada do par. Agora as
+   tres viram um unico UNION ALL rotulado (exists/friend/block,
+   LIMIT 1 por ramo, mesmos predicados CAST): as 3 falhas ja dao
+   o mesmo 403 generico sem revelar bloqueio, entao o resultado e
+   identico, e a trava do par (_lock_social_pair, Beta 298)
+   continua antes, na mesma transacao do INSERT. Medido local:
+   envio ok 8 -> 6 SQL no trace (endpoint 4 -> 2 statements de
+   checagem+insert apos o BEGIN) e nao-amigo 6 -> 5; payloads
+   identicos.
+4. **O que NAO mudou de proposito**: formato/ordem dos payloads,
+   paginacao do chat (100 + has_more/next_after), filtros de
+   bloqueio/mute na leitura do chat, acessos do chat (so jogadores
+   PvP + criador aguardando), o 403 generico unico do envio, a
+   trava do par antes do INSERT e as regras de amizade/bloqueio.
+5. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha com dump AST provando que so game_active, game_chat_list
+   e messages mudaram; borda/corrompido provados em teste;
+   corrida/transacao; seguranca sem endpoint/texto novo; regressao
+   com a suite completa + Node + smoke). Evidencia:
+   tests/test_beta311.py.
+
+Pendente (registrado, sem prometer): prova de latencia em
+producao/aparelho real apos deploy; proximos candidatos = sondar
+os endpoints quentes restantes sem medicao (GET /friends/active_games
+e o COUNT do POST /game/<id>/chat), sem otimizacao especulativa.
+
+# Capybara Chess Beta 0.9.0-beta.310 — latencia: polls de desafios e do chat fundidos
+
+Rodada agendada pos-Beta 309 (foco do Gabriel: eliminar gargalo e
+latencia, endpoint por endpoint, com medicao antes/depois). Alvos =
+os dois polls mais frequentes fora da partida, medidos na sonda.
+
+1. **Poll de desafios diretos em 1 SELECT so**: o GET
+   /challenges/direct (a cada 8 s para toda conta logada) fazia 2
+   SELECTs sequenciais por chamada (entrada e saida), cada um um
+   round-trip Render<->Neon em producao. Agora as duas listas saem
+   de um unico UNION ALL rotulado (kind 0/1), com o mesmo JOIN,
+   janela e LIMIT por ramo de antes (entrada JOIN 10/TTL 30 min,
+   saida LEFT JOIN 20/1 dia) e ORDER BY (kind, id DESC) preservando
+   a ordem de cada lista; a varredura de expiracao de 1 min segue
+   intocada. Medido local (sonda 309 vs 310, mesma contagem das
+   Betas 297-309): quente 3 -> 2 SQL no trace (2 -> 1 statements no
+   endpoint), payload identico campo a campo.
+2. **Poll do chat de amigo sem reler o que ja leu**: o GET /messages
+   (a cada 4 s com a conversa aberta) fazia 5 SQL no endpoint —
+   canonico, amizade, bloqueio, mensagens e identidades. Agora as
+   identidades dos dois lados sao lidas primeiro com o nome cru do
+   parametro: no acerto exato (caminho normal do cliente) essa
+   leitura ja resolve o nome canonico e o mapa de nomes/capas da
+   Beta 294, sem repetir a consulta no fim; amizade+bloqueio viram
+   1 UNION ALL com LIMIT 1 por ramo (mesmos predicados CAST; linha
+   duplicada de amizade nao esconde bloqueio — provado em teste).
+   Sem acerto exato (caixa/acento diferente), cai no
+   _canonical_username de sempre. Medido local: quente 6 -> 4 SQL
+   no trace (5 -> 3 no endpoint), payload identico campo a campo,
+   inclusive o ramo ?after=.
+3. **O que NAO mudou de proposito**: formato dos payloads, ordem,
+   limites (10/20 desafios, 50 mensagens), janelas de expiracao,
+   o 403 generico unico de nao-amigo/bloqueado, o fallback de nome
+   para conta apagada na saida do desafio e o JOIN que exclui
+   remetente apagado na entrada; POSTs de envio seguem como estavam.
+4. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha, borda/corrompido provados em teste, corrida/transacao,
+   seguranca sem endpoint/texto novo, regressao com a suite
+   completa + Node + smoke). Evidencia: tests/test_beta310.py.
+
+Pendente (registrado, sem prometer): prova de latencia em
+producao/aparelho real apos deploy; proximos candidatos menores
+seguem na fila das rodadas (medir endpoint por endpoint).
+
+# Capybara Chess Beta 0.9.0-beta.309 — latencia: ping de presenca sem DELETE repetido
+
+Rodada agendada pos-Beta 308 (foco do Gabriel: eliminar gargalo e
+latencia, endpoint por endpoint, com medicao antes/depois). Alvo =
+candidato registrado na Beta 308 (presence/ping quente).
+
+1. **Ping de presenca nao roda mais o DELETE da gemea BLOB a cada
+   chamada**: o POST /presence/ping (a cada ~45 s por conta logada)
+   executava sempre o DELETE da linha gemea de user_presence com
+   username em BLOB (limpeza da Beta 119), mesmo quando nao havia
+   gemea nenhuma — escrita serializada no banco a toa em todo ping.
+   Agora esse DELETE roda no maximo 1x/60 s por conta/processo: o
+   primeiro ping da conta limpa a propria gemea na hora, como
+   sempre (contrato da Beta 119 intacto, provado em teste), e ping
+   repetido dentro da janela nao paga a escrita. Como rede de
+   seguranca, a varredura global da gemea (mesmo predicado) entrou
+   na limpeza periodica de 1 min de cleanup_ephemeral_sessions
+   (core/db.py), cobrindo quem nao pinga de novo e qualquer gemea
+   criada por outro caminho (os INSERTs de presenca do ranked
+   nunca limparam a gemea — so o ping limpava). Medido local
+   (sonda 308 vs 309, mesma contagem das Betas 297-308): ping
+   quente 5 -> 4 SQL no trace (2 -> 1 statements no endpoint: so o
+   INSERT upsert throttled da Beta 136); ping frio (o da limpeza
+   do minuto) 12 -> 13 pela varredura; payloads identicos campo a
+   campo. A janela de presenca e a semantica de nao regravar
+   presenca fresca (<30 s) nao mudaram.
+2. **O que NAO mudou de proposito**: gemea BLOB sozinha (sem linha
+   canonica) continua normalizada no primeiro ping da conta;
+   durante a janela do throttle a gemea pode coexistir por ate
+   ~60 s sem mudar nada visivel — as leituras de presenca toleram
+   a gemea desde a Beta 124 (EXISTS nas listas, ORDER BY
+   last_seen DESC LIMIT 1 no clube, ranking sem duplicar; provado
+   em tests/test_beta309.py, 21 checks); anonimo segue 401 sem
+   gravar presenca; o INSERT upsert e a limpeza periodica seguem
+   como estavam.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha, borda/corrompido provados em teste, corrida/transacao
+   com o throttle por conta e a marca da Beta 133 preservadas,
+   seguranca sem endpoint/texto novo, regressao com a suite
+   completa + Node + smoke).
+4. **Pinos AST do social.py re-travados** (test_beta178/179/180)
+   um a um pelo metodo das rodadas anteriores, pelo bloco novo
+   do ping; nenhuma assercao de comportamento mudou.
+
+Pendente (registrado, sem prometer): prova de latencia em
+producao/aparelho real apos deploy; proximos candidatos menores
+seguem na fila das rodadas (medir endpoint por endpoint).
+
+# Capybara Chess Beta 0.9.0-beta.308 — latencia: poll da fila ranqueada sem reler a propria vaga
+
+Rodada agendada pos-Beta 307 (foco do Gabriel: eliminar gargalo e
+latencia, endpoint por endpoint, com medicao antes/depois). Alvo =
+candidato registrado nas Betas 303/307 (ranked/status quente).
+
+1. **Poll da fila ranqueada nao rele mais a propria vaga nem o
+   rating da conta**: o GET /matchmaking/ranked/status de quem
+   esta esperando (a cada ~2 s) fazia 10 SQL no endpoint — a
+   consulta da vaga, o rematch RELIA a mesma vaga, o refresh da
+   Beta 134 lia users.rating separado, a canonizacao de ritmos
+   varria a fila a cada poll e havia um segundo INSERT de
+   presenca incondicional na mesma requisicao (o status ja tinha
+   gravado a presenca throttled no topo). Agora a consulta da
+   vaga traz rating/min/max da vaga e user_rating/user_exists da
+   conta em subqueries (mesma leitura/transacao), o rematch
+   reaproveita a linha e o rating pre-lido (presence_done dispensa
+   o INSERT repetido) e a varredura de canonizacao roda no maximo
+   1x/60 s por processo neste caminho — a propria vaga legada
+   canoniza na hora (checagem local, sem SQL) e o join canoniza
+   sem throttle a cada entrada, como sempre (vaga nova sempre
+   nasce canonica; forma legada so por corrupcao/pre-Beta 127, e
+   a janela de frescor de 90-120 s absorve a espera). Medido
+   local (sonda 307 vs 308, mesma contagem das Betas 297-307):
+   poll quente esperando 13 -> 9 SQL no trace (10 -> 6 no
+   endpoint; o primeiro poll paga a canonizacao: 10 no trace);
+   payloads identicos campo a campo (idle/waiting/matched/join/
+   leave/ping, sonda antes/depois). O pareamento em si nao mudou:
+   claim guardado, trava do par e corrida da Beta 68 intactos —
+   provado em tests/test_beta308.py (20 checks): refresh de rating
+   pelo pre-lido, vaga legada propria canonizada no poll,
+   pareamento pelo poll com vaga pre-lida criando a partida, e
+   join pareando na entrada como antes.
+2. **O que NAO mudou de proposito**: sem a linha pre-lida, o
+   rematch e o refresh fazem exatamente as leituras de antes
+   (defesa p/ qualquer outro chamador); conta apagada com vaga
+   aberta segue 401 da camada de auth no poll (sem 500); o COUNT
+   de esperando, o heartbeat throttled e a limpeza periodica nao
+   foram tocados.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha, borda/corrompido provados em teste, corrida/transacao
+   com o snapshot unico da leitura, seguranca sem endpoint/texto
+   novo, regressao com a suite completa + Node + smoke).
+
+Pendente (registrado, sem prometer): presence/ping quente
+(5 SQL no trace a cada ~45 s do cliente; o DELETE da gemea BLOB
+roda a cada ping) como proximo candidato menor; prova de
+latencia em producao/aparelho real apos deploy.
+
+# Capybara Chess Beta 0.9.0-beta.307 — latencia: /auth/me e /state sem reler a foto
+
+Rodada agendada pos-Beta 306 (foco do Gabriel: eliminar gargalo e
+latencia, endpoint por endpoint, com medicao antes/depois).
+
+1. **/auth/me e o adversario no /state nao leem mais o blob na
+   chamada quente**: o padrao de hash gravado (Betas 305/306)
+   valia so nas listas sociais. Os dois leitores restantes —
+   build_auth_payload (GET /auth/me, chamado toda hora) e a
+   consulta dos dois lados no GET /game/<id>/state (o poll da
+   partida, a chamada mais quente do jogo) — liam a coluna
+   avatar (base64 de ate ~1 MB; no /state, dos DOIS jogadores)
+   em TODA chamada, mesmo quando o cliente mandava o hash certo
+   e o payload omitia a foto (Betas 138/156): o custo morava na
+   leitura do banco (round-trip Render<->Neon em producao) e no
+   sha256 do blob em Python a cada poll. Agora os dois leem so
+   o avatar_hash gravado (16 chars) na consulta principal e a
+   foto so volta numa fase 2 pelo id, de quem mudou (ou sem
+   hash gravado) — o mesmo desenho das Betas 305/306. O reparo
+   unico do hash gravado ('0' = sem foto confirmado), guardado
+   pelo valor lido na fase 1, acontece no /auth/me; no /state
+   NAO ha escrita de proposito: o poll segue somente-leitura
+   (um UPDATE de reparo ali seguraria lock de escrita durante
+   todo o poll — pegado na conferencia 5x pelo test_beta54,
+   lance concorrente travado; o hash do adversario e reparado
+   pelo /auth/me dele e pelas listas). Nos dois, a omissao
+   rapida exige hash
+   gravado hex16 igual ao ?avatar_hash= do cliente (o parametro
+   aqui e cru, sem a validacao do mapa das listas): lixo
+   gravado nunca omite, cai para a fase 2 e se repara. Medido
+   local (sonda 306 vs 307, fotos de 200 KB): /auth/me quente
+   8 SQL e 688 B nas duas versoes, leituras de blob 1 -> 0;
+   /state quente 6 SQL e 1.199 B nas duas, leituras de blob
+   1 -> 0; payloads identicos campo a campo nas variantes
+   fria/quente/sem parametro/hash errado; leitura quente de
+   ~200 mil chars de blob (no /state, ~400 mil dos dois lados)
+   para ~16 chars de hash. Sem parametro a fase 2 soma 1 SQL
+   no /state (sem escrita) e 1 SQL no /auth/me (+1 do reparo so
+   na primeira vez por usuario).
+2. **O que NAO mudou de proposito**: cliente sem a copia local
+   recebe a integral; contra bot, adversario sem foto e
+   espectador seguem com os mesmos campos; login devolve a
+   foto integral; anonimo 401 no /auth/me e 404 no /state sem
+   foto nem hash (provado em tests/test_beta307.py, 42 checks).
+3. **Simulacoes de teste alinhadas aos escritores reais**:
+   test_beta156_backend, test_beta181_backend e
+   test_beta92_audit gravavam a foto no banco sem o hash junto
+   — escritor que nao existe mais desde a Beta 305 (todo
+   UPDATE real grava avatar+avatar_hash juntos; guarda por
+   fonte no teste novo). As simulacoes passaram a gravar os
+   dois juntos (ou o legado com hash vazio, no caso BLOB do
+   beta92), sem mudar nenhuma assercao de payload; pinos AST
+   do auth.py (test_beta181) e do game.py (test_beta182 a
+   test_beta215) re-travados um a um pelo metodo das rodadas
+   anteriores, e a contagem de uso de
+   AUTH_AVATAR_HASH_LENGTH/GAME_AVATAR_HASH_PREFIX_CHARS
+   atualizada (+1 uso legitimo cada: a validacao do hash
+   gravado na fase 1).
+4. **Conferencia 5x registrada** em REQUISITOS.md (diff linha
+   a linha, borda/corrompido provados em teste, corrida com
+   reparo guardado, seguranca sem endpoint/texto novo,
+   regressao com a suite completa + Node + smoke).
+
+Pendente (registrado, sem prometer): ranked/status quente
+(6 SQL a cada ~2 s de quem esta na fila, medido na Beta 303)
+e presence/ping quente (5 SQL, medido na sonda desta rodada)
+como proximos candidatos; prova de latencia em
+producao/aparelho real apos deploy.
+
+# Capybara Chess Beta 0.9.0-beta.306 — latencia: foto fora da busca/perfil/amigos/clube
+
+Rodada agendada pos-Beta 305 (foco do Gabriel: eliminar gargalo e
+latencia, endpoint por endpoint, com medicao antes/depois). A
+copia beta306-src ja estava em construcao (codigo + teste) quando
+esta rodada assumiu: conferiu tudo, pegou uma corrida no reparo
+do hash e concluiu a entrega.
+
+1. **Busca, perfil, amigos e clube nao leem mais o blob na
+   chamada quente**: o padrao de hash gravado da Beta 305 valia
+   so no GET /ranking/online. Os outros usos do _avatar_fields —
+   busca de jogadores (GET /users/search, ate 10 + passada sem
+   acento de ate 300 linhas), perfil (GET /players/<username>),
+   amigos (GET /friends) e membros de clube (GET /clubs/<id>, ate
+   500) — liam a coluna avatar (base64 de ate ~900 KB por linha)
+   em TODA chamada com opt-in, mesmo na quente em que o payload
+   omitia o blob (Beta 157): o custo morava na leitura do banco
+   (round-trip Render<->Neon em producao) e no sha256 em Python.
+   Agora os quatro leem so o avatar_hash gravado (Beta 305) na
+   consulta principal e as fotos de quem mudou (ou sem hash
+   gravado) vem numa segunda consulta so pelos ids que faltam,
+   com reparo unico do hash gravado ('0' = sem foto confirmado)
+   — helper unico _stored_avatar_fields/_fill_pending_avatars,
+   que o ranking tambem passou a usar. Sem opt-in, o blob volta
+   inline como antes. Medido local (sonda 305 vs 306, fotos de
+   200 KB e 50 KB): payloads identicos em bytes (search
+   250.490/444 B, perfil 200.430/407 B, amigos 200.285/262 B,
+   clube 258.911/8.865 B; no clube so o timestamp da sonda
+   difere); SQL quente inalterado (3/9/4/33); consultas com a
+   coluna avatar na quente de 1-2 por endpoint para 0; leitura
+   quente de ~250 mil chars de blob para ~16 chars de hash por
+   linha. A 1a chamada apos o deploy paga a fase 2 + reparo uma
+   unica vez por usuario (fria medida: search 8 SQL, perfil 10,
+   amigos 5, clube 38).
+2. **O que NAO mudou de proposito**: cliente sem a copia local
+   recebe a integral (o hash gravado nunca omite foto que o
+   cliente nao tem); hash gravado lixo/velho cai para o blob,
+   responde certo e se repara sozinho; avatar em BLOB legado
+   segue saneado pelo mesmo _avatar_fields; quem nao tem foto
+   responde com os mesmos campos vazios; sem opt-in, sem campos
+   de hash; anonimo 401 sem foto e clube privado para
+   nao-membro 403 sem vazar foto nem hash (provado em
+   tests/test_beta306.py, 42 checks).
+3. **Corrida pegada na conferencia 5x**: o reparo do hash nao
+   tinha guarda — uma troca de foto concorrente entre a leitura
+   do blob e o UPDATE podia deixar o digest velho por cima do
+   hash novo (gravado junto da foto nova, Beta 305) e o cliente
+   quente nunca mais receberia a foto nova. O UPDATE agora e
+   guardado pelo hash lido na fase 1
+   (COALESCE(CAST(avatar_hash AS TEXT),'') = hash lido;
+   translate_sql conferido ?->%s no PostgreSQL) e, sem casar,
+   nada sobrescreve: a proxima chamada quente ve o hash novo
+   diferente do do cliente e busca a integral de novo.
+4. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha, borda/corrompido provados em teste, corrida/transacao
+   com a guarda acima, seguranca sem endpoint/texto novo,
+   regressao com a suite completa + Node + smoke).
+
+Pendente (registrado, sem prometer): leitores restantes de 1
+linha (/auth/me e adversario no /state) seguem candidatos
+menores — 1 foto por chamada, nao ate 500 como no clube; prova
+de latencia em producao/aparelho real apos deploy.
+
+# Capybara Chess Beta 0.9.0-beta.305 — latencia: ranking nao rele a foto
+
+Rodada agendada pos-Beta 304 (foco do Gabriel: eliminar gargalo e
+latencia, endpoint por endpoint, com medicao antes/depois).
+
+1. **Ranking online nao le mais o blob da foto na chamada quente**:
+   GET /ranking/online lia a coluna avatar (base64 de ate ~900 KB
+   por linha, ate 100 linhas) em toda chamada, mesmo quando o
+   cliente ja tinha a foto e o payload omitia o blob (hash da
+   Beta 157) — o custo morava na leitura do banco (em producao,
+   round-trip Render<->Neon por chamada) e no sha256 em Python
+   por linha. Agora a coluna users.avatar_hash guarda o mesmo
+   digest (sha256[:16] da foto saneada, gravado em toda troca,
+   remocao e reset pela API): com opt-in de hashes, a consulta
+   principal le so o hash de 16 chars e as fotos de quem mudou
+   (ou sem hash gravado) vem numa segunda consulta so pelos ids
+   que faltam, com reparo unico do hash gravado ('0' = sem foto
+   confirmado). Sem opt-in, o blob volta inline como antes.
+   Medido local (sonda com fotos de 200 KB e 50 KB): chamada
+   quente segue 3 SQL e payload identico em bytes (967), mas a
+   leitura do banco cai de 250.044 chars de blob para ~64 chars
+   de hash por chamada; payloads fria, quente e sem opt-in
+   identicos campo a campo contra a Beta 304. A 1a chamada apos
+   o deploy paga o reparo (fase 2 + 1 UPDATE por linha sem hash)
+   uma unica vez por usuario.
+2. **O que NAO mudou de proposito**: cliente sem a foto recebe a
+   integral (o hash gravado nunca omite foto que o cliente nao
+   tem); hash gravado lixo/velho cai para o blob e se repara
+   sozinho; avatar em BLOB legado segue saneado pelo mesmo
+   _avatar_fields; quem nao tem foto responde com os mesmos
+   campos vazios de antes (provado em tests/test_beta305.py).
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha, borda/corrompido provados em teste, corrida/transacao
+   com reparo idempotente na mesma transacao, seguranca sem
+   endpoint/texto novo, regressao com a suite completa + Node +
+   smoke).
+
+Pendente (registrado, sem prometer): mesmo padrao de hash
+gravado nos outros usos do _avatar_fields (busca de jogadores,
+perfil, membros de clube) segue para as proximas rodadas; prova
+de latencia em producao/aparelho real apos deploy.
+
+# Capybara Chess Beta 0.9.0-beta.304 — latencia: caixa de avisos fundida
+
+Rodada agendada pos-Beta 303 (foco do Gabriel: eliminar gargalo e
+latencia, endpoint por endpoint, com medicao antes/depois).
+
+1. **GET /notifications de 8 para 2 consultas**: as 7 listas da
+   caixa de avisos — pedidos de amizade, revanches pendentes,
+   updates de revanche, jogo aceito de clube, desafio aberto de
+   clube, desafios diretos e presentes — eram 7 SELECTs por
+   chamada (+1 do middleware de auth = 8 SQL na chamada quente;
+   o cliente consulta a cada ~60 s e, em producao, cada SELECT e
+   um round-trip Render<->Neon). Agora e 1 UNION ALL com rotulo
+   por ramo ('kind'), os mesmos filtros CAST, tetos e ordens de
+   antes: cada ramo e uma subquery SELECT * FROM (SELECT ...
+   LIMIT n) porque LIMIT por ramo so vale assim no SQLite e no
+   PostgreSQL, e o ROW_NUMBER() do ramo guarda a ordem original
+   de cada lista. Medido local (mesma contagem das Betas
+   297-303): quente 8 -> 2 SQL, payload identico em bytes
+   (1.269 na sonda com as 7 listas semeadas); a 1a chamada com a
+   varredura de expirados segue 14 -> 8 SQL.
+2. **O que NAO mudou de proposito**: a varredura de expirados da
+   rota (presentes/revanches, throttle de 60 s) segue intacta
+   acima da leitura; expirado continua fora da caixa (amizade
+   vencida, direto alem do TTL, presente varrido), status em
+   BLOB continua casando pelo CAST, e usuario sem nada recebe
+   as 7 listas vazias com as mesmas 2 consultas (provado em
+   tests/test_beta304.py).
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha, borda/corrompido provados em teste, corrida/transacao
+   so-leitura sem trava nova, seguranca sem endpoint/texto novo
+   com username so em placeholder, regressao com a suite
+   completa + Node + smoke).
+
+Pendente (registrado, sem prometer): avatar do ranking online
+inline na primeira carga segue pendente desde a Beta 298 (o hash
+da Beta 157 ja omite repetido nas cargas seguintes); prova de
+latencia em producao/aparelho real apos deploy.
+
+# Capybara Chess Beta 0.9.0-beta.303 — latencia: contagens de diploma fundidas
+
+Rodada agendada pos-Beta 302 (foco do Gabriel: eliminar gargalo e
+latencia, endpoint por endpoint, com medicao antes/depois).
+
+1. **diploma_metrics de 10 para 5 consultas**: depois da fusao da
+   Beta 302 (study_solved e games), as 6 contagens restantes —
+   amizades aceitas, clube, mensagens de clube, analises, selos
+   distintos e diarias resgatadas — ainda eram 1 SELECT COUNT por
+   tabela a cada chamada (GET /achievements, claim de diploma e
+   salvar vitrine). Agora e 1 UNION ALL com rotulo por ramo e os
+   mesmos filtros CAST de antes. Medido local (mesma contagem das
+   Betas 297-302): diploma_metrics 10 -> 5 SQL; GET /achievements
+   quente 16 -> 11 SQL, payload identico em bytes (3.695).
+2. **O que NAO mudou de proposito**: a semantica e identica —
+   pedido de amizade pendente fora, claimed em texto podre fora
+   das diarias, analise de jogo alheio fora das analises (provado
+   em tests/test_beta303.py). rating e classic_rating seguem em
+   consultas separadas de proposito (Beta 302): UNION ALL nao le
+   users em nenhum ramo, entao nao tem o risco de gemea legada em
+   subconsulta escalar no PostgreSQL.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha, borda/corrompido provados em teste, corrida/transacao so
+   leitura sem trava nova, seguranca sem endpoint/texto novo,
+   regressao com a suite completa + Node + smoke).
+
+Pendente (registrado, sem prometer): avatar do ranking online
+inline na primeira carga segue pendente desde a Beta 298 (o hash
+da Beta 157 ja omite repetido nas cargas seguintes); prova de
+latencia em producao/aparelho real apos deploy.
+
+# Capybara Chess Beta 0.9.0-beta.302 — latencia: metricas de diploma fundidas
+
+Rodada agendada pos-Beta 301 (foco do Gabriel: eliminar gargalo e
+latencia, endpoint por endpoint, com medicao antes/depois).
+
+1. **diploma_metrics de 15 para 10 consultas**: a funcao que monta
+   os 30 diplomas (GET /achievements, claim de diploma e salvar
+   vitrine) lia study_solved 4 vezes (COUNT DISTINCT do ABC,
+   COUNT DISTINCT do Kids, estrelas do Kids e GROUP BY de temas)
+   e games 3 vezes (jogos, vitorias e mates no xeque). Agora e
+   1 leitura de study_solved (DISTINCT por puzzle via conjunto em
+   Python, puzzle NULL fora como no COUNT antigo) e 1 agregado de
+   games com SUM(CASE). Medido local (mesma contagem das Betas
+   297-301): diploma_metrics 15 -> 10 SQL, com o payload completo
+   31 -> 21 SQL na mesma medicao.
+2. **O que NAO mudou de proposito**: a semantica e identica —
+   gêmea TEXT+BLOB do mesmo puzzle conta 1x no DISTINCT mas soma
+   estrela 2x (como antes), estrela Kids invalida/clampada igual,
+   winner corrompido fora das contagens de jogos/vitorias/mates
+   (provado em tests/test_beta302.py). rating e classic_rating
+   seguem em consultas separadas de proposito: fundir via
+   subconsulta escalar quebraria no PostgreSQL se houver gêmea
+   legada em users (mais de 1 linha na subconsulta = erro).
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha, borda/corrompido com gemeas BLOB, NULL e winner podre
+   provados em teste, corrida/transacao so leitura sem trava nova,
+   seguranca sem endpoint/texto novo, regressao com a suite
+   completa + Node + smoke).
+
+Pendente (registrado, sem prometer): as 6 contagens restantes de
+diploma_metrics (amizades, clube, analises, selos, ratings,
+diarias) seguem 1 por tabela — fundir tudo em subconsultas
+escalares exige o cuidado com gemeas descrito acima; avatar do
+ranking online na primeira carga segue inline; prova de latencia
+em producao/aparelho real apos deploy.
+
+# Capybara Chess Beta 0.9.0-beta.301 — latencia: rating_peak em lote
+
+Rodada agendada pos-Beta 300 (foco do Gabriel: eliminar gargalo e
+latencia, endpoint por endpoint, com medicao antes/depois).
+
+1. **Missoes de rating recorde lidas em 1 consulta**: depois da
+   semeadura em lote da Beta 300, o GET /missions ainda fazia 16
+   SELECTs, um por missao rating_peak, sob a trava do usuario —
+   inclusive quando o recorde ja estava sincronizado e so outra
+   missao faltava. Agora e 1 SELECT com IN sobre os 16 ids, mesma
+   guarda via CAST, relido na mesma transacao. Medido local:
+   1a carga de conta nova 42 -> 27 SQL; com rating 2100 antes da
+   1a carga, 58 -> 43 SQL; carga quente segue 6 SQL sem escrita.
+2. **O que NAO mudou de proposito**: o UPDATE guardado por linha
+   (Beta 65/89) e o premio somente com rowcount == 1 seguem iguais
+   — missao gemea duplicada (legado BLOB+texto) continua
+   atualizando as duas linhas e sem premio duplicado, e NULL de
+   progresso continua curando. Fundir o UPDATE em lote perderia
+   esse rowcount por missao; fica registrado como candidato com
+   desenho proprio.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff linha a
+   linha, borda/corrompido com gemeas e NULL provados em teste,
+   corrida/transacao sob a mesma trava, seguranca sem texto nem
+   endpoint novo, regressao com a suite completa).
+
+Pendente (registrado, sem prometer): UPDATEs em lote das
+rating_peak (exige preservar o rowcount do premio); avatar do
+ranking online na primeira carga segue inline; prova de latencia
+em producao/aparelho real apos deploy.
+
+# Capybara Chess Beta 0.9.0-beta.300 — latencia: semeadura de conta nova em lote
+
+Rodada agendada pos-Beta 299 (foco do Gabriel: eliminar gargalo e
+latencia, endpoint por endpoint, com medicao antes/depois).
+
+1. **Ranking Bermuda de conta nova sem 2.237 INSERTs**: a primeira
+   abertura do ranking semeava 711 bots x 3 modos um INSERT por
+   linha (2.249 SQL medidos na 299; no PostgreSQL cada um e um
+   round-trip Render<->Neon). Agora a semeadura grava em lotes de
+   80 linhas (27 consultas) com a mesma guarda via CAST de sempre:
+   gemea BLOB nao duplica e a copia do blitz segue preservando o
+   rating evoluido. Medido local: 2.249 -> 41 SQL na 1a carga;
+   ranking quente segue 10 SQL e nenhuma escrita.
+2. **Missoes de conta nova em 1 consulta**: os ~101 INSERTs de
+   semeadura viraram 1 consulta VALUES...WHERE NOT EXISTS (mesmo
+   padrao da Beta 290), nos 3 caminhos (ensure do ranking, lista de
+   missoes e sync de Estudos). Medido local: 142 -> 42 SQL na 1a
+   carga de /missions; payload identico (18.714 bytes).
+3. **Conferencia 5x registrada** em REQUISITOS.md. Achado de desenho
+   provado por teste: copia e semente em chamadas separadas — num
+   INSERT em lote unico o NOT EXISTS nao enxergaria as linhas do
+   proprio lote e a semente resetaria o rating copiado do blitz.
+
+Pendente (registrado, sem prometer): o laco rating_peak de
+/missions (16 SELECT+UPDATE so na 1a carga) e candidato da proxima
+rodada; avatar do ranking online na primeira carga segue inline;
+prova de latencia em producao/aparelho real apos deploy.
+
+# Capybara Chess Beta 0.9.0-beta.299 — latencia: amizade e ranking Bermuda
+
+Rodada agendada pos-Beta 298 (foco do Gabriel: eliminar gargalo e
+latencia, endpoint por endpoint, com medicao antes/depois).
+
+1. **Pedido de amizade mais rapido**: POST /friends/request fundiu
+   existencia dos dois jogadores, bloqueio nos dois sentidos,
+   amizade e tetos de pendentes em 1 consulta (antes 7 idas ao
+   banco so ai). Medido local: 13 -> 8 SQL por requisicao. Nenhuma
+   resposta mudou (404 indistinto de bloqueado, bloqueio mutuo,
+   reverso pendente, cooldown de 24h, tetos 20/50).
+2. **Ranking Bermuda sem travar ao atualizar**: com a simulacao de
+   bots vencida (>=10 min), o ranking gravava 1 UPDATE por bot
+   (711) mesmo dos que nao mudaram. Agora so os bots que mudaram,
+   em UPDATE unico por lote, com a mesma guarda por bot de sempre
+   (bot mexido no meio nao e sobrescrito). Medido local: rodada
+   vencida de 1 dia 726 -> 20 SQL no total (711 -> 5 UPDATEs);
+   ranking quente segue 10 SQL e nenhum UPDATE.
+3. **Conferencia 5x registrada** em REQUISITOS.md (diff, borda/
+   dados corrompidos, corrida/transacao, permissoes/seguranca,
+   regressao com suite completa + Node). Um placeholder faltando
+   na consulta fundida foi pego pelo teste novo antes da suite.
+
+Pendente (registrado, sem prometer): avatar do ranking online na
+primeira carga segue inline (o hash ja omite repetido); prova de
+latencia em producao/aparelho real apos deploy.
+
+# Capybara Chess Beta 0.9.0-beta.298 — fluidez e partida que funciona
+
+Relatos do Gabriel/Guilherme (2026-12-14 00:18-00:33): bot para de
+jogar, desistir nao para o relogio, relogios pulando, desafio que
+nunca chega, link que nao entra, servidor lento, tabuleiro do ABC
+estourando o celular.
+
+1. **Bot que para**: resgate em 4s (era 7s), backoff curto (max 6s)
+   e fallback de lance legal heuristico (mate/captura/xeque) apos
+   falha repetida ou 20s parado — bot forte tambem, partida nunca
+   trava para sempre.
+2. **Relogio sem pulo**: /state desconta o tempo do bot pensando
+   (antes ressuscitava a cada poll); cliente nunca sobe o relogio
+   na mesma assinatura de lance. Desistir congela o relogio na
+   hora e retenta ate o servidor confirmar.
+3. **Desafio que chega**: amigo offline/invisivel recebe convite
+   persistente de 30 min (era 404 de presenca 90s + TTL 2 min);
+   sino mostra com Aceitar/Recusar; voltar ao app busca na hora;
+   Google do destinatario conferido no envio; botao Desafiar na
+   lista de Amigos; Desafiar so p/ amigo (busca/clube/perfil).
+4. **Link que entra**: ?join= so sai da URL apos sucesso; retry
+   automatico + faixa persistente "Entrar na partida"; retoma ao
+   fim do tutorial; Google/partida ativa com caminho acionavel.
+5. **Latencia**: POSTs sociais quentes saem da trava global p/
+   travas de escopo (par/remetente/destinatario/convite); checagens
+   do desafio 7 consultas -> 1; identidade de sessao 2 -> 1.
+   Medido: enviar desafio 15 -> 7 SQL; toda requisicao autenticada
+   -1 SQL. Avatar inline do ranking segue (hash ja omitia repetido;
+   coluna de hash fica p/ proxima, registrado).
+6. **Largura mobile**: casas Kids (min-height 52px) e ABC (44px)
+   forcavam 416/358px e cortavam a coluna h em 360px; grade
+   minmax(0,1fr) + min-height 0. Notacao rola no wrap (tela nao
+   desce sozinha); barra pos-partida menor (38dvh) com espaco p/
+   rolar o tabuleiro acima dela.
 
 # Capybara Chess Beta 0.9.0-beta.297 — rolagem do rank no celular + busca de nick
 

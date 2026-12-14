@@ -210,7 +210,7 @@ for trecho in [
     check(trecho in tpl, f'12px: {trecho[:52]}')
 # Os 9 botoes de membro do clube (flex-wrap, min-h-44).
 check(tpl.count('min-h-[44px] bg-blue-700 px-2.5 py-1 rounded '
-                'text-[12px]') == 1
+                'text-[12px]') == 0  # Beta 298: Desafiar saiu do clube (so amigo)
       and tpl.count('min-h-[44px] bg-slate-700 px-2.5 py-1 rounded '
                     'text-[12px]') == 5
       and tpl.count('min-h-[44px] bg-red-800 px-2.5 py-1 rounded '

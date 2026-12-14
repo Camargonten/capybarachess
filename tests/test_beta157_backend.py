@@ -220,8 +220,12 @@ check(resp.status_code == 403 and AV_BOB.encode() not in resp.get_data()
       'clube privado p/ nao-membro com mapa: 403 sem foto nem hash (300#149)')
 
 # --- trocou/removeu a foto: hash velho nao segura --------------------
+# Beta 305: a simulacao grava avatar_hash junto, como todo escritor
+# real da coluna faz desde entao (troca/remocao/reset em user.py);
+# o guarda em test_beta320.py falha se aparecer escritor sem hash.
 novo = 'data:image/png;base64,' + 'N' * 4000
-db.execute("UPDATE users SET avatar = ? WHERE username = 'bob157'", (novo,))
+db.execute("UPDATE users SET avatar = ?, avatar_hash = ? WHERE username = 'bob157'",
+           (novo, digest(novo)))
 db.commit()
 resp, body = get(alice, '/ranking/online',
                  {'avatar_hashes': f'bob157:{digest(AV_BOB)}'})
@@ -229,7 +233,7 @@ entry = by_name(body.get('ranking', []), 'bob157')
 check(entry.get('avatar') == novo and entry.get('avatar_hash') == digest(novo)
       and entry.get('avatar_unchanged') is False,
       'foto trocada: hash velho recebe a nova integral (300#149)')
-db.execute("UPDATE users SET avatar = '' WHERE username = 'bob157'")
+db.execute("UPDATE users SET avatar = '', avatar_hash = '' WHERE username = 'bob157'")  # Beta 305: remocao real zera junto
 db.commit()
 resp, body = get(alice, '/ranking/online',
                  {'avatar_hashes': f'bob157:{digest(novo)}'})

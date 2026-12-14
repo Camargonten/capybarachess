@@ -44,11 +44,11 @@ check(len(html.encode('utf-8')) < 1400000,
 
 # contagens extraidas da 292: (page, additional, feature)
 ESPERADO = {
-    'pt': (0, 0, 0), 'en': (270, 74, 1122), 'es': (270, 74, 1122),  # Beta 295: frases novas
-    'fr': (270, 74, 1122), 'ru': (2, 341, 1122), 'de': (2, 341, 1122),
-    'hi': (2, 341, 1122), 'zh': (2, 1326, 3), 'uk': (2, 1326, 3),
-    'tr': (2, 1326, 3), 'ar': (2, 1326, 3),
-}
+    'pt': (0, 0, 0), 'en': (277, 81, 1132), 'es': (277, 81, 1132),
+    'fr': (277, 81, 1132), 'ru': (9, 348, 1132), 'de': (9, 348, 1132),
+    'hi': (9, 348, 1132), 'zh': (9, 1331, 18), 'uk': (9, 1331, 18),
+    'tr': (9, 1331, 18), 'ar': (9, 1331, 18),
+}  # Beta 298: frases de desafio/link
 for lang, esperado in ESPERADO.items():
     texto = read('static', 'i18n', lang + '.js')
     dados = json.loads(

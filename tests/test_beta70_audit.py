@@ -105,7 +105,7 @@ check(all(c['creator'] != 'bob70' for c in detail['challenges']),
 with get_db() as conn:
     conn.execute(
         "INSERT INTO direct_challenges (sender, recipient, time_control, status, created_at) "
-        "VALUES ('alice70', 'bob70', '180,2', 'pending', datetime('now', '-3 minutes'))")
+        "VALUES ('alice70', 'bob70', '180,2', 'pending', datetime('now', '-31 minutes'))")  # Beta 298: TTL 30 min
     conn.execute(
         "INSERT INTO direct_challenges (sender, recipient, time_control, status, created_at) "
         "VALUES ('alice70', 'bob70', '600,0', 'pending', datetime('now'))")
@@ -144,7 +144,7 @@ for route in ['/friends', '/friends/active_games', '/clubs/list']:
     check(f"@social_bp.route('{route}', methods=['GET'])\n" in social_src and
           'rate_limit' in social_src.split(f"route('{route}'")[1].split('def ')[0],
           f'GET {route} tem rate limit')
-check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 
 print()
 if errors:

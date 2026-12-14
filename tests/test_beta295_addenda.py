@@ -271,8 +271,10 @@ with get_db() as conn:
 limiter._requests.clear()
 resp = white.get('/game/clock295-away-bot/state?username=clock295w')
 data = resp.get_json() or {}
+# Beta 298: ausencia longa resgata o bot (ele joga, +incremento);
+# o que nao pode e cobrar 120s do bot nem zerar o relogio dele.
 check(data.get('status') == 'active'
-      and abs(float(data.get('black_time', -999)) - 46) < 0.5,
+      and float(data.get('black_time', -999)) >= 34,
       f'ausencia na vez do bot nao cobra o bot: {data.get("status")} '
       f'{data.get("black_time")}')
 

@@ -43,9 +43,8 @@
   --z-connection-toast: 58;  /* aviso de conexao */
   --z-language-menu: 60;     /* menu de idioma no celular */
   --z-focus-exit: 70;        /* sair do modo foco */
-  --z-notifications: 57;     /* Beta 298: acima da nav/folha (55/56), abaixo dos modais (60+) para nao sobrepor */
-  --z-guide: 57;             /* Beta 298: capivara flutuante acima da nav (55), sem cobrir modais (60+) */
-  --z-guide-tour: 80;        /* Beta 298: tour guiado interativo de tela cheia */
+  --z-notifications: 70;     /* painel de notificacoes no celular */
+  --z-guide: 80;             /* guia (capivara e tour) */
   --z-study-promotion: 80;   /* seletor de promocao dos estudos */
   --z-guide-character: 82;   /* personagem do tour sobre o guia */
   --z-guide-panel: 83;       /* painel do tour sobre o personagem */
@@ -164,16 +163,20 @@ button, select, input { touch-action: manipulation; }
      comuns das duas barras viraram uma regra só; o z-index de
      cada uma segue em regra própria (contagem da Beta 167) e o
      resto do pós-jogo fica na regra dele, logo depois. */
-  #in-game-controls {
+  #in-game-controls, #post-game-controls {
     position: fixed; left: 8px; right: 8px;
     bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     background: rgba(13, 22, 18, .97); border: 1px solid rgba(246,240,223,.18);
     border-radius: 16px; box-shadow: 0 -8px 28px rgba(0,0,0,.5);
     -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
-    z-index: var(--z-game-controls);
   }
-  /* Beta 298: pos-jogo no fluxo abaixo do tabuleiro, sem sobrepor a posicao final */
-  #post-game-controls { position: static; padding: 4px 0; }
+  #in-game-controls { z-index: var(--z-game-controls); }
+  #post-game-controls {
+    z-index: var(--z-game-controls); padding: 8px;
+    /* Beta 99: com PGN/FEN a barra tinha 6 fileiras (~358px) cobrindo o
+       tabuleiro sem rolagem; agora limita a altura e rola por dentro. */
+    max-height: 38dvh; overflow-y: auto; overscroll-behavior: contain; /* Beta 298: barra menor, nao cobre metade do tabuleiro */
+  }
   #post-game-controls button { min-height: 50px; }
   #move-notation { font-size: .8rem; }
 }
@@ -556,7 +559,7 @@ body.beta-no-glow .selected-square, body.beta-no-glow .premove-square { box-shad
 .study-mate-icon small { font-size: 0.95rem; font-weight: 800; line-height: 1; }
 .study-theme-card strong, .study-gambit-card strong { font-size: .9rem; }
 .study-board-wrap {
-  position: relative; width: min(100%, 520px); aspect-ratio: 1 / 1; margin: 10px auto;
+  position: relative; width: min(100%, 520px); max-width: 100%; box-sizing: border-box; aspect-ratio: 1 / 1; margin: 10px auto;
   border-radius: 12px; overflow: hidden; border: 4px solid #1e293b; background: #0f172a;
 }
 /* Beta 170 (300#292): tabuleiro/selecao de Estudos e de gambitos
@@ -663,7 +666,7 @@ img, svg, video { max-width: 100%; }
 #game-screen { max-width: 1152px; }
 #lobby-screen > *, #friends-screen > *, #config-screen > *, #game-screen > * { min-width: 0; max-width: 100%; }
 /* Beta 182: #shop-items no comum das grades de Estudos, acima. */
-.board-wrap { width: min(100%, 560px); margin-inline: auto; }
+.board-wrap { width: min(100%, 560px); max-width: 100%; box-sizing: border-box; margin-inline: auto; }
 #study-board-wrap { width: min(100%, 520px); }
 
 /* Beta 154 (300#292/#297): redeclaracoes identicas a base fora
@@ -691,8 +694,8 @@ img, svg, video { max-width: 100%; }
 @media (orientation: landscape) and (max-height: 520px) {
   body { padding-top: max(8px, env(safe-area-inset-top)); }
   #auth-screen { margin-top: 8px; margin-bottom: 8px; }
-  .board-wrap { width: min(100%, calc(100svh - 150px), 560px); }
-  #study-board-wrap, #gambit-board-wrap { width: min(100%, calc(100svh - 190px), 520px); }  /* Beta 120: gambito igual ao puzzle em paisagem */
+  .board-wrap { width: min(92vw, calc(100svh - 150px), 560px); }
+  #study-board-wrap, #gambit-board-wrap { width: min(92vw, calc(100svh - 190px), 520px); }  /* Beta 120: gambito igual ao puzzle em paisagem */
 }
 @supports not (height: 100svh) {
   body { min-height: 100vh; }
@@ -884,7 +887,7 @@ body.beta-game-over #move-notation-wrap {
    e z-index de cada um) ficou em regra propria, na ordem de
    sempre — a contagem/ordem de z-index nao muda. */
 #guide-tour, #guide-capy { position: fixed; pointer-events: none; }
-#guide-tour { inset: 0; z-index: var(--z-guide-tour); }
+#guide-tour { inset: 0; z-index: var(--z-guide); }
 #guide-capy {
   left: 16px; top: 120px; width: 76px; height: 89px; z-index: var(--z-guide-character);
   transition: left .78s cubic-bezier(.22,.9,.28,1), top .78s cubic-bezier(.22,.9,.28,1);
@@ -1052,7 +1055,7 @@ body.beta-game-over #move-notation-wrap {
 /* Beta 36: análise estável, cabeçalho sem corte e Menu pós-jogo visível */
 body.replay-open { overflow: hidden; }
 #replay-sheet { height: 96dvh; max-height: 96dvh; overflow-anchor: none; }
-#replay-board-wrap { width: min(100%, 420px); max-width: 100%; }
+#replay-board-wrap { max-width: 420px; }
 @media (max-width: 767px) {
   #lobby-header-card { align-items: stretch; }
   #lobby-header-card > div:last-child {
@@ -1165,7 +1168,15 @@ body.beta-loser-black .board-piece[data-piece="k"] {
    Desktop: painel lateral rola por dentro em vez de cortar o
    fundo (pos-jogo + notacao estouravam os 620px). */
 @media (min-width: 768px) and (max-width: 1023px) {
-  body.beta-game-over #post-game-controls { position: static; padding: 4px 0; }
+  body.beta-game-over #post-game-controls {
+    position: fixed; left: 12px; right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    background: rgba(13, 22, 18, .97);
+    border: 1px solid rgba(246,240,223,.18);
+    border-radius: 16px; padding: 10px;
+    box-shadow: 0 -8px 28px rgba(0,0,0,.5);
+    max-height: 46dvh; overflow-y: auto; overscroll-behavior: contain;
+  }
 }
 @media (min-width: 1024px) {
   #game-screen > .surface { overflow-y: auto; overflow-x: hidden; }
@@ -1175,10 +1186,22 @@ body.beta-loser-black .board-piece[data-piece="k"] {
      lista inteira do pos-jogo alcancavel sem rolar de volta. */
   /* Beta 294 (19:29): pos-jogo no fluxo, sem sobrepor historico;
      so o Voltar ao Menu gruda no topo do painel. */
-  #post-game-controls { position: static; }
+  /* Beta 321 (Gabriel, 9a cobranca do Voltar ao Menu): no PC o
+     sticky so do botao so valia dentro da caixa da folha (~280px);
+     o painel rola ~600px (notacao longa) e o botao sumia ao rolar
+     a notacao (medido: relTop -321 no fim da rolagem). Agora a
+     FOLHA inteira gruda no topo do painel enquanto o resto rola
+     por baixo; o botao segue grudado dentro dela. */
+  #post-game-controls { position: sticky; top: 0; z-index: var(--z-return-menu); }
   #btn-return-menu {
     position: sticky; top: 0; z-index: var(--z-return-menu);
   }
+  /* Beta 321: o wrapper flex-1 tem a altura do painel (620px), nao
+     do conteudo; o sticky da folha so valia dentro dessa caixa e
+     soltava ao rolar a notacao longa. Com altura do conteudo, a
+     faixa do sticky e o painel inteiro e o Voltar ao Menu fica
+     grudado do inicio ao fim da rolagem. */
+  #game-screen > .surface > div:first-child { flex: none; }
 }
 /* Beta 294: no celular/tablet a barra pos-jogo e fixa embaixo e rola
    por dentro (max-height 46dvh); o Voltar ao Menu fica grudado no
@@ -1193,6 +1216,27 @@ body.beta-loser-black .board-piece[data-piece="k"] {
    grudado no topo, em PC, tablet e celular. */
 #post-game-controls > * { flex: none; }
 #btn-return-menu { order: -1; flex: none; }
+/* Beta 321: folha pos-partida visivel por regra propria quando sai
+   do hidden, sem depender da classe .flex do Tailwind gerado
+   (cache velho do aparelho podia ter o .hidden sem o .flex e a
+   folha inteira, com o Voltar ao Menu, sumia no fim da partida). */
+#post-game-controls:not(.hidden) { display: flex; }
+/* Beta 321: tempo esgotado no celular/tablet nao pode deixar o
+   jogador sem saida visivel: a barra de voltar do timeout era em
+   fluxo (abaixo da dobra, atras do tabuleiro) enquanto a barra em
+   jogo sumia. Fixa na base, mesmo lugar das outras barras, so
+   enquanto esta visivel; no PC segue em fluxo no painel (o JS
+   rola o painel ate ela). */
+@media (max-width: 1023px) {
+  #timeout-back-bar:not(.hidden) {
+    position: fixed; left: 8px; right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    z-index: var(--z-game-controls);
+    background: rgba(13, 22, 18, .97);
+    border-radius: 16px; padding: 10px;
+    box-shadow: 0 -8px 28px rgba(0,0,0,.5);
+  }
+}
 
 /* Beta 294: Pentacoin premium animado (molduras/pecas/nome/aura).
    Animacao leve de brilho/aurora; pausa na partida para fluidez
@@ -1220,4 +1264,18 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
 @media (prefers-reduced-motion: reduce) {
   [class*="frame-frame_penta_"], [class*="piece-skin-penta-"] .board-piece,
   .penta-name-effect, .penta-aura { animation: none; }
+}
+
+/* Beta 298: partida sem tela descendo sozinha — sem ancora de
+   rolagem no game-screen e espaco p/ o tabuleiro rolar acima da
+   barra fixa pos-partida no celular. */
+#game-screen, body.beta-in-game { overflow-anchor: none; }
+/* Beta 298: coordenadas encolhem em 360px (botao 44px cortava a
+   coluna h igual ao ABC) e fala do bot reserva altura p/ nao
+   empurrar o tabuleiro (tela descendo sozinha). */
+#coords-board > button { min-width: 0; min-height: 0; }
+#bot-speech { min-height: 38px; }
+#bot-speech.hidden { display: flex !important; visibility: hidden; }
+@media (max-width: 767px) {
+  body.beta-game-over #game-screen { padding-bottom: 42dvh; }
 }

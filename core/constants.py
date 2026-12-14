@@ -61,13 +61,6 @@ OFFICIAL_BOT_RATINGS = {number: rating for number, _n, rating, _s in OFFICIAL_BO
 BOT_SEAL_BY_NUMBER = {number: seal for number, _n, _r, seal in OFFICIAL_BOTS}
 BOT_NUMBER_BY_SEAL = {seal: number for number, _n, _r, seal in OFFICIAL_BOTS}
 BOT_SEALS = {seal: name for _number, name, _r, seal in OFFICIAL_BOTS}
-# Beta 303: apenas os 11 bots oficiais (Capivarão até Fish) concedem selo após 3 vitórias limpas;
-# Rafachess (12) e Mendes (13) continuam jogáveis, mas não concedem selo.
-SEAL_ELIGIBLE_SEALS = ('C', 'P', 'M', 'G', 'I', 'NM', 'FM', 'IM', 'GM', 'SP', 'ST')
-SEAL_ELIGIBLE_BOT_SEALS = {
-    seal: name for _number, name, _r, seal in OFFICIAL_BOTS
-    if seal in SEAL_ELIGIBLE_SEALS
-}
 
 # Beta 294 (auditoria de economia, relato do Gabriel 18:56):
 # impressao confirmada -- loja inteira custava 5.700 e so as

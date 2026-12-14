@@ -61,7 +61,7 @@ ESPERADAS = {
     'GAME_ANALYSIS_ICON_MAX_CHARS': (4, 3),  # Beta 207 (300#100): definicao + 2 usos
     'GAME_BOT_RESCUE_LOW_CLOCK_SECONDS': (2.0, 2),
     'GAME_BOT_RESCUE_LOW_CLOCK_THRESHOLD_SECONDS': (15, 3),  # Beta 197: +1 uso no resgate
-    'GAME_BOT_RESCUE_IDLE_SECONDS': (7.0, 2),
+    'GAME_BOT_RESCUE_IDLE_SECONDS': (4.0, 2)  # Beta 298,
 }
 for nome, (valor, usos) in ESPERADAS.items():
     check(f'{nome} = {valor}  #' in game_src,
@@ -203,7 +203,7 @@ def _hash_normalizado():
 
 
 check(_hash_normalizado()
-      == '9646dfd60d38a9ff33e048a3e7773fb7ce020ba134e71ce83b467aa690809569',
+      == '770a11eb06138b0cf4270fdf19493e3a14977aa8bb52cdd25a52e9fcb3afdbdd',
       'AST normalizado identico ao da Beta 294 (re-travado: tempo so desafio) (re-travado; antes Beta 185 (hash repinnado)')
 
 # --- constantes no modulo real ------------------------------------------
@@ -213,8 +213,8 @@ check(game.GAME_BOT_RESCUE_LOW_CLOCK_SECONDS == 2.0,
       'modulo: espera baixa 2.0')
 check(game.GAME_BOT_RESCUE_LOW_CLOCK_THRESHOLD_SECONDS == 15,
       'modulo: limiar 15')
-check(game.GAME_BOT_RESCUE_IDLE_SECONDS == 7.0,
-      'modulo: espera normal 7.0')
+check(game.GAME_BOT_RESCUE_IDLE_SECONDS == 4.0,
+      'modulo: espera normal 4.0 (Beta 298)')
 # Beta 294: teto do desconto removido (devolvia tempo pensado).
 check(not hasattr(game, 'GAME_BOT_RESCUE_CLOCK_DISCOUNT_MAX_SECONDS'),
       'modulo: sem teto de desconto do bot (Beta 294)')

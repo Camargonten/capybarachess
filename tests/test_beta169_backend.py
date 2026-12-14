@@ -49,7 +49,7 @@ def read(*parts):
         return f.read()
 
 
-check("'0.9.0-beta.302'" in read('core', 'config.py'),
+check("'0.9.0-beta.329'" in read('core', 'config.py'),
       'APP_VERSION beta.204')
 
 # --- auditoria estatica: valores, contagens, nenhum literal antigo ----
@@ -58,7 +58,7 @@ ESPERADAS = {
     'PRESENCE_ONLINE_WINDOW_SECONDS': 90,
     'PRESENCE_FUTURE_TOLERANCE_SECONDS': 5,
     'PRESENCE_PING_MIN_INTERVAL_SECONDS': 30,
-    'DIRECT_CHALLENGE_TTL_MINUTES': 30,
+    'DIRECT_CHALLENGE_TTL_MINUTES': 30,  # Beta 298: convite persistente
     'DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS': 5,
     'DIRECT_CHALLENGE_DECLINE_COOLDOWN_MINUTES': 10,
     'DIRECT_CHALLENGE_DECLINE_FUTURE_TOLERANCE_MINUTES': 5,
@@ -71,15 +71,15 @@ ESPERADAS = {
 for nome, valor in ESPERADAS.items():
     check(f'{nome} = {valor}\n' in social, f'constante {nome} = {valor}')
 USOS = {
-    "'-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds'": 8,
-    "'+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds'": 9,
-    "'+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds'": 6,
-    "'-{DIRECT_CHALLENGE_TTL_MINUTES} minutes'": 5,
+    "'-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds'": 7,  # Beta 298: presenca fora do envio
+    "'+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds'": 8,
+    "'+{DIRECT_CHALLENGE_FUTURE_TOLERANCE_SECONDS} seconds'": 7,  # Beta 298: sino
+    "'-{DIRECT_CHALLENGE_TTL_MINUTES} minutes'": 6,  # Beta 298: sino
     "'-{PRESENCE_PING_MIN_INTERVAL_SECONDS} seconds'": 1,
     "'-{DIRECT_CHALLENGE_DECLINE_COOLDOWN_MINUTES} minutes'": 1,
     "'+{DIRECT_CHALLENGE_DECLINE_FUTURE_TOLERANCE_MINUTES} minutes'": 1,
     "'-{DIRECT_CHALLENGE_OUTGOING_HISTORY_DAYS} day'": 1,
-    'LIMIT {DIRECT_CHALLENGE_INCOMING_LIMIT}': 1,
+    'LIMIT {DIRECT_CHALLENGE_INCOMING_LIMIT}': 2,  # Beta 298: sino
     'LIMIT {DIRECT_CHALLENGE_OUTGOING_LIMIT}': 1,
     'timedelta(seconds=PRESENCE_ONLINE_WINDOW_SECONDS)': 1,
     'timedelta(seconds=PRESENCE_FUTURE_TOLERANCE_SECONDS)': 1,
@@ -191,10 +191,10 @@ check(depois < q("SELECT datetime('now', '+6 seconds') AS t")[0]['t'],
 check(anon.post('/presence/ping', json={}).status_code == 401,
       'anonimo nao pinga (401)')
 
-# Desafio direto: validade 2 min nas fronteiras (lista do destinatario).
+# Desafio direto: validade 30 min nas fronteiras (Beta 298) (lista do destinatario).
 social_mod._last_direct_challenge_sweep = time.time()  # sem varredura aqui
 ex("DELETE FROM direct_challenges")
-for modifier, esperado in (('-119 seconds', 1), ('-121 seconds', 0),
+for modifier, esperado in (('-29 minutes', 1), ('-31 minutes', 0),
                             ('+4 seconds', 1), ('+6 seconds', 0)):
     ex("DELETE FROM direct_challenges")
     ex("INSERT INTO direct_challenges (sender, recipient, time_control, "
@@ -210,7 +210,7 @@ check(anon.get('/challenges/direct').status_code == 401,
 ex("DELETE FROM direct_challenges")
 ex("INSERT INTO direct_challenges (sender, recipient, time_control, "
    "created_at) VALUES ('alice169', 'bob169', '180,2', "
-   "datetime('now', '-3 minutes'))")
+   "datetime('now', '-31 minutes'))")
 ex("INSERT INTO direct_challenges (sender, recipient, time_control, "
    "created_at) VALUES ('alice169', 'bob169', '180,2', "
    "datetime('now', '-30 seconds'))")

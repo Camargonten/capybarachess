@@ -192,7 +192,8 @@ check("AND COALESCE(rating, 400) = ? AND COALESCE(calib2_games, 0) = ?" in ratin
       'liquidações Bermuda guardadas por rating+calib2_games')
 check("CAST(bot_number AS INTEGER) = ? AND rating = ?" in rating_py, 'rating do bot Bermuda guardado pelo rating lido')
 user_py = read('blueprints', 'user.py')
-check("bot_number = ? AND rating = ?" in user_py and 'initial_ratings' in user_py,
+check("AND rating = CASE bot_number" in user_py and 'initial_ratings' in user_py
+      and '_changed_bots' in user_py,  # Beta 299: escrita em lote so dos mudados
       'simulação dos bots grava guardada pelo rating inicial')
 # Beta 121: gemeas TEXT+BLOB dao rowcount>1 e a escrita vale (>=1 registra 1x).
 check('updated.rowcount >= 1' in rating_py, 'liquidações só registram com a escrita confirmada')
@@ -206,9 +207,9 @@ check("COALESCE(progress, 0) = ? AND COALESCE(completed, 0) = 0" in game_py,
       'progresso de missão guardado pelo progresso lido (COALESCE desde a Beta 80)')
 
 # --- E: versão beta65 ------------------------------------------------------------
-check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta302' in read('static', 'sw.js'), 'precache do SW em beta65')
-check('?v=beta302' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta302')
+check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta329' in read('static', 'sw.js'), 'precache do SW em beta65')
+check('?v=beta329' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta329')
 
 print()
 if errors:

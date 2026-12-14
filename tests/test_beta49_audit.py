@@ -57,7 +57,7 @@ for phrase in NEW_PHRASES + WRAPPED_ONLY:
     exempt = phrase in ('Menu', '{candidate} entrou no clube.', 'Pedido de {candidate} recusado.')
     # Beta 88: os fallbacks de error.message agora vão por
     # localizeStaticPhrase(error.message || 'frase') — as duas formas valem.
-    check(exempt or f"localizeStaticPhrase('{phrase}')" in html or f"error.message || '{phrase}')" in html,
+    check(exempt or f"localizeStaticPhrase('{phrase}')" in html or f"error.message || '{phrase}')" in html or f"data.error || '{phrase}')" in html,  # Beta 298: faixa do link
           'alerta traduzido: ' + phrase[:45])
 
 # As frases novas existem nos 6 blocos de featurePhrases (en/es/fr/ru/de/hi).
@@ -87,9 +87,9 @@ check('toque no botão de opções' in html, 'ajuda da revisão sem o glifo')
 check('timerStartedAt && !document.hidden' in studies_js, 'relógio de Estudos respeita aba escondida')
 
 # Versão 49 nos três lugares.
-check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v298' in read('static', 'sw.js'), 'service worker v63')
-check('?v=beta58' not in html and '?v=beta302' in html, 'assets na versão beta49')
+check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v329' in read('static', 'sw.js'), 'service worker v63')
+check('?v=beta58' not in html and '?v=beta329' in html, 'assets na versão beta49')
 
 if errors:
     raise SystemExit(f'{len(errors)} falha(s): {errors}')

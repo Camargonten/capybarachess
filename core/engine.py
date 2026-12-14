@@ -933,19 +933,8 @@ def get_bot_move_fide(board: chess.Board, bot_rating: int, remaining_time: float
             # Beta 77: com relógio baixo, esperar 2 s por slot pode custar
             # a bandeira; a fila do motor também fica curta no modo rápido.
             wait_timeout = ENGINE_WAIT_TIMEOUT_FAST_SECONDS if fast else ENGINE_WAIT_TIMEOUT_DEFAULT_SECONDS
-            # Beta 298: se o processo do Stockfish morrer durante a busca,
-            # descarta o motor morto (healthy=False no context manager) e
-            # tenta mais uma vez com processo novo antes de falhar.
-            for _attempt in range(2):
-                try:
-                    with stockfish_engine(timeout=timeout_seconds, wait_timeout=wait_timeout) as engine:
-                        move = _pick_bot_move(engine, board, bot_rating, profile, engine_think_ms)
-                    break
-                except (chess.engine.EngineTerminatedError, BrokenPipeError, EOFError, OSError) as _proc_exc:
-                    if _attempt == 0:
-                        logger.warning("Processo Stockfish morreu durante a busca (%s); reiniciando.", _proc_exc)
-                        continue
-                    raise
+            with stockfish_engine(timeout=timeout_seconds, wait_timeout=wait_timeout) as engine:
+                move = _pick_bot_move(engine, board, bot_rating, profile, engine_think_ms)
     except EngineBusyError:
         if _strict:
             # Beta 72: sem dormir os 4 s de "pensamento": a resposta 503

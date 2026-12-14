@@ -78,18 +78,18 @@ def main():
     abc = read('static', 'capybara-abc.js')
     studies = read('static', 'capybara-studies.js')
 
-    check("'0.9.0-beta.302'" in read('core', 'config.py'),
+    check("'0.9.0-beta.329'" in read('core', 'config.py'),
           'APP_VERSION beta.296')
     # featurePhrases.en: base (581 chaves).
     feat_en = pares(bloco(tpl, 'featurePhrases', 'en'))
-    check(len(feat_en) == 1122,  # Beta 293: feature mesclado
-          'featurePhrases.en: 1121 chaves (%d)' % len(feat_en))
+    check(len(feat_en) == 1132,  # Beta 298: desafio/link  # Beta 293: feature mesclado
+          'featurePhrases.en: 1132 chaves (%d)' % len(feat_en))
     # additionalPagePhrases segue com 887 por idioma nos +4 (regressao).
     par_por_lang = {}
     for lang in ('zh', 'uk', 'tr', 'ar'):
         d = pares(bloco(tpl, 'additionalPagePhrases', lang))
         par_por_lang[lang] = d
-        check(len(d) == 1326,  # Beta 292: +Trocar de conta
+        check(len(d) == 1331,  # Beta 292: +Trocar de conta
               'additionalPagePhrases %s: 1326 frases (Beta 292) (%d)' % (lang, len(d)))
         ruins = [k for k, v in d.items()
                  if not v.strip() or placeholders(k) != placeholders(v)]
@@ -97,8 +97,8 @@ def main():
               'additionalPagePhrases %s: sem vazia e placeholders '
               'iguais (%d problemas)' % (lang, len(ruins)))
         faltam = [k for k in feat_en if k not in d]
-        check(len(faltam) == 121,  # Beta 293: feature mesclado
-              'additionalPagePhrases %s: 121 chaves do featurePhrases '
+        check(len(faltam) == 126,  # Beta 298  # Beta 293: feature mesclado
+              'additionalPagePhrases %s: 126 chaves do featurePhrases '
               'faltando (%d)' % (lang, len(faltam)))
     # Chaves beta* seguem fechadas nos +4 (regressao da fatia 26).
     beta_keys = set()

@@ -27,8 +27,8 @@ def read(*parts):
 
 tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
-check("'0.9.0-beta.302'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v298' in read('static', 'sw.js') and '?v=beta302' in tpl, 'SW/assets beta118')
+check("'0.9.0-beta.329'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v329' in read('static', 'sw.js') and '?v=beta329' in tpl, 'SW/assets beta118')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 for marker in ('function classicModeName', 'classicModeName(classicMode)',
                'classicModeName(displayRatings.mode)', 'classicModeName(summary.mode)',
@@ -81,7 +81,7 @@ eval(html.slice(start,end)+';globalThis.__post=postProfileSettings;');
      'settings enviados na ordem dos cliques');
   // traducoes beta118 presentes nos 6 idiomas alem do PT
   const counts=['en','es','fr','ru','de','hi'].map(l=>{const sb={window:{}};require('vm').runInNewContext(require('fs').readFileSync('static/i18n/'+l+'.js','utf8'),sb);return Object.keys(sb.window.__capybaraI18n[l].feature).length;});
-  ok(counts.every(c=>c===1122),'feature 1122 chaves nos 6 idiomas (Beta 293)');
+  ok(counts.every(c=>c===1132),'feature 1132 chaves nos 6 idiomas (Beta 298: desafio/link)');
   process.exit(fails?1:0);
 })();
 """

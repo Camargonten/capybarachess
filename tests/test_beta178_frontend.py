@@ -183,7 +183,7 @@ def regras_com(texto, seletor_exato, ctx):
 # --- 1. Fatoracoes e remocoes mortas ------------------------------
 M767 = ('@media (max-width: 767px)',)
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 612, '612 regras (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 620, '620 regras (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 for sel, n in (
         ('.study-theme-icon img, .study-gambits-icon img', 2),
         ('#guide-tour, #guide-capy', 2)):
@@ -260,6 +260,10 @@ for sel, prop, valor, ctx in (
 RM = ('@media (prefers-reduced-motion: reduce)',)
 TABLET = ('@media (min-width: 768px) and (max-width: 1023px)',)
 PINADAS = {
+    # Beta 321: folha pos-partida e botao com o mesmo corpo
+    # sticky no desktop (mesma regra visual, de proposito).
+    ('beta', ('@media (min-width: 1024px)',)): [
+        '#btn-return-menu', '#post-game-controls'],
     ('custom', ()): [
         '[role="button"], textarea', 'summary',
         'input[type="text"], input[type="password"], '
