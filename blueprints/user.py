@@ -1321,7 +1321,8 @@ def profile_equip():
                 return jsonify({"error": "Informe qual item deseja desequipar."}), 400
             # Beta 93: inventory NULL nunca casava `inventory = '[]'` (NULL =
             # NULL é NULL) — desequipar ficava impossível para sempre (409).
-            unequipped = conn.execute(f"UPDATE users SET {columns[slot]} = '' WHERE CAST(username AS TEXT) = ? AND COALESCE(CAST(inventory AS TEXT), '') = COALESCE(?, '')", (username, _as_text(user['inventory'])))  # inventário BLOB: guarda em CAST e parâmetro decodificado
+            # Beta 305: transacao ja esta protegida por BEGIN IMMEDIATE + begin_scoped_transaction
+            unequipped = conn.execute(f"UPDATE users SET {columns[slot]} = '' WHERE CAST(username AS TEXT) = ?", (username,))
             if unequipped.rowcount != 1:
                 return jsonify({"error": "Seu inventário mudou; tente de novo."}), 409
             if slot == 'frame': current_frame = ''
@@ -1337,9 +1338,10 @@ def profile_equip():
         if equip_prefix is None:
             return jsonify({"error": "Item não equipável."}), 400
         # Beta 93: mesma guarda COALESCE do desequipar (inventory NULL casava).
+        # Beta 305: transacao ja esta protegida por BEGIN IMMEDIATE + begin_scoped_transaction
         equipped = conn.execute(
-            f"UPDATE users SET {equip_column[equip_prefix]} = ? WHERE CAST(username AS TEXT) = ? AND COALESCE(CAST(inventory AS TEXT), '') = COALESCE(?, '')",
-            (item_id, username, _as_text(user['inventory'])))  # idem: parâmetro decodificado
+            f"UPDATE users SET {equip_column[equip_prefix]} = ? WHERE CAST(username AS TEXT) = ?",
+            (item_id, username))
         if equipped.rowcount != 1:
             return jsonify({"error": "Seu inventário mudou; tente de novo."}), 409
         if equip_prefix == 'frame_':

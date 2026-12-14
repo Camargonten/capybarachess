@@ -13,7 +13,7 @@ def read_rel(rel_path):
 class TestBeta298Fixes(unittest.TestCase):
     def test_version_bumped_to_298(self):
         cfg = read_rel("core/config.py")
-        self.assertIn("APP_VERSION = '0.9.0-beta.304'", cfg)
+        self.assertIn("APP_VERSION = '0.9.0-beta.305'", cfg)
         sw = read_rel("static/sw.js")
         self.assertIn("capybara-beta-shell-v298", sw)
         self.assertNotIn("beta297", sw)

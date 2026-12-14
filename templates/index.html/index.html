@@ -44,8 +44,8 @@
     <meta name="description" content="Jogue xadrez no Capybara Chess Beta: tabuleiro fluido no celular, pré-lances por toque e sessão salva.">
     <link rel="manifest" href="/static/manifest.webmanifest">
     <!-- Beta 136 (500#58): sem preconnect p/ CDNs (privacidade/conexoes). -->
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta304">
-    <script src="/static/capybara-beta.js?v=beta304"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta305">
+    <script src="/static/capybara-beta.js?v=beta305"></script>
     <!-- Beta 134 (500#472): puzzles/gambitos/estudos carregam sob
          demanda na primeira abertura de Estudos (loader abaixo). -->
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
@@ -367,13 +367,13 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta304">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta305">
     <!-- Beta 230: estilos do Modo Kids e do ABC do Xadrez -->
-    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta304">
+    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta305">
     <!-- Beta 293 (item 5): CSS estatico gerado pelo CLI do Tailwind v3;
          fica no fim do head, mesma posicao do CSS que o CDN injetava,
          sem compilar no aparelho nem observar o DOM na partida. -->
-    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta304">
+    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta305">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><div class="boot-card"><div class="boot-rook-stage" aria-hidden="true"><div class="boot-rook-shadow"></div><svg class="boot-rook-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18 12H24V18H29V12H35V18H40V12H46V23L42 27V44L47 49V54H17V49L22 44V27L18 23V12Z" fill="#FDE68A" stroke="#92400E" stroke-width="2.5" stroke-linejoin="round"/><rect x="21" y="27" width="22" height="3.5" rx="1.5" fill="#D97706"/><rect x="19" y="45" width="26" height="3.5" rx="1.5" fill="#D97706"/></svg></div><div class="boot-title">Capybara Chess</div><span id="boot-loading-text">Carregando Capybara Chess…</span><div class="boot-progress-track" aria-hidden="true"><div id="boot-progress-fill" class="boot-progress-fill"></div></div><button id="boot-reload-btn" type="button" onclick="location.reload()">Recarregar</button></div></div>
@@ -474,7 +474,7 @@
                     <span id="lbl-coins">100</span>
                 </div>
                 <div class="flex items-center gap-1 bg-slate-900 px-3 py-1.5 rounded-lg border border-violet-700 font-bold text-violet-300" title="Pentacoin">
-                    <img src="/static/pentacoin.svg?v=beta304" alt="Pentacoin" class="h-5 w-5">
+                    <img src="/static/pentacoin.svg?v=beta305" alt="Pentacoin" class="h-5 w-5">
                     <span id="lbl-pentacoins">0</span>
                 </div>
                 <select id="language-select" onchange="setLanguage(this.value)" class="hidden">
@@ -540,7 +540,7 @@
                     <label class="text-xs text-slate-300" for="engine-strength">Força da engine: <span id="engine-strength-label">500</span></label>
                     <input id="engine-strength" aria-label="Força do Stockfish" type="range" min="500" max="3000" step="50" value="500" oninput="setCustomStrength(this.value)" class="accent-amber-500">
                     <span class="text-xs text-slate-400">A barrinha só vale para o Stockfish. Bot nomeado sempre joga na força dele.</span>
-                    <button id="btn-start-stockfish" type="button" onclick="startStockfishMatch()" class="min-h-[44px] bg-sky-700 hover:bg-sky-600 font-bold py-2 rounded-lg transition text-sm">Jogar contra Stockfish</button>
+                    <button id="btn-start-stockfish" type="button" onclick="startStockfishMatch()" class="btn-3d min-h-[44px] bg-sky-700 hover:bg-sky-600 font-bold py-2 rounded-lg transition text-sm">Jogar contra Stockfish</button>
                 </div>
 
                 <div class="flex flex-col gap-1 relative">
@@ -575,7 +575,7 @@
                     <div id="time-menu" class="hidden absolute z-20 top-full mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg overflow-hidden" role="listbox"><button role="option" aria-selected="false" onclick="selectTime('60,0', 'Bullet 1+0')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Bullet 1+0</button><button role="option" aria-selected="false" onclick="selectTime('60,1', 'Bullet 1+1')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Bullet 1+1</button><button role="option" aria-selected="false" onclick="selectTime('120,0', 'Bullet 2+0')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Bullet 2+0</button><button role="option" aria-selected="false" onclick="selectTime('120,1', 'Bullet 2+1')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Bullet 2+1</button><button role="option" aria-selected="false" onclick="selectTime('180,0', 'Blitz 3+0')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Blitz 3+0</button><button role="option" aria-selected="true" onclick="selectTime('180,2', 'Blitz 3+2')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Blitz 3+2</button><button role="option" aria-selected="false" onclick="selectTime('300,0', 'Blitz 5+0')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Blitz 5+0</button><button role="option" aria-selected="false" onclick="selectTime('600,0', 'Rápida 10+0')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Rápida 10+0</button><button role="option" aria-selected="false" onclick="selectTime('600,5', 'Rápida 10+5')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Rápida 10+5</button><button role="option" aria-selected="false" onclick="selectTime('1800,0', 'Clássica 30+0')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Clássica 30+0</button><button role="option" aria-selected="false" onclick="selectTime('1800,30', 'Clássica 30+30')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Clássica 30+30</button><button role="option" aria-selected="false" onclick="selectTime('random', 'Ritmo aleatório')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Ritmo aleatório</button></div>
                 </div>
 
-                <button id="btn-start-bot" onclick="startBotMatch()" class="bg-amber-600 hover:bg-amber-500 font-bold py-3 rounded-lg transition text-sm">Iniciar Partida contra Bot</button>
+                <button id="btn-start-bot" onclick="startBotMatch()" class="btn-3d bg-amber-600 hover:bg-amber-500 font-bold py-3 rounded-lg transition text-sm">Iniciar Partida contra Bot</button>
             </div>
 
             <div id="play-area" class="hidden surface p-5 rounded-lg flex flex-col gap-4">
@@ -955,7 +955,7 @@
                         <span id="gambit-progress" class="text-xs font-bold text-emerald-300"></span>
                     </div>
                     <div id="gambit-guide" class="gambit-guide">
-                        <img id="gambit-guide-capy" src="/static/camargo-guide.svg?v=beta304" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
+                        <img id="gambit-guide-capy" src="/static/camargo-guide.svg?v=beta305" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
                         <p id="gambit-guide-text"></p>
                     </div>
                     <p id="gambit-prompt" class="text-sm text-slate-200 mt-2"></p>
@@ -1660,16 +1660,19 @@
         <div id="shop-panel" class="hidden flex flex-col gap-3 md:col-span-2">
             <div class="flex items-center justify-between border-b border-slate-700 pb-2">
                 <h4 class="font-bold text-sm text-amber-400">Loja de Cosméticos</h4>
-                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-violet-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta304" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
+                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-violet-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta305" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
             </div>
 
             <!-- Preview Visual Interativo de Item -->
             <div id="shop-preview-card" class="bg-slate-900/80 border border-amber-500/30 rounded-xl p-3.5 flex flex-col sm:flex-row items-center gap-4 shadow-lg">
-                <div class="relative w-20 h-20 rounded-full bg-slate-800 flex items-center justify-center shrink-0">
-                    <div id="shop-avatar-frame-preview" class="w-20 h-20 rounded-full flex items-center justify-center overflow-hidden border-2 border-slate-700 transition-all duration-300">
-                        <span id="shop-preview-initial" class="text-2xl font-bold text-slate-100">C</span>
-                        <img id="shop-preview-img" class="profile-photo hidden" alt="Prévia do avatar">
+                <div class="flex items-center gap-3 shrink-0">
+                    <div class="relative w-20 h-20 rounded-full bg-slate-800 flex items-center justify-center shrink-0 shadow-lg">
+                        <div id="shop-avatar-frame-preview" class="w-20 h-20 rounded-full flex items-center justify-center overflow-hidden border-2 border-slate-700 transition-all duration-300">
+                            <span id="shop-preview-initial" class="text-2xl font-bold text-slate-100">C</span>
+                            <img id="shop-preview-img" class="profile-photo hidden" alt="Prévia do avatar">
+                        </div>
                     </div>
+                    <div id="shop-preview-skin-inline" class="hidden items-center gap-1 rounded-xl border border-amber-400/40 bg-amber-100/95 p-1.5 shadow-lg"></div>
                 </div>
                 <div class="flex-1 text-center sm:text-left flex flex-col gap-1 min-w-0">
                     <div class="flex items-center justify-center sm:justify-start gap-2">
@@ -2023,9 +2026,9 @@
             try { saved = localStorage.getItem('capybara-language'); } catch (e) { saved = null; }
             var active = (saved || navigator.language || 'pt').slice(0, 2).toLowerCase();
             if (langs.indexOf(active) < 0) active = 'pt';
-            document.write('<script src="/static/i18n/en.js?v=beta304"><\/script>');
+            document.write('<script src="/static/i18n/en.js?v=beta305"><\/script>');
             if (active !== 'en' && active !== 'pt') {
-                document.write('<script src="/static/i18n/' + active + '.js?v=beta304"><\/script>');
+                document.write('<script src="/static/i18n/' + active + '.js?v=beta305"><\/script>');
             }
         })();
     </script>
@@ -2703,7 +2706,7 @@ let clockExpiredShown = false;
             if (!_i18nLoading[lang]) {
                 _i18nLoading[lang] = new Promise(resolve => {
                     const script = document.createElement('script');
-                    script.src = '/static/i18n/' + lang + '.js?v=beta304';
+                    script.src = '/static/i18n/' + lang + '.js?v=beta305';
                     script.onload = () => { applyI18nData(); resolve(true); };
                     // Offline sem o arquivo: mantem o idioma atual/reserva.
                     script.onerror = () => { delete _i18nLoading[lang]; resolve(false); };
@@ -4315,9 +4318,9 @@ let clockExpiredShown = false;
                 script.onerror = () => { script.remove(); reject(new Error(src)); };
                 document.head.appendChild(script);
             });
-            studiesLoadPromise = loadOne('/static/capybara-puzzles.js?v=beta304')
-                .then(() => loadOne('/static/capybara-gambits.js?v=beta304'))
-                .then(() => loadOne('/static/capybara-studies.js?v=beta304'))
+            studiesLoadPromise = loadOne('/static/capybara-puzzles.js?v=beta305')
+                .then(() => loadOne('/static/capybara-gambits.js?v=beta305'))
+                .then(() => loadOne('/static/capybara-studies.js?v=beta305'))
                 .then(() => { if (!window.CapybaraStudies) throw new Error('studies'); })
                 .catch(error => { studiesLoadPromise = null; throw error; });
             return studiesLoadPromise;
@@ -4392,7 +4395,7 @@ let clockExpiredShown = false;
             if (window.CapybaraKids) { try { window.CapybaraKids.open(); } catch (e) { learningAreaState('kids-root', 'kids'); learningAreaError('kids-root'); } return; }
             learningAreaState('kids-root', 'kids');
             if (!kidsLoadPromise) {
-                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta304')
+                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta305')
                     .then(() => { if (!window.CapybaraKids) throw new Error('kids'); })
                     .catch(error => { kidsLoadPromise = null; throw error; });
             }
@@ -4409,7 +4412,7 @@ let clockExpiredShown = false;
             if (window.CapybaraAbc) { try { window.CapybaraAbc.open(); } catch (e) { learningAreaState('abc-root', 'abc'); learningAreaError('abc-root'); } return; }
             learningAreaState('abc-root', 'abc');
             if (!abcLoadPromise) {
-                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta304')
+                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta305')
                     .then(() => { if (!window.CapybaraAbc) throw new Error('abc'); })
                     .catch(error => { abcLoadPromise = null; throw error; });
             }
@@ -5573,7 +5576,7 @@ let clockExpiredShown = false;
             grid.innerHTML = giftCatalogItems().map(([id, name, price, premium]) => {
                 const selected = giftSelectedItem === id;
                 const priceHtml = premium
-                    ? `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta304" alt="" class="h-4 w-4">${price} Pentacoin</span>`
+                    ? `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta305" alt="" class="h-4 w-4">${price} Pentacoin</span>`
                     : `<span class="text-xs font-bold text-amber-400">${price} Camarcoins</span>`;
                 return `<button type="button" onclick="selectGiftItem('${id}')" aria-pressed="${selected}" class="flex min-h-[44px] flex-col gap-1 rounded-xl border p-2 text-left ${selected ? 'border-fuchsia-400 bg-fuchsia-950/40 ring-1 ring-fuchsia-400' : 'border-slate-700 bg-slate-900/80'}">
                     <span class="flex h-16 items-center justify-center overflow-hidden rounded bg-slate-800">${giftItemPreviewHtml(id)}</span>
@@ -7375,7 +7378,7 @@ let clockExpiredShown = false;
             const mineralRows = MINERAL_ORDER.map(cat =>
                 `<button type="button" onclick="showMineralMeaning('${cat}')" aria-label="${escapeHtml(catLabel(cat))}" class="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-slate-800"><span class="flex items-center gap-2">${mineralSvg(cat)}<span>${escapeHtml(catLabel(cat))}</span></span><span class="w-14 text-right font-bold tabular-nums">${data.counts.white[cat]}</span><span class="w-14 text-right font-bold tabular-nums">${data.counts.black[cat]}</span></button>`).join('');
             summary.innerHTML =
-                `<div class="flex items-center gap-3"><img src="/static/camargo-guide.svg?v=beta304" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
+                `<div class="flex items-center gap-3"><img src="/static/camargo-guide.svg?v=beta305" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
                 + `<div class="mt-3 grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 border-b border-slate-700 pb-1 text-xs font-bold text-slate-300"><span>${escapeHtml(text.precision)}</span><span class="w-14 truncate text-right">${escapeHtml(whiteName)}</span><span class="w-14 truncate text-right">${escapeHtml(blackName)}</span></div>`
                 + phaseRow(text.phases.opening, data.phases.white.opening, data.phases.black.opening)
                 + phaseRow(text.phases.middle, data.phases.white.middle, data.phases.black.middle)
@@ -8047,7 +8050,7 @@ let clockExpiredShown = false;
                 return '/static/avatars/anonimus.svg';
             }
             if (num === 10 || nameLower.includes('camargo')) {
-                return '/static/avatars/camargo.svg?v=beta304';  // Beta 290: avatar novo do Camargo (boina), sem cache velho
+                return '/static/avatars/camargo.svg?v=beta305';  // Beta 290: avatar novo do Camargo (boina), sem cache velho
             }
             if (num === 11 || nameLower.includes('fish') || nameLower.includes('stockfish')) {
                 return '/static/avatars/fish.svg';
@@ -8249,8 +8252,13 @@ let clockExpiredShown = false;
         let achievementsLoading = false;
         let achievementsLoadError = false;
         let achievementsTab = 'titles';
+        /**
+         * Alterna a aba visível dentro da área de Conquistas (Títulos, Diplomas, Vitrine, Pentacoin)
+         * e reproduz um efeito sonoro de navegação.
+         */
         function showAchievementsTab(tab) {
-            // Beta 303: garante alternância explícita entre as 4 abas (Títulos, Diplomas, Vitrine, Pentacoin)
+            // Beta 303/305: garante alternância explícita entre as 4 abas e toca som de aba
+            if (achievementsTab !== tab && typeof playEffect === 'function') playEffect('tab');
             achievementsTab = tab;
             [['titles', 'achievements-seals'], ['diplomas', 'achievements-diplomas'], ['showcase', 'achievements-showcase'], ['pentacoin', 'achievements-pentacoin']].forEach(([name, id]) => {
                 const el = document.getElementById(id);
@@ -8260,7 +8268,7 @@ let clockExpiredShown = false;
                     el.style.display = active ? '' : 'none';
                 }
                 const btn = document.getElementById('achievements-tab-' + name);
-                if (btn) btn.className = 'min-h-[44px] rounded-lg px-2 text-xs font-bold ' + (name === tab ? (name === 'pentacoin' ? 'bg-violet-600 text-white' : 'bg-amber-600 text-white') : (name === 'pentacoin' ? 'bg-slate-800 text-violet-200' : 'bg-slate-800 text-slate-200'));
+                if (btn) btn.className = 'btn-3d min-h-[44px] rounded-lg px-2 text-xs font-bold ' + (name === tab ? (name === 'pentacoin' ? 'bg-violet-600 text-white' : 'bg-amber-600 text-white') : (name === 'pentacoin' ? 'bg-slate-800 text-violet-200' : 'bg-slate-800 text-slate-200'));
             });
             if (!achievementsLoaded && !achievementsLoading) {
                 loadAchievementsArea();
@@ -8294,11 +8302,21 @@ let clockExpiredShown = false;
             fetch('/achievements/showcase', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: current }) })
                 .then(response => response.json())
                 .then(data => {
-                    if (data.success) { achievementsData.showcase = data.showcase; renderAchievementsArea(); }
-                    else if (typeof uiToast === 'function') uiToast(localizeStaticPhrase(data.error || 'Não foi possível fixar.'), 'error');
+                    if (data.success) {
+                        achievementsData.showcase = data.showcase;
+                        if (typeof playEffect === 'function') playEffect('showcase');
+                        renderAchievementsArea();
+                    }
+                    else if (typeof uiToast === 'function') {
+                        if (typeof playEffect === 'function') playEffect('error');
+                        uiToast(localizeStaticPhrase(data.error || 'Não foi possível fixar.'), 'error');
+                    }
                 })
                 .catch(() => { if (typeof uiToast === 'function') uiToast(localizeStaticPhrase('Não foi possível fixar.'), 'error'); });
         }
+        /**
+         * Resgata a recompensa de um diploma conquistado no backend, atualiza o saldo e toca efeito sonoro.
+         */
         function claimDiploma(key, button) {
             if (button) button.disabled = true;
             fetch('/achievements/diplomas/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) })
@@ -8308,6 +8326,7 @@ let clockExpiredShown = false;
                         userData.coins = safeNum(data.coins);
                         if (data.pentacoins_granted) userData.pentacoins = safeNum(userData.pentacoins) + safeNum(data.pentacoins_granted);
                         updateUserUI();
+                        if (typeof playEffect === 'function') playEffect('diploma');
                         if (typeof uiToast === 'function') uiToast(`+${safeNum(data.reward)} ${localizeStaticPhrase('moedas')}`, 'success');
                         loadAchievementsArea();
                     } else {
@@ -8321,6 +8340,39 @@ let clockExpiredShown = false;
                     if (typeof uiToast === 'function') uiToast(localizeStaticPhrase('Não foi possível resgatar.'), 'error');
                 });
         }
+        /**
+         * Gera o card de um diploma em formato de papiro com design e selo de cera distintos por raridade.
+         */
+        function papyrusDiplomaHtml(diploma, texts) {
+            const unlocked = !!diploma.completed;
+            const rarity = ['comum', 'raro', 'epico', 'lendario'].includes(diploma.rarity) ? diploma.rarity : 'comum';
+            const description = (texts.desc[diploma.metric] || '').replace('{n}', safeNum(diploma.target));
+            const rarityLabel = texts.rarity[diploma.rarity] || diploma.rarity;
+            const pct = diploma.target > 0 ? Math.min(100, Math.round(safeNum(diploma.progress) * 100 / safeNum(diploma.target))) : 0;
+            const waxColors = { comum: '#b45309', raro: '#1d4ed8', epico: '#7e22ce', lendario: '#d97706' };
+            const waxFill = unlocked ? (waxColors[rarity] || '#b45309') : '#334155';
+            const scrollSvg = `<svg class="w-10 h-10 shrink-0 drop-shadow" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="10" y="7" width="28" height="34" rx="4" fill="${unlocked ? '#fef3c7' : '#1e293b'}" stroke="${waxFill}" stroke-width="2"/><path d="M16 15h16M16 21h14M16 27h10" stroke="${unlocked ? '#78350f' : '#475569'}" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="32" r="6" fill="${waxFill}" stroke="#fde68a" stroke-width="1.5"/></svg>`;
+            let action = '';
+            if (unlocked) {
+                const pinned = safeArray(achievementsData.showcase).includes('diploma:' + diploma.key);
+                const pinBtn = `<button type="button" onclick="toggleShowcaseItem('diploma:${diploma.key}')" class="btn-3d min-h-[40px] shrink-0 rounded-lg bg-slate-900/90 px-2.5 text-xs font-bold text-amber-300 border border-amber-500/40">${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
+                action = diploma.claimed ? pinBtn
+                    : `<span class="flex shrink-0 gap-1.5"><button type="button" onclick="claimDiploma('${diploma.key}', this)" class="btn-3d min-h-[40px] shrink-0 rounded-lg bg-amber-600 hover:bg-amber-500 px-3 text-xs font-bold text-white">${escapeHtml(texts.claim)}</button>${pinBtn}</span>`;
+            }
+            const cardClasses = `diploma-papyrus ${unlocked ? 'papyrus-' + rarity : 'papyrus-locked'}`;
+            const titleColor = unlocked ? 'text-current' : 'text-slate-300';
+            const subColor = unlocked ? 'opacity-85' : 'text-slate-400';
+            return `<div data-unlocked="${unlocked}" class="${cardClasses} flex flex-col gap-2">` +
+                `<div class="flex items-start gap-3">${scrollSvg}` +
+                `<div class="min-w-0 flex-1">` +
+                `<div class="flex items-center justify-between gap-2"><span class="text-sm font-black ${titleColor} truncate">${escapeHtml(diplomaName(diploma.key))}</span><span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wide ${unlocked ? 'bg-black/20 text-current' : 'bg-slate-800 text-slate-400'}">${escapeHtml(rarityLabel)}</span></div>` +
+                `<p class="text-xs font-medium ${subColor} mt-0.5">${escapeHtml(description)}</p>` +
+                `<div class="mt-1.5 flex items-center gap-2"><div class="h-1.5 flex-1 overflow-hidden rounded-full bg-black/25"><div class="h-full ${unlocked ? 'bg-emerald-600' : 'bg-amber-500'}" style="width:${pct}%"></div></div><span class="text-[11px] font-bold ${subColor}">${safeNum(diploma.progress)}/${safeNum(diploma.target)} · +${safeNum(diploma.reward)}</span></div>` +
+                `</div></div>` +
+                (action ? `<div class="flex justify-end pt-1">${action}</div>` : '') +
+                `</div>`;
+        }
+
         function renderAchievementsArea() {
             const texts = diplomaText();
             ['titles', 'diplomas', 'showcase'].forEach((name, index) => {
@@ -8354,18 +8406,8 @@ let clockExpiredShown = false;
                 } else if (!achievementsLoaded && achievementsLoading) {
                     diplomasEl.innerHTML = `<p class="text-xs text-slate-400">${escapeHtml(localizeStaticPhrase('Carregando...'))}</p>`;
                 } else {
-                    diplomasEl.innerHTML = diplomas.map(diploma => {
-                        const description = (texts.desc[diploma.metric] || '').replace('{n}', safeNum(diploma.target));
-                        const subtitle = `${texts.rarity[diploma.rarity] || diploma.rarity} · ${description} · ${safeNum(diploma.progress)}/${safeNum(diploma.target)} · +${safeNum(diploma.reward)}`;
-                        let action = '';
-                        if (diploma.completed) {
-                            const pinned = safeArray(achievementsData.showcase).includes('diploma:' + diploma.key);
-                            const pinBtn = `<button type="button" onclick="toggleShowcaseItem('diploma:${diploma.key}')" class="min-h-[44px] shrink-0 rounded bg-slate-800 px-2 text-xs font-bold text-amber-300">${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
-                            action = diploma.claimed ? pinBtn
-                                : `<span class="flex shrink-0 gap-1.5"><button type="button" onclick="claimDiploma('${diploma.key}', this)" class="min-h-[44px] shrink-0 rounded bg-amber-600 px-3 text-xs font-bold text-white">${escapeHtml(texts.claim)}</button>${pinBtn}</span>`;
-                        }
-                        return achievementCardHtml(!!diploma.completed, 'D', diplomaName(diploma.key), subtitle, action);
-                    }).join('');
+                    // Beta 305: renderiza cada diploma em formato de Papiro com design distinto por raridade
+                    diplomasEl.innerHTML = diplomas.map(diploma => papyrusDiplomaHtml(diploma, texts)).join('');
                 }
             }
             const showcaseEl = document.getElementById('achievements-showcase');
@@ -8375,11 +8417,27 @@ let clockExpiredShown = false;
                 ...diplomas.filter(diploma => diploma.completed).map(diploma => 'diploma:' + diploma.key)
             ];
             if (showcaseEl) {
+                // Beta 305: Vitrine de vidro realista com sombra para itens bloqueados/vazios e iluminação para liberados
+                const pinnedItems = safeArray(achievementsData.showcase).slice(0, showcaseLimit);
+                const vitrineSlotsHtml = Array.from({ length: showcaseLimit }, (_, idx) => {
+                    const item = pinnedItems[idx];
+                    if (item) {
+                        const isDip = item.startsWith('diploma:');
+                        const iconSvg = isDip
+                            ? `<svg class="w-10 h-10 text-amber-300 drop-shadow" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="10" y="8" width="28" height="32" rx="4" fill="#f5deb3" stroke="#b45309" stroke-width="2"/><path d="M16 17h16M16 23h16M16 29h10" stroke="#78350f" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="31" r="4.5" fill="#dc2626" stroke="#fbbf24" stroke-width="1.5"/></svg>`
+                            : `<svg class="w-10 h-10 text-amber-300 drop-shadow" viewBox="0 0 48 48" fill="none" aria-hidden="true"><circle cx="24" cy="24" r="16" fill="#991b1b" stroke="#fbbf24" stroke-width="2.5"/><path d="M24 12l3.4 6.8 7.5 1.1-5.4 5.3 1.3 7.5L24 29.2l-6.8 3.5 1.3-7.5-5.4-5.3 7.5-1.1z" fill="#fef08a"/></svg>`;
+                        return `<div class="vitrine-slot vitrine-slot-lit">${iconSvg}<span class="text-xs font-extrabold text-amber-100 leading-tight line-clamp-2">${escapeHtml(showcaseLabel(item))}</span><button type="button" onclick="toggleShowcaseItem('${item}')" class="mt-1 rounded bg-slate-900/80 border border-amber-400/50 px-2 py-0.5 text-[11px] font-bold text-amber-200 hover:bg-slate-800">${escapeHtml(texts.pinned)}</button></div>`;
+                    }
+                    const lockedShadowSvg = `<svg class="w-10 h-10 vitrine-shadow-silhouette" viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="11" y="9" width="26" height="30" rx="4" fill="#0f172a" stroke="#475569" stroke-width="2"/><circle cx="24" cy="24" r="6" fill="#020617" stroke="#475569" stroke-width="1.5"/></svg>`;
+                    return `<div class="vitrine-slot vitrine-slot-locked">${lockedShadowSvg}<span class="text-[11px] font-bold text-slate-500">${escapeHtml(localizeStaticPhrase('Bloqueado na sombra'))}</span></div>`;
+                }).join('');
+                const glassCaseHtml = `<div class="glass-vitrine-case"><div class="glass-vitrine-sheen"></div><div class="glass-vitrine-shelf grid grid-cols-1 gap-3 sm:grid-cols-${showcaseLimit === 4 ? '4' : '3'}">${vitrineSlotsHtml}</div></div>`;
                 showcaseEl.innerHTML = retryMarkup || (`<p class="text-xs text-slate-300">${escapeHtml(texts.showcaseHint.replace('3', String(showcaseLimit)))}</p>` +
+                    glassCaseHtml +
                     (earnedItems.length
-                        ? `<div class="flex flex-wrap gap-2">${earnedItems.map(item => {
+                        ? `<div class="flex flex-wrap gap-2 mt-1">${earnedItems.map(item => {
                             const pinned = safeArray(achievementsData.showcase).includes(item);
-                            return `<button type="button" onclick="toggleShowcaseItem('${item}')" aria-pressed="${pinned}" class="min-h-[44px] rounded-full border px-3 py-1 text-xs font-bold ${pinned ? 'border-amber-400 bg-amber-500/20 text-amber-100' : 'border-slate-600 bg-slate-800 text-slate-300'}">${escapeHtml(showcaseLabel(item))} · ${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
+                            return `<button type="button" onclick="toggleShowcaseItem('${item}')" aria-pressed="${pinned}" class="btn-3d min-h-[44px] rounded-full border px-3 py-1 text-xs font-bold ${pinned ? 'border-amber-400 bg-amber-500/20 text-amber-100' : 'border-slate-600 bg-slate-800 text-slate-300'}">${escapeHtml(showcaseLabel(item))} · ${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
                         }).join('')}</div>`
                         : `<p class="text-xs text-slate-400">${escapeHtml(texts.emptyShowcase)}</p>`));
             }
@@ -8420,7 +8478,7 @@ let clockExpiredShown = false;
                     const pct = m.target > 0 ? Math.min(100, Math.round(safeNum(m.progress) * 100 / safeNum(m.target))) : 0;
                     const badge = m.granted
                         ? `<span class="shrink-0 rounded bg-emerald-600/20 border border-emerald-500/40 px-2 py-0.5 text-xs font-bold text-emerald-300">${escapeHtml(localizeStaticPhrase('Conquistado'))}</span>`
-                        : `<span class="shrink-0 flex items-center gap-1 rounded bg-violet-600/20 border border-violet-500/40 px-2 py-0.5 text-xs font-bold text-violet-200"><img src="/static/pentacoin.svg?v=beta304" alt="" class="h-3.5 w-3.5">+${safeNum(m.reward)}P</span>`;
+                        : `<span class="shrink-0 flex items-center gap-1 rounded bg-violet-600/20 border border-violet-500/40 px-2 py-0.5 text-xs font-bold text-violet-200"><img src="/static/pentacoin.svg?v=beta305" alt="" class="h-3.5 w-3.5">+${safeNum(m.reward)}P</span>`;
                     return `<div class="rounded-lg border ${m.granted ? 'border-emerald-500/40 bg-emerald-950/20' : 'border-slate-700 bg-slate-900/70'} p-3 flex flex-col gap-1.5"><div class="flex items-center justify-between gap-2"><span class="text-xs font-extrabold ${m.granted ? 'text-emerald-200' : 'text-slate-100'}">${escapeHtml(title)}</span>${badge}</div><div class="text-xs text-slate-300">${escapeHtml(desc)}</div><div class="flex items-center justify-between gap-2 text-xs text-slate-400"><div class="h-1.5 flex-1 overflow-hidden rounded bg-slate-800"><div class="h-full ${m.granted ? 'bg-emerald-500' : 'bg-violet-500'}" style="width:${pct}%"></div></div><span>${formatNumberIntl(safeNum(m.progress))}/${formatNumberIntl(safeNum(m.target))}</span></div></div>`;
                 }).join('');
                 pentaEl.innerHTML = retryMarkup ? retryMarkup : (!achievementsLoaded && achievementsLoading ? `<p class="text-xs text-slate-400">${escapeHtml(localizeStaticPhrase('Carregando...'))}</p>` : (intro + `<div class="grid grid-cols-1 gap-2 sm:grid-cols-2">${cards}</div>`));
@@ -8606,16 +8664,19 @@ let clockExpiredShown = false;
                     };
                     // Beta 294: principal (resgatavel no topo, sem as
                     // resgatadas), feitas e do dia — desenho do Gabriel.
+                    // Beta 305: cards 3D nas missões com barra de progresso e textos mais claros e elegantes
                     const missionRow = mission => {
-                        const progress = Math.min(Number(mission.progress) || 0, Number(mission.target) || 1);
+                        const target = Math.max(1, Number(mission.target) || 1);
+                        const progress = Math.min(Number(mission.progress) || 0, target);
+                        const pct = Math.min(100, Math.round((progress / target) * 100));
                         const difficultyClass = difficultyClasses[mission.difficulty] || 'text-slate-300 border-slate-700';
                         const status = mission.claimed
-                            ? '<span class="text-emerald-300">' + localizeStaticPhrase('Resgatada') + '</span>'
+                            ? '<span class="rounded-full bg-emerald-950/70 border border-emerald-500/40 px-2.5 py-1 text-[11px] font-bold text-emerald-300">' + localizeStaticPhrase('Resgatada') + '</span>'
                             : mission.completed
-                                ? `<button onclick="claimMission(${safeId(mission.id)}, this)" class="min-h-[44px] bg-amber-600 hover:bg-amber-500 px-3 py-1 rounded text-xs font-bold">${localizeStaticPhrase('Resgatar')} ${safeNum(mission.reward)}</button>`
-                                : `<span class="text-slate-400">${Math.floor(safeNum(progress))}/${Math.floor(safeNum(mission.target))}</span>`;
-                        const readyClass = (mission.completed && !mission.claimed) ? 'border-amber-500 bg-amber-950/40' : 'border-slate-700';
-                        return `<div class="flex flex-wrap items-center gap-2 border ${readyClass} rounded p-3 text-xs"><span class="min-w-0 flex-1">${escapeHtml(localizeMissionTitle(mission.title))}${mission.completed && mission.earned_note ? `<span class="mt-0.5 block text-xs text-slate-400">${escapeHtml(localizeEarnedNote(mission.earned_note))}</span>` : ''}</span><span class="rounded border px-2 py-1 ${difficultyClass}">${escapeHtml(localizeStaticPhrase(mission.difficulty))}</span><span class="text-amber-300">+${safeNum(mission.reward)} ${localizeStaticPhrase('moedas')}</span>${(mission.item && typeof mission.item === 'object') ? `<span class="skin-lock ${rarityClasses[mission.item.rarity] || ''}">${escapeHtml(localizeStaticPhrase(mission.item.name))}</span>` : ''}${status}</div>`;
+                                ? `<button onclick="claimMission(${safeId(mission.id)}, this)" class="btn-3d min-h-[44px] bg-amber-600 hover:bg-amber-500 px-3 py-1 rounded-lg text-xs font-bold text-white">${localizeStaticPhrase('Resgatar')} +${safeNum(mission.reward)}</button>`
+                                : `<span class="text-[11px] font-mono font-bold text-slate-300">${Math.floor(safeNum(progress))}/${Math.floor(safeNum(target))}</span>`;
+                        const readyClass = (mission.completed && !mission.claimed) ? 'border-amber-400/80 bg-amber-950/45' : 'border-slate-700/80 bg-slate-900/75';
+                        return `<div class="card-3d flex flex-col gap-2 border ${readyClass} rounded-xl p-3 text-xs"><div class="flex flex-wrap items-start justify-between gap-2"><span class="min-w-0 flex-1 font-semibold text-slate-100 leading-snug">${escapeHtml(localizeMissionTitle(mission.title))}${mission.completed && mission.earned_note ? `<span class="mt-0.5 block text-[11px] text-emerald-300/90">${escapeHtml(localizeEarnedNote(mission.earned_note))}</span>` : ''}</span><span class="rounded-full border px-2 py-0.5 text-[11px] font-bold ${difficultyClass}">${escapeHtml(localizeStaticPhrase(mission.difficulty))}</span></div><div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-center gap-2 min-w-[120px] flex-1"><div class="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-800"><div class="h-full ${mission.completed ? 'bg-emerald-400' : 'bg-amber-500'}" style="width:${pct}%"></div></div><span class="font-bold text-amber-300">+${safeNum(mission.reward)} ${localizeStaticPhrase('moedas')}</span></div>${(mission.item && typeof mission.item === 'object') ? `<span class="skin-lock ${rarityClasses[mission.item.rarity] || ''}">${escapeHtml(localizeStaticPhrase(mission.item.name))}</span>` : ''}${status}</div></div>`;
                     };
                     const dailyText = dailyMissionText();
                     document.getElementById('missions-main-title').textContent = dailyText.main;
@@ -8923,7 +8984,7 @@ let clockExpiredShown = false;
             return '<span class="rounded-2xl bg-violet-700 px-3 py-2 text-sm font-black text-white">Xeque-mate!</span>';
         }
         function pentaBadgeHtml(price) {
-            return `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta304" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
+            return `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta305" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
         }
 
         function renderShop() {
@@ -9029,7 +9090,23 @@ let clockExpiredShown = false;
             }
 
             const previewCard = document.getElementById('shop-preview-card');
-            if (previewCard) previewCard.style.backgroundImage = '';
+            if (previewCard) {
+                if (isBanner) {
+                    previewCard.style.backgroundImage = `linear-gradient(120deg, rgba(15, 23, 42, 0.88), rgba(15, 23, 42, 0.62)), url('${shopItemImageUrl(id)}')`;
+                    previewCard.style.backgroundSize = 'cover';
+                    previewCard.style.backgroundPosition = 'center';
+                } else {
+                    previewCard.style.backgroundImage = '';
+                    previewCard.style.backgroundSize = '';
+                    previewCard.style.backgroundPosition = '';
+                }
+            }
+            const inlineSkinBox = document.getElementById('shop-preview-skin-inline');
+            if (inlineSkinBox) {
+                inlineSkinBox.classList.toggle('hidden', !isSkin);
+                inlineSkinBox.classList.toggle('flex', isSkin);
+                inlineSkinBox.innerHTML = isSkin ? `${skinPiecePreview(id, 'wN', localizeStaticPhrase(name))}${skinPiecePreview(id, 'bQ')}` : '';
+            }
 
             const previewWrap = document.getElementById('shop-avatar-frame-preview');
             Array.from(previewWrap.classList).forEach(cls => {
@@ -9149,27 +9226,45 @@ let clockExpiredShown = false;
         }
 
         let shopActionBusy = false;
+        /**
+         * Equipa ou desequipa um cosmético no perfil do usuário e atualiza imediatamente
+         * a prévia da loja, os cosméticos ativos, o lobby e as demais telas.
+         */
         function equipItem(item, slot) {
             if (shopActionBusy) return;
             shopActionBusy = true;
             playEffect('menu');
             fetch('/profile/equip', {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({ username: userData.username, item: item, slot: slot || '' })
             })
-            .then(res => res.json())
+            .then(async res => {
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    throw new Error((data && data.error) || 'Erro ao equipar item.');
+                }
+                return data;
+            })
             .then(data => {
-                if (!data.success) return alert(localizeStaticPhrase(data.error));
                 userData.active_frame = data.active_frame || '';
                 userData.active_banner = data.active_banner || '';
                 userData.active_piece_skin = data.active_piece_skin || '';
                 applyActiveCosmetics();
+                updateLobbyUI();
                 renderShop();
+                if (selectedShopItem) previewShopItem(selectedShopItem);
                 refreshIdentityViews();  // Beta 294: capa/moldura em tudo
-                playEffect('purchase');
+                playEffect('equip');
+                if (typeof uiToast === 'function') {
+                    uiToast(localizeStaticPhrase(item ? 'Item equipado no perfil!' : 'Item desequipado!'), 'success');
+                }
             })
-            .catch(() => alert(localizeStaticPhrase('Erro ao equipar item.')))
+            .catch(err => {
+                playEffect('error');
+                if (typeof uiToast === 'function') uiToast(localizeStaticPhrase(err.message || 'Erro ao equipar item.'), 'error');
+            })
             .finally(() => { shopActionBusy = false; });
         }
 
@@ -9193,10 +9288,10 @@ let clockExpiredShown = false;
 
         function purchaseItem(item) {
             if (shopActionBusy) return;
-            const catalogItem = shopCatalog.find(entry => entry.id === item);
-            if (catalogItem && catalogItem.price > 0) {
+            const catalogItem = shopCatalog.find(([pid]) => pid === item);
+            if (catalogItem && catalogItem[2] > 0) {
                 const unitLabel = item.includes('_penta') ? 'Pentacoins' : 'Camarcoins';
-                if (!confirm(`${localizeStaticPhrase(catalogItem.name)}: ${catalogItem.price} ${unitLabel}?`)) return;
+                if (!confirm(`${localizeStaticPhrase(catalogItem[1])}: ${catalogItem[2]} ${unitLabel}?`)) return;
             }
             shopActionBusy = true;
             playEffect('menu');
@@ -9542,12 +9637,21 @@ let clockExpiredShown = false;
             }
         }
 
+        /**
+         * Cria uma nova partida contra bot ou Stockfish no servidor, exibe feedback visual
+         * nos botões durante o carregamento e inicializa o tabuleiro com segurança.
+         */
         function createBotGameSession(classicOpponent = null) {
             if (gameCreateInFlight) return Promise.resolve(false);  // Beta 138 (500#492)
             gameCreateInFlight = true;
+            const btnBot = document.getElementById('btn-start-bot');
+            const btnSf = document.getElementById('btn-start-stockfish');
+            if (btnBot) btnBot.disabled = true;
+            if (btnSf) btnSf.disabled = true;
             const entrySeq = ++gameEntrySeq;  // Beta 93: resposta atrasada não atropela partida já montada
             return fetch('/game/create', {
                 method: 'POST',
+                credentials: 'same-origin',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({
                     username: userData.username,
@@ -9561,10 +9665,15 @@ let clockExpiredShown = false;
                     rated: false
                 })
             })
-            .then(res => res.json())
+            .then(async res => {
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok || !data.success) {
+                    throw new Error((data && data.error) || 'Erro ao criar partida.');
+                }
+                return data;
+            })
             .then(data => {
                 if (entrySeq !== gameEntrySeq) return;  // Beta 93
-                if (!data.success) return alert(data.error || localizeStaticPhrase('Erro ao criar partida.'));
                 const selectedOption = document.getElementById('select-bot').selectedOptions[0];
                 // Beta 141 (300#35): nome/selo do servidor (data), sem
                 // mapas locais mortos que divergiam do bot criado.
@@ -9575,8 +9684,17 @@ let clockExpiredShown = false;
                 currentBot.level = data.bot_strength_level;
                 setupActiveGame(data);
             })
-            .catch(() => alert(localizeStaticPhrase('Erro de conexão ao criar partida contra o bot.')))
-            .finally(() => { gameCreateInFlight = false; });  // Beta 138 (500#491)
+            .catch(err => {
+                playEffect('error');
+                const msg = localizeStaticPhrase(err.message || 'Erro de conexão ao criar partida contra o bot.');
+                if (typeof uiToast === 'function') uiToast(msg, 'error');
+                else alert(msg);
+            })
+            .finally(() => {
+                gameCreateInFlight = false;
+                if (btnBot) btnBot.disabled = false;
+                if (btnSf) btnSf.disabled = false;
+            });
         }
 
         function createPvpChallengeSession() {
@@ -10140,6 +10258,12 @@ let clockExpiredShown = false;
                 cleanBoardTooltips();
                 renderPremoves();
                 if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
+                // Beta 305: garante ajuste de dimensões em WebViews lentos após exibir a tela
+                setTimeout(() => {
+                    if (setupSeq !== gameEntrySeq) return;
+                    try { if (board && typeof board.resize === 'function') board.resize(); } catch (e) {}
+                    if (typeof fitPieceLayer === 'function') fitPieceLayer();
+                }, 90);
             });
 
             if (!spectatorMode) bindArrowDrawing();
@@ -13199,11 +13323,18 @@ let clockExpiredShown = false;
             setTimeout(() => body.classList.remove(visualClass), 900);
             if (!soundEnabled) return;
             unlockAudio();
-            if (type === 'purchase') {
+            if (type === 'purchase' || type === 'coin') {
                 sfxCoin();
                 [523.25, 659.25, 783.99].forEach((freq, index) => tone(freq, { start: 0.12 + index * 0.1, dur: 0.25, gain: 0.14, type: 'triangle' }));
-            } else if (type === 'achievement') {
+            } else if (type === 'achievement' || type === 'diploma') {
                 [523.25, 659.25, 783.99, 1046.5].forEach((freq, index) => tone(freq, { start: index * 0.12, dur: 0.3, gain: 0.16, type: 'triangle' }));
+            } else if (type === 'equip' || type === 'showcase') {
+                tone(659.25, { dur: 0.09, gain: 0.14, type: 'triangle' });
+                tone(987.77, { start: 0.08, dur: 0.18, gain: 0.13, type: 'triangle' });
+            } else if (type === 'tab') {
+                tone(740, { dur: 0.045, gain: 0.09, type: 'sine', slideTo: 920 });
+            } else if (type === 'error') {
+                tone(180, { dur: 0.14, gain: 0.15, type: 'sawtooth', slideTo: 110 });
             } else {
                 sfxClick();
             }
@@ -13686,13 +13817,26 @@ let clockExpiredShown = false;
         // voltar retoma so se a preferencia estiver ligada e nao
         // houver partida. Previa (Testar Trilha) nao retoma.
         let musicResumeOnReturn = false;
+        let playlistWebWasPlaying = false;
+        /**
+         * Pausa imediatamente a trilha sonora, o elemento <audio> da playlist e o fallback
+         * Web Audio (playlistWebSource) quando o app vai para segundo plano ou é fechado.
+         */
         function pauseMusicForBackground() {
             musicResumeOnReturn = Boolean(musicAllowedNow());
-            playlistResumeOnReturn = Boolean(playlistAudio && !playlistAudio.paused);
+            playlistWebWasPlaying = Boolean(playlistWebSource);
+            playlistResumeOnReturn = Boolean((playlistAudio && !playlistAudio.paused) || playlistWebWasPlaying);
             if (playlistAudio && !playlistAudio.paused) playlistAudio.pause();
+            if (typeof stopPlaylistWebFallback === 'function') stopPlaylistWebFallback();
             if (musicTimer) stopBackgroundMusic();
             clearTimeout(window._musicPreviewTimer);
+            if (audioContext && audioContext.state === 'running') {
+                audioContext.suspend().catch(() => {});
+            }
         }
+        /**
+         * Retoma o áudio e atualiza desafios/notificações quando o usuário retorna ao app visível.
+         */
         function resumeMusicOnReturn() {
             if (document.hidden) return;
             // Beta 301: ao voltar para a aba/app, busca desafios e notificacoes na hora
@@ -13700,16 +13844,28 @@ let clockExpiredShown = false;
                 if (typeof pollDirectChallenges === 'function') pollDirectChallenges();
                 if (typeof refreshNotifications === 'function') refreshNotifications();
             }
-            if (playlistResumeOnReturn && playlistAudio) playlistAudio.play().catch(() => {});
-            else if (musicResumeOnReturn && musicAllowedNow()) startBackgroundMusic();
+            if ((playlistResumeOnReturn || (musicResumeOnReturn && musicAllowedNow())) && audioContext && audioContext.state === 'suspended') {
+                audioContext.resume().catch(() => {});
+            }
+            if (playlistResumeOnReturn) {
+                if (playlistWebWasPlaying && typeof playPlaylistTrack === 'function' && playlistIndex >= 0) {
+                    playPlaylistTrack(playlistIndex);
+                } else if (playlistAudio) {
+                    playlistAudio.play().catch(() => {});
+                }
+            } else if (musicResumeOnReturn && musicAllowedNow()) {
+                startBackgroundMusic();
+            }
             musicResumeOnReturn = false;
             playlistResumeOnReturn = false;
+            playlistWebWasPlaying = false;
         }
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) pauseMusicForBackground();
             else resumeMusicOnReturn();
         });
         window.addEventListener('pagehide', pauseMusicForBackground);
+        window.addEventListener('freeze', pauseMusicForBackground);
         window.addEventListener('pageshow', resumeMusicOnReturn);
 
         // --- SISTEMA DE ACESSIBILIDADE & CONFIGURAÇÕES ---

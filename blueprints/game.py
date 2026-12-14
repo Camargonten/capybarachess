@@ -2325,11 +2325,43 @@ def game_create():
     # (antes dava para empilhar desafios waiting sem limite). A leitura
     # rápida fora da transação é só atalho; a conferência que vale é a de
     # dentro da transação escopada, junto do INSERT (padrão do restore).
+    def _cleanup_stale_bot_games(conn):
+        """Beta 305: encerra partidas contra bot abandonadas (sem lances ou antigas)
+        quando o jogador atinge o limite de partidas ativas, evitando bloqueio ao iniciar contra bots."""
+        stale_rows = conn.execute(
+            "SELECT id, history, last_move_time FROM games "
+            "WHERE CAST(status AS TEXT) = 'active' AND CAST(game_type AS TEXT) = 'bot' "
+            "AND (CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ?) "
+            "ORDER BY id ASC",
+            (username, username)
+        ).fetchall()
+        now_ts = time.time()
+        cleaned = 0
+        for srow in stale_rows:
+            hist = _normalize_history(srow['history'])
+            lmt = _epoch_seconds(srow['last_move_time'], 0.0) if srow['last_move_time'] else 0.0
+            # Limpa partidas contra bot sem lances humanos ou paradas ha mais de 30 minutos
+            if len(hist) <= 1 or (lmt > 0 and (now_ts - lmt) > 1800):
+                conn.execute(
+                    "UPDATE games SET status = 'aborted', winner = 'aborted', "
+                    "termination_reason = 'Partida contra bot encerrada automaticamente ao iniciar nova partida.', "
+                    "updated_at = CURRENT_TIMESTAMP WHERE CAST(id AS TEXT) = ? AND CAST(status AS TEXT) = 'active'",
+                    (_as_text(srow['id']),)
+                )
+                cleaned += 1
+        return cleaned
+
     def _creation_limit_error(conn):
         active_count = conn.execute(
             "SELECT COUNT(*) AS n FROM games WHERE CAST(status AS TEXT) = 'active' AND (CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ?)",
             (username, username)
         ).fetchone()['n']
+        if active_count >= GAME_ACTIVE_GAMES_MAX and mode == 'bot':
+            if _cleanup_stale_bot_games(conn) > 0:
+                active_count = conn.execute(
+                    "SELECT COUNT(*) AS n FROM games WHERE CAST(status AS TEXT) = 'active' AND (CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ?)",
+                    (username, username)
+                ).fetchone()['n']
         if active_count >= GAME_ACTIVE_GAMES_MAX:
             return jsonify({"error": "Conclua uma das suas partidas ativas antes de criar outra."}), 409
         waiting_count = conn.execute(
