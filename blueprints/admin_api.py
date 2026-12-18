@@ -10,10 +10,14 @@ Arquitetura Capybara Admin (Fase 1):
 """
 from __future__ import annotations
 
+import base64
 import datetime
+import hashlib
+import hmac
 import json
 import os
 import secrets
+import struct
 import time
 
 from flask import Blueprint, jsonify, request, session
@@ -94,6 +98,22 @@ def _safe_int(val, default=0) -> int:
         return default
 
 
+def _verify_totp(secret_b32: str, code: str) -> bool:
+    """TOTP de 6 digitos (RFC 6238), janela de +/- 1 passo."""
+    code = (code or '').strip().replace(' ', '')
+    if not secret_b32 or len(code) != 6 or not code.isdigit():
+        return False
+    key = base64.b32decode(secret_b32, casefold=True)
+    step = int(time.time() // 30)
+    for counter in (step - 1, step, step + 1):
+        digest = hmac.new(key, struct.pack('>Q', counter), hashlib.sha1).digest()
+        pos = digest[-1] & 0x0F
+        num = struct.unpack('>I', digest[pos:pos + 4])[0] & 0x7FFFFFFF
+        if secrets.compare_digest(f'{num % 1_000_000:06d}', code):
+            return True
+    return False
+
+
 def _require_internal_api(allowed_roles=None):
     """Valida segredo compartilhado (ADMIN_API_SECRET) e cargo do operador."""
     expected = os.environ.get('ADMIN_API_SECRET', '').strip()
@@ -104,6 +124,17 @@ def _require_internal_api(allowed_roles=None):
         return None, (jsonify({'error': 'Credencial da API administrativa inválida.'}), 401)
     operator = (request.headers.get('X-Admin-Operator') or 'owner').strip()[:50] or 'owner'
     role = (request.headers.get('X-Admin-Role') or 'owner').strip().lower()
+    # Beta 338: para membro da equipe vale o banco, nao o cabecalho
+    # (desativar ou rebaixar passa a valer na hora).
+    with get_db() as conn:
+        member = conn.execute(
+            "SELECT role, is_active FROM admin_users WHERE CAST(username AS TEXT) = ?",
+            (operator,),
+        ).fetchone()
+    if member:
+        if str(member['is_active']).strip() != '1':
+            return None, (jsonify({'error': 'Operador desativado.'}), 403)
+        role = str(member['role']).strip().lower()
     if role not in _VALID_ROLES:
         return None, (jsonify({'error': 'Cargo administrativo inválido.'}), 403)
     if allowed_roles and role not in allowed_roles:
@@ -574,11 +605,29 @@ def admin_api_send_gift(username: str):
         cached = _check_idempotency(conn, idem_key, f'gift:{username}')
         if cached:
             return cached
-        begin_scoped_transaction(conn, f'admin_gift:{username}')
+        begin_scoped_transaction(conn, f"admin_gift_op:{ctx['operator']}")
         user = conn.execute("SELECT username FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
         if not user:
             conn.rollback()
             return jsonify({'error': 'Jogador não encontrado.'}), 404
+
+        # Beta 338: limite diario de Camarcoins por membro da equipe (dia UTC)
+        if gift_type == 'camarcoins':
+            member = conn.execute(
+                "SELECT daily_gift_limit FROM admin_users WHERE CAST(username AS TEXT) = ?",
+                (ctx['operator'],),
+            ).fetchone()
+            if member:
+                limit = max(0, _safe_int(member['daily_gift_limit'], 0))
+                total = conn.execute(
+                    "SELECT COALESCE(SUM(amount), 0) AS total FROM player_gifts "
+                    "WHERE CAST(sent_by AS TEXT) = ? AND CAST(gift_type AS TEXT) = 'camarcoins' "
+                    "AND CAST(status AS TEXT) != 'cancelled' AND CAST(created_at AS TEXT) >= ?",
+                    (ctx['operator'], _utc_now().strftime('%Y-%m-%d')),
+                ).fetchone()
+                if _safe_int(total['total'], 0) + amount > limit:
+                    conn.rollback()
+                    return jsonify({'error': f'Limite diário de {limit} Camarcoins atingido.'}), 403
 
         cur = conn.execute(
             """
@@ -705,6 +754,7 @@ def admin_api_audit():
 def admin_api_auth_verify():
     # Valida login de funcionario cadastrado em admin_users (sem exigir cargo pre-definido)
     key = (request.headers.get('X-Admin-Api-Key') or '').strip()
+    ADMIN_API_SECRET = os.environ.get('ADMIN_API_SECRET', '').strip()
     if not ADMIN_API_SECRET or not secrets.compare_digest(key, ADMIN_API_SECRET):
         return jsonify({'error': 'Credencial interna inválida.'}), 401
     data = request.get_json(silent=True) or {}
@@ -722,6 +772,10 @@ def admin_api_auth_verify():
             return jsonify({'error': 'Operador não encontrado ou desativado.'}), 401
         if not check_password_hash(str(row['password_hash'] or ''), password):
             return jsonify({'error': 'Operador ou senha inválidos.'}), 401
+        if str(row['totp_enabled']).strip() != '1':
+            return jsonify({'error': 'Conta sem 2FA. Peça ao Dono para salvá-la de novo.'}), 401
+        if not _verify_totp(str(row['totp_secret'] or ''), str(data.get('totp') or '')):
+            return jsonify({'error': 'Código 2FA (TOTP) inválido.'}), 401
         conn.execute(
             "UPDATE admin_users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?",
             (row['id'],),
@@ -733,8 +787,6 @@ def admin_api_auth_verify():
             'username': str(row['username']),
             'role': str(row['role']),
             'daily_gift_limit': _safe_int(row['daily_gift_limit'], 0),
-            'totp_enabled': bool(_safe_int(row['totp_enabled'], 0)),
-            'totp_secret': str(row['totp_secret'] or ''),
         })
 
 
@@ -777,17 +829,18 @@ def admin_api_team():
         if len(uname) < 3 or role not in _VALID_ROLES or len(password) < 8:
             return jsonify({'error': 'Informe usuário (>=3), cargo válido e senha (>=8 caracteres).'}), 400
         pwd_hash = generate_password_hash(password)
+        totp_secret = base64.b32encode(secrets.token_bytes(20)).decode('ascii')
         conn.execute(
             """
-            INSERT INTO admin_users (username, password_hash, role, daily_gift_limit, is_active)
-            VALUES (?, ?, ?, ?, 1)
-            ON CONFLICT (username) DO UPDATE SET password_hash = excluded.password_hash, role = excluded.role, daily_gift_limit = excluded.daily_gift_limit, is_active = 1
+            INSERT INTO admin_users (username, password_hash, role, daily_gift_limit, is_active, totp_secret, totp_enabled)
+            VALUES (?, ?, ?, ?, 1, ?, 1)
+            ON CONFLICT (username) DO UPDATE SET password_hash = excluded.password_hash, role = excluded.role, daily_gift_limit = excluded.daily_gift_limit, is_active = 1, totp_secret = excluded.totp_secret, totp_enabled = 1
             """,
-            (uname, pwd_hash, role, daily_limit),
+            (uname, pwd_hash, role, daily_limit, totp_secret),
         )
         _record_audit(conn, ctx['operator'], 'team_upsert', uname, '', f'role={role}, limit={daily_limit}', 'Gestão de equipe', ctx['ip'], '')
         conn.commit()
-    return jsonify({'ok': True, 'username': uname, 'role': role})
+    return jsonify({'ok': True, 'username': uname, 'role': role, 'totp_secret': totp_secret})
 
 
 # ---------------------------------------------------------------------------

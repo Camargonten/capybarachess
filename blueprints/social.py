@@ -6,6 +6,7 @@ Permissões de clube são conferidas no servidor por cargo
 presença/doações/feed. Escrita social usa BEGIN IMMEDIATE ou trava por
 escopo — ver core/db.py.
 """
+import datetime
 import csv
 import hashlib
 import io

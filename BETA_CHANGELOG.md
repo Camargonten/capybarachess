@@ -1,3 +1,14 @@
+# Beta 339 (0.9.0-beta.339) — Tela limpa
+- Removidos da tela do jogador: versão e "sessão salva", botão/aviso de Google não configurado, toast "Servidor online", "Tier x/16", "(7/24h)" no botão Abortar.
+- Filtro de Elo do matchmaking offline agora recolhido.
+- Cards dos bots não ficam mais cortados; Estudos traduzidos (en/es); campo de senha sem texto cortado.
+
+# Beta 338 (0.9.0-beta.338) — Correções do painel
+- Importações/variável que faltavam: notificações (500), login de funcionário (500) e Google com conta banida.
+- 2FA obrigatório para a equipe, conferido no jogo; o segredo não volta mais no login.
+- Desativar/rebaixar funcionário vale na hora; limite diário de Camarcoins aplicado.
+- capybara-admin: bloqueio de tentativas de senha, 2FA do Dono obrigatório, cookie seguro em HTTPS.
+
 # Beta 337 (0.9.0-beta.337) — Diplomas em pergaminho + resgatar/fixar
 
 - Base: ZIP da Beta 336 enviado pelo Gabriel (API `capybara-admin`/`/admin-api` preservada integralmente; nada da Beta 333/HQ mesclado).

@@ -366,7 +366,7 @@ body.beta-focus #beta-exit-focus {
   background: rgba(2,6,23,.72); color: #f8fafc; cursor: pointer;
 }
 .bot-card {
-  aspect-ratio: 1 / 1; min-height: 96px; min-width: 0; width: 100%; overflow: hidden;
+  min-height: 96px; min-width: 0; width: 100%; overflow: hidden;
   padding: 6px 2px; border-radius: 12px;
   border: 2px solid var(--beta-border);
   transition: border-color .15s ease, transform .15s ease;

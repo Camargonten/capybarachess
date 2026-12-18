@@ -56,12 +56,10 @@ check('tutorial-camargo' in tpl and 'Beta 152' in tpl,
 
 # --- 18 textos de 11px -> 12px fora da partida -------------------------
 esperados = [
-    '<p class="text-center text-xs text-slate-400"><span>Versão</span>',
     '<p class="text-center text-xs text-slate-400">'
     '<a href="/privacidade"',
     '<span id="lbl-matchmake-range" class="text-right text-xs '
     'font-mono text-amber-300">',
-    '<p id="play-bot-tier" class="text-xs text-slate-400"',
     '<p id="ranked-rating-note" class="hidden text-xs text-slate-400">',
     '<span class="text-slate-400 text-xs">'
     'Nenhum desafio aberto no momento.</span>',
