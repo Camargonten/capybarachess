@@ -46,6 +46,6 @@ check('achievements-missions' not in tpl, 'missoes fora das conquistas')
 for tab in ('titles','diplomas','showcase'):
     check(f"showAchievementsTab('{tab}')" in tpl, f'aba {tab}')
 for lang in ('pt','en','es','fr','ru','de','hi','zh','uk','tr','ar'):
-    check(f"{lang}:{{tabs:" in tpl, f'textos diplomas {lang}')
+    check(f"{lang}:{{loading:" in tpl, f'textos diplomas {lang}')  # Beta 337: loading/erro/retry antes de tabs
 print('ERROS:', erros or 'nenhum')
 sys.exit(1 if erros else 0)

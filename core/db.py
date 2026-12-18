@@ -1,3 +1,4 @@
+import datetime
 """Banco SQLite (padrão) e fachada de conexão/travas.
 
 init_db cria schema e aplica migrações/curas idempotentes no boot.
@@ -1015,7 +1016,10 @@ def init_db():
             # Beta 149 (500#263): presenca invisivel (0 aparece
             # online, 1 aparece offline); base antiga nasce visivel,
             # como antes.
-            'presence_invisible': "INTEGER DEFAULT 0"
+            'presence_invisible': "INTEGER DEFAULT 0",
+            'is_banned': "INTEGER DEFAULT 0",
+            'ban_reason': "TEXT DEFAULT ''",
+            'ban_expires_at': "TEXT DEFAULT ''"
         }
         for col, col_def in columns_to_add.items():
             if col not in existing_columns:
@@ -1735,6 +1739,106 @@ def init_db():
                 PRIMARY KEY (club_id, username)
             )
         ''')
+        # Beta 334: fila de relatorios de bugs para o painel administrativo.
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS bug_reports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL DEFAULT '',
+                category TEXT NOT NULL DEFAULT 'bug',
+                severity TEXT NOT NULL DEFAULT 'medium',
+                title TEXT NOT NULL,
+                description TEXT NOT NULL,
+                page_context TEXT DEFAULT '',
+                app_version TEXT DEFAULT '',
+                user_agent TEXT DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'open',
+                admin_notes TEXT DEFAULT '',
+                resolved_by TEXT DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        cursor.execute("CREATE INDEX IF NOT EXISTS bug_reports_status_created_idx ON bug_reports (status, created_at)")
+        cursor.execute("CREATE INDEX IF NOT EXISTS bug_reports_user_idx ON bug_reports (CAST(username AS TEXT))")
+        # Beta 335: log de auditoria das acoes do painel administrativo separado.
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS admin_audit_log (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                operator_name TEXT NOT NULL DEFAULT 'admin',
+                action TEXT NOT NULL,
+                target_user TEXT DEFAULT '',
+                detail TEXT DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        cursor.execute("PRAGMA table_info(admin_audit_log)")
+        audit_cols = {row['name'] for row in cursor.fetchall()}
+        for col, col_def in {
+            'before_val': "TEXT DEFAULT ''",
+            'after_val': "TEXT DEFAULT ''",
+            'reason': "TEXT DEFAULT ''",
+            'ip_address': "TEXT DEFAULT ''",
+            'idempotency_key': "TEXT DEFAULT ''",
+        }.items():
+            if col not in audit_cols:
+                cursor.execute(f"ALTER TABLE admin_audit_log ADD COLUMN {col} {col_def}")
+        cursor.execute("CREATE INDEX IF NOT EXISTS admin_audit_target_idx ON admin_audit_log (CAST(target_user AS TEXT), created_at)")
+
+        # Beta 336 (Capybara Admin Fase 1): equipe, banimentos, presentes e idempotencia.
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS admin_users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                role TEXT NOT NULL DEFAULT 'readonly',
+                totp_secret TEXT DEFAULT '',
+                totp_enabled INTEGER NOT NULL DEFAULT 0,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                daily_gift_limit INTEGER NOT NULL DEFAULT 500,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                last_login_at TEXT DEFAULT ''
+            )
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS player_bans (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                banned_by TEXT NOT NULL,
+                duration_hours INTEGER DEFAULT 0,
+                expires_at TEXT DEFAULT '',
+                is_active INTEGER NOT NULL DEFAULT 1,
+                unbanned_by TEXT DEFAULT '',
+                unbanned_at TEXT DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        cursor.execute("CREATE INDEX IF NOT EXISTS player_bans_user_active_idx ON player_bans (CAST(username AS TEXT), is_active)")
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS player_gifts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                recipient TEXT NOT NULL,
+                gift_type TEXT NOT NULL DEFAULT 'camarcoins',
+                item_id TEXT DEFAULT '',
+                amount INTEGER NOT NULL DEFAULT 0,
+                message TEXT DEFAULT '',
+                sent_by TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                expires_at TEXT NOT NULL DEFAULT '',
+                claimed_at TEXT DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        cursor.execute("CREATE INDEX IF NOT EXISTS player_gifts_recip_status_idx ON player_gifts (CAST(recipient AS TEXT), CAST(status AS TEXT))")
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS admin_idempotency (
+                idempotency_key TEXT PRIMARY KEY,
+                endpoint TEXT NOT NULL,
+                response_json TEXT NOT NULL,
+                status_code INTEGER NOT NULL DEFAULT 200,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
         # Beta 71: upgrade de clubes. Colunas novas entram por migração
         # idempotente (clubes antigos continuam válidos; o dono atual segue
         # líder) e as tabelas novas guardam guerras/utilidades sem tocar nas
@@ -2299,3 +2403,38 @@ def start_heartbeat_thread(interval_seconds: float | None = None) -> None:
     safe_beat()
     threading.Thread(target=loop, name="capybara-heartbeat", daemon=True).start()
     atexit.register(safe_beat)
+
+
+def resolve_user_ban_status(conn, user_row):
+    """Verifica se o banimento está ativo; desbane automaticamente se expirou."""
+    if not user_row:
+        return False, '', ''
+    keys = user_row.keys() if hasattr(user_row, 'keys') else ()
+    raw_banned = user_row['is_banned'] if 'is_banned' in keys else 0
+    if str(raw_banned).strip() != '1':
+        return False, '', ''
+    raw_uname = user_row['username'] if 'username' in keys else ''
+    uname = raw_uname.decode('utf-8', 'replace') if isinstance(raw_uname, bytes) else str(raw_uname or '')
+    raw_reason = user_row['ban_reason'] if 'ban_reason' in keys else ''
+    reason = (raw_reason.decode('utf-8', 'replace') if isinstance(raw_reason, bytes) else str(raw_reason or '')).strip()
+    raw_exp = user_row['ban_expires_at'] if 'ban_expires_at' in keys else ''
+    expires_at = (raw_exp.decode('utf-8', 'replace') if isinstance(raw_exp, bytes) else str(raw_exp or '')).strip()
+    if expires_at:
+        try:
+            exp_dt = datetime.datetime.fromisoformat(expires_at.replace('Z', '+00:00'))
+            if exp_dt.tzinfo is None:
+                exp_dt = exp_dt.replace(tzinfo=datetime.timezone.utc)
+            if datetime.datetime.now(datetime.timezone.utc) >= exp_dt:
+                if uname:
+                    conn.execute(
+                        "UPDATE users SET is_banned = 0, ban_reason = '', ban_expires_at = '' WHERE CAST(username AS TEXT) = ?",
+                        (uname,),
+                    )
+                    conn.execute(
+                        "UPDATE player_bans SET is_active = 0, unbanned_by = 'sistema:expirado', unbanned_at = CURRENT_TIMESTAMP WHERE CAST(username AS TEXT) = ? AND is_active = 1",
+                        (uname,),
+                    )
+                return False, '', ''
+        except Exception:
+            pass
+    return True, reason, expires_at

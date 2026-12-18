@@ -50,7 +50,7 @@ limiter._requests.clear()
 r = app.test_client().get('/static/capybara-beta.css')
 check('immutable' not in r.headers.get('Cache-Control', ''), 'asset sem ?v= nao e immutable')
 limiter._requests.clear()
-r = app.test_client().get('/static/capybara-beta.css?v=beta332')
+r = app.test_client().get('/static/capybara-beta.css?v=beta335')
 check('immutable' in r.headers.get('Cache-Control', ''), 'asset com ?v= e immutable')
 
 # Cadastro com senha comum recusado; conta boa entra e hash é scrypt.
@@ -92,9 +92,9 @@ check(b'GPS' not in _strip_jpeg_exif(b'\xff\xd8' + _sof + b'LIXO' + _exif), 'EXI
 check(b'GPS' not in _strip_jpeg_exif(b'\xff\xd8' + _sof + b'\xff\xda\x00\x08\x01\x01\x00\x00\x3f\x00\xfb\xff\xd9' + _exif), 'EXIF apos EOI removido')
 
 # Versão beta100 em todo lugar.
-check("'0.9.0-beta.332'" in read('core', 'config.py'), 'APP_VERSION beta100')
-check('?v=beta332' in html, 'assets beta100')
-check('capybara-beta-shell-v332' in read('static', 'sw.js'), 'SW v99')
+check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta100')
+check('?v=beta335' in html, 'assets beta100')
+check('capybara-beta-shell-v335' in read('static', 'sw.js'), 'SW v99')
 
 
 # --- Auditorias de backend entregues apos a primeira leva (Beta 99) ---

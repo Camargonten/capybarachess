@@ -30,6 +30,15 @@
         // conta anterior. Header ausente mantém o atual.
         var fresh = response.headers.get('X-CSRF-Token');
         if (fresh !== null) csrfToken = fresh;
+        if (response.status === 403 && typeof window.showBanNoticeModal === 'function') {
+          try {
+            response.clone().json().then(function (data) {
+              if (data && data.banned) {
+                window.showBanNoticeModal(data.ban_reason || '', data.ban_expires_at || '');
+              }
+            }).catch(function () {});
+          } catch (e) {}
+        }
       }
       return response;
     });
@@ -631,7 +640,7 @@
     el = document.createElement('div');
     el.id = 'capybara-guide';
     el.setAttribute('role', 'status');
-    el.innerHTML = '<img src="/static/camargo-guide.svg?v=beta332" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"></div>';
+    el.innerHTML = '<img src="/static/camargo-guide.svg?v=beta337" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"></div>';
     el.addEventListener('click', hide);
     document.body.appendChild(el);
     return el;

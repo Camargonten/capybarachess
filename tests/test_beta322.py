@@ -93,7 +93,7 @@ def counted(fn):
     return result, _stats['sql'], list(_stats['queries']), _stats['conn']
 
 
-check("'0.9.0-beta.332'" in read('core', 'config.py'), 'APP_VERSION beta.322')
+check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.322')
 
 a = client('rank322a')
 with get_db() as conn:

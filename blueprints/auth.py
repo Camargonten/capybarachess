@@ -12,7 +12,7 @@ import os
 import time
 import unicodedata
 from flask import Blueprint, g, jsonify, request, session
-from core.db import IntegrityError, get_db
+from core.db import IntegrityError, get_db, resolve_user_ban_status  # Beta 337: import que faltava na 336 (login quebrava)
 from core.audit import record_security_event  # Beta 150 (500#76): trilha persistente sem PII
 from core.config import APP_NAME, APP_VERSION, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_USERS, TERMS_VERSION  # Beta 143 (500#67)
 from core.auth_sessions import end_session_response as _end_session_response, establish_authenticated_session, list_user_sessions, next_auth_version, remember_cookie_from_request, revoke_remember_token, revoke_remember_token_and_predecessors, revoke_rotated_predecessors, revoke_session_family, revoke_user_session, revoke_user_sessions  # Beta 121: next_auth_version saneado; Beta 142 (500#23): familia
@@ -562,13 +562,13 @@ def login():
         # o cadastro; o acerto exato vem primeiro para contas gêmeas
         # legadas (anteriores à regra) entrarem na conta digitada.
         user = conn.execute(
-            "SELECT id, username, password FROM users WHERE CAST(username AS TEXT) = ?",
+            "SELECT id, username, password, is_banned, ban_reason, ban_expires_at FROM users WHERE CAST(username AS TEXT) = ?",
             (username,)
         ).fetchone()
         if not user:
             wanted = unicodedata.normalize('NFC', username).casefold()
             user = next(
-                (r for r in conn.execute("SELECT id, username, password FROM users")
+                (r for r in conn.execute("SELECT id, username, password, is_banned, ban_reason, ban_expires_at FROM users")
                  if unicodedata.normalize('NFC', _as_text(r['username'])).casefold() == wanted),
                 None)
         if not user:
@@ -598,6 +598,17 @@ def login():
             login_throttle.record_failure(client_ip, username)
             record_security_event('login_failed', username=username, conn=conn)  # Beta 150 (500#76)
             return jsonify({"error": "Nick ou senha incorretos."}), 401
+        is_banned, reason, ban_expires_at = resolve_user_ban_status(conn, user)
+        if is_banned:
+            msg = f"Conta suspensa pela administração: {reason}" if reason else "Conta suspensa pela administração."
+            if ban_expires_at:
+                msg += f" (até {ban_expires_at} UTC)"
+            return jsonify({
+                "error": msg,
+                "banned": True,
+                "ban_reason": reason,
+                "ban_expires_at": ban_expires_at,
+            }), 403
         login_throttle.reset(client_ip, username)
 
         if needs_rehash:  # Beta 129: legado, pbkdf2 e scrypt fraco migram

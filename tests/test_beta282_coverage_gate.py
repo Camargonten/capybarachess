@@ -65,13 +65,13 @@ def test_ci_wires_coverage_gate_and_pytest():
 
 def test_version_pins_beta282():
     # Beta 283: pinos de versao corrente atualizados (gate segue igual).
-    assert "APP_VERSION = '0.9.0-beta.332'" in _read('core/config.py')
+    assert "APP_VERSION = '0.9.0-beta.335'" in _read('core/config.py')
     sw = _read('static/sw.js')
-    assert 'capybara-beta-shell-v332' in sw
-    assert '?v=beta332' in sw
+    assert 'capybara-beta-shell-v335' in sw
+    assert '?v=beta335' in sw
     assert '?v=beta282' not in sw
     tpl = _read('templates/index.html/index.html')
-    assert '?v=beta332' in tpl
+    assert '?v=beta335' in tpl
     assert '?v=beta282' not in tpl
 
 

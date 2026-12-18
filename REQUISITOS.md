@@ -1,7 +1,14 @@
 # Capybara Chess — Requisitos auditados
 
 Legenda: `[x]` atendido e auditado (com evidência), `[ ]` ainda falta
-confirmar ou fazer. Atualizado na Beta 332 (2026-12-14).
+confirmar ou fazer. Atualizado na Beta 337 (2026-12-15).
+
+## Beta 337 (diplomas em pergaminho + resgatar/fixar, sobre o ZIP 336 do Gabriel)
+
+- [x] Diplomas em pergaminho igual ao print de 14/12: card grande, rolos topo/base, gradiente por raridade, raridade em maiúsculas no canto superior direito, progresso/recompensa no canto inferior direito, bloqueado cinzento legível, botões 44px com contraste (`.diploma-scroll` em `static/capybara-beta.css`; screenshot 360px sem overflow).
+- [x] Resgatar credita 1x (duplo e concorrente provados), incompleto/já-resgatado com motivos separados; fixar/desfixar respeita `showcase_limit` 3/4 e persiste; trava anti-clique-duplo do cliente sempre reseta; erro de rede com mensagem própria; render só da sub-aba ativa, sem `grayscale` (`tests/test_beta337.py`).
+- [x] Login volta a funcionar: import `resolve_user_ban_status` faltante na 336 (`blueprints/auth.py`, `xadrez.py`).
+- [ ] Pendente: teste do Gabriel em aparelho real após subir a 337 (produção segue na 332 até o deploy dele).
 
 ## Beta 332 (auditoria de fluidez, relogio Bullet/premove, arrasto com mouse, vitrine e diplomas)
 

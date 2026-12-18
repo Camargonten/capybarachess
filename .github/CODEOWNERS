@@ -1,0 +1,14 @@
+# Divisao por areas — Capybara Chess (Beta 336)
+# Hoje Gabriel aprova tudo; ao contratar, cada area exige revisao do responsavel.
+
+# Front-end do jogo
+/templates/ @Camargonten
+/static/ @Camargonten
+
+# Back-end, engine e API interna de administracao
+/blueprints/ @Camargonten
+/core/ @Camargonten
+/xadrez.py @Camargonten
+
+# Banco de dados e migracoes
+/core/db.py @Camargonten

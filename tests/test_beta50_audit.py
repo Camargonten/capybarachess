@@ -84,9 +84,9 @@ check('/game/${joinGid}/' not in html, 'joinGid sempre com encodeURIComponent')
 check('/game/${gid}/state' not in html, 'gid sempre com encodeURIComponent')
 
 # Versão 50 nos três lugares.
-check("'0.9.0-beta.332'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v332' in read('static', 'sw.js'), 'service worker v63')
-check('?v=beta58' not in html and '?v=beta332' in html, 'assets na versão beta51')
+check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v335' in read('static', 'sw.js'), 'service worker v63')
+check('?v=beta58' not in html and '?v=beta335' in html, 'assets na versão beta51')
 
 if errors:
     raise SystemExit(f'{len(errors)} falha(s): {errors}')

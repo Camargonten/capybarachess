@@ -77,7 +77,7 @@ check(re.search(r"APP_VERSION = '0\.9\.0-beta.330'",
                 read('core', 'config.py')) is not None,
       'APP_VERSION beta.216')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v332' in sw, 'SW cache v212')
+check('capybara-beta-shell-v335' in sw, 'SW cache v212')
 tpl = read('templates', 'index.html', 'index.html')
 tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6)
 check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta332'},

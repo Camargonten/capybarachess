@@ -984,6 +984,9 @@ def _refund_gift_to_sender(conn, gift, sender=None) -> int:
     e cancelamento). Devolve o valor estornado; quem chama ja
     reivindicou a transicao do presente (rowcount conferido), entao
     o estorno nunca sai duas vezes pelo mesmo presente."""
+    sender_name = _as_text(sender if sender is not None else (gift['sender'] if 'sender' in gift.keys() else ''))
+    if sender_name == 'Capybara Chess':
+        return 0
     _penta = _as_text(gift['item_id']) in PENTACOIN_ITEMS
     refunded = _gift_refund_amount(
         gift['item_id'], gift['item_price'], gift['fee'],
@@ -1972,6 +1975,12 @@ def notifications():
         rematch_updates = _by_kind.get('rematch_update', [])
         club_games = _by_kind.get('club_game', [])
         club_challenges = _by_kind.get('club_challenge', [])
+        admin_gifts = conn.execute(
+            "SELECT id, gift_type, item_id, amount, message, sent_by, expires_at "
+            "FROM player_gifts WHERE CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending' "
+            "AND (CAST(expires_at AS TEXT) = '' OR CAST(expires_at AS TEXT) >= ?) ORDER BY id DESC LIMIT 20",
+            (username, datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S')),
+        ).fetchall()
         direct_challenges = _by_kind.get('direct', [])
         gifts = _by_kind.get('gift', [])
 
@@ -2010,6 +2019,18 @@ def notifications():
              "time_control": _as_text(row['time_control']),
              "created_at": _as_text(row['created_at'])}
             for row in direct_challenges
+        ],
+        "admin_gifts": [
+            {
+                "id": row['id'],
+                "gift_type": _as_text(row['gift_type']),
+                "item_id": _as_text(row['item_id']),
+                "amount": _safe_int(row['amount']),
+                "message": _as_text(row['message']),
+                "sent_by": _as_text(row['sent_by']),
+                "expires_at": _as_text(row['expires_at']),
+            }
+            for row in admin_gifts
         ],
         "gifts": [
             {
@@ -2241,7 +2262,9 @@ def respond_gift():
         inventory = {i for i in _safe_json_list(user['inventory']) if isinstance(i, str)}  # Beta 72: JSON corrompido não derruba
         # Beta 116 (S2): item desconhecido é recusado e estornado pelo
         # mesmo caminho do já-possui, ANTES de reivindicar como aceito.
-        if item_id not in SHOP_ITEMS or item_id in inventory:
+        is_coin_gift = item_id in ('__camarcoins__', '__pentacoins__')
+        is_valid_gift_item = is_coin_gift or (item_id in SHOP_ITEMS) or (item_id in PENTACOIN_ITEMS)
+        if not is_valid_gift_item or (not is_coin_gift and item_id in inventory):
             # Beta 59: idem — estorno só com a reivindicação confirmada.
             claimed_owned = conn.execute("""
                 UPDATE gift_requests SET status = 'declined', responded_at = CURRENT_TIMESTAMP
@@ -2254,7 +2277,7 @@ def respond_gift():
             # Beta 106 (300#70): já tinha o item antes — as demais
             # duplicatas pendentes também são devolvidas agora.
             _refund_duplicate_gifts(conn, recipient, item_id, gift['id'])
-            if item_id not in SHOP_ITEMS:
+            if not is_valid_gift_item:
                 return jsonify({"error": "Este item não está mais disponível; o presente foi devolvido ao remetente."}), 409
             return jsonify({"error": "Você já possui este item; o presente foi devolvido ao remetente."}), 409
 
@@ -2275,6 +2298,23 @@ def respond_gift():
         # daqui é user:{recipient} e a do promo unlock_all é a global — no
         # PostgreSQL não serializam, e a escrita absoluta apagava os itens
         # do código promo (a linha em promo_redemptions já consumida).
+        if is_coin_gift:
+            gift_amount = max(1, int(gift['item_price'] or 0))
+            col_name = 'pentacoins' if item_id == '__pentacoins__' else 'coins'
+            conn.execute(
+                f"UPDATE users SET {col_name} = COALESCE(CAST({col_name} AS INTEGER), 0) + ? WHERE CAST(username AS TEXT) = ?",
+                (gift_amount, recipient),
+            )
+            sender_display_name = display_name_of(
+                player_identities(conn, [gift['sender']]), gift['sender'])
+            return jsonify({
+                "success": True,
+                "status": "accepted",
+                "item_id": item_id,
+                "gift_amount": gift_amount,
+                "sender": gift['sender'],
+                "sender_display_name": sender_display_name,
+            })
         raw_inventory = user['inventory']
         applied_inv = False
         # Beta 81: 10 tentativas guardadas (eram 3) antes do último recurso

@@ -67,10 +67,10 @@ game_py = read('blueprints', 'game.py')
 social_py = read('blueprints', 'social.py')
 
 # --- Versão (atualizada na Beta 89) -----------------------------------------
-check("'0.9.0-beta.332'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta332' in html and '?v=beta88' not in html, 'assets ?v=beta332')
-check('capybara-beta-shell-v332' in read('static', 'sw.js'), 'service worker v89')
-check('?v=beta332' in read('static', 'sw.js'), 'precache do SW em beta93')
+check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta335' in html and '?v=beta88' not in html, 'assets ?v=beta335')
+check('capybara-beta-shell-v335' in read('static', 'sw.js'), 'service worker v89')
+check('?v=beta335' in read('static', 'sw.js'), 'precache do SW em beta93')
 
 a = client(); register(a, 'audit89a')
 b = client(); register(b, 'audit89b')

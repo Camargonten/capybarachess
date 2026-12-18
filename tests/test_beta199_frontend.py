@@ -41,7 +41,7 @@ check(re.search(r"APP_VERSION = '0\.9\.0-beta.330'",
                 read('core', 'config.py')) is not None,
       'APP_VERSION beta.204')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v332' in sw, 'SW cache v198')
+check('capybara-beta-shell-v335' in sw, 'SW cache v198')
 tpl = read('templates', 'index.html', 'index.html')
 check(set(re.findall(r'\?v=(beta\d+)', sw)) == {'beta332'},
       'precache do SW todo em beta199')

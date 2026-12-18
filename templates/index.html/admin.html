@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{{ app_name }} — Painel Administrativo &amp; Telemetria</title>
+    <link rel="stylesheet" href="/static/admin.css?v=beta337">
+</head>
+<body>
+{% if access_denied %}
+    <main class="denied-wrap">
+        <section class="denied-card">
+            <div class="denied-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+            </div>
+            <h1>Acesso restrito</h1>
+            <p>{{ denied_reason }}</p>
+            <a href="/" class="btn-primary">Voltar ao Capybara Chess</a>
+        </section>
+    </main>
+{% else %}
+    <header class="topbar">
+        <div class="topbar-left">
+            <div class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+            </div>
+            <div>
+                <div class="brand-title">Capybara Chess <span class="badge-admin">OPS &amp; TELEMETRIA</span></div>
+                <div class="brand-sub">
+                    <span>Operador: <strong id="adm-operator">{{ admin_username }}</strong></span>
+                    <span class="dot-sep">•</span>
+                    <span>Versão: <strong>{{ app_version }}</strong></span>
+                    <span class="dot-sep">•</span>
+                    <span id="adm-db-badge">Banco: --</span>
+                </div>
+            </div>
+        </div>
+        <div class="topbar-right">
+            <div class="live-pill" id="adm-live-pill">
+                <span class="live-dot"></span>
+                <span id="adm-live-text">Ao vivo</span>
+            </div>
+            <label class="refresh-control">
+                <span>Atualização</span>
+                <select id="adm-refresh-interval">
+                    <option value="5000">5s</option>
+                    <option value="15000" selected>15s</option>
+                    <option value="30000">30s</option>
+                    <option value="0">Pausado</option>
+                </select>
+            </label>
+            <button type="button" id="adm-refresh-now" class="btn-secondary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+                <span>Atualizar</span>
+            </button>
+            <a href="/" class="btn-ghost">Voltar ao Jogo</a>
+        </div>
+    </header>
+
+    <main class="shell">
+        <section class="kpi-grid" aria-label="Indicadores principais">
+            <article class="kpi-card kpi-emerald">
+                <div class="kpi-label">Usuários Online Agora</div>
+                <div class="kpi-value" id="kpi-online">--</div>
+                <div class="kpi-sub" id="kpi-online-sub">15m: -- | 24h: --</div>
+            </article>
+            <article class="kpi-card kpi-sky">
+                <div class="kpi-label">Base &amp; Inatividade</div>
+                <div class="kpi-value" id="kpi-users-total">--</div>
+                <div class="kpi-sub" id="kpi-users-sub">Inativos +7d: -- | Nunca: --</div>
+            </article>
+            <article class="kpi-card kpi-amber">
+                <div class="kpi-label">Partidas Ao Vivo &amp; Fila</div>
+                <div class="kpi-value" id="kpi-live-games">--</div>
+                <div class="kpi-sub" id="kpi-live-sub">Fila ranqueada: -- | Desafios: --</div>
+            </article>
+            <article class="kpi-card kpi-indigo">
+                <div class="kpi-label">Volume de Partidas (24h)</div>
+                <div class="kpi-value" id="kpi-games-24h">--</div>
+                <div class="kpi-sub" id="kpi-games-sub">Total: -- | Aborts 24h: --</div>
+            </article>
+            <article class="kpi-card kpi-violet">
+                <div class="kpi-label">Economia em Circulação</div>
+                <div class="kpi-value" id="kpi-economy">--</div>
+                <div class="kpi-sub" id="kpi-economy-sub">Pentacoins: -- | Itens: --</div>
+            </article>
+            <article class="kpi-card kpi-rose">
+                <div class="kpi-label">Bugs Abertos &amp; Denúncias</div>
+                <div class="kpi-value" id="kpi-bugs">--</div>
+                <div class="kpi-sub" id="kpi-bugs-sub">Críticos: -- | Denúncias: --</div>
+            </article>
+        </section>
+
+        <nav class="tab-bar" role="tablist">
+            <button type="button" class="tab-btn active" data-tab="overview">Visão Geral &amp; Tempo Real</button>
+            <button type="button" class="tab-btn" data-tab="users">Usuários (Ativos &amp; Inativos)</button>
+            <button type="button" class="tab-btn" data-tab="finance">Financeiro &amp; Economia</button>
+            <button type="button" class="tab-btn" data-tab="bugs">Relatórios de Bugs &amp; Moderação</button>
+            <button type="button" class="tab-btn" data-tab="system">Sistema, Latência &amp; Segurança</button>
+        </nav>
+
+        <!-- TAB 1: VISÃO GERAL -->
+        <section id="tab-overview" class="tab-panel active">
+            <div class="grid-2">
+                <article class="panel">
+                    <header class="panel-head">
+                        <h2>Partidas nos últimos 14 dias (Total vs PvP)</h2>
+                        <span class="panel-meta" id="chart-14d-meta">--</span>
+                    </header>
+                    <div id="chart-14d" class="svg-chart-box"></div>
+                </article>
+                <article class="panel">
+                    <header class="panel-head">
+                        <h2>Distribuição de Rating dos Jogadores</h2>
+                        <span class="panel-meta" id="chart-rating-meta">--</span>
+                    </header>
+                    <div id="chart-rating" class="svg-chart-box"></div>
+                </article>
+            </div>
+
+            <div class="grid-2">
+                <article class="panel">
+                    <header class="panel-head">
+                        <h2>Partidas em Andamento Agora</h2>
+                        <span class="panel-meta" id="live-games-meta">0 ativas</span>
+                    </header>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Modo</th>
+                                    <th>Brancas</th>
+                                    <th>Pretas</th>
+                                    <th>Ritmo</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="live-games-tbody">
+                                <tr><td colspan="6" class="empty-cell">Carregando...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+
+                <article class="panel">
+                    <header class="panel-head">
+                        <h2>Retenção, Modos &amp; Engajamento</h2>
+                        <span class="panel-meta">Consolidado</span>
+                    </header>
+                    <div class="stats-split">
+                        <div class="mini-stat-list" id="retention-breakdown"></div>
+                        <div class="mini-stat-list" id="mode-breakdown"></div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- TAB 2: USUÁRIOS ATIVOS E INATIVOS -->
+        <section id="tab-users" class="tab-panel">
+            <article class="panel">
+                <header class="panel-head wrap">
+                    <div>
+                        <h2>Usuários Ativos e Tempo de Inatividade</h2>
+                        <p class="panel-desc">Acompanhe quem está conectado agora e exatamente há quanto tempo cada conta está sem acessar.</p>
+                    </div>
+                    <div class="toolbar">
+                        <input type="search" id="users-search" class="input-ctrl" placeholder="Buscar por nick ou nome...">
+                        <select id="users-filter" class="input-ctrl">
+                            <option value="all">Todos os usuários</option>
+                            <option value="online">Online agora (90s)</option>
+                            <option value="inactive">Todos inativos</option>
+                            <option value="inactive_24h">Inativos até 24h</option>
+                            <option value="inactive_7d">Inativos de 1 a 7 dias</option>
+                            <option value="inactive_30d">Inativos há +7 dias</option>
+                            <option value="never">Nunca acessaram</option>
+                        </select>
+                        <select id="users-sort" class="input-ctrl">
+                            <option value="last_seen">Mais recentes primeiro</option>
+                            <option value="inactivity">Maior tempo inativo</option>
+                            <option value="rating">Maior Rating</option>
+                            <option value="coins">Mais Camarcoins</option>
+                            <option value="pentacoins">Mais Pentacoins</option>
+                            <option value="games">Mais partidas</option>
+                        </select>
+                    </div>
+                </header>
+                <div class="table-meta-bar">
+                    <span id="users-count-label">Carregando...</span>
+                </div>
+                <div class="table-scroll tall">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Jogador</th>
+                                <th>Status</th>
+                                <th>Tempo Inativo / Presença</th>
+                                <th>Último Acesso (UTC)</th>
+                                <th>Rating</th>
+                                <th>Camarcoins</th>
+                                <th>Pentacoins</th>
+                                <th>Partidas</th>
+                                <th>Conta</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-tbody">
+                            <tr><td colspan="9" class="empty-cell">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+        </section>
+
+        <!-- TAB 3: FINANCEIRO & ECONOMIA -->
+        <section id="tab-finance" class="tab-panel">
+            <div class="kpi-grid compact" id="finance-kpis"></div>
+            <div class="grid-2">
+                <article class="panel">
+                    <header class="panel-head">
+                        <h2>Maiores Carteiras (Camarcoins &amp; Pentacoins)</h2>
+                        <span class="panel-meta">Top 8</span>
+                    </header>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Jogador</th>
+                                    <th>Camarcoins</th>
+                                    <th>Pentacoins</th>
+                                    <th>Rating</th>
+                                </tr>
+                            </thead>
+                            <tbody id="top-wallets-tbody"></tbody>
+                        </table>
+                    </div>
+                </article>
+                <article class="panel">
+                    <header class="panel-head">
+                        <h2>Itens Mais Adquiridos na Loja</h2>
+                        <span class="panel-meta">Inventário Global</span>
+                    </header>
+                    <div class="table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Item</th>
+                                    <th>Moeda</th>
+                                    <th>Preço</th>
+                                    <th>Donos</th>
+                                </tr>
+                            </thead>
+                            <tbody id="top-items-tbody"></tbody>
+                        </table>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <!-- TAB 4: BUGS & MODERAÇÃO -->
+        <section id="tab-bugs" class="tab-panel">
+            <article class="panel">
+                <header class="panel-head wrap">
+                    <div>
+                        <h2>Relatórios de Bugs dos Jogadores</h2>
+                        <p class="panel-desc">Triagem, notas internas e encerramento de bugs reportados pelo app.</p>
+                    </div>
+                    <div class="toolbar">
+                        <input type="search" id="bugs-search" class="input-ctrl" placeholder="Buscar título, descrição ou usuário...">
+                        <select id="bugs-status-filter" class="input-ctrl">
+                            <option value="all">Todos os status</option>
+                            <option value="open" selected>Abertos</option>
+                            <option value="investigating">Em análise</option>
+                            <option value="resolved">Resolvidos</option>
+                            <option value="wontfix">Arquivados</option>
+                        </select>
+                        <select id="bugs-severity-filter" class="input-ctrl">
+                            <option value="all">Todas severidades</option>
+                            <option value="critical">Crítica</option>
+                            <option value="high">Alta</option>
+                            <option value="medium">Média</option>
+                            <option value="low">Baixa</option>
+                        </select>
+                    </div>
+                </header>
+                <div id="bugs-list" class="bugs-list">
+                    <div class="empty-cell">Carregando relatórios...</div>
+                </div>
+            </article>
+
+            <article class="panel" style="margin-top: 16px;">
+                <header class="panel-head">
+                    <h2>Fila de Denúncias de Chat</h2>
+                    <span class="panel-meta" id="msg-reports-meta">--</span>
+                </header>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Denunciante</th>
+                                <th>Denunciado</th>
+                                <th>Motivo</th>
+                                <th>Trecho</th>
+                                <th>Status</th>
+                                <th>Data</th>
+                            </tr>
+                        </thead>
+                        <tbody id="msg-reports-tbody">
+                            <tr><td colspan="7" class="empty-cell">Carregando...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+        </section>
+
+        <!-- TAB 5: SISTEMA & SEGURANÇA -->
+        <section id="tab-system" class="tab-panel">
+            <div class="grid-2">
+                <article class="panel">
+                    <header class="panel-head">
+                        <h2>Saúde do Servidor &amp; Rajadas HTTP</h2>
+                        <span class="panel-meta" id="sys-uptime-meta">--</span>
+                    </header>
+                    <div id="system-health-list" class="mini-stat-list"></div>
+                </article>
+                <article class="panel">
+                    <header class="panel-head">
+                        <h2>Eventos de Segurança (Últimas 24h)</h2>
+                        <span class="panel-meta">Sem PII</span>
+                    </header>
+                    <div id="security-events-list" class="mini-stat-list"></div>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <footer class="adm-footer">
+        <span id="adm-last-sync">Última sincronização: --</span>
+        <span id="adm-gen-time">Tempo de geração: --</span>
+    </footer>
+
+    <script src="/static/admin.js?v=beta337"></script>
+{% endif %}
+</body>
+</html>

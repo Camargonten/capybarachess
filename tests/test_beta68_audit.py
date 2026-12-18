@@ -198,9 +198,9 @@ check("NOT EXISTS" in game_py and "CAST(g.game_type AS TEXT) = 'pvp'" in game_py
       'reivindicação do poll guarda partida ativa na mesma declaração')
 check('def lock_user_games_pair' in read('core', 'db.py'),
       'helper da trava comum existe em core/db.py')
-check("'0.9.0-beta.332'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta332' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta332')
-check('capybara-beta-shell-v332' in read('static', 'sw.js'), 'service worker v68')
+check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta335' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta335')
+check('capybara-beta-shell-v335' in read('static', 'sw.js'), 'service worker v68')
 
 print()
 if errors:

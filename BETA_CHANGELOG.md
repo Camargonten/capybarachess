@@ -1,3 +1,36 @@
+# Beta 337 (0.9.0-beta.337) — Diplomas em pergaminho + resgatar/fixar
+
+- Base: ZIP da Beta 336 enviado pelo Gabriel (API `capybara-admin`/`/admin-api` preservada integralmente; nada da Beta 333/HQ mesclado).
+- **Diplomas em pergaminho** (print de 14/12): cards grandes com rolos no topo/base e gradiente por raridade — comum creme/dourado claro, raro azul claro, épico roxo/rosa, lendário dourado forte com coroa + selo de cera vermelha em SVG; ícone de documento distinto por raridade; título à esquerda, raridade em maiúsculas no canto superior direito, descrição, progresso/recompensa no canto inferior direito; bloqueado em pergaminho cinzento legível com progresso. Botões Resgatar/Fixar legíveis (corrige o amarelo-pálido do print), mínimo 44px. CSS em `static/capybara-beta.css` (`.diploma-scroll`), sem filtro/animação pesada. Sem aba Pentacoin separada.
+- **Resgatar/fixar**: trava anti-clique-duplo no cliente que sempre reseta (inclusive vitrine cheia e erro de rede), motivo do servidor na tela (incompleto × já resgatado separados, teto real da vitrine 3/4), falha de rede com mensagem própria, load de conquistas com trava/cache/loading/erro com "Tentar de novo", render só da sub-aba ativa e sem `grayscale` no card de selo (lentidão da aba). Servidor já era transacional/idempotente na 336 e foi provado: claim concorrente credita 1x.
+- **Login**: import `resolve_user_ban_status` que faltava na 336 em `blueprints/auth.py` e `xadrez.py` (login quebrava com `NameError`; a trava de banido era engolida pelo `except`).
+- Regressão: `tests/test_beta337.py`.
+
+# Beta 336 (0.9.0-beta.336)
+- **API Interna de Administração (`/admin-api/...`) para o projeto separado `capybara-admin`**:
+  - Autenticação dedicada via `X-Admin-Api-Key` (`ADMIN_API_SECRET`), controle de cargos (`owner`, `admin`, `support`, `readonly`), idempotência (`X-Idempotency-Key` na tabela `admin_idempotency`) e auditoria completa (`admin_audit_log`).
+  - Banimento temporário ou permanente: revoga sessões (`auth_sessions` + `auth_version`), encerra partidas ativas dando vitória por abandono ao adversário (`termination_reason = 'ban'`), desbane automaticamente ao expirar (`resolve_user_ban_status`), e exibe aviso na tela com motivo, prazo e orientação de recurso por e-mail.
+  - Sistema de presentes (`player_gifts`): envio de Camarcoins, Pentacoins ou itens de catálogo com validade padrão de 30 dias, resgate único transacional na caixa de notificações (`/player-gifts/<id>/claim`), cancelamento e reenvio de presentes expirados (`/admin-api/gifts/<id>/resend`).
+  - Limites de menor privilégio por cargo: Suporte até 500 Camarcoins (sem Pentacoins/itens), Admin até 5.000 Camarcoins / 50 Pentacoins e banimentos temporários, Dono com acesso total e gestão da equipe (`/admin-api/team`).
+  - `.github/CODEOWNERS` configurado para separação de áreas (front-end, back-end, banco de dados, administração).
+
+# Capybara Chess Beta 0.9.0-beta.335 — Integracao com Portal Administrativo Separado (Banimento & Presentes)
+
+- Adicionadas colunas `is_banned` e `ban_reason` em `users` e tabela `admin_audit_log` em `core/db.py`.
+- `blueprints/auth.py` bloqueia login de contas suspensas (`is_banned == 1`).
+- `blueprints/social.py` e `templates/index.html/index.html` agora aceitam presentes administrativos de Camarcoins (`__camarcoins__`), Pentacoins (`__pentacoins__`) e itens premium (`PENTACOIN_ITEMS`) na tabela `gift_requests`.
+
+# Capybara Chess Beta 0.9.0-beta.334 — Painel Administrativo & Telemetria em Tempo Real (/admin)
+
+- **Painel separado (`/admin`)**: novo blueprint `blueprints/admin.py`, template `templates/index.html/admin.html`, `static/admin.css` e `static/admin.js`, protegido exclusivamente por `is_user_admin` (401/403 para contas comuns).
+- **Usuários ativos e inativos em tempo real**: KPIs de online agora (90s), 15m, 24h, 7d, 30d, tabela filtrável/ordenável com duração exata de inatividade (`Online agora`, `12m`, `3h 20m`, `6d 2h`, `Nunca acessou`), auto-refresh configurável (`5s/15s/30s/Pausado`) com pausa em aba oculta.
+- **Partidas, Financeiro, Bugs & Saúde**: partidas ao vivo, fila ranqueada, série diária 14d e distribuição de rating em SVG; economia completa (Camarcoins, Pentacoins, emissões por partidas/missões/promos/grants, presentes, maiores carteiras e itens mais comprados); tabela `bug_reports` + formulário `POST /bug-reports` em Suporte & Conta + triagem administrativa + denúncias de chat + latência do banco, burst metrics (429/5xx/OAuth) e `security_events`.
+- **Regressão**: `tests/test_beta334_admin.py`.
+
+# Capybara Chess Beta 0.9.0-beta.333 — Empacotamento de versao limpa para deploy
+
+- Incremento de versao (`0.9.0-beta.333`, `shell-v333`, `?v=beta333`) sobre a base da Beta 332 (relogio Bullet/premove/animacao, arrasto com mouse, diplomas SQL e vitrine) para novo deploy limpo.
+
 # Capybara Chess Beta 0.9.0-beta.332 — Relogio Bullet/premove/animacao, arrasto com mouse, diplomas SQL e vitrine
 
 - **Relogio Bullet / Premove / Animacao / < 1 min**: `setClocks()` e `advanceClocks()` agora seguram a contagem do relogio do jogador durante a animacao da peca do adversario (`275ms`), ancorando `turnStartedAt` e `clockAnchorAt` somente quando a animacao termina. `executePremove()` envia `is_premove: true` e `client_elapsed_ms: 0` sem descontar tempo no cliente; no servidor (`blueprints/game.py`), `apply_lag_compensation()` cobre animacao (`anim_delay_ms <= 350ms`) e premove instantaneo (ate `1.20s` de poll/rede/animacao), mantendo a janela anti-forja de `2.0s`. CSS/UI exibem centesimos/milesimos via `.show-ms` sempre que o relogio cai abaixo de 60s (antes oculto entre 59s e 20s), com tick fluido de `33ms` e poll PvP em Bullet (`<= 120s`) a `400ms`.

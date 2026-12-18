@@ -70,7 +70,7 @@ html = open(os.path.join(ROOT, 'templates/index.html/index.html'), encoding='utf
 css = open(os.path.join(ROOT, 'static/capybara-beta.css'), encoding='utf-8').read()
 
 # --- versao e estrutura -------------------------------------------------
-check(APP_VERSION == '0.9.0-beta.332', f'APP_VERSION 321 (veio {APP_VERSION})')
+check(APP_VERSION == '0.9.0-beta.335', f'APP_VERSION 321 (veio {APP_VERSION})')
 check(html.count('id="btn-return-menu"') == 1, 'um unico #btn-return-menu')
 i_panel = html.index('id="post-game-controls"')
 i_btn = html.index('id="btn-return-menu"')
@@ -111,7 +111,7 @@ check("showTranslated('post-game-controls')" in html, 'folha segue aberta pelo s
 # --- servidor: smoke + fim de partida real (desistir) --------------------
 c = client('menu321')
 r = c.get('/health')
-check(r.status_code == 200 and r.get_json().get('version') == '0.9.0-beta.332', '/health na 321')
+check(r.status_code == 200 and r.get_json().get('version') == '0.9.0-beta.335', '/health na 321')
 r = c.get('/')
 body = r.get_data(as_text=True)
 check(r.status_code == 200 and 'id="btn-return-menu"' in body, 'home serve a folha com o botao')

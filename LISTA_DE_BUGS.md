@@ -109,3 +109,11 @@ reabre correções das Betas 52–86. Status: `[ ]` pendente, `[x]` corrigido (c
 - [x] **332-3** — Arrasto de peca com mouse com `dragstart` nativo e snap-back antes da confirmacao (`templates/index.html/index.html`, `tests/beta332_clock_drag_ui_test.js`).
 - [x] **332-4** — Botao `#btn-return-menu` isolado de `#post-game-actions-scroll` e Vitrine/Diplomas (`showcase_limit`, `updateLobbyUI`, skins de raridade SVG, `diploma_metrics` em SQL e `claim_diploma` idempotente).
 - [ ] **332-P1** — Testes Python que dependem de `Flask` (`test_beta321.py` etc.) e teste em aparelho real + Render/Neon pendentes (ambiente sandbox sem pacote `flask`).
+
+## Beta 337 — diplomas/resgatar/fixar (2026-12-15, base ZIP 336 do Gabriel)
+
+- [x] **337-1** — Visual de pergaminho dos diplomas sumido: recriado igual ao print de 14/12 (`.diploma-scroll`, gradiente por raridade, lendário coroa+selo de cera SVG, botão Fixar legível). Evidência: screenshot 360px, 30 cards, overflow 0 (`tests/test_beta337.py`).
+- [x] **337-2** — Fixar sem trava de clique duplo e load de conquistas com `.catch` vazio (aba muda em erro de rede): trava `showcaseBusy`/`claimBusyKey` que sempre reseta (vitrine cheia inclusive), load com trava/cache/loading/erro+retry, render só da sub-aba ativa, sem `grayscale` no selo.
+- [x] **337-3** — Motivo do resgate genérico: servidor separa incompleto × já resgatado e diz o teto real da vitrine (3/4), traduzido nos 10 idiomas; rede com mensagem própria no cliente.
+- [x] **337-4** — Login da base 336 quebrava (`NameError: resolve_user_ban_status`, import faltando em `blueprints/auth.py`/`xadrez.py`; trava de banido engolida pelo `except`): imports adicionados, login provado em teste.
+- [ ] **337-P1** — Teste em aparelho real pelo Gabriel após subir a 337.

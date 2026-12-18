@@ -210,4 +210,31 @@ assert(html.includes('showcase_limit: safeNum(data && data.showcase_limit) || 3'
 assert(html.includes("lendario:") && html.includes("epico:") && html.includes("raro:") && html.includes("comum:"),
     'Skins de raridade dos diplomas devem existir');
 
+// Teste 3C: Partida 1+0 contra bot (increment = 0) -> tempo do bot e do jogador NUNCA sobem!
+context.increment = 0;
+context.currentGameId = 'g-bot-1plus0';
+context.currentGameHistory = [{ uci: 'e2e4', san: 'e4', turn: 'w' }];
+context.game.load('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1');
+context.setClocks(58.0, 40.0, 0, { reset: true });
+assert.strictEqual(context.opponentTime, 40.0);
+
+// Bot fica pensando 2.5s na tela do jogador (40.0 -> 37.5)
+fakeNow += 2500;
+context.advanceClocks();
+assert(Math.abs(context.opponentTime - 37.5) < 1e-6, 'Bot deve cair para 37.5s na tela');
+
+// Servidor responde com bot_time=39.8s (ex.: resgate ou atraso de rede) e lance do bot no historico
+context.currentGameHistory = [
+    { uci: 'e2e4', san: 'e4', turn: 'w' },
+    { uci: 'e7e5', san: 'e5', turn: 'b' }
+];
+context.game.load('rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2');
+context.setClocks(58.0, 39.8, 275);
+assert(context.opponentTime <= 37.5 + 1e-6,
+    `Em 1+0 o tempo do bot NUNCA pode subir de 37.5 para 39.8 (ficou ${context.opponentTime})`);
+
+// Takeback ({ reset: true }) permite restaurar o relogio anterior
+context.setClocks(59.0, 41.0, 0, { reset: true });
+assert.strictEqual(context.opponentTime, 41.0, 'Takeback com reset deve restaurar o relogio');
+
 console.log('beta332_clock_drag_ui_test: OK');

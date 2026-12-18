@@ -30,8 +30,8 @@
     <meta name="description" content="Jogue xadrez no Capybara Chess Beta: tabuleiro fluido no celular, pré-lances por toque e sessão salva.">
     <link rel="manifest" href="/static/manifest.webmanifest">
     <!-- Beta 136 (500#58): sem preconnect p/ CDNs (privacidade/conexoes). -->
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta332">
-    <script src="/static/capybara-beta.js?v=beta332"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta337">
+    <script src="/static/capybara-beta.js?v=beta337"></script>
     <!-- Beta 134 (500#472): puzzles/gambitos/estudos carregam sob
          demanda na primeira abertura de Estudos (loader abaixo). -->
     <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
@@ -353,13 +353,13 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta332">
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta337">
     <!-- Beta 230: estilos do Modo Kids e do ABC do Xadrez -->
-    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta332">
+    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta337">
     <!-- Beta 293 (item 5): CSS estatico gerado pelo CLI do Tailwind v3;
          fica no fim do head, mesma posicao do CSS que o CDN injetava,
          sem compilar no aparelho nem observar o DOM na partida. -->
-    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta332">
+    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta337">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><span>Carregando Capybara Chess…</span><button type="button" onclick="location.reload()">Recarregar</button></div>
@@ -460,7 +460,7 @@
                     <span id="lbl-coins">100</span>
                 </div>
                 <div class="flex items-center gap-1 bg-slate-900 px-3 py-1.5 rounded-lg border border-violet-700 font-bold text-violet-300" title="Pentacoin">
-                    <img src="/static/pentacoin.svg?v=beta332" alt="Pentacoin" class="h-5 w-5">
+                    <img src="/static/pentacoin.svg?v=beta337" alt="Pentacoin" class="h-5 w-5">
                     <span id="lbl-pentacoins">0</span>
                 </div>
                 <select id="language-select" onchange="setLanguage(this.value)" class="hidden">
@@ -480,6 +480,7 @@
                 <button id="menu-accessibility" onclick="openAccessibility()" aria-label="Acessibilidade" title="Acessibilidade" class="min-h-[44px] bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-sm"><svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="4.8" r="1.6"/><path d="M4.5 8.6l7.5 1.4 7.5-1.4M12 10v4.5l-2.8 5.5M12 14.5l2.8 5.5"/></svg></button>
                 <button id="menu-support" onclick="openSupport()" aria-label="Suporte" title="Suporte" class="min-h-[44px] bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded-lg text-sm"><svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01"/></svg></button>
                 <button id="menu-settings" onclick="openConfig()" aria-label="Abrir configurações" class="min-h-[44px] bg-slate-700 hover:bg-slate-600 px-3 py-1.5 rounded-lg text-sm font-semibold">Configurações</button>
+                <a id="btn-open-admin-panel" href="/admin" target="_blank" rel="noopener" class="hidden min-h-[44px] inline-flex items-center bg-sky-700/80 hover:bg-sky-600 px-3 py-1.5 rounded-lg text-sm font-semibold text-white">Painel ADM</a>
                 <button onclick="logout()" title="Sair da conta" class="min-h-[44px] bg-red-700/60 hover:bg-red-700 px-3 py-1.5 rounded-lg text-sm font-semibold">Sair</button>
             </div>
         </div>
@@ -941,7 +942,7 @@
                         <span id="gambit-progress" class="text-xs font-bold text-emerald-300"></span>
                     </div>
                     <div id="gambit-guide" class="gambit-guide">
-                        <img id="gambit-guide-capy" src="/static/camargo-guide.svg?v=beta332" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
+                        <img id="gambit-guide-capy" src="/static/camargo-guide.svg?v=beta337" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
                         <p id="gambit-guide-text"></p>
                     </div>
                     <p id="gambit-prompt" class="text-sm text-slate-200 mt-2"></p>
@@ -1032,7 +1033,7 @@
                     <button id="achievements-tab-showcase" type="button" onclick="showAchievementsTab('showcase')" class="min-h-[44px] rounded-lg bg-slate-800 px-2 text-xs font-bold text-slate-200">Vitrine</button>
                 </div>
                 <div id="achievements-seals" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
-                <div id="achievements-diplomas" class="hidden grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+                <div id="achievements-diplomas" class="hidden grid grid-cols-1 gap-3 xl:grid-cols-2"></div>
                 <div id="achievements-showcase" class="hidden flex flex-col gap-2"></div>
             </div>
         </div>
@@ -1585,6 +1586,33 @@
                         </div>
                     </div>
 
+                    <!-- Reportar Bug direto para o Painel ADM -->
+                    <div id="bug-report-box" class="bg-slate-900/70 border border-slate-700 p-3.5 rounded-xl flex flex-col gap-2">
+                        <h5 class="text-xs font-bold text-rose-300">Reportar Bug</h5>
+                        <input type="text" id="bug-report-title" maxlength="120" placeholder="Título curto do problema" class="bg-slate-950 border border-slate-700 p-2 rounded-lg text-xs text-white">
+                        <div class="grid grid-cols-2 gap-2">
+                            <select id="bug-report-category" class="bg-slate-950 border border-slate-700 p-2 rounded-lg text-xs text-white">
+                                <option value="bug">Erro geral</option>
+                                <option value="clock">Relógio / Premove</option>
+                                <option value="ui">Visual / Botões</option>
+                                <option value="network">Conexão / Latência</option>
+                                <option value="economy">Moedas / Loja / Vitrine</option>
+                                <option value="other">Outro</option>
+                            </select>
+                            <select id="bug-report-severity" class="bg-slate-950 border border-slate-700 p-2 rounded-lg text-xs text-white">
+                                <option value="low">Baixa</option>
+                                <option value="medium" selected>Média</option>
+                                <option value="high">Alta</option>
+                                <option value="critical">Crítica</option>
+                            </select>
+                        </div>
+                        <textarea id="bug-report-desc" rows="3" maxlength="2000" placeholder="Descreva o que aconteceu e como reproduzir..." class="bg-slate-950 border border-slate-700 p-2 rounded-lg text-xs text-white"></textarea>
+                        <div class="flex items-center justify-between gap-2">
+                            <span id="bug-report-status" class="text-xs text-slate-400"></span>
+                            <button type="button" id="btn-send-bug-report" onclick="submitBugReport()" class="min-h-[44px] bg-rose-600 hover:bg-rose-500 px-3 py-1.5 rounded-lg text-xs font-bold text-white">Enviar relatório</button>
+                        </div>
+                    </div>
+
                     
                     <button onclick="toggleHelpSection()" class="w-full rounded-lg bg-amber-600 px-3 py-2.5 text-xs font-bold text-white hover:bg-amber-500">O que fazer?</button>
                     <div id="help-section" class="hidden flex flex-col gap-2"></div>
@@ -1641,7 +1669,7 @@
         <div id="shop-panel" class="hidden flex flex-col gap-3 md:col-span-2">
             <div class="flex items-center justify-between border-b border-slate-700 pb-2">
                 <h4 class="font-bold text-sm text-amber-400">Loja de Cosméticos</h4>
-                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-violet-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta332" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
+                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-violet-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta337" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
             </div>
 
             <!-- Preview Visual Interativo de Item -->
@@ -1993,9 +2021,9 @@
             try { saved = localStorage.getItem('capybara-language'); } catch (e) { saved = null; }
             var active = (saved || navigator.language || 'pt').slice(0, 2).toLowerCase();
             if (langs.indexOf(active) < 0) active = 'pt';
-            document.write('<script src="/static/i18n/en.js?v=beta332"><\/script>');
+            document.write('<script src="/static/i18n/en.js?v=beta337"><\/script>');
             if (active !== 'en' && active !== 'pt') {
-                document.write('<script src="/static/i18n/' + active + '.js?v=beta332"><\/script>');
+                document.write('<script src="/static/i18n/' + active + '.js?v=beta337"><\/script>');
             }
         })();
     </script>
@@ -2673,7 +2701,7 @@ let clockExpiredShown = false;
             if (!_i18nLoading[lang]) {
                 _i18nLoading[lang] = new Promise(resolve => {
                     const script = document.createElement('script');
-                    script.src = '/static/i18n/' + lang + '.js?v=beta332';
+                    script.src = '/static/i18n/' + lang + '.js?v=beta337';
                     script.onload = () => { applyI18nData(); resolve(true); };
                     // Offline sem o arquivo: mantem o idioma atual/reserva.
                     script.onerror = () => { delete _i18nLoading[lang]; resolve(false); };
@@ -3532,16 +3560,50 @@ let clockExpiredShown = false;
                 .catch(() => {});
         }
 
+
+        function showBanNoticeModal(reason, expiresAt) {
+            let modal = document.getElementById('capy-ban-notice-modal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'capy-ban-notice-modal';
+                modal.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,0.82);display:flex;align-items:center;justify-content:center;padding:16px;';
+                modal.innerHTML = `
+                    <div style="background:#1e293b;color:#f8fafc;border:1px solid rgba(239,68,68,0.45);border-radius:16px;max-width:440px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,0.5);">
+                        <h3 style="margin:0 0 10px;font-size:18px;color:#fca5a5;">Conta suspensa pela administração</h3>
+                        <p style="margin:0 0 8px;font-size:14px;line-height:1.45;"><strong>Motivo:</strong> <span id="capy-ban-reason-text"></span></p>
+                        <p style="margin:0 0 12px;font-size:13px;color:#cbd5e1;"><strong>Prazo:</strong> <span id="capy-ban-expires-text"></span></p>
+                        <p style="margin:0 0 16px;font-size:13px;color:#94a3b8;line-height:1.45;">Para recorrer desta decisão, entre em contato por e-mail com a nossa equipe de suporte.</p>
+                        <button type="button" id="capy-ban-close-btn" style="width:100%;padding:10px 14px;border:none;border-radius:10px;background:#ef4444;color:#fff;font-weight:700;cursor:pointer;">Entendi</button>
+                    </div>`;
+                document.body.appendChild(modal);
+                document.getElementById('capy-ban-close-btn').addEventListener('click', () => {
+                    modal.style.display = 'none';
+                    document.getElementById('auth-screen')?.classList.remove('hidden');
+                });
+            }
+            document.getElementById('capy-ban-reason-text').textContent = reason || 'Violação das regras da comunidade.';
+            document.getElementById('capy-ban-expires-text').textContent = expiresAt ? ('Até ' + expiresAt + ' UTC') : 'Permanente';
+            modal.style.display = 'flex';
+        }
+        window.showBanNoticeModal = showBanNoticeModal;
+
         function restoreLoginSession() {
-            const googleError = new URLSearchParams(window.location.search).get('google_error');
+            const urlParams = new URLSearchParams(window.location.search);
+            const googleError = urlParams.get('google_error');
             if (googleError) {
-                alert(googleError === 'google_already_linked'
-                    ? localizeStaticPhrase('Essa conta Google já está vinculada a outro jogador.')
-                    : localizeStaticPhrase('Esta conta de jogo já está vinculada a outro Google.'));
+                if (googleError === 'banned') {
+                    showBanNoticeModal(urlParams.get('ban_reason') || '', urlParams.get('ban_expires_at') || '');
+                } else {
+                    alert(googleError === 'google_already_linked'
+                        ? localizeStaticPhrase('Essa conta Google já está vinculada a outro jogador.')
+                        : localizeStaticPhrase('Esta conta de jogo já está vinculada a outro Google.'));
+                }
                 // Beta 97: remove só o google_error; apagar a query inteira
                 // perdia o ?join= do desafio que a pessoa veio aceitar.
                 const cleanParams = new URLSearchParams(window.location.search);
                 cleanParams.delete('google_error');
+                cleanParams.delete('ban_reason');
+                cleanParams.delete('ban_expires_at');
                 const cleanQuery = cleanParams.toString();
                 history.replaceState(history.state, '', window.location.pathname + (cleanQuery ? '?' + cleanQuery : ''));
             }
@@ -3618,7 +3680,11 @@ let clockExpiredShown = false;
             setAuthBusy(true);
             fetch('/login', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ username: user, password: pass }) })
                 .then(res => res.json())
-                .then(data => data.success ? completeLogin(data) : alert(localizeStaticPhrase(data.error)))
+                .then(data => {
+                    if (data.success) return completeLogin(data);
+                    if (data.banned) return showBanNoticeModal(data.ban_reason || '', data.ban_expires_at || '');
+                    alert(localizeStaticPhrase(data.error));
+                })
                 .catch(() => alert(localizeStaticPhrase('Não foi possível entrar.')))
                 .finally(() => setAuthBusy(false));
         }
@@ -3717,6 +3783,8 @@ let clockExpiredShown = false;
             updateBioCount(userData.bio);
             updateAvatarUI();
             renderBotPicker();  // Beta 138 (300#229)
+            const admBtn = document.getElementById('btn-open-admin-panel');
+            if (admBtn) admBtn.classList.toggle('hidden', !userData.is_admin);
             applyActiveCosmetics();
             if (notificationPollInterval) clearInterval(notificationPollInterval);
             refreshNotifications();
@@ -4256,9 +4324,9 @@ let clockExpiredShown = false;
                 script.onerror = () => { script.remove(); reject(new Error(src)); };
                 document.head.appendChild(script);
             });
-            studiesLoadPromise = loadOne('/static/capybara-puzzles.js?v=beta332')
-                .then(() => loadOne('/static/capybara-gambits.js?v=beta332'))
-                .then(() => loadOne('/static/capybara-studies.js?v=beta332'))
+            studiesLoadPromise = loadOne('/static/capybara-puzzles.js?v=beta337')
+                .then(() => loadOne('/static/capybara-gambits.js?v=beta337'))
+                .then(() => loadOne('/static/capybara-studies.js?v=beta337'))
                 .then(() => { if (!window.CapybaraStudies) throw new Error('studies'); })
                 .catch(error => { studiesLoadPromise = null; throw error; });
             return studiesLoadPromise;
@@ -4333,7 +4401,7 @@ let clockExpiredShown = false;
             if (window.CapybaraKids) { try { window.CapybaraKids.open(); } catch (e) { learningAreaState('kids-root', 'kids'); learningAreaError('kids-root'); } return; }
             learningAreaState('kids-root', 'kids');
             if (!kidsLoadPromise) {
-                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta332')
+                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta337')
                     .then(() => { if (!window.CapybaraKids) throw new Error('kids'); })
                     .catch(error => { kidsLoadPromise = null; throw error; });
             }
@@ -4350,7 +4418,7 @@ let clockExpiredShown = false;
             if (window.CapybaraAbc) { try { window.CapybaraAbc.open(); } catch (e) { learningAreaState('abc-root', 'abc'); learningAreaError('abc-root'); } return; }
             learningAreaState('abc-root', 'abc');
             if (!abcLoadPromise) {
-                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta332')
+                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta337')
                     .then(() => { if (!window.CapybaraAbc) throw new Error('abc'); })
                     .catch(error => { abcLoadPromise = null; throw error; });
             }
@@ -4476,6 +4544,50 @@ let clockExpiredShown = false;
 
         function openAccessibility() { openConfig('access'); }
         function openSupport() { openConfig('support'); }
+
+        async function submitBugReport() {
+            const titleEl = document.getElementById('bug-report-title');
+            const catEl = document.getElementById('bug-report-category');
+            const sevEl = document.getElementById('bug-report-severity');
+            const descEl = document.getElementById('bug-report-desc');
+            const statusEl = document.getElementById('bug-report-status');
+            const btn = document.getElementById('btn-send-bug-report');
+            if (!titleEl || !descEl || !statusEl) return;
+            const title = titleEl.value.trim();
+            const description = descEl.value.trim();
+            if (title.length < 3 || description.length < 5) {
+                statusEl.className = 'text-xs text-rose-400';
+                statusEl.textContent = 'Preencha título e descrição.';
+                return;
+            }
+            if (btn) btn.disabled = true;
+            statusEl.className = 'text-xs text-slate-400';
+            statusEl.textContent = 'Enviando...';
+            try {
+                const res = await fetch('/bug-reports', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        title,
+                        category: catEl ? catEl.value : 'bug',
+                        severity: sevEl ? sevEl.value : 'medium',
+                        description,
+                        page_context: currentMode || 'lobby',
+                    }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.error || 'Erro ao enviar');
+                titleEl.value = '';
+                descEl.value = '';
+                statusEl.className = 'text-xs text-emerald-400';
+                statusEl.textContent = 'Relatório enviado!';
+            } catch (err) {
+                statusEl.className = 'text-xs text-rose-400';
+                statusEl.textContent = err.message || 'Falha ao enviar.';
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
 
         function openShop() {
             if (guardTutorialNavigation()) return;
@@ -5369,6 +5481,7 @@ let clockExpiredShown = false;
                     const friends = safeArray(data && data.notifications);
                     const rematches = safeArray(data && data.rematches);
                     const gifts = safeArray(data && data.gifts);
+                    const adminGifts = safeArray(data && data.admin_gifts);
                     const updates = safeArray(data && data.rematch_updates);
                     const clubGames = safeArray(data && data.club_games);
                     const directChallenges = safeArray(data && data.direct_challenges);  // Beta 298: desafio no sino
@@ -5376,7 +5489,7 @@ let clockExpiredShown = false;
                     // jogador; campo ausente (servidor antigo) vira [].
                     const clubChallenges = safeArray(data && data.club_challenges)
                         .filter(entry => safeId(entry.club_id) > 0);
-                    const notifications = friends.length + rematches.length + gifts.length + clubGames.length + clubChallenges.length + directChallenges.length;
+                    const notifications = friends.length + rematches.length + gifts.length + adminGifts.length + clubGames.length + clubChallenges.length + directChallenges.length;
                     const count = document.getElementById('notifications-count');
                     const list = document.getElementById('notifications-list');
                     count.innerText = notifications;
@@ -5393,8 +5506,13 @@ let clockExpiredShown = false;
                         </div>`).join('');
                     const giftMarkup = gifts.map(gift => {
                         const item = shopCatalog.find(entry => entry[0] === gift.item_id);
+                        const giftLabel = gift.item_id === '__camarcoins__'
+                            ? `${safeNum(gift.item_price)} Camarcoins`
+                            : (gift.item_id === '__pentacoins__'
+                                ? `${safeNum(gift.item_price)} Pentacoin`
+                                : (item ? localizeStaticPhrase(item[1]) : gift.item_id));
                         return `<div class="flex flex-col gap-1 border-b border-slate-800 pb-2">
-                            <span class="text-fuchsia-200">${escapeHtml(translateFeaturePhrase('{name} enviou {item}', {name: gift.display_name || gift.sender, item: item ? localizeStaticPhrase(item[1]) : gift.item_id}))} · ${safeNum(gift.item_price) + safeNum(gift.fee)}</span>
+                            <span class="text-fuchsia-200">${escapeHtml(translateFeaturePhrase('{name} enviou {item}', {name: gift.display_name || gift.sender, item: giftLabel}))}${gift.item_id === '__camarcoins__' || gift.item_id === '__pentacoins__' ? '' : ` · ${safeNum(gift.item_price) + safeNum(gift.fee)}`}</span>
                             ${gift.message ? `<span class="break-words text-slate-300">“${escapeHtml(gift.message)}”</span>` : ''}
                             <div class="flex justify-end gap-2"><button onclick="respondToGift(${safeId(gift.id)}, false)" class="min-h-[44px] rounded bg-slate-700 px-2 py-1 text-slate-200">${escapeHtml(localizeStaticPhrase('Recusar'))}</button><button onclick="respondToGift(${safeId(gift.id)}, true)" class="min-h-[44px] rounded bg-fuchsia-700 px-2 py-1 font-bold text-white">${escapeHtml(localizeStaticPhrase('Aceitar'))}</button></div>
                         </div>`;
@@ -5404,7 +5522,20 @@ let clockExpiredShown = false;
                     // Beta 135 (500#260): tocar abre o clube (loadActiveClub).
                     const clubChallengeMarkup = clubChallenges.map(entry => `<div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2"><span class="min-w-0 truncate text-slate-200">${escapeHtml(translateFeaturePhrase('{creator} criou um desafio no clube {club}.', {creator: entry.creator_display_name || entry.creator || '', club: entry.club_name || ''}))}</span><button onclick="closeNotifications(); showLobbyArea('clubs', true); loadActiveClub(${safeId(entry.club_id)})" class="min-h-[44px] shrink-0 rounded bg-amber-700 px-2 py-1 font-bold text-white">${escapeHtml(localizeStaticPhrase('Acessar'))}</button></div>`).join('');
                     const directMarkup = directChallenges.map(entry => `<div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2"><span class="min-w-0 truncate text-sky-200">${escapeHtml(translateFeaturePhrase('Desafio de {name}', {name: entry.display_name || entry.sender}))}</span><div class="flex shrink-0 gap-1"><button onclick="respondToDirectChallenge(true, ${safeId(entry.id)})" class="min-h-[44px] rounded bg-emerald-800 px-2 py-1 text-emerald-200" aria-label="${escapeHtml(localizeStaticPhrase('Aceitar'))}">✓</button><button onclick="respondToDirectChallenge(false, ${safeId(entry.id)})" class="min-h-[44px] rounded bg-red-950 px-2 py-1 text-red-300" aria-label="${escapeHtml(localizeStaticPhrase('Recusar'))}">×</button></div></div>`).join('');
-                    const markup = directMarkup + clubMarkup + clubChallengeMarkup + friendMarkup + rematchMarkup + giftMarkup + updateMarkup;
+                    const adminGiftMarkup = adminGifts.map(ag => {
+                        const item = shopCatalog.find(entry => entry[0] === ag.item_id);
+                        const lbl = ag.gift_type === 'camarcoins'
+                            ? `${safeNum(ag.amount)} Camarcoins`
+                            : (ag.gift_type === 'pentacoins'
+                                ? `${safeNum(ag.amount)} Pentacoin`
+                                : (item ? localizeStaticPhrase(item[1]) : ag.item_id));
+                        return `<div class="flex flex-col gap-1 border-b border-amber-800/60 bg-amber-950/20 rounded-lg p-2">
+                            <span class="text-amber-300 font-bold">Presente da Administração: ${escapeHtml(lbl)}</span>
+                            ${ag.message ? `<span class="break-words text-slate-200">“${escapeHtml(ag.message)}”</span>` : ''}
+                            <div class="flex justify-end"><button onclick="claimAdminGift(${safeId(ag.id)}, this)" class="min-h-[44px] rounded bg-amber-600 hover:bg-amber-500 px-3 py-1 font-bold text-white">${escapeHtml(localizeStaticPhrase('Resgatar'))}</button></div>
+                        </div>`;
+                    }).join('');
+                    const markup = adminGiftMarkup + directMarkup + clubMarkup + clubChallengeMarkup + friendMarkup + rematchMarkup + giftMarkup + updateMarkup;
                     // Beta 44: só troca o conteúdo se ele mudou (antes os botões eram
                     // recriados sob o dedo a cada consulta, a cada 60 s).
                     const newMarkup = markup || `<span class="text-slate-400">${escapeHtml(localizeStaticPhrase('Nenhuma notificação nova.'))}</span>`;  // Beta 85: traduzido
@@ -5477,7 +5608,7 @@ let clockExpiredShown = false;
             grid.innerHTML = giftCatalogItems().map(([id, name, price, premium]) => {
                 const selected = giftSelectedItem === id;
                 const priceHtml = premium
-                    ? `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta332" alt="" class="h-4 w-4">${price} Pentacoin</span>`
+                    ? `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta337" alt="" class="h-4 w-4">${price} Pentacoin</span>`
                     : `<span class="text-xs font-bold text-amber-400">${price} Camarcoins</span>`;
                 return `<button type="button" onclick="selectGiftItem('${id}')" aria-pressed="${selected}" class="flex min-h-[44px] flex-col gap-1 rounded-xl border p-2 text-left ${selected ? 'border-fuchsia-400 bg-fuchsia-950/40 ring-1 ring-fuchsia-400' : 'border-slate-700 bg-slate-900/80'}">
                     <span class="flex h-16 items-center justify-center overflow-hidden rounded bg-slate-800">${giftItemPreviewHtml(id)}</span>
@@ -5555,6 +5686,28 @@ let clockExpiredShown = false;
             })
             .catch(error => alert(localizeStaticPhrase(error.message)))
             .finally(() => { giftSending = false; });
+        }
+
+        let adminGiftClaimBusy = false;
+        function claimAdminGift(giftId, btn) {
+            if (adminGiftClaimBusy) return;
+            adminGiftClaimBusy = true;
+            if (btn) btn.disabled = true;
+            fetch(`/player-gifts/${giftId}/claim`, { method: 'POST', headers: {'Content-Type': 'application/json'} })
+                .then(async r => {
+                    const d = await r.json().catch(() => ({}));
+                    if (!r.ok) throw new Error(d.error || 'Erro ao resgatar presente.');
+                    if (typeof showToast === 'function') showToast('Presente resgatado com sucesso!');
+                    refreshNotifications();
+                    if (typeof refreshAccountSummary === 'function') refreshAccountSummary();
+                })
+                .catch(e => {
+                    if (typeof showToast === 'function') showToast(e.message || 'Erro ao resgatar presente.', true);
+                })
+                .finally(() => {
+                    adminGiftClaimBusy = false;
+                    if (btn) btn.disabled = false;
+                });
         }
 
         let giftRespondBusy = false;  // Beta 100: aceitar presente 2x não duplica reveal/alerta
@@ -7280,7 +7433,7 @@ let clockExpiredShown = false;
             const mineralRows = MINERAL_ORDER.map(cat =>
                 `<button type="button" onclick="showMineralMeaning('${cat}')" aria-label="${escapeHtml(catLabel(cat))}" class="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-slate-800"><span class="flex items-center gap-2">${mineralSvg(cat)}<span>${escapeHtml(catLabel(cat))}</span></span><span class="w-14 text-right font-bold tabular-nums">${data.counts.white[cat]}</span><span class="w-14 text-right font-bold tabular-nums">${data.counts.black[cat]}</span></button>`).join('');
             summary.innerHTML =
-                `<div class="flex items-center gap-3"><img src="/static/camargo-guide.svg?v=beta332" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
+                `<div class="flex items-center gap-3"><img src="/static/camargo-guide.svg?v=beta337" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
                 + `<div class="mt-3 grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 border-b border-slate-700 pb-1 text-xs font-bold text-slate-300"><span>${escapeHtml(text.precision)}</span><span class="w-14 truncate text-right">${escapeHtml(whiteName)}</span><span class="w-14 truncate text-right">${escapeHtml(blackName)}</span></div>`
                 + phaseRow(text.phases.opening, data.phases.white.opening, data.phases.black.opening)
                 + phaseRow(text.phases.middle, data.phases.white.middle, data.phases.black.middle)
@@ -7942,7 +8095,7 @@ let clockExpiredShown = false;
                 return '/static/avatars/anonimus.svg';
             }
             if (num === 10 || nameLower.includes('camargo')) {
-                return '/static/avatars/camargo.svg?v=beta332';  // Beta 290: avatar novo do Camargo (boina), sem cache velho
+                return '/static/avatars/camargo.svg?v=beta337';  // Beta 290: avatar novo do Camargo (boina), sem cache velho
             }
             if (num === 11 || nameLower.includes('fish') || nameLower.includes('stockfish')) {
                 return '/static/avatars/fish.svg';
@@ -8094,13 +8247,13 @@ let clockExpiredShown = false;
         function achievementCardHtml(unlocked, icon, title, subtitle, actionHtml) {
             const cardClass = unlocked
                 ? 'border-amber-500/60 bg-slate-900/70 text-slate-100'
-                : 'border-slate-800 bg-slate-900/40 text-slate-400 grayscale opacity-60';
+                : 'border-slate-800 bg-slate-900/40 text-slate-400 opacity-60';
             const iconClass = unlocked ? 'bg-red-700 text-white' : 'bg-slate-800 text-slate-400';
             // Beta 44: estrela das missões desenhada em SVG em vez do glifo ★.
             const iconHtml = icon === '★'
                 ? '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6L12 2z"/></svg>'
                 : escapeHtml(icon);
-            return `<div data-unlocked="${unlocked}" class="flex items-center gap-3 rounded-lg border p-2.5 ${cardClass}">` +
+            return `<div data-unlocked="${unlocked}" class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border p-2.5 ${cardClass}">` +
                 `<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${iconClass}">${unlocked ? iconHtml : ''}</span>` +
                 `<span class="min-w-0 flex-1"><span class="block truncate text-sm font-bold">${escapeHtml(title)}</span>` +
                 `<span class="block truncate text-[12px] ${unlocked ? 'text-slate-300' : 'text-slate-400'}">${escapeHtml(subtitle)}</span></span>` + (actionHtml || '') +
@@ -8113,37 +8266,37 @@ let clockExpiredShown = false;
         // selos/diplomas conquistados no perfil público.
         const DIPLOMA_KEYS = ['abc_start','abc_half','abc_full','kids_start','kids_full','kids_stars','study_50','study_250','study_1000','study_all','mate_100','themes_each','gambit_50','gambit_250','gambit_each','games_50','games_200','wins_50','mates_25','friends_5','friends_20','club_member','club_voice','analyst_10','analyst_50','seals_6','seals_all','rating_1500','bermuda_1500','daily_20'];
         const DIPLOMA_TEXTS = {
-            pt:{tabs:['Títulos','Diplomas','Vitrine'],rarity:{comum:'Comum',raro:'Raro',epico:'Épico',lendario:'Lendário'},claim:'Resgatar',claimed:'Resgatado',pin:'Fixar na vitrine',pinned:'Na vitrine',showcaseHint:'Fixe até 3 selos ou diplomas conquistados para exibir no seu perfil.',emptyShowcase:'Nenhum item fixado ainda.',
+            pt:{loading:'Carregando conquistas…',loadError:'Não foi possível carregar as conquistas.',retry:'Tentar de novo',tabs:['Títulos','Diplomas','Vitrine'],rarity:{comum:'Comum',raro:'Raro',epico:'Épico',lendario:'Lendário'},claim:'Resgatar',claimed:'Resgatado',pin:'Fixar na vitrine',pinned:'Na vitrine',showcaseHint:'Fixe até 3 selos ou diplomas conquistados para exibir no seu perfil.',emptyShowcase:'Nenhum item fixado ainda.',
                 names:['Primeiro capítulo do ABC','Meio ABC','Diploma do ABC','Primeira fase do Kids','Diploma do Kids','Estrelas do Kids','Estudante','Estudante dedicado','Mestre dos estudos','Lenda dos estudos','Caçador de mates','Todos os temas','Conhecedor de gambitos','Especialista em gambitos','Todos os gambitos','Veterano','Veterano de guerra','Vencedor','Rei do xeque-mate','Amigo da capivara','Turma grande','Membro do clube','Voz do clube','Analista','Analista profissional','Colecionador de selos','Todos os selos','Rating 1500','Bermuda 1500','Rotina de ouro'],
                 desc:{abc:'Complete {n} capítulo(s) do ABC do Xadrez.',kids:'Complete {n} fase(s) do Modo Kids.',kids_stars:'Junte {n} estrelas no Modo Kids.',study:'Resolva {n} exercícios de estudo.',study_mate:'Resolva {n} mates nos estudos.',study_each:'Resolva {n} exercícios de cada tema.',gambit:'Resolva {n} exercícios de gambitos.',gambit_each:'Resolva {n} de cada gambito.',games:'Jogue {n} partidas.',wins:'Vença {n} partidas.',checkmates:'Vença {n} partidas por xeque-mate.',friends:'Tenha {n} amigos.',club:'Entre para um clube.',club_messages:'Envie {n} mensagens no chat do clube.',analyses:'Analise {n} partidas suas.',seals:'Conquiste {n} selos de bots.',rating:'Chegue a {n} de rating online.',classic_rating:'Chegue a {n} de rating Bermuda.',daily_claimed:'Resgate {n} missões do dia.'}},
-            en:{tabs:['Titles','Diplomas','Showcase'],rarity:{comum:'Common',raro:'Rare',epico:'Epic',lendario:'Legendary'},claim:'Claim',claimed:'Claimed',pin:'Pin to showcase',pinned:'Pinned',showcaseHint:'Pin up to 3 earned seals or diplomas to show on your profile.',emptyShowcase:'Nothing pinned yet.',
+            en:{loading:'Loading achievements…',loadError:'Could not load achievements.',retry:'Try again',tabs:['Titles','Diplomas','Showcase'],rarity:{comum:'Common',raro:'Rare',epico:'Epic',lendario:'Legendary'},claim:'Claim',claimed:'Claimed',pin:'Pin to showcase',pinned:'Pinned',showcaseHint:'Pin up to 3 earned seals or diplomas to show on your profile.',emptyShowcase:'Nothing pinned yet.',
                 names:['First ABC chapter','Half the ABC','ABC Diploma','First Kids level','Kids Diploma','Kids Stars','Student','Dedicated student','Study master','Study legend','Mate hunter','Every theme','Gambit explorer','Gambit specialist','Every gambit','Veteran','War veteran','Winner','Checkmate king','Capybara friend','Big crew','Club member','Club voice','Analyst','Pro analyst','Seal collector','Every seal','Rating 1500','Bermuda 1500','Golden routine'],
                 desc:{abc:'Complete {n} ABC of Chess chapter(s).',kids:'Complete {n} Kids Mode level(s).',kids_stars:'Earn {n} stars in Kids Mode.',study:'Solve {n} study exercises.',study_mate:'Solve {n} mates in studies.',study_each:'Solve {n} exercises of each theme.',gambit:'Solve {n} gambit exercises.',gambit_each:'Solve {n} of each gambit.',games:'Play {n} games.',wins:'Win {n} games.',checkmates:'Win {n} games by checkmate.',friends:'Have {n} friends.',club:'Join a club.',club_messages:'Send {n} club chat messages.',analyses:'Analyze {n} of your games.',seals:'Earn {n} bot seals.',rating:'Reach {n} online rating.',classic_rating:'Reach {n} Bermuda rating.',daily_claimed:'Claim {n} daily missions.'}},
-            es:{tabs:['Títulos','Diplomas','Vitrina'],rarity:{comum:'Común',raro:'Raro',epico:'Épico',lendario:'Legendario'},claim:'Reclamar',claimed:'Reclamado',pin:'Fijar en vitrina',pinned:'En vitrina',showcaseHint:'Fija hasta 3 sellos o diplomas para tu perfil.',emptyShowcase:'Nada fijado aún.',
+            es:{loading:'Cargando logros…',loadError:'No se pudieron cargar los logros.',retry:'Intentar de nuevo',tabs:['Títulos','Diplomas','Vitrina'],rarity:{comum:'Común',raro:'Raro',epico:'Épico',lendario:'Legendario'},claim:'Reclamar',claimed:'Reclamado',pin:'Fijar en vitrina',pinned:'En vitrina',showcaseHint:'Fija hasta 3 sellos o diplomas para tu perfil.',emptyShowcase:'Nada fijado aún.',
                 names:['Primer capítulo del ABC','Medio ABC','Diploma del ABC','Primer nivel Kids','Diploma Kids','Estrellas Kids','Estudiante','Estudiante dedicado','Maestro de estudios','Leyenda de estudios','Cazador de mates','Todos los temas','Explorador de gambitos','Especialista en gambitos','Todos los gambitos','Veterano','Veterano de guerra','Ganador','Rey del mate','Amigo capibara','Grupo grande','Miembro del club','Voz del club','Analista','Analista profesional','Coleccionista de sellos','Todos los sellos','Rating 1500','Bermuda 1500','Rutina de oro'],
                 desc:{abc:'Completa {n} capítulo(s) del ABC.',kids:'Completa {n} nivel(es) Kids.',kids_stars:'Gana {n} estrellas Kids.',study:'Resuelve {n} ejercicios.',study_mate:'Resuelve {n} mates.',study_each:'Resuelve {n} de cada tema.',gambit:'Resuelve {n} gambitos.',gambit_each:'Resuelve {n} de cada gambito.',games:'Juega {n} partidas.',wins:'Gana {n} partidas.',checkmates:'Gana {n} por mate.',friends:'Ten {n} amigos.',club:'Únete a un club.',club_messages:'Envía {n} mensajes al club.',analyses:'Analiza {n} partidas.',seals:'Gana {n} sellos.',rating:'Llega a {n} de rating.',classic_rating:'Llega a {n} en Bermuda.',daily_claimed:'Reclama {n} misiones diarias.'}},
-            fr:{tabs:['Titres','Diplômes','Vitrine'],rarity:{comum:'Commun',raro:'Rare',epico:'Épique',lendario:'Légendaire'},claim:'Réclamer',claimed:'Réclamé',pin:'Épingler',pinned:'Épinglé',showcaseHint:'Épinglez 3 sceaux ou diplômes sur votre profil.',emptyShowcase:'Rien épinglé.',
+            fr:{loading:'Chargement des succès…',loadError:'Impossible de charger les succès.',retry:'Réessayer',tabs:['Titres','Diplômes','Vitrine'],rarity:{comum:'Commun',raro:'Rare',epico:'Épique',lendario:'Légendaire'},claim:'Réclamer',claimed:'Réclamé',pin:'Épingler',pinned:'Épinglé',showcaseHint:'Épinglez 3 sceaux ou diplômes sur votre profil.',emptyShowcase:'Rien épinglé.',
                 names:['Premier chapitre ABC','Moitié de l’ABC','Diplôme ABC','Premier niveau Kids','Diplôme Kids','Étoiles Kids','Élève','Élève assidu','Maître des études','Légende des études','Chasseur de mats','Tous les thèmes','Explorateur de gambits','Spécialiste gambits','Tous les gambits','Vétéran','Vétéran de guerre','Vainqueur','Roi du mat','Ami capybara','Grande bande','Membre du club','Voix du club','Analyste','Analyste pro','Collectionneur','Tous les sceaux','Classement 1500','Bermuda 1500','Routine dorée'],
                 desc:{abc:'Terminez {n} chapitre(s) ABC.',kids:'Terminez {n} niveau(x) Kids.',kids_stars:'Gagnez {n} étoiles Kids.',study:'Résolvez {n} exercices.',study_mate:'Résolvez {n} mats.',study_each:'Résolvez {n} par thème.',gambit:'Résolvez {n} gambits.',gambit_each:'Résolvez {n} par gambit.',games:'Jouez {n} parties.',wins:'Gagnez {n} parties.',checkmates:'Gagnez {n} par mat.',friends:'Ayez {n} amis.',club:'Rejoignez un club.',club_messages:'Envoyez {n} messages au club.',analyses:'Analysez {n} parties.',seals:'Gagnez {n} sceaux.',rating:'Atteignez {n} de classement.',classic_rating:'Atteignez {n} en Bermuda.',daily_claimed:'Réclamez {n} missions du jour.'}},
-            ru:{tabs:['Титулы','Дипломы','Витрина'],rarity:{comum:'Обычный',raro:'Редкий',epico:'Эпический',lendario:'Легендарный'},claim:'Получить',claimed:'Получено',pin:'Закрепить',pinned:'Закреплено',showcaseHint:'Закрепите до 3 печатей или дипломов в профиле.',emptyShowcase:'Пока пусто.',
+            ru:{loading:'Загрузка достижений…',loadError:'Не удалось загрузить достижения.',retry:'Повторить',tabs:['Титулы','Дипломы','Витрина'],rarity:{comum:'Обычный',raro:'Редкий',epico:'Эпический',lendario:'Легендарный'},claim:'Получить',claimed:'Получено',pin:'Закрепить',pinned:'Закреплено',showcaseHint:'Закрепите до 3 печатей или дипломов в профиле.',emptyShowcase:'Пока пусто.',
                 names:['Первая глава ABC','Половина ABC','Диплом ABC','Первый уровень Kids','Диплом Kids','Звёзды Kids','Ученик','Усердный ученик','Мастер учёбы','Легенда учёбы','Охотник за матами','Все темы','Исследователь гамбитов','Специалист гамбитов','Все гамбиты','Ветеран','Ветеран войны','Победитель','Король мата','Друг капибары','Большая компания','Член клуба','Голос клуба','Аналитик','Про-аналитик','Коллекционер печатей','Все печати','Рейтинг 1500','Bermuda 1500','Золотая рутина'],
                 desc:{abc:'Пройдите {n} глав(ы) ABC.',kids:'Пройдите {n} уровн(я) Kids.',kids_stars:'Соберите {n} звёзд Kids.',study:'Решите {n} упражнений.',study_mate:'Решите {n} матов.',study_each:'Решите по {n} каждой темы.',gambit:'Решите {n} гамбитов.',gambit_each:'Решите по {n} каждого гамбита.',games:'Сыграйте {n} партий.',wins:'Выиграйте {n} партий.',checkmates:'Выиграйте {n} матом.',friends:'Имейте {n} друзей.',club:'Вступите в клуб.',club_messages:'Отправьте {n} сообщений в клуб.',analyses:'Проанализируйте {n} партий.',seals:'Получите {n} печатей.',rating:'Достигните рейтинга {n}.',classic_rating:'Достигните {n} в Bermuda.',daily_claimed:'Получите {n} ежедневных миссий.'}},
-            de:{tabs:['Titel','Diplome','Vitrine'],rarity:{comum:'Gewöhnlich',raro:'Selten',epico:'Episch',lendario:'Legendär'},claim:'Abholen',claimed:'Abgeholt',pin:'Anpinnen',pinned:'Angepinnt',showcaseHint:'Pinne bis zu 3 Siegel oder Diplome ins Profil.',emptyShowcase:'Noch leer.',
+            de:{loading:'Erfolge werden geladen…',loadError:'Erfolge konnten nicht geladen werden.',retry:'Erneut versuchen',tabs:['Titel','Diplome','Vitrine'],rarity:{comum:'Gewöhnlich',raro:'Selten',epico:'Episch',lendario:'Legendär'},claim:'Abholen',claimed:'Abgeholt',pin:'Anpinnen',pinned:'Angepinnt',showcaseHint:'Pinne bis zu 3 Siegel oder Diplome ins Profil.',emptyShowcase:'Noch leer.',
                 names:['Erstes ABC-Kapitel','Halbes ABC','ABC-Diplom','Erstes Kids-Level','Kids-Diplom','Kids-Sterne','Schüler','Fleißiger Schüler','Studienmeister','Studienlegende','Mattjäger','Alle Themen','Gambit-Entdecker','Gambit-Spezialist','Alle Gambits','Veteran','Kriegsveteran','Sieger','Mattkönig','Capybara-Freund','Große Truppe','Clubmitglied','Stimme des Clubs','Analyst','Profi-Analyst','Siegelsammler','Alle Siegel','Wertung 1500','Bermuda 1500','Goldene Routine'],
                 desc:{abc:'Schließe {n} ABC-Kapitel ab.',kids:'Schließe {n} Kids-Level ab.',kids_stars:'Sammle {n} Kids-Sterne.',study:'Löse {n} Übungen.',study_mate:'Löse {n} Mattaufgaben.',study_each:'Löse {n} je Thema.',gambit:'Löse {n} Gambits.',gambit_each:'Löse {n} je Gambit.',games:'Spiele {n} Partien.',wins:'Gewinne {n} Partien.',checkmates:'Gewinne {n} durch Matt.',friends:'Habe {n} Freunde.',club:'Tritt einem Club bei.',club_messages:'Sende {n} Clubnachrichten.',analyses:'Analysiere {n} Partien.',seals:'Verdiene {n} Siegel.',rating:'Erreiche Wertung {n}.',classic_rating:'Erreiche {n} in Bermuda.',daily_claimed:'Hole {n} Tagesmissionen ab.'}},
-            hi:{tabs:['उपाधियाँ','डिप्लोमा','विट्रीन'],rarity:{comum:'सामान्य',raro:'दुर्लभ',epico:'महाकाव्य',lendario:'पौराणिक'},claim:'लेना',claimed:'मिल गया',pin:'पिन करें',pinned:'पिन किया',showcaseHint:'प्रोफ़ाइल में 3 सील या डिप्लोमा पिन करें।',emptyShowcase:'अभी खाली है।',
+            hi:{loading:'उपलब्धियाँ लोड हो रही हैं…',loadError:'उपलब्धियाँ लोड नहीं हो सकीं।',retry:'फिर कोशिश करें',tabs:['उपाधियाँ','डिप्लोमा','विट्रीन'],rarity:{comum:'सामान्य',raro:'दुर्लभ',epico:'महाकाव्य',lendario:'पौराणिक'},claim:'लेना',claimed:'मिल गया',pin:'पिन करें',pinned:'पिन किया',showcaseHint:'प्रोफ़ाइल में 3 सील या डिप्लोमा पिन करें।',emptyShowcase:'अभी खाली है।',
                 names:['पहला ABC अध्याय','आधा ABC','ABC डिप्लोमा','पहला Kids स्तर','Kids डिप्लोमा','Kids सितारे','छात्र','मेहनती छात्र','अध्ययन गुरु','अध्ययन किंवदंती','मेट शिकारी','सभी विषय','गैम्बिट खोजी','गैम्बिट विशेषज्ञ','सभी गैम्बिट','अनुभवी','युद्ध अनुभवी','विजेता','मेट राजा','कैपिबारा मित्र','बड़ी टोली','क्लब सदस्य','क्लब की आवाज़','विश्लेषक','प्रो विश्लेषक','सील संग्रहकर्ता','सभी सील','रेटिंग 1500','Bermuda 1500','सुनहरी दिनचर्या'],
                 desc:{abc:'{n} ABC अध्याय पूरे करें।',kids:'{n} Kids स्तर पूरे करें।',kids_stars:'{n} Kids सितारे पाएं।',study:'{n} अभ्यास हल करें।',study_mate:'{n} मेट हल करें।',study_each:'हर विषय के {n} हल करें।',gambit:'{n} गैम्बिट हल करें।',gambit_each:'हर गैम्बिट के {n} हल करें।',games:'{n} खेल खेलें।',wins:'{n} खेल जीतें।',checkmates:'{n} मेट से जीतें।',friends:'{n} मित्र बनाएं।',club:'क्लब में शामिल हों।',club_messages:'क्लब में {n} संदेश भेजें।',analyses:'{n} खेलों का विश्लेषण करें।',seals:'{n} सील पाएं।',rating:'रेटिंग {n} तक पहुंचें।',classic_rating:'Bermuda में {n} तक पहुंचें।',daily_claimed:'{n} दैनिक मिशन लें।'}},
-            zh:{tabs:['称号','证书','展示柜'],rarity:{comum:'普通',raro:'稀有',epico:'史诗',lendario:'传说'},claim:'领取',claimed:'已领取',pin:'固定展示',pinned:'已固定',showcaseHint:'在个人资料展示最多3个徽章或证书。',emptyShowcase:'尚未固定。',
+            zh:{loading:'正在加载成就…',loadError:'无法加载成就。',retry:'重试',tabs:['称号','证书','展示柜'],rarity:{comum:'普通',raro:'稀有',epico:'史诗',lendario:'传说'},claim:'领取',claimed:'已领取',pin:'固定展示',pinned:'已固定',showcaseHint:'在个人资料展示最多3个徽章或证书。',emptyShowcase:'尚未固定。',
                 names:['ABC第一章','ABC过半','ABC证书','Kids第一关','Kids证书','Kids星星','学生','勤奋学生','学习大师','学习传奇','将杀猎手','全部主题','弃兵探索者','弃兵专家','全部弃兵','老将','战争老将','赢家','将杀之王','水豚朋友','大团队','俱乐部成员','俱乐部之声','分析师','专业分析师','徽章收藏家','全部徽章','等级1500','Bermuda 1500','黄金日常'],
                 desc:{abc:'完成{n}个ABC章节。',kids:'完成{n}个Kids关卡。',kids_stars:'获得{n}颗Kids星。',study:'完成{n}道练习。',study_mate:'完成{n}道将杀。',study_each:'每主题完成{n}道。',gambit:'完成{n}道弃兵练习。',gambit_each:'每种弃兵完成{n}道。',games:'下{n}盘棋。',wins:'赢{n}盘。',checkmates:'将杀赢{n}盘。',friends:'拥有{n}位朋友。',club:'加入俱乐部。',club_messages:'在俱乐部发{n}条消息。',analyses:'分析{n}盘棋。',seals:'获得{n}个徽章。',rating:'等级达到{n}。',classic_rating:'Bermuda达到{n}。',daily_claimed:'领取{n}个每日任务。'}},
-            uk:{tabs:['Титули','Дипломи','Вітрина'],rarity:{comum:'Звичайний',raro:'Рідкісний',epico:'Епічний',lendario:'Легендарний'},claim:'Забрати',claimed:'Забрано',pin:'Закріпити',pinned:'Закріплено',showcaseHint:'Закріпіть до 3 печаток або дипломів у профілі.',emptyShowcase:'Поки порожньо.',
+            uk:{loading:'Завантаження досягнень…',loadError:'Не вдалося завантажити досягнення.',retry:'Спробувати ще',tabs:['Титули','Дипломи','Вітрина'],rarity:{comum:'Звичайний',raro:'Рідкісний',epico:'Епічний',lendario:'Легендарний'},claim:'Забрати',claimed:'Забрано',pin:'Закріпити',pinned:'Закріплено',showcaseHint:'Закріпіть до 3 печаток або дипломів у профілі.',emptyShowcase:'Поки порожньо.',
                 names:['Перший розділ ABC','Половина ABC','Диплом ABC','Перший рівень Kids','Диплом Kids','Зірки Kids','Учень','Старанний учень','Майстер навчання','Легенда навчання','Мисливець за матами','Усі теми','Дослідник гамбітів','Спеціаліст гамбітів','Усі гамбіти','Ветеран','Ветеран війни','Переможець','Король мату','Друг капібари','Велика компанія','Член клубу','Голос клубу','Аналітик','Про-аналітик','Колекціонер печаток','Усі печатки','Рейтинг 1500','Bermuda 1500','Золота рутина'],
                 desc:{abc:'Пройдіть {n} розділ(и) ABC.',kids:'Пройдіть {n} рівн(і) Kids.',kids_stars:'Зберіть {n} зірок Kids.',study:'Розв’яжіть {n} вправ.',study_mate:'Розв’яжіть {n} матів.',study_each:'Розв’яжіть по {n} кожної теми.',gambit:'Розв’яжіть {n} гамбітів.',gambit_each:'Розв’яжіть по {n} кожного гамбіту.',games:'Зіграйте {n} партій.',wins:'Виграйте {n} партій.',checkmates:'Виграйте {n} матом.',friends:'Майте {n} друзів.',club:'Вступіть до клубу.',club_messages:'Надішліть {n} повідомлень у клуб.',analyses:'Проаналізуйте {n} партій.',seals:'Отримайте {n} печаток.',rating:'Досягніть рейтингу {n}.',classic_rating:'Досягніть {n} у Bermuda.',daily_claimed:'Заберіть {n} щоденних місій.'}},
-            tr:{tabs:['Unvanlar','Diplomalar','Vitrin'],rarity:{comum:'Sıradan',raro:'Nadir',epico:'Destansı',lendario:'Efsanevi'},claim:'Al',claimed:'Alındı',pin:'Vitrine sabitle',pinned:'Sabitlendi',showcaseHint:'Profilinde 3 mühür veya diploma sabitle.',emptyShowcase:'Henüz boş.',
+            tr:{loading:'Başarılar yükleniyor…',loadError:'Başarılar yüklenemedi.',retry:'Tekrar dene',tabs:['Unvanlar','Diplomalar','Vitrin'],rarity:{comum:'Sıradan',raro:'Nadir',epico:'Destansı',lendario:'Efsanevi'},claim:'Al',claimed:'Alındı',pin:'Vitrine sabitle',pinned:'Sabitlendi',showcaseHint:'Profilinde 3 mühür veya diploma sabitle.',emptyShowcase:'Henüz boş.',
                 names:['İlk ABC bölümü','Yarım ABC','ABC Diploması','İlk Kids seviyesi','Kids Diploması','Kids Yıldızları','Öğrenci','Çalışkan öğrenci','Çalışma ustası','Çalışma efsanesi','Mat avcısı','Tüm konular','Gambit kaşifi','Gambit uzmanı','Tüm gambitler','Kıdemli','Savaş kıdemlisi','Kazanan','Mat kralı','Kapibara dostu','Büyük ekip','Kulüp üyesi','Kulübün sesi','Analist','Pro analist','Mühür koleksiyoncusu','Tüm mühürler','Reyting 1500','Bermuda 1500','Altın rutin'],
                 desc:{abc:'{n} ABC bölümü bitir.',kids:'{n} Kids seviyesi bitir.',kids_stars:'{n} Kids yıldızı kazan.',study:'{n} alıştırma çöz.',study_mate:'{n} mat çöz.',study_each:'Her konudan {n} çöz.',gambit:'{n} gambit çöz.',gambit_each:'Her gambitten {n} çöz.',games:'{n} oyun oyna.',wins:'{n} oyun kazan.',checkmates:'{n} oyunu matla kazan.',friends:'{n} arkadaşın olsun.',club:'Bir kulübe katıl.',club_messages:'Kulübe {n} mesaj gönder.',analyses:'{n} oyununu analiz et.',seals:'{n} mühür kazan.',rating:'{n} reytinge ulaş.',classic_rating:'Bermuda’da {n} ulaş.',daily_claimed:'{n} günlük görev al.'}},
-            ar:{tabs:['الألقاب','الشهادات','الواجهة'],rarity:{comum:'عادي',raro:'نادر',epico:'ملحمي',lendario:'أسطوري'},claim:'استلام',claimed:'تم الاستلام',pin:'تثبيت',pinned:'مثبت',showcaseHint:'ثبت حتى 3 أختام أو شهادات في ملفك.',emptyShowcase:'فارغ بعد.',
+            ar:{loading:'جارٍ تحميل الإنجازات…',loadError:'تعذر تحميل الإنجازات.',retry:'حاول مرة أخرى',tabs:['الألقاب','الشهادات','الواجهة'],rarity:{comum:'عادي',raro:'نادر',epico:'ملحمي',lendario:'أسطوري'},claim:'استلام',claimed:'تم الاستلام',pin:'تثبيت',pinned:'مثبت',showcaseHint:'ثبت حتى 3 أختام أو شهادات في ملفك.',emptyShowcase:'فارغ بعد.',
                 names:['أول فصل ABC','نصف ABC','شهادة ABC','أول مستوى Kids','شهادة Kids','نجوم Kids','طالب','طالب مجتهد','سيد الدراسة','أسطورة الدراسة','صياد المات','كل المواضيع','مستكشف الغامبت','خبير الغامبت','كل الغامبت','مخضرم','مخضرم حرب','فائز','ملك المات','صديق الكابيبارا','فريق كبير','عضو النادي','صوت النادي','محلل','محلل محترف','جامع الأختام','كل الأختام','تصنيف 1500','Bermuda 1500','روتين ذهبي'],
                 desc:{abc:'أكمل {n} فصل ABC.',kids:'أكمل {n} مستوى Kids.',kids_stars:'اجمع {n} نجمة Kids.',study:'حل {n} تمرينًا.',study_mate:'حل {n} مات.',study_each:'حل {n} من كل موضوع.',gambit:'حل {n} غامبت.',gambit_each:'حل {n} من كل غامبت.',games:'العب {n} مباراة.',wins:'اربح {n} مباراة.',checkmates:'اربح {n} بالمات.',friends:'امتلك {n} أصدقاء.',club:'انضم إلى نادٍ.',club_messages:'أرسل {n} رسالة للنادي.',analyses:'حلل {n} مباراة.',seals:'اكسب {n} أختام.',rating:'صل إلى تصنيف {n}.',classic_rating:'صل إلى {n} في Bermuda.',daily_claimed:'استلم {n} مهام يومية.'}}
         };
@@ -8155,7 +8308,12 @@ let clockExpiredShown = false;
         }
         let achievementsData = { seals: [], diplomas: [], showcase: [], seal_progress: {}, seal_required: 3 };
         let achievementsTab = 'titles';
-        function showAchievementsTab(tab) {
+        let achievementsLoadedOnce = false;  // Beta 337: cache p/ render imediato
+        let achievementsFetchInFlight = null;  // Beta 337: um GET por vez
+        let showcaseBusy = false;  // Beta 337: trava anti-clique-duplo do fixar
+        let claimBusyKey = '';  // Beta 337: trava anti-clique-duplo do resgatar
+        function showAchievementsTab(tab, skipRender) {
+            const changed = achievementsTab !== tab;
             achievementsTab = tab;
             [['titles', 'achievements-seals'], ['diplomas', 'achievements-diplomas'], ['showcase', 'achievements-showcase']].forEach(([name, id]) => {
                 const el = document.getElementById(id);
@@ -8163,6 +8321,9 @@ let clockExpiredShown = false;
                 const btn = document.getElementById('achievements-tab-' + name);
                 if (btn) btn.className = 'min-h-[44px] rounded-lg px-2 text-xs font-bold ' + (name === tab ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-200');
             });
+            // Beta 337: trocar de sub-aba monta so a nova (se os dados
+            // ja chegaram); skipRender evita recursao com o render.
+            if (changed && !skipRender && achievementsLoadedOnce) renderAchievementsArea(true);
         }
         const DIPLOMA_RARITY_BY_KEY = {
             abc_start:'comum', kids_start:'comum', study_50:'comum', games_50:'comum', friends_5:'comum', club_member:'comum',
@@ -8201,21 +8362,41 @@ let clockExpiredShown = false;
             if (parts[0] === 'diploma') return DIPLOMA_RARITY_BY_KEY[parts[1]] || 'comum';
             return 'epico';
         }
+        // Beta 337 (print do Gabriel, 14/12): icone de documento por
+        // raridade em SVG — comum selo simples, raro estrela, epico
+        // gema, lendario coroa + selo de cera vermelha. Sem emoji.
+        function diplomaIconHtml(rarity) {
+            const doc = '<path d="M7 3h8l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" fill="rgba(255,255,255,.45)" stroke="currentColor" stroke-width="1.7"/><path d="M15 3v4h4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M9 10h6M9 13h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>';
+            const extra = {
+                raro: '<path d="M12 14.6l1 2.1 2.3.2-1.8 1.5.6 2.3-2.1-1.3-2.1 1.3.6-2.3-1.8-1.5 2.3-.2z" fill="currentColor"/>',
+                epico: '<path d="M12 14.8l2.8 3.4L12 21.6l-2.8-3.4z" fill="currentColor"/>',
+                lendario: '<path d="M6.5 17.5l1.7-3.4 2.3 2.2 1.5-3.6 1.5 3.6 2.3-2.2 1.7 3.4z" fill="currentColor"/><circle cx="17.8" cy="18.6" r="2.6" fill="#b91c1c" stroke="#7f1d1d" stroke-width=".8"/>'
+            }[rarity] || '<circle cx="16.8" cy="17.8" r="2.4" fill="currentColor"/>';
+            return `<svg class="diploma-scroll__svg" viewBox="0 0 24 24" aria-hidden="true">${doc}${extra}</svg>`;
+        }
+        // Beta 337: card de pergaminho igual ao print — rolos no
+        // topo/base (CSS .diploma-scroll), gradiente por raridade,
+        // titulo a esquerda, raridade em maiusculas no canto
+        // superior direito (text-transform, texto i18n), descricao,
+        // progresso/recompensa no canto inferior direito e botoes
+        // legiveis embaixo. Bloqueado: pergaminho cinzento legivel.
         function diplomaCardHtml(diploma, texts, actionHtml) {
             const unlocked = !!diploma.completed;
             const rarity = diploma.rarity || DIPLOMA_RARITY_BY_KEY[diploma.key] || 'comum';
-            const style = diplomaRarityStyle(rarity);
             const rarityLabel = texts.rarity[rarity] || rarity;
             const description = (texts.desc[diploma.metric] || '').replace('{n}', safeNum(diploma.target));
             const pentaNote = rarity === 'lendario' ? ' · +1 Pentacoin' : '';
-            const cardClass = unlocked ? style.card : `${style.card} opacity-65`;
-            const iconClass = unlocked ? style.icon : 'bg-slate-800 text-slate-400 ring-1 ring-slate-600/60';
-            const iconSvg = '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h4"/><circle cx="16.5" cy="17.5" r="2.5" fill="currentColor"/></svg>';
-            return `<div data-unlocked="${unlocked}" data-rarity="${escapeHtml(rarity)}" class="flex flex-wrap items-center gap-3 rounded-xl border p-2.5 ${cardClass}">` +
-                `<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${iconClass}">${iconSvg}</span>` +
-                `<span class="min-w-0 flex-1"><span class="flex flex-wrap items-center gap-1.5"><span class="truncate text-sm font-bold">${escapeHtml(diplomaName(diploma.key))}</span><span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide ${style.badge}">${escapeHtml(rarityLabel)}</span></span>` +
-                `<span class="block truncate text-[12px] ${unlocked ? 'text-slate-200' : 'text-slate-400'}">${escapeHtml(`${description} · ${safeNum(diploma.progress)}/${safeNum(diploma.target)} · +${safeNum(diploma.reward)}${pentaNote}`)}</span></span>` +
-                `<span class="flex shrink-0 items-center gap-1.5">${actionHtml || ''}<span class="text-[12px] font-bold ${unlocked ? 'text-emerald-300' : 'text-slate-400'}">${unlocked ? '✓ ' + localizeStaticPhrase('Conquistada') : localizeStaticPhrase('Bloqueada')}</span></span></div>`;
+            const status = diploma.claimed ? texts.claimed
+                : (unlocked ? localizeStaticPhrase('Conquistada') : localizeStaticPhrase('Bloqueada'));
+            return `<div data-unlocked="${unlocked}" data-rarity="${escapeHtml(rarity)}" class="diploma-scroll diploma-scroll--${escapeHtml(rarity)}${unlocked ? '' : ' is-locked'}">` +
+                `<div class="diploma-scroll__head"><span class="diploma-scroll__icon">${diplomaIconHtml(rarity)}</span>` +
+                `<span class="diploma-scroll__title">${escapeHtml(diplomaName(diploma.key))}</span>` +
+                `<span class="diploma-scroll__rarity">${escapeHtml(rarityLabel)}</span></div>` +
+                `<p class="diploma-scroll__desc">${escapeHtml(description)}</p>` +
+                `<div class="diploma-scroll__foot"><span class="diploma-scroll__status">${escapeHtml(status)}</span>` +
+                `<span class="diploma-scroll__progress">${safeNum(diploma.progress)}/${safeNum(diploma.target)} · +${safeNum(diploma.reward)}${pentaNote}</span></div>` +
+                (actionHtml ? `<div class="diploma-scroll__actions">${actionHtml}</div>` : '') +
+                `</div>`;
         }
         function showcaseLabel(item) {
             const parts = String(item || '').split(':');
@@ -8233,7 +8414,15 @@ let clockExpiredShown = false;
             el.classList.toggle('hidden', !list.length);
             el.classList.toggle('flex', !!list.length);
         }
-        function toggleShowcaseItem(item) {
+        function toggleShowcaseItem(item, button) {
+            // Beta 337: trava anti-clique-duplo que SEMPRE reseta —
+            // inclusive vitrine cheia e erro de rede (antes, sem trava,
+            // dois cliques rapidos mandavam dois POSTs e o segundo
+            // podia desfazer o primeiro).
+            if (showcaseBusy) return;
+            showcaseBusy = true;
+            if (button) button.disabled = true;
+            const release = () => { showcaseBusy = false; if (button) button.disabled = false; };
             const limit = Math.max(3, Math.min(4, safeNum(achievementsData.showcase_limit) || 3));
             const current = safeArray(achievementsData.showcase).slice();
             const index = current.indexOf(item);
@@ -8242,42 +8431,56 @@ let clockExpiredShown = false;
             else {
                 // Beta 295: teto cheio avisa, nao falha em silencio.
                 if (typeof uiToast === 'function') uiToast(localizeStaticPhrase('Vitrine cheia: desfixe um item antes.'), 'error');
+                release();
                 return;
             }
             fetch('/achievements/showcase', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: current }) })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) { achievementsData.showcase = data.showcase; renderAchievementsArea(); }
-                    else if (typeof uiToast === 'function') uiToast(localizeStaticPhrase(data.error || 'Não foi possível fixar.'), 'error');
+                .then(async response => {
+                    const data = await response.json().catch(() => null);
+                    if (response.ok && data && data.success) {
+                        achievementsData.showcase = safeArray(data.showcase);
+                        renderAchievementsArea();
+                    } else if (typeof uiToast === 'function') {
+                        // Beta 337: motivo do servidor, nao generico.
+                        uiToast(localizeStaticPhrase((data && data.error) || 'Não foi possível fixar.'), 'error');
+                    }
                 })
-                .catch(() => { if (typeof uiToast === 'function') uiToast(localizeStaticPhrase('Não foi possível fixar.'), 'error'); });
+                .catch(() => {
+                    // Beta 337: falha de rede tem mensagem propria.
+                    if (typeof uiToast === 'function') uiToast(localizeStaticPhrase('Falha na conexão com o servidor.'), 'error');
+                })
+                .finally(release);
         }
         function claimDiploma(key, button) {
+            // Beta 337: um resgate por vez; a trava reseta no finally
+            // (sucesso, recusa do servidor e falha de rede).
+            if (claimBusyKey) return;
+            claimBusyKey = key;
             if (button) button.disabled = true;
             fetch('/achievements/diplomas/claim', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
+                .then(async response => {
+                    const data = await response.json().catch(() => null);
+                    if (response.ok && data && data.success) {
                         userData.coins = safeNum(data.coins);
                         if (data.pentacoins_granted) userData.pentacoins = safeNum(userData.pentacoins) + safeNum(data.pentacoins_granted);
                         updateLobbyUI();
                         const claimedLocal = safeArray(achievementsData.diplomas).find(d => d.key === key);
-                        if (claimedLocal) claimedLocal.claimed = true;
+                        if (claimedLocal) claimedLocal.claimed = 1;
                         renderAchievementsArea();
                         if (typeof uiToast === 'function') uiToast(`+${safeNum(data.reward)} ${localizeStaticPhrase('moedas')}${data.pentacoins_granted ? ` (+${safeNum(data.pentacoins_granted)} Pentacoin)` : ''}`, 'success');
                         loadAchievementsArea();
-                    } else {
-                        if (button) button.disabled = false;
-                        // Beta 295: falha do resgate aparece (antes era silencio).
-                        if (typeof uiToast === 'function') uiToast(localizeStaticPhrase(data.error || 'Não foi possível resgatar.'), 'error');
+                    } else if (typeof uiToast === 'function') {
+                        // Beta 337: motivo do servidor (incompleto, ja
+                        // resgatado...), nao 'Nao foi possivel' generico.
+                        uiToast(localizeStaticPhrase((data && data.error) || 'Não foi possível resgatar.'), 'error');
                     }
                 })
                 .catch(() => {
-                    if (button) button.disabled = false;
-                    if (typeof uiToast === 'function') uiToast(localizeStaticPhrase('Não foi possível resgatar.'), 'error');
-                });
+                    if (typeof uiToast === 'function') uiToast(localizeStaticPhrase('Falha na conexão com o servidor.'), 'error');
+                })
+                .finally(() => { claimBusyKey = ''; if (button) button.disabled = false; });
         }
-        function renderAchievementsArea() {
+        function renderAchievementsArea(skipTabSync) {
             const texts = diplomaText();
             ['titles', 'diplomas', 'showcase'].forEach((name, index) => {
                 const btn = document.getElementById('achievements-tab-' + name);
@@ -8285,63 +8488,71 @@ let clockExpiredShown = false;
             });
             const unlockedSeals = new Set(safeArray(achievementsData.seals));
             const sealEntries = Object.entries(sealDescriptions);
-            document.getElementById('achievements-seals').innerHTML = sealEntries.map(([seal, description]) => {
-                const localized = currentLanguage === 'fr' ? (sealDescriptionsFr[seal] || localizeSealDescription(description)) : localizeSealDescription(description);
-                const parts = localized.split(': ');
-                const pinned = safeArray(achievementsData.showcase).includes('seal:' + seal);
-                const pin = unlockedSeals.has(seal)
-                    ? `<button type="button" onclick="toggleShowcaseItem('seal:${seal}')" class="min-h-[44px] shrink-0 rounded bg-slate-800 px-2 text-xs font-bold text-amber-300">${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>` : '';
-                const wins = Math.min(safeNum(achievementsData.seal_progress[seal]), achievementsData.seal_required);
-                const progressText = unlockedSeals.has(seal) ? '' :
-                    ` · ${wins} de ${achievementsData.seal_required} vitórias limpas (máx. 2/dia, sem dica/volta)`;
-                return achievementCardHtml(unlockedSeals.has(seal), seal, parts[0], parts.slice(1).join(': ') + progressText, pin);
-            }).join('');
             const diplomas = safeArray(achievementsData.diplomas);
-            document.getElementById('achievements-diplomas').innerHTML = diplomas.map(diploma => {
-                let action = '';
-                if (diploma.completed) {
-                    const pinned = safeArray(achievementsData.showcase).includes('diploma:' + diploma.key);
-                    const pinBtn = `<button type="button" onclick="toggleShowcaseItem('diploma:${diploma.key}')" class="min-h-[44px] shrink-0 rounded bg-slate-800 px-2 text-xs font-bold text-amber-300">${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
-                    action = diploma.claimed ? pinBtn
-                        : `<span class="flex shrink-0 gap-1.5"><button type="button" onclick="claimDiploma('${diploma.key}', this)" class="min-h-[44px] shrink-0 rounded bg-amber-600 px-3 text-xs font-bold text-white">${escapeHtml(texts.claim)}</button>${pinBtn}</span>`;
-                }
-                return diplomaCardHtml(diploma, texts, action);
-            }).join('');
-            const showcaseEl = document.getElementById('achievements-showcase');
-            const showcaseLimit = Math.max(3, Math.min(4, safeNum(achievementsData.showcase_limit) || 3));
-            const earnedItems = [
-                ...sealEntries.filter(([seal]) => unlockedSeals.has(seal)).map(([seal]) => 'seal:' + seal),
-                ...diplomas.filter(diploma => diploma.completed).map(diploma => 'diploma:' + diploma.key)
-            ];
-            const claimableDiplomas = diplomas.filter(d => d.completed && !d.claimed);
-            const claimableHtml = claimableDiplomas.length
-                ? `<div class="flex flex-col gap-2 rounded-xl border border-amber-500/50 bg-amber-950/20 p-2.5">${claimableDiplomas.map(d => diplomaCardHtml(d, texts, `<button type="button" onclick="claimDiploma('${d.key}', this)" class="min-h-[44px] shrink-0 rounded bg-amber-600 px-3 text-xs font-bold text-white">${escapeHtml(texts.claim)}</button>`)).join('')}</div>`
-                : '';
-            const pinnedItems = safeArray(achievementsData.showcase);
-            const pinnedHtml = pinnedItems.length
-                ? `<div class="flex flex-wrap gap-2">${pinnedItems.map(item => {
-                    const st = diplomaRarityStyle(diplomaRarityForItem(item));
-                    return `<span class="rounded-full border px-3 py-1 text-xs font-bold ${st.chip}">${escapeHtml(showcaseLabel(item))}</span>`;
-                }).join('')}</div>`
-                : `<p class="text-xs text-slate-400">${escapeHtml(texts.emptyShowcase)}</p>`;
-            showcaseEl.innerHTML = `<p class="text-xs text-slate-300">${escapeHtml(texts.showcaseHint.replace('3', String(showcaseLimit)))}</p>` +
-                claimableHtml +
-                pinnedHtml +
-                (earnedItems.length
-                    ? `<div class="flex flex-wrap gap-2">${earnedItems.map(item => {
-                        const pinned = pinnedItems.includes(item);
+            // Beta 337: renderiza SO a sub-aba ativa (antes as 3 de
+            // uma vez: selos + 30 diplomas + vitrine a cada abrir,
+            // fixar e resgatar — parte da lentidao relatada). O
+            // resumo abaixo e barato e continua sempre.
+            if (achievementsTab === 'titles') {
+                document.getElementById('achievements-seals').innerHTML = sealEntries.map(([seal, description]) => {
+                    const localized = currentLanguage === 'fr' ? (sealDescriptionsFr[seal] || localizeSealDescription(description)) : localizeSealDescription(description);
+                    const parts = localized.split(': ');
+                    const pinned = safeArray(achievementsData.showcase).includes('seal:' + seal);
+                    const pin = unlockedSeals.has(seal)
+                        ? `<button type="button" onclick="toggleShowcaseItem('seal:${seal}', this)" aria-pressed="${pinned}" class="min-h-[44px] shrink-0 rounded bg-slate-800 px-2 text-xs font-bold text-amber-300">${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>` : '';
+                    const wins = Math.min(safeNum(achievementsData.seal_progress[seal]), achievementsData.seal_required);
+                    const progressText = unlockedSeals.has(seal) ? '' :
+                        ` · ${wins} de ${achievementsData.seal_required} vitórias limpas (máx. 2/dia, sem dica/volta)`;
+                    return achievementCardHtml(unlockedSeals.has(seal), seal, parts[0], parts.slice(1).join(': ') + progressText, pin);
+                }).join('');
+            } else if (achievementsTab === 'diplomas') {
+                document.getElementById('achievements-diplomas').innerHTML = diplomas.map(diploma => {
+                    let action = '';
+                    if (diploma.completed) {
+                        const pinned = safeArray(achievementsData.showcase).includes('diploma:' + diploma.key);
+                        const pinBtn = `<button type="button" onclick="toggleShowcaseItem('diploma:${diploma.key}', this)" aria-pressed="${pinned}" class="diploma-btn diploma-btn--pin${pinned ? ' is-pinned' : ''}">${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
+                        action = diploma.claimed ? pinBtn
+                            : `<button type="button" onclick="claimDiploma('${diploma.key}', this)" class="diploma-btn diploma-btn--claim">${escapeHtml(texts.claim)}</button>${pinBtn}`;
+                    }
+                    return diplomaCardHtml(diploma, texts, action);
+                }).join('');
+            } else {
+                const showcaseEl = document.getElementById('achievements-showcase');
+                const showcaseLimit = Math.max(3, Math.min(4, safeNum(achievementsData.showcase_limit) || 3));
+                const earnedItems = [
+                    ...sealEntries.filter(([seal]) => unlockedSeals.has(seal)).map(([seal]) => 'seal:' + seal),
+                    ...diplomas.filter(diploma => diploma.completed).map(diploma => 'diploma:' + diploma.key)
+                ];
+                const claimableDiplomas = diplomas.filter(d => d.completed && !d.claimed);
+                const claimableHtml = claimableDiplomas.length
+                    ? `<div class="flex flex-col gap-3 rounded-xl border border-amber-500/50 bg-amber-950/20 p-2.5">${claimableDiplomas.map(d => diplomaCardHtml(d, texts, `<button type="button" onclick="claimDiploma('${d.key}', this)" class="diploma-btn diploma-btn--claim">${escapeHtml(texts.claim)}</button>`)).join('')}</div>`
+                    : '';
+                const pinnedItems = safeArray(achievementsData.showcase);
+                const pinnedHtml = pinnedItems.length
+                    ? `<div class="flex flex-wrap gap-2">${pinnedItems.map(item => {
                         const st = diplomaRarityStyle(diplomaRarityForItem(item));
-                        const rarityKey = item.startsWith('diploma:') ? (DIPLOMA_RARITY_BY_KEY[item.slice(8)] || 'comum') : '';
-                        const rarityTag = rarityKey ? ` (${texts.rarity[rarityKey] || rarityKey})` : '';
-                        return `<button type="button" onclick="toggleShowcaseItem('${item}')" aria-pressed="${pinned}" class="min-h-[44px] rounded-full border px-3 py-1 text-xs font-bold ${pinned ? st.chip : 'border-slate-600 bg-slate-800 text-slate-300'}">${escapeHtml(showcaseLabel(item) + rarityTag)} · ${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
+                        return `<span class="rounded-full border px-3 py-1 text-xs font-bold ${st.chip}">${escapeHtml(showcaseLabel(item))}</span>`;
                     }).join('')}</div>`
-                    : '');
+                    : `<p class="text-xs text-slate-400">${escapeHtml(texts.emptyShowcase)}</p>`;
+                showcaseEl.innerHTML = `<p class="text-xs text-slate-300">${escapeHtml(texts.showcaseHint.replace('3', String(showcaseLimit)))}</p>` +
+                    claimableHtml +
+                    pinnedHtml +
+                    (earnedItems.length
+                        ? `<div class="flex flex-wrap gap-2">${earnedItems.map(item => {
+                            const pinned = pinnedItems.includes(item);
+                            const st = diplomaRarityStyle(diplomaRarityForItem(item));
+                            const rarityKey = item.startsWith('diploma:') ? (DIPLOMA_RARITY_BY_KEY[item.slice(8)] || 'comum') : '';
+                            const rarityTag = rarityKey ? ` (${texts.rarity[rarityKey] || rarityKey})` : '';
+                            return `<button type="button" onclick="toggleShowcaseItem('${item}', this)" aria-pressed="${pinned}" class="min-h-[44px] rounded-full border px-3 py-1 text-xs font-bold ${pinned ? st.chip : 'border-slate-600 bg-slate-800 text-slate-300'}">${escapeHtml(showcaseLabel(item) + rarityTag)} · ${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
+                        }).join('')}</div>`
+                        : '');
+            }
             const total = sealEntries.length + diplomas.length;
             const done = sealEntries.filter(([seal]) => unlockedSeals.has(seal)).length +
                 diplomas.filter(diploma => diploma.completed).length;
             document.getElementById('achievements-summary').textContent = ({pt:`${done} de ${total} conquistas`,en:`${done} of ${total} achievements`,es:`${done} de ${total} logros`,fr:`${done} succès sur ${total}`,ru:`${done} из ${total} достижений`,de:`${done} von ${total} Erfolgen`,hi:`${total} में से ${done} उपलब्धियाँ`,zh:`${done} 项成就，共 ${total} 项`,uk:`${done} з ${total} досягнень`,tr:`${done} / ${total} başarı`,ar:`${done} من ${total} إنجاز`})[currentLanguage] || `${done} of ${total} achievements`;
             document.getElementById('achievements-progress-bar').style.width = `${total ? Math.round(done * 100 / total) : 0}%`;
-            showAchievementsTab(achievementsTab);
+            if (!skipTabSync) showAchievementsTab(achievementsTab, true);
         }
 
         // Bolinha vermelha no menu: missões prontas para resgatar e conquistas novas ainda não vistas.
@@ -8413,8 +8624,28 @@ let clockExpiredShown = false;
         function loadAchievementsArea() {
             // Beta 294: selos + diplomas + vitrine do servidor; missao
             // nao entra mais nas conquistas.
-            fetch('/achievements', { cache: 'no-store' })
-                .then(response => response.json())
+            // Beta 337: um GET por vez, cache na tela enquanto busca,
+            // "carregando" sem cache e erro visivel com "Tentar de
+            // novo" (antes o .catch vazio deixava a aba muda/travada
+            // em falha de rede — parte do "nao resgata/nao fixa").
+            if (achievementsFetchInFlight) return achievementsFetchInFlight;
+            const texts = diplomaText();
+            const area = document.getElementById('achievements-area');
+            if (area && !area.classList.contains('hidden')) {
+                if (achievementsLoadedOnce) {
+                    renderAchievementsArea();
+                } else {
+                    const activeId = {titles:'achievements-seals', diplomas:'achievements-diplomas', showcase:'achievements-showcase'}[achievementsTab];
+                    const el = document.getElementById(activeId);
+                    if (el) el.innerHTML = `<p class="py-6 text-center text-sm text-slate-300">${escapeHtml(texts.loading)}</p>`;
+                }
+            }
+            achievementsFetchInFlight = fetch('/achievements', { cache: 'no-store' })
+                .then(async response => {
+                    const data = await response.json().catch(() => null);
+                    if (!response.ok || !data) throw new Error((data && data.error) || 'achievements');
+                    return data;
+                })
                 .then(data => {
                     achievementsData = {
                         seals: safeArray(data && data.seals),
@@ -8424,12 +8655,25 @@ let clockExpiredShown = false;
                         seal_progress: (data && data.seal_progress) || {},
                         seal_required: safeNum(data && data.seal_required) || 3
                     };
+                    achievementsLoadedOnce = true;
                     achievements = achievementsData.seals;
                     if (document.getElementById('achievements-area').classList.contains('hidden')) return;
                     renderAchievementsArea();
                     markAchievementsSeen();
                 })
-                .catch(() => {});
+                .catch(() => {
+                    const areaEl = document.getElementById('achievements-area');
+                    if (!areaEl || areaEl.classList.contains('hidden')) return;
+                    if (achievementsLoadedOnce) {
+                        if (typeof uiToast === 'function') uiToast(localizeStaticPhrase('Falha na conexão com o servidor.'), 'error');
+                        return;
+                    }
+                    const activeId = {titles:'achievements-seals', diplomas:'achievements-diplomas', showcase:'achievements-showcase'}[achievementsTab];
+                    const el = document.getElementById(activeId);
+                    if (el) el.innerHTML = `<div class="flex flex-col items-center gap-3 py-6 text-center"><p class="text-sm text-red-300">${escapeHtml(texts.loadError)}</p><button type="button" onclick="loadAchievementsArea()" class="min-h-[44px] rounded-lg bg-amber-600 px-4 text-sm font-bold text-white">${escapeHtml(texts.retry)}</button></div>`;
+                })
+                .finally(() => { achievementsFetchInFlight = null; });
+            return achievementsFetchInFlight;
         }
 
         function openMissions() {
@@ -8818,7 +9062,7 @@ let clockExpiredShown = false;
             return '<span class="rounded-2xl bg-violet-700 px-3 py-2 text-sm font-black text-white">Xeque-mate!</span>';
         }
         function pentaBadgeHtml(price) {
-            return `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta332" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
+            return `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta337" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
         }
 
         function renderShop() {
@@ -9819,13 +10063,14 @@ let clockExpiredShown = false;
             }
 
             playerColorChoice = spectatorMode ? 'white' : (state.player_color || 'white');
-            setClocks(playerColorChoice === 'white' ? state.white_time : state.black_time, playerColorChoice === 'white' ? state.black_time : state.white_time);
             spectatorClockLastAt = performance.now();  // Beta 137 (500#438)
             // Beta 128 (500#437): incremento texto ('2') concatenava
             // no relógio (180 + '2' = '1802'); número saneado 0..60.
             increment = Math.max(0, Math.min(60, Number(state.time_increment) || 0));
             moveTimesInitialSeconds = Math.max(0, Number(state.time_initial) || 0);  // Beta 214
             clockEnabled = Number(state.time_initial) > 0;
+            moveRequestInFlight = 0;
+            lastStateServerTime = 0;
 
             clearInterval(pvpPollInterval); pvpPollInterval = null;
             clearInterval(challengeWaitInterval); challengeWaitInterval = null;
@@ -9966,12 +10211,13 @@ let clockExpiredShown = false;
 
             game = instrumentGameClock(new Chess(state.fen));
             if (!spectatorMode) sfxGameStart();
-            currentGameHistory = state.history || [];
+            currentGameHistory = Array.isArray(state.history) ? state.history : [];
             currentGameResultTag = '*';
             startFirstMoveGuard();
             renderMoveHistoryTable(currentGameHistory);
             clearPremoves(); // Beta 132 (500#444)
             cancelPendingConfirm();
+            setClocks(playerColorChoice === 'white' ? state.white_time : state.black_time, playerColorChoice === 'white' ? state.black_time : state.white_time, 0, { reset: true });
             updateClocks();
 
             // Configuração do Tabuleiro sem bug de tela preta e com peças locais SVG ultraleves
@@ -10892,7 +11138,8 @@ let clockExpiredShown = false;
             localTerminalFreeze = localBoardFinished();
             if (localTerminalFreeze) updateClocks();
             const optimisticTurn = playerColorChoice === 'white' ? 'w' : 'b';
-            renderMoveHistoryTable(currentGameHistory.concat([{ uci: moveUci, san: localMove.san, turn: optimisticTurn }]));
+            currentGameHistory = currentGameHistory.concat([{ uci: moveUci, san: localMove.san, turn: optimisticTurn }]);
+            renderMoveHistoryTable(currentGameHistory);
             stopFirstMoveGuard(true);
             const elapsedForServer = isPremove ? 0 : null;
             postMoveRequest(moveUci, localMove, fenBeforeLocal, game.fen(), 0, currentGameId, elapsedForServer, isPremove, animDelayForMove);
@@ -10937,8 +11184,9 @@ let clockExpiredShown = false;
             const fenBeforeServer = game.fen();
             const boardChanged = !samePosition(fenBeforeServer, data.fen);
             game.load(data.fen);
+            if (Array.isArray(data.history)) currentGameHistory = data.history;
             const animMs = setBoardPosition(data.fen, boardChanged);  // Beta 293 (item 4)
-            renderMoveHistoryTable(data.history);
+            renderMoveHistoryTable(currentGameHistory);
             const holdAnimMs = (boardChanged && isMyTurnNow() && !data.game_over) ? animMs : 0;
             setClocks(playerColorChoice === 'white' ? data.white_time : data.black_time, playerColorChoice === 'white' ? data.black_time : data.white_time, holdAnimMs);
             updateClocks();
@@ -11027,6 +11275,7 @@ let clockExpiredShown = false;
             if (isPremove) clientElapsedMs = 0;
             else if (clientElapsedMs === null) clientElapsedMs = Math.max(0, Math.round(performance.now() - turnStartedAt));
             if (!gid || gid !== currentGameId) return;  // Beta 93: retry de lance antigo não cai na partida nova
+            moveRequestInFlight += 1;
             const controller = window.AbortController ? new AbortController() : null;
             const abortTimer = controller ? setTimeout(() => controller.abort(), localTerminalFreeze ? 20000 : 9000) : null;  // Beta 290: mate espera a liquidacao sem abortar
             fetch(`/game/${encodeURIComponent(gid)}/move`, {
@@ -11042,6 +11291,7 @@ let clockExpiredShown = false;
             })
             .then(data => {
                 if (abortTimer) clearTimeout(abortTimer);
+                moveRequestInFlight = Math.max(0, moveRequestInFlight - 1);
                 if (gid !== currentGameId) return;  // Beta 93: resposta da partida velha não toca na nova
                 if (data.status === 'aborted') {
                     handleGameOverState('aborted', localizeStaticPhrase(data.error));
@@ -11070,6 +11320,7 @@ let clockExpiredShown = false;
             })
             .catch(() => {
                 if (abortTimer) clearTimeout(abortTimer);
+                moveRequestInFlight = Math.max(0, moveRequestInFlight - 1);
                 // Bot/servidor demorou ou a conexão caiu: recupera sozinho, sem travar a partida.
                 recoverPendingMove(moveUci, localMove, fenBeforeLocal, fenAfterLocal, attempt, gid, clientElapsedMs, isPremove, animDelayMs);  // Beta 93; Beta 144
             });
@@ -11172,6 +11423,7 @@ let clockExpiredShown = false;
                         if (!state || typeof state !== 'object') return;  // Beta 113: resposta corrompida não quebra o poll
                         if (state.server_time && state.server_time < lastStateServerTime - 0.001) return;  // Beta 298
                         if (state.server_time) lastStateServerTime = state.server_time;
+                        if (moveRequestInFlight > 0 && state.status === 'active') return;  // Beta 332: nao sobrescreve lance em voo
                         updateMatchIdentity(state);  // Beta 294
                         // Beta 138 (500#191): avatar so troca quando o hash muda.
                         if (state.opponent_avatar_hash) opponentAvatarHash = state.opponent_avatar_hash;
@@ -11183,7 +11435,10 @@ let clockExpiredShown = false;
                         // devolve o histórico; mantém o local e atualiza
                         // quando o integral chega.
                         const polledHistory = state.history_unchanged ? currentGameHistory : (state.history || []);
-                        if (!state.history_unchanged && Array.isArray(state.history)) currentGameHistory = state.history;
+                        if (!state.history_unchanged && Array.isArray(state.history)) {
+                            if (state.status === 'active' && state.history.length < currentGameHistory.length) return;
+                            currentGameHistory = state.history;
+                        }
                         let pollAnimMs = 0;
                         const boardChanged = isValidFen(state.fen) && !samePosition(state.fen, game.fen());
                         if (boardChanged) {  // Beta 113 (300#250)
@@ -11589,6 +11844,24 @@ let clockExpiredShown = false;
         let clockAnimationHoldUntil = 0;  // Beta 332: relogio nao desce durante a animacao do adversario
         let lastOpponentAnimMs = 0;
         let premoveTimeoutId = null;
+        let moveRequestInFlight = 0;
+        let clockMonotonicGameId = null;
+        let clockCeilingMine = Infinity;
+        let clockCeilingTheirs = Infinity;
+        let clockLastMyPlies = 0;
+        let clockLastTheirPlies = 0;
+        function _countColorPlies(history, myColor) {
+            const list = Array.isArray(history) ? history : [];
+            let myPlies = 0;
+            let theirPlies = 0;
+            for (let i = 0; i < list.length; i++) {
+                const entry = list[i];
+                const t = entry && entry.turn ? entry.turn : (i % 2 === 0 ? 'w' : 'b');
+                if (t === myColor) myPlies += 1;
+                else theirPlies += 1;
+            }
+            return { myPlies, theirPlies };
+        }
         function schedulePremoveExecution(waitMs = 0) {
             if (premoveTimeoutId) { clearTimeout(premoveTimeoutId); premoveTimeoutId = null; }
             if (!queuedPremoves.length) return;
@@ -11598,27 +11871,45 @@ let clockExpiredShown = false;
                 executePremove();
             }, delay);
         }
-        function setClocks(mine, theirs, animHoldMs = 0) {
-            // Beta 298: avanca o relogio local antes de comparar com
-            // o servidor, p/ a trava monotonica abaixo nao comparar
-            // com valor velho.
+        function setClocks(mine, theirs, animHoldMs = 0, opts = {}) {
+            // Beta 298/332: avanca o relogio local antes de comparar com
+            // o servidor, mantendo trava monotonica estrita por lado.
             try { advanceClocks(); } catch (error) {}
-            const _prevPlayerTime = playerTime;
-            const _prevOpponentTime = opponentTime;
-            // Tempo corrompido não entra: mantém o atual (ou 0), sem NaN:NaN.
+            const _prevPlayerTime = Number.isFinite(playerTime) ? playerTime : 0;
+            const _prevOpponentTime = Number.isFinite(opponentTime) ? opponentTime : 0;
             const mineSeconds = Number(mine);
             const theirsSeconds = Number(theirs);
-            playerTime = Number.isFinite(mineSeconds) ? mineSeconds : (Number.isFinite(playerTime) ? playerTime : 0);
-            opponentTime = Number.isFinite(theirsSeconds) ? theirsSeconds : (Number.isFinite(opponentTime) ? opponentTime : 0);
+            let nextMine = Number.isFinite(mineSeconds) ? mineSeconds : _prevPlayerTime;
+            let nextTheirs = Number.isFinite(theirsSeconds) ? theirsSeconds : _prevOpponentTime;
+            const myColor = playerColorChoice === 'black' ? 'b' : 'w';
+            const { myPlies, theirPlies } = _countColorPlies(currentGameHistory, myColor);
+            const incNow = clockEnabled ? Math.max(0, Number(increment) || 0) : 0;
+            const isReset = !!(opts && opts.reset) || clockMonotonicGameId !== (currentGameId || null);
+
+            if (isReset) {
+                clockMonotonicGameId = currentGameId || null;
+                clockCeilingMine = nextMine;
+                clockCeilingTheirs = nextTheirs;
+                clockLastMyPlies = myPlies;
+                clockLastTheirPlies = theirPlies;
+            } else if (matchActive && clockEnabled) {
+                const newMyPlies = Math.max(0, myPlies - clockLastMyPlies);
+                const newTheirPlies = Math.max(0, theirPlies - clockLastTheirPlies);
+                // Em ritmo sem incremento (incNow === 0, ex. 1+0), nenhum dos
+                // dois relogios pode subir em hipotese alguma durante a partida.
+                clockCeilingMine = Math.min(clockCeilingMine, _prevPlayerTime) + newMyPlies * incNow;
+                clockCeilingTheirs = Math.min(clockCeilingTheirs, _prevOpponentTime) + newTheirPlies * incNow;
+                clockLastMyPlies = Math.max(clockLastMyPlies, myPlies);
+                clockLastTheirPlies = Math.max(clockLastTheirPlies, theirPlies);
+                nextMine = Math.min(nextMine, clockCeilingMine);
+                nextTheirs = Math.min(nextTheirs, clockCeilingTheirs);
+            }
+
+            playerTime = Math.max(0, nextMine);
+            opponentTime = Math.max(0, nextTheirs);
             const now = performance.now();
             clockAnchorAt = now;
-            // Beta 137 (500#440): turnStartedAt so reseta quando a vez/
-            // historico muda de verdade. Poll/sync repetido na mesma
-            // posicao resetava e o client_elapsed do lance saia menor
-            // que o tempo pensado. Assinatura: partida + vez + FEN
-            // (contadores mudam a cada lance, mesmo com historico
-            // local ainda nao atualizado no jogo contra bot) +
-            // tamanho/ultimo lance do historico.
+
             let signature = null;
             try {
                 const history = Array.isArray(currentGameHistory) ? currentGameHistory : [];
@@ -11627,7 +11918,7 @@ let clockExpiredShown = false;
                     (typeof game !== 'undefined' && game) ? game.fen() : '',
                     history.length, (last && (last.uci || last.san)) || ''].join('|');
             } catch (error) { signature = null; }
-            if (signature === null || signature !== turnStartedSignature) {
+            if (isReset || signature === null || signature !== turnStartedSignature) {
                 turnStartedSignature = signature;
                 if (animHoldMs > 0 && matchActive && clockEnabled && isMyTurnNow()) {
                     clockAnimationHoldUntil = now + animHoldMs;
@@ -11639,13 +11930,6 @@ let clockExpiredShown = false;
                     lastOpponentAnimMs = 0;
                     turnStartedAt = clockAnchorAt;
                 }
-            } else if (matchActive && clockEnabled) {
-                // Beta 298: mesma vez/posicao, o relogio de quem esta
-                // pensando NUNCA sobe entre polls (latencia/resgate
-                // faziam pular pra frente e pra tras). So lance novo
-                // (assinatura muda) pode trazer incremento.
-                if (isMyTurnNow()) playerTime = Math.min(playerTime, _prevPlayerTime);
-                else opponentTime = Math.min(opponentTime, _prevOpponentTime);
             }
         }
 
@@ -12320,7 +12604,8 @@ let clockExpiredShown = false;
                         clearSelectedSquare();
                         renderMoveHistoryTable(polledHistory);
                         clearPremoves(); // Beta 132 (500#444): limpa e repinta
-                        setClocks(playerColorChoice === 'white' ? state.white_time : state.black_time, playerColorChoice === 'white' ? state.black_time : state.white_time);
+                        currentGameHistory = polledHistory;
+                        setClocks(playerColorChoice === 'white' ? state.white_time : state.black_time, playerColorChoice === 'white' ? state.black_time : state.white_time, 0, { reset: true });
                         updateClocks();
                         playMoveSound(260, 0.15);
                         if (!isMyTurnNow()) startPvpPolling();

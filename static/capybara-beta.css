@@ -1291,3 +1291,183 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
 @media (min-width: 768px) and (max-width: 1023px) {
   #post-game-actions-scroll { max-height: calc(46dvh - 84px); }
 }
+
+/* Beta 337: diplomas em pergaminho (print do Gabriel, 14/12).
+   Card grande com rolos no topo/base, gradiente por raridade e
+   botoes legiveis. Leve pra rolagem: sem filtro, sem animacao,
+   sombra unica e barata. Zero emoji; icone e SVG inline. */
+.diploma-scroll {
+  position: relative;
+  margin-block: 7px;
+  padding: 16px 16px 14px;
+  border: 2px solid #c9a35c;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #fdf3d8, #f3dfae 55%, #e8cf96);
+  color: #3f2d12;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .35);
+  box-sizing: border-box;
+  min-width: 0;
+}
+.diploma-scroll::before,
+.diploma-scroll::after {
+  /* Rolos do pergaminho: barra dourada com pontas arredondadas. */
+  content: "";
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 11px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e9c979, #b98a3e 55%, #8a6425);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
+  pointer-events: none;
+}
+.diploma-scroll::before { top: -6px; }
+.diploma-scroll::after { bottom: -6px; }
+.diploma-scroll--raro {
+  border-color: #6f9fd8;
+  background: linear-gradient(160deg, #eef6ff, #cfe4fb 55%, #a9c8f2);
+  color: #17365e;
+}
+.diploma-scroll--raro::before,
+.diploma-scroll--raro::after {
+  background: linear-gradient(180deg, #bcd7f7, #6f9fd8 55%, #4773ad);
+}
+.diploma-scroll--epico {
+  border-color: #a855f7;
+  background: linear-gradient(160deg, #fbf0ff, #ecd7ff 52%, #dcb3f7);
+  color: #4a145e;
+}
+.diploma-scroll--epico::before,
+.diploma-scroll--epico::after {
+  background: linear-gradient(180deg, #e3b8ff, #a855f7 55%, #7e22ce);
+}
+.diploma-scroll--lendario {
+  border-color: #b45309;
+  background: linear-gradient(160deg, #fff8d6, #fde68a 48%, #f6b73c);
+  color: #451a03;
+  box-shadow: 0 4px 16px rgba(245, 158, 11, .45);
+}
+.diploma-scroll--lendario::before,
+.diploma-scroll--lendario::after {
+  background: linear-gradient(180deg, #fcd34d, #d97706 55%, #92400e);
+}
+.diploma-scroll.is-locked {
+  /* Bloqueado: pergaminho apagado/cinzento, texto ainda legivel. */
+  border-color: #9a917e;
+  background: linear-gradient(160deg, #ece7da, #ddd6c4 55%, #cbc2ab);
+  color: #4a4232;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .3);
+}
+.diploma-scroll.is-locked::before,
+.diploma-scroll.is-locked::after {
+  background: linear-gradient(180deg, #cfc6ae, #9a917e 55%, #776f5c);
+}
+.diploma-scroll__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.diploma-scroll__icon {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border: 2px solid currentColor;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .45);
+}
+.diploma-scroll__svg { width: 30px; height: 30px; }
+.diploma-scroll__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 2px;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.diploma-scroll__rarity {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  padding-top: 3px;
+  font-size: 14px;
+  white-space: nowrap;
+  font-weight: 900;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  text-align: end;
+}
+.diploma-scroll__desc {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.diploma-scroll__foot {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 10px;
+}
+.diploma-scroll__status {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  opacity: .85;
+}
+.diploma-scroll__progress {
+  margin-inline-start: auto;
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.diploma-scroll__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+.diploma-btn {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.diploma-btn:disabled { opacity: .55; cursor: wait; }
+.diploma-btn:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+.diploma-btn--claim {
+  /* Resgatar: marrom-escuro com texto branco (contraste alto). */
+  border: 2px solid #78350f;
+  background: #92400e;
+  color: #fff;
+}
+.diploma-btn--pin {
+  /* Fixar: texto marrom escuro sobre fundo claro — corrige o
+     amarelo-palido ilegivel do print. */
+  border: 2px solid rgba(69, 26, 3, .55);
+  background: rgba(255, 255, 255, .62);
+  color: #451a03;
+}
+.diploma-btn--pin.is-pinned {
+  border-color: #451a03;
+  background: #451a03;
+  color: #fef3c7;
+}
+@media (max-width: 380px) {
+  .diploma-scroll { padding: 14px 12px 12px; }
+  .diploma-scroll__title { font-size: 16px; }
+  .diploma-scroll__rarity { font-size: 13px; }
+  .diploma-btn { padding: 10px 12px; }
+}

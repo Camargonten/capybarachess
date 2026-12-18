@@ -318,6 +318,10 @@ dinamicas.update('frame-frame_' + n for n in (
     'oak', 'bronze', 'steel', 'marble', 'royal', 'ruby', 'emerald',
     'sapphire', 'obsidian', 'crown'))
 dinamicas.update({'penta-aura', 'penta-name-effect'})  # Beta 294
+# Beta 337: raridade do pergaminho entra por template
+# (`diploma-scroll--${rarity}`), sem literal no HTML/JS.
+dinamicas.update('diploma-scroll--' + n for n in
+                 ('raro', 'epico', 'lendario'))
 dinamicas.update('frame-frame_penta_' + n for n in (
     'aurora', 'nebula', 'solar', 'ocean', 'ember', 'frost',
     'prism', 'void', 'bloom', 'storm'))

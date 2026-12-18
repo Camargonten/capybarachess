@@ -194,10 +194,10 @@ finally:
     game_mod.get_bot_move_fide = original
 
 # --- 9) versão beta108 --------------------------------------------------------
-check("'0.9.0-beta.332'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta332' in read('static', 'sw.js'), 'precache do SW em beta108')
+check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta335' in read('static', 'sw.js'), 'precache do SW em beta108')
 html = read('templates', 'index.html', 'index.html')
-check('?v=beta332' in html, 'assets ?v=beta332')
+check('?v=beta335' in html, 'assets ?v=beta335')
 
 print()
 if errors:

@@ -181,7 +181,7 @@ def regras_com(texto, seletor_exato, ctx):
 # --- 1. Fatoracoes: comum numa regra so, resto na sua ---------------
 M767 = ('@media (max-width: 767px)',)
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 623, '623 regras (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 655, '655 regras (Beta 337: pergaminho dos diplomas) (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 for sel, ctx, n in (
         ('#in-game-controls, #post-game-controls', M767, 10),
         ('#board .legal-move-square::after, '

@@ -28,7 +28,7 @@ from core.auth_sessions import (
     authenticate_remember_token_with_version, clear_remember_cookie, establish_authenticated_session,
     remember_cookie_from_request, restore_session_from_remember, revoke_remember_token, rotate_remember_token, session_identity_is_valid, set_remember_cookie  # Beta 142 (500#23/#24); Beta 143 (500#25)
 )
-from core.db import init_db, get_db, freeze_clocks_after_downtime, start_heartbeat_thread
+from core.db import init_db, get_db, freeze_clocks_after_downtime, start_heartbeat_thread, resolve_user_ban_status  # Beta 337: import que faltava na 336
 from core.metrics import record_burst_event  # Beta 152 (500#77): metrica/alerta de rajada
 from core.security import _ISO_REGIONS, PasswordHashBusy, apply_security_headers, country_from_accept_language, csrf_guard, get_csrf_token, google_sub_sane, hash_password, is_reserved_name, limiter, rate_limit, same_origin_guard  # Beta 135: semaforo do scrypt (500#22); Beta 137: is_reserved_name único (300#152)
 from core.bot_identity import classic_bot_country
@@ -38,6 +38,8 @@ from blueprints.auth import auth_bp, record_terms_acceptance  # Beta 163 (500#67
 from blueprints.game import game_bp
 from blueprints.social import social_bp
 from blueprints.user import user_bp
+from blueprints.admin import admin_bp
+from blueprints.admin_api import admin_api_bp
 
 
 logging.basicConfig(
@@ -57,6 +59,12 @@ def google_locale_country_code(profile: dict) -> str:
 
 PUBLIC_ENDPOINTS = {
     "index", "health", "service_worker", "static", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info", "robots_txt", "csp_report",  # Beta 136 (500#417); Beta 141 (500#48) relatorio CSP publico
+    "admin_api.admin_api_health", "admin_api.admin_api_overview",
+    "admin_api.admin_api_players", "admin_api.admin_api_player_detail",
+    "admin_api.admin_api_ban_player", "admin_api.admin_api_unban_player",
+    "admin_api.admin_api_send_gift", "admin_api.admin_api_gifts_list",
+    "admin_api.admin_api_cancel_gift", "admin_api.admin_api_resend_gift", "admin_api.admin_api_audit",
+    "admin_api.admin_api_team", "admin_api.admin_api_auth_verify", "admin_api.admin_api_team_status",
     "auth.register", "auth.login", "auth.logout", "auth.auth_me", "auth.auth_config",
     "google_login", "google_callback",
     "social.ranking_online", "social.ranking_search",  # Beta 294
@@ -137,6 +145,8 @@ def create_app():
     app.register_blueprint(game_bp)
     app.register_blueprint(social_bp)
     app.register_blueprint(user_bp)
+    app.register_blueprint(admin_bp)
+    app.register_blueprint(admin_api_bp)
 
     @app.before_request
     def enforce_account_security():
@@ -202,6 +212,31 @@ def create_app():
         username = session.get("username")
         if username:
             session.permanent = True
+            if request.endpoint not in {"index", "health", "static", "service_worker", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info", "csp_report", "auth.logout"}:
+                try:
+                    with get_db() as _ban_conn:
+                        _ban_row = _ban_conn.execute(
+                            "SELECT username, is_banned, ban_reason, ban_expires_at FROM users WHERE CAST(username AS TEXT) = ?",
+                            (username,),
+                        ).fetchone()
+                        _is_banned, _ban_reason, _ban_exp = resolve_user_ban_status(_ban_conn, _ban_row)
+                    if _is_banned:
+                        revoke_remember_token(remember_cookie_from_request(), expected_username=username)
+                        revoke_remember_token(getattr(g, 'pending_remember_token', None))
+                        g.pending_remember_token = None
+                        session.clear()
+                        g.clear_remember_cookie = True
+                        _ban_msg = f"Conta suspensa pela administração: {_ban_reason}" if _ban_reason else "Conta suspensa pela administração."
+                        if _ban_exp:
+                            _ban_msg += f" (até {_ban_exp} UTC)"
+                        return jsonify({
+                            "error": _ban_msg,
+                            "banned": True,
+                            "ban_reason": _ban_reason,
+                            "ban_expires_at": _ban_exp,
+                        }), 403
+                except Exception:
+                    pass
             # Cookie antigo de conta excluída/recriada não pode ressuscitar.
             if request.endpoint not in {"index", "health", "static", "service_worker", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info", "csp_report"}:  # Beta 141 (500#48): nem valida identidade
                 if not session_identity_is_valid():
@@ -718,6 +753,21 @@ def create_app():
                 username = linked["username"]
                 if isinstance(username, bytes):  # Beta 110: BLOB decodificado p/ a sessão
                     username = username.decode("utf-8", "replace")
+                _g_ban_row = conn.execute(
+                    "SELECT username, is_banned, ban_reason, ban_expires_at FROM users WHERE CAST(username AS TEXT) = ?",
+                    (username,),
+                ).fetchone()
+                _g_banned, _g_reason, _g_exp = resolve_user_ban_status(conn, _g_ban_row)
+                if _g_banned:
+                    conn.commit()
+                    session.clear()
+                    g.clear_remember_cookie = True
+                    qs = urlencode({
+                        "google_error": "banned",
+                        "ban_reason": _g_reason[:200],
+                        "ban_expires_at": _g_exp[:40],
+                    })
+                    return redirect(f"/?{qs}")
                 conn.execute("""
                     UPDATE users
                     SET country_code = CASE WHEN country_code = '' THEN ? ELSE country_code END,

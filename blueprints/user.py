@@ -2710,14 +2710,20 @@ def claim_diploma():
         begin_scoped_transaction(conn, f"user:{username}")
         current = next(d for d in diplomas_payload(conn, username)
                        if d['key'] == key)
-        if not current['completed'] or current['claimed']:
-            return jsonify({'error': 'Diploma ainda nao concluido ou ja resgatado.'}), 409
+        # Beta 337: motivo claro e separado — incompleto nao e o
+        # mesmo erro que ja resgatado (antes os dois caiam na mesma
+        # frase e o jogador nao sabia o que tinha acontecido).
+        if current['claimed']:
+            return jsonify({'error': 'Diploma ja resgatado.'}), 409
+        if not current['completed']:
+            return jsonify({'error': 'Diploma ainda nao concluido.'}), 409
         _claim_cur = conn.execute(
             "INSERT INTO diploma_claims (username, diploma_key) VALUES (?, ?) "
             "ON CONFLICT (username, diploma_key) DO NOTHING",
             (username, key))
         if getattr(_claim_cur, 'rowcount', 1) == 0:
-            return jsonify({'error': 'Diploma ainda nao concluido ou ja resgatado.'}), 409
+            # Corrida: outra requisicao resgatou primeiro.
+            return jsonify({'error': 'Diploma ja resgatado.'}), 409
         conn.execute(
             "UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ? "
             "WHERE CAST(username AS TEXT) = ?", (diploma[4], username))
@@ -2750,7 +2756,8 @@ def save_showcase():
         _limit = 4 if 'showcase_slot_penta' in parse_inventory(
             _inv_row['inventory'] if _inv_row else '') else 3
         if raw_count > _limit or len(items) > _limit:
-            return jsonify({'error': 'Escolha ate 3 itens.'}), 400
+            # Beta 337: a mensagem diz o teto real da conta (3 ou 4).
+            return jsonify({'error': f'Escolha ate {_limit} itens.'}), 400
         seals = {r[0] for r in conn.execute(
             "SELECT CAST(seal AS TEXT) FROM achievements "
             "WHERE CAST(username AS TEXT) = ?", (username,)).fetchall()}

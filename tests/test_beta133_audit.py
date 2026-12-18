@@ -27,8 +27,8 @@ def read(*parts):
         return f.read()
 
 tpl = read('templates', 'index.html', 'index.html')
-check("'0.9.0-beta.332'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v332' in read('static', 'sw.js') and '?v=beta332' in tpl, 'SW/assets beta133')
+check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v335' in read('static', 'sw.js') and '?v=beta335' in tpl, 'SW/assets beta133')
 check('body.beta-focus #connection-toast' in tpl, 'regra CSS do Gabriel preservada')
 # Frontend estrutural
 check('function safeAvatarUrl' in tpl and tpl.count('safeAvatarUrl(') >= 6,

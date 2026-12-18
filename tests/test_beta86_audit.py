@@ -189,7 +189,7 @@ check('apply_fide_rating_update' not in read('xadrez.py')
 check(0.0 < elo_expected(400, 600) < 1.0, 'elo_expected (em uso) continua funcionando')
 check("_finite_float(r['pts'])" in social_src,
       'pontos de guerra do membro usam _finite_float (estrutural)')
-check("'0.9.0-beta.332'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.204')
 
 print()
 if errors:

@@ -46,7 +46,7 @@ def main():
     tpl = read('templates', 'index.html', 'index.html')
     tpl = __import__('i18n_fonte').com_dicionarios(tpl)  # Beta 293 (item 6): dicionarios em static/i18n/
 
-    check("'0.9.0-beta.332'" in read('core', 'config.py'),
+    check("'0.9.0-beta.335'" in read('core', 'config.py'),
           'APP_VERSION beta.296 (sem bump no pacote final)')
     # Beta 293 (item 6): blocos viraram static/i18n/<idioma>.js;
     # as frases do lote sao provadas via Node nos 10 idiomas abaixo.
