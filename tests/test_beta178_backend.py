@@ -79,10 +79,10 @@ ESPERADAS = {
     'CLUB_MY_INVITES_RATE_LIMIT': (60, 2),
     'CLUB_LIST_LIMIT': (50, 4),
     'CLUB_RANKING_LIMIT': (50, 2),
-    'CLUB_RATING_FALLBACK': (400, 21),  # Beta 180: payload reusou + comentario; Beta 324: subquery escalar do rating (+4) menos SELECT/_safe_int removidos (-2)
+    'CLUB_RATING_FALLBACK': (400, 26),  # Ciclo 5: records de clube  # Beta 180: payload reusou + comentario; Beta 324: subquery escalar do rating (+4) menos SELECT/_safe_int removidos (-2)
     'CLUB_RANKING_POINTS_PER_TROPHY': (10, 3),
     'CLUB_RANKING_XP_PER_POINT': (10, 3),
-    'CLUB_BADGE_ID_DEFAULT': (1, 10),
+    'CLUB_BADGE_ID_DEFAULT': (1, 11),
     'CLUB_BADGE_ID_MIN': (1, 3),
     'CLUB_BADGE_ID_MAX': (10, 3),
     'CLUB_ENTRY_MIN_RATING_MAX': (3000, 3),
@@ -97,7 +97,7 @@ ESPERADAS = {
     'CLUB_JOIN_REQUESTS_PAYLOAD_LIMIT': (100, 2),
     'CLUB_JOIN_DECLINE_COOLDOWN_HOURS': (24, 2),
     'CLUB_DETAIL_MEMBERS_LIMIT': (500, 3),
-    'CLUB_DETAIL_MEMBERS_OFFSET_MAX': (10000, 2),
+    'CLUB_DETAIL_MEMBERS_OFFSET_MAX': (10000, 2),  # ciclo 13: clamp offset alem do teto; ciclo 14: helper _offset_clamped unico (definicao + 1 uso)
     'CLUB_DETAIL_MESSAGES_DEFAULT_LIMIT': (40, 2),
     'CLUB_DETAIL_MESSAGES_MAX_LIMIT': (100, 2),
     'CLUB_DETAIL_CHALLENGES_LIMIT': (10, 2),
@@ -194,7 +194,13 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(social_src) ==
-      '2b721dd4bdc680e207f3496a06cabe44b9a1384032fab678cf14b07ebaff8f49',  # Beta 310: polls fundidos (re-travado; antes Beta 306)
+      # re-travado ciclo 7: ranking fundido/busca magra; ciclo 6: back do ciclo 6 (guerra sticker/busca ranking/sino/Google/leave/Bermuda); ciclo 4: back do ciclo 4 (SQL fundido/clubes/auth/state); ciclo 3: hash anterior ja vencido na Beta 339 (features 296-339 + ciclos 1-3: lag/rating/skin/stickers/recuperacao/clubes/detalhe enxuto); nao e prova de refatoracao neutra desde a Beta 295.
+# re-travado ciclo 16 back: chat da guerra filtra bloqueado (viewer em _club_war_payload/patch, social.py)
+# re-travado ciclo 15 back: busca jogadores/clubes truncada em 40, DM assinatura opt-in (social.py)
+# re-travado ciclo 14 back: offset clamp helper unico, bloqueio limpa revanche/esconde pedido de entrada (social.py)
+# re-travado ciclo 13 back: bloqueio entrada/chat clube, defer/section utilities/management, visitante sem war_points, modal/fusoes perfil, id_name, offset clamp, enquete VS (social.py)
+# re-travado ciclo 12 back: bloqueio desafio/convite/presente, perfil UNION+opt-in, clube slim/secoes/torneios 1 varredura/member_stats JOIN, enquete homoglifa, tag SUP (social.py)
+      'e82da1e082f29abbc7efcd73675dc9d5d4ae2f4cd50ef106e169edd8a5361ae3',  # re-travado mescla Beta 344 (admin_api/banimento 342/cache beta344); re-travado ciclo 11 back: esqueleto de clube (candidatos+gravacao), reservados de equipe, Cf fora dos chats, helper Cf unico em core/security (social.py)  # Ciclo 8/9/10 idem
       'AST normalizado re-travado na Beta 295 (re-travado: tempo so desafio) (hash re-travado: 500#224/#275/#312) (re-travado Beta 314: /friends fundido) (re-travado Beta 323: /clubs/list EXISTS fundido) (re-travado Beta 328: /friends amigos+pendentes fundidos)')
 _backup = '/tmp/social-beta177-original.py'
 if os.path.exists(_backup):
@@ -340,14 +346,17 @@ check(r.status_code == 403, 'membro comum nao muda settings')
 # pedidos listados nos tetos/janelas.
 limpa_limites()
 det = alice.get(f'/clubs/{clube}?members_limit=1').get_json()
-check(len(det['members']) == 1 and det['members_limit'] == 1,
-      'detalhe members_limit=1 devolve 1 membro')
+# Ciclo 13: eco members_limit/offset fora do detalhe slim.
+check(len(det['members']) == 1 and 'members_limit' not in det,
+      'detalhe members_limit=1 devolve 1 membro sem eco')
 limpa_limites()
 det = alice.get(
     f'/clubs/{clube}?members_limit=9999&members_offset=10001'
     '&messages_limit=101').get_json()
-check(det['members_limit'] == 500 and det['members_offset'] == 0,
-      'detalhe members_limit/offset fora da faixa cai no padrao')
+# Ciclo 13: offset alem do teto clamp (pagina vazia), nao volta
+# a pagina 0; eco fora do slim.
+check(det['members'] == [] and 'members_offset' not in det,
+      'detalhe offset alem do teto vazio sem eco')
 limpa_limites()
 det = alice.get(f'/clubs/{clube}?messages_limit=100').get_json()
 check(det['success'] is True, 'detalhe messages_limit=100 passa')

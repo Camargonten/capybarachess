@@ -187,8 +187,8 @@ check(len(regras_com(css, '.study-themes, #shop-items')) == 1,
       'beta: tablet 3 colunas numa regra so')
 
 # --- 2. reduced-motion do inline segue como estava (pinado) ---------
-check(inlines[1].count('@media (prefers-reduced-motion: reduce)') == 7,
-      'inline2: 7 blocos reduced-motion (par adjacente pinado, Beta 161)')
+check(inlines[1].count('@media (prefers-reduced-motion: reduce)') == 6,  # Ciclo 4: tutorial fora
+      'inline2: 6 blocos reduced-motion (par adjacente pinado, Beta 161)')
 check(vencedor('.ui-toast', 'animation',
                ('@media (prefers-reduced-motion: reduce)',)) == 'none',
       'vencedor .ui-toast animation = none em reduced-motion')
@@ -316,7 +316,8 @@ dinamicas = {'white-1e1d7', 'black-3c85d', 'notation-322f9',
              'piece-skin-capy', 'piece-skin-meme', 'piece-skin-pixel'}
 dinamicas.update('frame-frame_' + n for n in (
     'oak', 'bronze', 'steel', 'marble', 'royal', 'ruby', 'emerald',
-    'sapphire', 'obsidian', 'crown'))
+    'sapphire', 'obsidian', 'crown',
+    'cafe', 'carnaval', 'pantanal', 'rio', 'junina', 'sakura'))  # Ciclo 9: moldura Sakura dinamica; Ciclo 8: Junina; ciclo 3: colecao brasileira
 dinamicas.update({'penta-aura', 'penta-name-effect'})  # Beta 294
 # Beta 337: raridade do pergaminho entra por template
 # (`diploma-scroll--${rarity}`), sem literal no HTML/JS.
@@ -339,7 +340,7 @@ for nome, texto in fontes:
     ids_mortos = {i for i in ids if i not in fontes_uso}
     check(not ids_mortos,
           '%s: nenhum ID de seletor sem uso %s' % (nome, sorted(ids_mortos)))
-check('`frame-${' in tpl and '`effect-${type}`' in tpl
+check('`frame-wrap frame-${frameId}`' in tpl
       and '`piece-${' in tpl
       and "capybara-guide-' + (mood" in read('static', 'capybara-beta.js'),
       'prefixos dinamicos frame-/effect-/piece-/guia provam as vivas')

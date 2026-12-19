@@ -20,7 +20,7 @@ selo Super Grande Mestre +2. Sem conversão de moeda comum
 """
 
 PENTACOIN_PACKS_ENABLED = False  # desligado até o Gabriel pedir
-PENTACOIN_PACKS_BRL = {490: 5, 990: 11, 1990: 24, 3990: 52, 7990: 110}
+PENTACOIN_PACKS_BRL = {490: 5, 990: 11, 1990: 24, 3990: 52, 7990: 110}  # Ciclo 2: tabela em core/packs.py
 
 # item -> preço em pentacoin
 PENTACOIN_ITEMS = {
@@ -50,24 +50,99 @@ PENTACOIN_ITEMS = {
     # Beta 296: musica premium (precos na faixa 4-15P)
     'music_match_penta': 6,     # trilha do jogo durante a partida
     'playlist_penta': 10,       # playlist de arquivos do aparelho
-    # Ciclo 2 (contrato Beta 341): colecao brasileira de preco DUPLO --
-    # os mesmos 12 IDs tambem estao em SHOP_ITEMS
-    # (core/constants.py) na razao 90 camarcoins = 1 pentacoin.
-    # Estar aqui faz o presente do painel ser so do dono e o catalogo
-    # premium (ADM) incluir a colecao; arte/front/escolha de moeda na
-    # compra sao reconciliacao pendente com a outra frente.
+    # Ciclo 2 (contrato Beta 341): colecao brasileira preco duplo
+    # (tambem camarcoins em core/constants.py, razao 90:1). Estar
+    # aqui faz o presente do painel ser so do dono/co-dono e o
+    # catalogo premium (ADM) incluir a colecao.
     'frame_rio': 4, 'banner_rio': 5, 'skin_rio': 6,
     'frame_pantanal': 6, 'banner_pantanal': 7, 'skin_pantanal': 8,
     'frame_cafe': 8, 'banner_cafe': 9, 'skin_cafe': 10,
     'frame_carnaval': 11, 'banner_carnaval': 12, 'skin_carnaval': 13,
-    # Integracao final 4a rodada (ciclo 16 da outra frente): Festa
-    # Junina e Sakura de preco DUPLO -- mesmos IDs em SHOP_ITEMS
-    # (core/constants.py), razao 90:1. Precos aguardando
-    # confirmacao do Gabriel. Estar aqui faz o presente do painel
-    # ser so do dono/co-dono; arte/front sao reconciliacao pendente.
+    # Ciclo 8 (arte): Festa Junina (450/540/630 camarcoins).
+    # Estar aqui faz o presente do painel ser so do dono/co-dono.
     'frame_junina': 5, 'banner_junina': 6, 'skin_junina': 7,
+    # Ciclo 9 (arte): Sakura (810/900/990 camarcoins, a confirmar)
     'frame_sakura': 9, 'banner_sakura': 10, 'skin_sakura': 11,
 }
+
+# Ciclo 5: nome completo (PT, chave i18n do front) dos itens de
+# preco duplo. O catalogo/presente mandam este nome p/ a tela nao
+# derivar truncado do id ("Moldura Rio", "Pecas Cafe" sem acento);
+# preco camarcoins segue em core/constants.SHOP_ITEMS.
+DUAL_PRICE_ITEM_NAMES = {
+    'frame_rio': 'Moldura Rio da Capivara',
+    'banner_rio': 'Capa Rio da Capivara',
+    'skin_rio': 'Peças Rio da Capivara',
+    'frame_pantanal': 'Moldura Pantanal',
+    'banner_pantanal': 'Capa Pantanal',
+    'skin_pantanal': 'Peças Pantanal',
+    'frame_cafe': 'Moldura Café & Madeira',
+    'banner_cafe': 'Capa Café & Madeira',
+    'skin_cafe': 'Peças Café & Madeira',
+    'frame_carnaval': 'Moldura Carnaval',
+    'banner_carnaval': 'Capa Carnaval',
+    'skin_carnaval': 'Peças Carnaval',
+    'frame_junina': 'Moldura Festa Junina',
+    'banner_junina': 'Capa Festa Junina',
+    'skin_junina': 'Peças Festa Junina',
+    'frame_sakura': 'Moldura Sakura',
+    'banner_sakura': 'Capa Sakura',
+    'skin_sakura': 'Peças Sakura',
+}
+
+# Ciclo 2 (adendo Gabriel): stickers_penta ATIVO. Adesivo grava como
+# token reservado na coluna de conteudo existente, montado SO pelo
+# servidor apos validar allowlist + posse. Cliente manda campo
+# separado {"sticker": id}; texto digitado no formato do token e
+# recusado em todo envio (senao quem nao tem o item forja o adesivo).
+import json as _json
+import re as _re
+
+STICKER_IDS = frozenset({'capivara', 'camargo', 'cavalo', 'dama',
+                         'rei', 'peao', 'torre', 'penta'})
+_STICKER_TOKEN_RE = _re.compile(r'^\[sticker:([a-z0-9_]{1,32})\]$')
+_STICKER_RESERVED_RE = _re.compile(r'^\[sticker:.*\]$', _re.S)
+
+
+def parse_sticker_token(content):
+    if not isinstance(content, str):
+        return None
+    match = _STICKER_TOKEN_RE.match(content.strip())
+    return match.group(1) if match and match.group(1) in STICKER_IDS else None
+
+
+def is_reserved_sticker_text(content):
+    return isinstance(content, str) and bool(
+        _STICKER_RESERVED_RE.match(content.strip()))
+
+
+def owns_stickers(conn, username):
+    """Fail-closed: inventario corrompido/NULL/BLOB nao concede."""
+    row = conn.execute(
+        "SELECT inventory FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+        (username,)).fetchone()
+    if not row:
+        return False
+    raw = row['inventory']
+    if isinstance(raw, bytes):
+        raw = raw.decode('utf-8', 'replace')
+    try:
+        items = _json.loads(raw or '[]')
+    except (TypeError, ValueError):
+        return False
+    return isinstance(items, list) and 'stickers_penta' in items
+
+
+def resolve_sticker(conn, username, data):
+    """(token, None) | (None, (erro_pt, status)). Quem chama ja
+    conferiu a permissao do chat (sem oraculo de posse)."""
+    sticker = data.get('sticker')
+    if not isinstance(sticker, str) or sticker not in STICKER_IDS:
+        return None, ('Adesivo inválido.', 400)
+    if not owns_stickers(conn, username):
+        return None, ('Você não tem os adesivos de chat.', 403)
+    return f'[sticker:{sticker}]', None
+
 
 # concessões gratuitas raras (uma vez por conta)
 PENTACOIN_GRANTS = {
@@ -94,8 +169,9 @@ def grant_pentacoins(conn, username, grant_key):
     if cursor.rowcount < 1:
         return 0
     conn.execute(
-        "UPDATE users SET pentacoins = COALESCE(CAST(pentacoins AS INTEGER), 0) + ? "
-        "WHERE CAST(username AS TEXT) = ?", (amount, username))
+        # Ciclo 10: clamp int4 (idem moedas).
+        "UPDATE users SET pentacoins = CASE WHEN COALESCE(CAST(pentacoins AS INTEGER), 0) > 2147483647 - ? THEN 2147483647 ELSE COALESCE(CAST(pentacoins AS INTEGER), 0) + ? END "
+        "WHERE CAST(username AS TEXT) = ?", (amount, amount, username))
     return amount
 
 
@@ -104,14 +180,33 @@ def grant_admin_premium(conn, username, inventory):
     automaticamente (idempotente, sem duplicar; itens futuros
     entram na proxima chamada). Retorna inventario atualizado."""
     import json as _json
+    # Ciclo 2: guarda+releitura (antes gravava absoluto sem trava e
+    # apagava item de compra concorrente). So paga SELECT quando falta
+    # item; esgotou, devolve o gravado e o proximo /auth/me tenta de novo.
     current = set(inventory or [])
-    missing = set(PENTACOIN_ITEMS) - current
-    if not missing:
-        return sorted(current)
-    current |= missing
-    conn.execute(
-        "UPDATE users SET inventory = ? WHERE CAST(username AS TEXT) = ?",
-        (_json.dumps(sorted(current)), username))
+    for _attempt in range(10):
+        row = conn.execute(
+            "SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?",
+            (username,)).fetchone()
+        if not row:
+            return sorted(current)
+        raw = row['inventory']
+        try:
+            stored = {i for i in _json.loads(raw or '[]')
+                      if isinstance(i, str)}
+        except (TypeError, ValueError):
+            stored = set()
+        missing = set(PENTACOIN_ITEMS) - stored
+        if not missing:
+            return sorted(stored)
+        raw_text = raw.decode('utf-8', 'replace') if isinstance(raw, bytes) else raw
+        updated = conn.execute(
+            "UPDATE users SET inventory = ? WHERE CAST(username AS TEXT) = ? "
+            "AND COALESCE(CAST(inventory AS TEXT), '') = COALESCE(?, '')",
+            (_json.dumps(sorted(stored | missing)), username, raw_text))
+        if updated.rowcount == 1:
+            return sorted(stored | missing)
+        current = stored
     return sorted(current)
 
 

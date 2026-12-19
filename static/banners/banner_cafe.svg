@@ -1,0 +1,26 @@
+<!-- Capybara Chess: asset original (Ciclo 5). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" width="600" height="200" role="img" aria-label="Capa Café e Madeira"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Capybara Chess</dc:creator><dc:rights>Capybara Chess - asset original do jogo</dc:rights></metadata><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c4a21"/><stop offset="0.6" stop-color="#4a2a12"/><stop offset="1" stop-color="#241204"/></linearGradient><pattern id="ck" width="50" height="50" patternUnits="userSpaceOnUse"><rect width="25" height="25" fill="#fff" fill-opacity="0.05"/><rect x="25" y="25" width="25" height="25" fill="#fff" fill-opacity="0.05"/></pattern></defs><rect width="600" height="200" fill="url(#bg)"/><rect width="600" height="200" fill="url(#ck)"/>
+<g stroke="#2a1608" stroke-width="4" opacity=".55"><path d="M75 0v200M150 0v200M225 0v200M300 0v200M375 0v200M450 0v200M525 0v200"/></g>
+<circle cx="452" cy="86" r="96" fill="#fde68a" opacity=".16"/>
+<!-- ramo -->
+<path d="M36 150q10-84 74-118" stroke="#365314" stroke-width="6" fill="none" stroke-linecap="round"/>
+<g fill="#22c55e" stroke="#14532d" stroke-width="3"><path d="M58 104q-34-6-40-34 30 2 40 34z"/><path d="M82 72q-8-34 16-48 12 28-16 48z"/><path d="M104 48q22-24 46-18-12 26-46 18z"/><path d="M66 128q-32 6-50-12 28-10 50 12z"/></g>
+<g fill="#dc2626" stroke="#7f1d1d" stroke-width="3"><circle cx="72" cy="96" r="11"/><circle cx="94" cy="80" r="11"/><circle cx="82" cy="116" r="11"/></g>
+<g fill="#fff" opacity=".75"><circle cx="68" cy="92" r="3"/><circle cx="90" cy="76" r="3"/><circle cx="78" cy="112" r="3"/></g>
+<rect y="156" width="600" height="44" fill="#4a2a12"/><path d="M0 156h600" stroke="#b07d4f" stroke-width="5"/>
+<g stroke="#2a1608" stroke-width="3" opacity=".6"><path d="M0 176q150-8 300 0t300 0"/></g>
+<!-- vapor cavalo -->
+<g fill="#fef3c7" opacity=".92"><path d="M448 18q10 14 2 28-6 10 2 20-16-4-18-20-2-18 14-28z"/><path d="M510 14q12 16 3 30-6 10 2 20-17-5-19-21-1-19 14-29z"/></g>
+<g transform="translate(458 52) scale(2.6)" fill="#fff7ed" opacity=".96"><path d="M6 8V-4q0-6-6-8l-2-4-3 3q-5 1-7 6l-2 5q0 3 4 3h4l-3 7z"/></g>
+<circle cx="450" cy="38" r="3.4" fill="#92400e"/>
+<!-- xicara -->
+<ellipse cx="452" cy="172" rx="112" ry="17" fill="#e7c9a9" stroke="#5b3a1e" stroke-width="4"/>
+<ellipse cx="452" cy="168" rx="82" ry="11" fill="#c89b6d"/>
+<path d="M368 92h168l-14 58q-4 18-26 18h-88q-22 0-26-18z" fill="#fff7ed" stroke="#5b3a1e" stroke-width="5" stroke-linejoin="round"/>
+<path d="M536 104q44-4 42 24-2 30-48 28" fill="none" stroke="#fff7ed" stroke-width="17"/>
+<path d="M536 104q44-4 42 24-2 30-48 28" fill="none" stroke="#5b3a1e" stroke-width="4"/>
+<ellipse cx="452" cy="92" rx="84" ry="15" fill="#3b2110" stroke="#5b3a1e" stroke-width="4"/>
+<ellipse cx="452" cy="90" rx="66" ry="10" fill="#6f3f1d"/>
+<path d="M408 88q22-7 44 0t44 0" stroke="#c89b6d" stroke-width="4" fill="none" stroke-linecap="round"/>
+<g transform="translate(452 132)"><ellipse rx="19" ry="13" fill="#6f3f1d" stroke="#3b2110" stroke-width="3"/><path d="M-17 0q17-10 34 0" stroke="#3b2110" stroke-width="3.5" fill="none"/></g>
+<path d="M382 108l8 42" stroke="#e7c9a9" stroke-width="7" stroke-linecap="round"/><g transform="translate(92 168) rotate(-24)"><ellipse rx="15" ry="10.5" fill="#6f3f1d" stroke="#3b2110" stroke-width="3"/><path d="M-13 0q13-8 26 0" stroke="#3b2110" stroke-width="3" fill="none"/></g><g transform="translate(140 180) rotate(18)"><ellipse rx="15" ry="10.5" fill="#6f3f1d" stroke="#3b2110" stroke-width="3"/><path d="M-13 0q13-8 26 0" stroke="#3b2110" stroke-width="3" fill="none"/></g><g transform="translate(196 168) rotate(-10)"><ellipse rx="15" ry="10.5" fill="#6f3f1d" stroke="#3b2110" stroke-width="3"/><path d="M-13 0q13-8 26 0" stroke="#3b2110" stroke-width="3" fill="none"/></g><g transform="translate(548 178) rotate(26)"><ellipse rx="15" ry="10.5" fill="#6f3f1d" stroke="#3b2110" stroke-width="3"/><path d="M-13 0q13-8 26 0" stroke="#3b2110" stroke-width="3" fill="none"/></g><g transform="translate(506 188) rotate(-18)"><ellipse rx="15" ry="10.5" fill="#6f3f1d" stroke="#3b2110" stroke-width="3"/><path d="M-13 0q13-8 26 0" stroke="#3b2110" stroke-width="3" fill="none"/></g></svg>

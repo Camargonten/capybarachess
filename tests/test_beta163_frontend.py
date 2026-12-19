@@ -88,9 +88,12 @@ fontes = sem_style + ''.join(
     for p in glob.glob(os.path.join(ROOT, 'static', '*.js')))
 for nome in mortas:
     check(nome not in fontes, 'sem uso de ' + nome + ' em HTML/JS')
-check("'capy-" not in fontes and '"capy-' not in fontes
-      and '`capy-' not in fontes,
-      "sem prefixo dinamico 'capy-' em HTML/JS")
+# Ciclo 4 (c): ids capy-ban-* do modal de banimento nao sao classe do
+# mascote morto; fora eles, nenhum prefixo dinamico 'capy-'.
+_fontes_sem_ban = re.sub(r'capy-ban-[a-z-]+', '', fontes)
+check("'capy-" not in _fontes_sem_ban and '"capy-' not in _fontes_sem_ban
+      and '`capy-' not in _fontes_sem_ban,
+      "sem prefixo dinamico 'capy-' em HTML/JS (ids capy-ban-* fora)")
 
 # --- 2/3. Duplicadas fora, copia viva fica --------------------------
 # Cada regra removida do beta.css segue existindo 1x no inline.
@@ -125,7 +128,7 @@ check(css.count('Beta 163 (300#29') >= 5 and 'Beta 163 (300#292)' in tpl,
 for sel in ('.effect-purchase', '.effect-achievement', '.effect-menu',
             '.frame-frame_oak', '.white-1e1d7', '.black-3c85d'):
     check(sel in inline_sem_comentario, 'regra viva mantida: ' + sel)
-check('`effect-${type}`' in tpl and '`frame-${userData.active_frame}`' in tpl,
+check('`effect-${type}`' in tpl and '`frame-wrap frame-${frameId}`' in tpl,
       'prefixos dinamicos effect-/frame- provam as regras vivas')
 for sel in ('.capybara-guide-party', '.capybara-guide-support',
             '.piece-skin-capy', '.notation-322f9',

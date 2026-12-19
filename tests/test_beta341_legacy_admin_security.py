@@ -99,6 +99,10 @@ def run():
                  "VALUES ('g1', 'jogador1')")
     conn.execute("INSERT INTO mission_awards (username, mission_id, game_id) "
                  "VALUES ('jogador1', ?, NULL)", (mission.id,))
+    # Mescla 344 (ciclo 8): emissao conta missao RESGATADA
+    # (missions.claimed >= 1), nao so a conclusao em mission_awards.
+    conn.execute("INSERT INTO missions (username, mission_id, claimed) "
+                 "VALUES ('jogador1', ?, 1)", (mission.id,))
     conn.execute("INSERT INTO message_reports "
                  "(message_id, reporter, reported_user, content_snapshot, reason) "
                  "VALUES (1, 'jogador1', 'jogador2', 'oi', 'spam')")

@@ -93,16 +93,16 @@ def run_jogo():
     check('equipe readonly criada', r.status_code == 200)
     leitor_totp = r.get_json()['totp_secret']
     r = signed(c, 'POST', '/admin-api/team', body={
-        'username': 'suporte1', 'role': 'support',
+        'username': 'ajudante1', 'role': 'support',
         'password': 'senha-forte-123', 'daily_gift_limit': 100000})
     check('limite diario acima do teto do cargo recusado',
           r.status_code == 400)
     r = signed(c, 'POST', '/admin-api/team', body={
-        'username': 'suporte1', 'role': 'support',
-        'password': 'suporte1', 'daily_gift_limit': 100})
+        'username': 'ajudante1', 'role': 'support',
+        'password': 'ajudante1', 'daily_gift_limit': 100})
     check('senha igual ao usuario recusada', r.status_code == 400)
     r = signed(c, 'POST', '/admin-api/team', body={
-        'username': 'suporte1', 'role': 'support',
+        'username': 'ajudante1', 'role': 'support',
         'password': 'senha-forte-123', 'daily_gift_limit': 2000})
     check('support no teto do cargo criado', r.status_code == 200)
 

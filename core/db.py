@@ -30,6 +30,24 @@ else:
 
 logger = logging.getLogger('capybara_db')  # Beta 112 (#218): boot avisa índice pulado
 
+# Ciclo 9 (latencia cadastro/nome/canonical/login): backfill das
+# colunas de esqueleto/fold em lotes com orcamento por boot — o boot
+# roda sob pg_advisory_xact_lock e nao pode segurar os outros
+# workers varrendo a tabela inteira; o que faltar fica NULL e a
+# leitura cai no fallback das linhas NULL (correto em qualquer
+# estagio, custo O(restante)). Lote de 5.000 medido em 38-63 ms.
+NAME_SKELETON_BACKFILL_BATCH = 5000
+NAME_SKELETON_BACKFILL_BUDGET_SECONDS = 0.5
+# Ciclo 11 (latencia clube): mesmo molde p/ clubs.name_skeleton/
+# tag_skeleton (criacao/troca de tag varriam todos os clubes dentro
+# do BEGIN IMMEDIATE). Contrato de escrita externa (reconciliacao
+# com o painel separado / SQL manual): quem renomear clube ou trocar
+# tag fora deste codigo grava name_skeleton/tag_skeleton junto OU
+# anula a coluna p/ NULL (o fallback NULL da leitura e o backfill
+# do boot curam); esqueleto velho nao-NULL nao e detectado.
+CLUB_SKELETON_BACKFILL_BATCH = 5000
+CLUB_SKELETON_BACKFILL_BUDGET_SECONDS = 0.5
+
 _pg_pool = None
 _pg_pool_lock = threading.Lock()
 _wal_checked_paths = set()  # Beta 136 (500#203)
@@ -537,7 +555,13 @@ def _club_id_sane(club_id):
         return None
     if isinstance(club_id, bytes):
         club_id = club_id.decode('utf-8', 'ignore')
-    if isinstance(club_id, str) and club_id.strip().isdigit():
+    # Ciclo 14 (carona adversarial): isdigit()+int() sem guarda —
+    # club_id sujo com digito Unicode (U+00B2) ou gigante
+    # levantava ValueError; fail-closed None, como outro lixo.
+    if isinstance(club_id, str) \
+            and club_id.strip().isascii() \
+            and club_id.strip().isdigit() \
+            and len(club_id.strip()) <= 18:
         club_id = int(club_id.strip())
     if isinstance(club_id, int) and club_id > 0:
         return club_id
@@ -1078,6 +1102,9 @@ def init_db():
                 bgm_choice INTEGER DEFAULT 1,
                 confirm_moves INTEGER DEFAULT 0,
                 show_seal INTEGER DEFAULT 0,
+                show_opponent_piece_skin INTEGER DEFAULT 1,
+                recovery_code_hash TEXT,
+                recovery_code_created_at INTEGER DEFAULT 0,
                 avatar TEXT DEFAULT '',
                 avatar_hash TEXT DEFAULT '',
                 google_sub TEXT UNIQUE,
@@ -1109,6 +1136,9 @@ def init_db():
             'bgm_choice': "INTEGER DEFAULT 1",
             'confirm_moves': "INTEGER DEFAULT 0",
             'show_seal': "INTEGER DEFAULT 0",
+            'show_opponent_piece_skin': "INTEGER DEFAULT 1",  # Ciclo 2: skin do adversario ligada por padrao
+            'recovery_code_hash': "TEXT",
+            'recovery_code_created_at': "INTEGER DEFAULT 0",
             'avatar': "TEXT DEFAULT ''",
             # Beta 305: sha256[:16] da foto saneada (mesmo digest do
             # _avatar_fields); gravado em toda troca de foto e reparado
@@ -1133,23 +1163,37 @@ def init_db():
             'presence_invisible': "INTEGER DEFAULT 0",
             'is_banned': "INTEGER DEFAULT 0",
             'ban_reason': "TEXT DEFAULT ''",
-            'ban_expires_at': "TEXT DEFAULT ''"
+            'ban_expires_at': "TEXT DEFAULT ''",
+            # Ciclo 9 (latencia): esqueleto confusavel/fold gravados
+            # p/ leitura por candidatos indexados em vez de varrer
+            # users calculando esqueleto de todos. Sem DEFAULT:
+            # '' e esqueleto legitimo (display vazio/espacos) e
+            # NULL e o sentinela de "nao preenchido" (fallback +
+            # backfill em lotes no fim do boot). Sem UNIQUE:
+            # gemeas legadas de esqueleto/fold continuam existindo.
+            'username_skeleton': "TEXT",
+            'display_skeleton': "TEXT",
+            'username_fold': "TEXT"
         }
         for col, col_def in columns_to_add.items():
             if col not in existing_columns:
                 cursor.execute(f"ALTER TABLE users ADD COLUMN {col} {col_def}")
                 if col == 'last_login':
                     cursor.execute("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE last_login IS NULL")
-        cursor.execute("UPDATE users SET display_name = username WHERE display_name IS NULL OR display_name = ''")
+        # Ciclo 9: cura que muda display_name em SQL puro anula o
+        # display_skeleton junto (o WHERE ja so atinge quem muda);
+        # fallback/backfill recomputam. Sem isto a linha ficaria com
+        # esqueleto velho nao-NULL e a leitura indexada nao a veria.
+        cursor.execute("UPDATE users SET display_name = username, display_skeleton = NULL WHERE display_name IS NULL OR display_name = ''")
         # Beta 294: saneamento da identidade exibida (idempotente,
         # SQLite e PostgreSQL): nome com espaco nas pontas apara e
         # capa fora do formato de item da loja (legado/corrompido)
         # limpa em vez de virar imagem errada nas listas.
         cursor.execute(
-            "UPDATE users SET display_name = TRIM(CAST(display_name AS TEXT)) "
+            "UPDATE users SET display_name = TRIM(CAST(display_name AS TEXT)), display_skeleton = NULL "
             "WHERE CAST(display_name AS TEXT) <> TRIM(CAST(display_name AS TEXT))")
         cursor.execute(
-            "UPDATE users SET display_name = username "
+            "UPDATE users SET display_name = username, display_skeleton = NULL "
             "WHERE TRIM(CAST(display_name AS TEXT)) = ''")
         cursor.execute(
             "UPDATE users SET active_banner = '' WHERE active_banner IS NOT NULL "
@@ -2013,6 +2057,11 @@ def init_db():
             'weekly_goal': "INTEGER NOT NULL DEFAULT 10", 'goal_claimed_week': "TEXT DEFAULT ''",
             'founder': "TEXT DEFAULT ''", 'featured_member': "TEXT DEFAULT ''",
             'officer_notes': "TEXT DEFAULT ''", 'watchlist': "TEXT DEFAULT ''",
+            # Ciclo 11: esqueleto confusavel gravado, SEM default
+            # ('' e esqueleto legitimo de tag vazia/nome so de
+            # espacos; NULL = nao preenchido, fallback da leitura)
+            # e sem UNIQUE (gemeas legadas de esqueleto existem).
+            'name_skeleton': "TEXT", 'tag_skeleton': "TEXT",
         }.items():
             if column not in club_columns:
                 cursor.execute(f"ALTER TABLE clubs ADD COLUMN {column} {definition}")
@@ -2100,6 +2149,21 @@ def init_db():
             "CREATE INDEX IF NOT EXISTS club_wars_clubs_idx ON club_wars (club_a, club_b, status)",
             "CREATE INDEX IF NOT EXISTS club_war_games_war_idx ON club_war_games (war_id)",
             "CREATE INDEX IF NOT EXISTS club_invites_invitee_idx ON club_invites (invitee, status)",
+            # Ciclo 15 (latencia): club_messages/club_polls/
+            # club_tournaments/club_calendar_events nao tinham
+            # indice nenhum — contagem/pagina/utilidades por
+            # club_id varriam a tabela de todos os clubes (28 ms
+            # a 200 mil mensagens no SQLite). (club_id, id) e a
+            # ordem das consultas reais (WHERE club_id = ?
+            # ORDER BY id). Nao e indice de games/club_war
+            # (decisao do Gabriel intacta); tabelas pequenas,
+            # construcao no boot proporcional — ressalva de
+            # sempre: CREATE INDEX trava escrita na construcao
+            # em base grande (PG sem CONCURRENTLY no tradutor).
+            "CREATE INDEX IF NOT EXISTS club_messages_club_idx ON club_messages (club_id, id)",
+            "CREATE INDEX IF NOT EXISTS club_polls_club_idx ON club_polls (club_id, id)",
+            "CREATE INDEX IF NOT EXISTS club_tournaments_club_idx ON club_tournaments (club_id, id)",
+            "CREATE INDEX IF NOT EXISTS club_calendar_events_club_idx ON club_calendar_events (club_id, id)",
             # Beta 72: o índice único de invite_code é criado após o
             # backfill abaixo (clubes antigos com '' duplicado derrubavam
             # a criação do índice e, com ela, o boot).
@@ -2133,7 +2197,8 @@ def init_db():
                 "JOIN users u ON CAST(u.username AS TEXT) = CAST(cm.username AS TEXT) "
                 "WHERE cm.club_id = ? AND CAST(cm.username AS TEXT) <> CAST(? AS TEXT) "
                 "ORDER BY CASE CAST(cm.role AS TEXT) WHEN 'vice' THEN 0 WHEN 'coleader' THEN 1 ELSE 2 END, "
-                "cm.joined_at ASC LIMIT 1",
+                "CASE WHEN cm.joined_at IS NULL THEN 1 ELSE 0 END, "  # Ciclo 10: sucessor igual ao user.py (NULL por ultimo)
+                "CAST(cm.joined_at AS TEXT) ASC, CAST(cm.username AS TEXT) ASC LIMIT 1",
                 (club_id, leader)).fetchone()
             if successor:
                 cursor.execute("UPDATE clubs SET leader = ? WHERE id = ?",
@@ -2250,6 +2315,18 @@ def init_db():
             "CREATE INDEX IF NOT EXISTS gift_requests_sender_idx ON gift_requests (sender, status)",
             "CREATE INDEX IF NOT EXISTS classic_profiles_username_idx ON classic_profiles (username, mode)",
             "CREATE INDEX IF NOT EXISTS idx_users_display_lower ON users (LOWER(display_name))",
+            # Ciclo 9 (latencia): candidatos por esqueleto/fold sem
+            # varrer users. O de fold leva username de 2a chave p/
+            # a ordem binaria do canonical sair do indice; os ramos
+            # IS NULL do fallback tambem usam estes indices.
+            "CREATE INDEX IF NOT EXISTS users_username_skeleton_idx ON users (username_skeleton)",
+            "CREATE INDEX IF NOT EXISTS users_display_skeleton_idx ON users (display_skeleton)",
+            "CREATE INDEX IF NOT EXISTS users_username_fold_idx ON users (username_fold, username)",
+            # Ciclo 11: candidatos de clube por esqueleto (nome/tag)
+            # sem varrer clubs dentro do BEGIN IMMEDIATE; os ramos
+            # IS NULL do fallback tambem usam estes indices.
+            "CREATE INDEX IF NOT EXISTS clubs_name_skeleton_idx ON clubs (name_skeleton)",
+            "CREATE INDEX IF NOT EXISTS clubs_tag_skeleton_idx ON clubs (tag_skeleton)",
         ):
             cursor.execute(statement)
         # Beta 135 (500#197-201/208/200, parcial): as consultas reais
@@ -2286,6 +2363,17 @@ def init_db():
             # Beta 331 (latencia): indices de expressao para consultas quentes de ranking, notificacoes e sessoes.
             "CREATE INDEX IF NOT EXISTS users_username_cast_idx "
             "ON users (CAST(username AS TEXT))",
+            # Ciclo 7 (ranking §3): indice cobrindo da varredura do
+            # rating efetivo (username/id/rating) — nao atravessa a
+            # foto (avatar pesado: fundido 11,2 -> 8,6 ms). id e a
+            # 2a chave, entao busca por CAST(username) devolve o
+            # menor id primeiro, igual ao indice cast acima: NAO
+            # muda a escolha de gemea (provado na fixture suja).
+            # O indice cast antigo fica (subconjunto; dropar e
+            # decisao separada, sem precedente de DROP no boot).
+            "CREATE INDEX IF NOT EXISTS "
+            "users_username_id_rating_cast_idx "
+            "ON users (CAST(username AS TEXT), id, rating)",
             "CREATE INDEX IF NOT EXISTS online_profiles_user_mode_cast_idx "
             "ON online_profiles (CAST(username AS TEXT), CAST(mode AS TEXT))",
             "CREATE INDEX IF NOT EXISTS achievements_user_earned_cast_idx "
@@ -2304,8 +2392,45 @@ def init_db():
             "ON direct_challenges (CAST(recipient AS TEXT), CAST(status AS TEXT))",
             "CREATE INDEX IF NOT EXISTS club_challenges_creator_status_cast_idx "
             "ON club_challenges (CAST(creator AS TEXT), CAST(status AS TEXT))",
+            # Ciclo 16 (latencia): notificacoes/detalhe/expiracao de
+            # desafios filtram CAST(status AS TEXT)='open' + janela
+            # de CAST(created_at AS TEXT) (+ club_id) e varriam o
+            # historico inteiro (linhas nunca apagadas; 100 mil
+            # desafios: SCAN 6,8-10,8 ms no SQLite, indice fraco no
+            # PG). Prefixo status/data serve os tres caminhos; o
+            # status sozinho ja ajuda a expiracao com created_at
+            # nulo/lixo. Nao e indice de games/club_war (decisao do
+            # Gabriel intacta); sob o mesmo savepoint — recusa do
+            # tradutor/PG nao derruba o boot. Ressalva de sempre:
+            # CREATE INDEX trava escrita na construcao em base
+            # grande (PG sem CONCURRENTLY no tradutor).
+            "CREATE INDEX IF NOT EXISTS "
+            "club_challenges_status_created_club_cast_idx "
+            "ON club_challenges (CAST(status AS TEXT), "
+            "CAST(created_at AS TEXT), club_id, id)",
+            # Ciclo 16 (latencia): convidar expira pendentes velhos
+            # do clube, checa duplicado e conta pendentes contra o
+            # teto — os tres por club_id + CAST(status AS TEXT)
+            # varriam club_invites (20 mil convites: SCAN no SQLite,
+            # seq scan na contagem no PG). Um indice so, mesmo
+            # padrao CAST/savepoint acima; o indice do convidado
+            # (lista recebida) segue como esta.
+            "CREATE INDEX IF NOT EXISTS "
+            "club_invites_club_status_invitee_created_cast_idx "
+            "ON club_invites (club_id, CAST(status AS TEXT), "
+            "CAST(invitee AS TEXT), CAST(created_at AS TEXT))",
             "CREATE INDEX IF NOT EXISTS classic_profiles_user_mode_cast_idx "
             "ON classic_profiles (CAST(username AS TEXT), CAST(mode AS TEXT))",
+            # Ciclo 6 (Bermuda): indice cobrindo do agrupamento magro
+            # do poll (username/mode/rating) — o agrupamento nao le
+            # mais a linha do perfil por conta. Nome novo (IF NOT
+            # EXISTS nao atualiza indice existente); sob o mesmo
+            # savepoint: se o tradutor/PG recusar, o boot segue e a
+            # consulta continua correta, so mais lenta.
+            "CREATE INDEX IF NOT EXISTS "
+            "classic_profiles_user_mode_rating_cast_idx "
+            "ON classic_profiles (CAST(username AS TEXT), "
+            "CAST(mode AS TEXT), CAST(rating AS INTEGER))",
             "CREATE INDEX IF NOT EXISTS classic_bots_user_mode_cast_idx "
             "ON classic_bots (CAST(username AS TEXT), CAST(mode AS TEXT))",
             "CREATE INDEX IF NOT EXISTS auth_sessions_user_family_cast_idx "
@@ -2335,6 +2460,40 @@ def init_db():
             "ON users (CAST(coins AS BIGINT) DESC, id)",
             "CREATE INDEX IF NOT EXISTS users_rating_bigint_idx "
             "ON users (CAST(rating AS BIGINT) DESC, id)",
+            # Ciclo 15: diploma club_voice conta por
+            # CAST(sender AS TEXT) (gemea BLOB) — sem indice de
+            # expressao, quem nunca falou no clube varria
+            # club_messages inteira a cada poll do badge, mesmo
+            # com o teto de 20 da contagem. Sob o mesmo savepoint.
+            "CREATE INDEX IF NOT EXISTS club_messages_sender_cast_idx "
+            "ON club_messages (CAST(sender AS TEXT))",
+            # Ciclo 12 (payload/latencia): par cobrindo do perfil
+            # (historico UNION duas fases + estatisticas UNION em
+            # blueprints/social.py) e das stats de membro do clube
+            # (_club_member_stats: winner/game_type/updated_at no
+            # fim, index-only). Ordem (jogador, created, id) e a da
+            # pagina do historico; status/winner/outro lado cobrem
+            # estatisticas sem ler a linha (history pesado fora).
+            # Custo: status/winner mudam no fim da partida e
+            # updated_at a cada lance (pode impedir HOT update no
+            # PG) — aceito no escopo do ciclo; indice de recentes
+            # do clube (updated_at primeiro) NAO entra: numero de
+            # indices novos e decisao do Gabriel. CREATE INDEX no
+            # boot trava escrita na construcao em base grande
+            # (ressalva do item 11 do ciclo 11, CONCURRENTLY fora
+            # do tradutor).
+            "CREATE INDEX IF NOT EXISTS games_profile_white_cast_idx "
+            "ON games (CAST(white_user AS TEXT), "
+            "CAST(created_at AS TEXT) DESC, CAST(id AS TEXT) DESC, "
+            "CAST(status AS TEXT), CAST(winner AS TEXT), "
+            "CAST(black_user AS TEXT), CAST(game_type AS TEXT), "
+            "CAST(updated_at AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS games_profile_black_cast_idx "
+            "ON games (CAST(black_user AS TEXT), "
+            "CAST(created_at AS TEXT) DESC, CAST(id AS TEXT) DESC, "
+            "CAST(status AS TEXT), CAST(winner AS TEXT), "
+            "CAST(white_user AS TEXT), CAST(game_type AS TEXT), "
+            "CAST(updated_at AS TEXT))",
         ):
             cursor.execute("SAVEPOINT beta135_index")
             try:
@@ -2358,6 +2517,102 @@ def init_db():
                                ("beta294_retro_bermuda_v1",))
                 logger.info("Retroativo Bermuda Beta 294: %d partidas ingressadas.", _n)
         _optional_boot_step(cursor, 'retroativo Bermuda', _retro_bermuda)
+        # Ciclo 9 (latencia): backfill username_skeleton/
+        # display_skeleton/username_fold em lotes com orcamento por
+        # boot (ver constantes no topo). Escritores novos ja gravam
+        # as colunas, entao NULL so diminui; o marcador
+        # name_skeletons_v1 so entra com 0 NULLs e mesmo com ele o
+        # boot confere EXISTS(... IS NULL) pelo indice — linha NULL
+        # nova (ex.: escritor externo) volta a ser preenchida.
+        # Valor sempre sobre as_text: BLOB decodifica igual a
+        # varredura antiga. Falha de schema divergente nao grava
+        # marcador nem derruba o boot (savepoint do _BootCursor).
+        def _backfill_name_skeletons():
+            from core.sanitize import as_text as _as_text
+            from core.security import confusable_skeleton, username_fold
+            _deadline = time.monotonic() + NAME_SKELETON_BACKFILL_BUDGET_SECONDS
+            while True:
+                _rows = cursor.execute(
+                    "SELECT id, username, display_name FROM users "
+                    "WHERE username_skeleton IS NULL "
+                    "OR display_skeleton IS NULL "
+                    "OR username_fold IS NULL ORDER BY id LIMIT ?",
+                    (NAME_SKELETON_BACKFILL_BATCH,)).fetchall()
+                if cursor.failed:
+                    return
+                if not _rows:
+                    if not cursor.execute(
+                            "SELECT 1 FROM schema_migrations WHERE version = ?",
+                            ("name_skeletons_v1",)).fetchone():
+                        cursor.execute(
+                            "INSERT INTO schema_migrations (version) VALUES (?)",
+                            ("name_skeletons_v1",))
+                    return
+                # Ciclo 10 (adversarial P2): COALESCE por coluna —
+                # troca de nome concorrente (outro processo servindo
+                # durante o boot) grava display_skeleton novo entre
+                # a leitura do lote e este UPDATE; sem a guarda o
+                # backfill sobrescrevia com o esqueleto do nome
+                # antigo e a linha sumia da leitura indexada
+                # (homoglifo do display novo cadastrava). Coluna ja
+                # preenchida fica; NULL recebe o valor calculado.
+                cursor.executemany(
+                    "UPDATE users SET "
+                    "username_skeleton = COALESCE(username_skeleton, ?), "
+                    "display_skeleton = COALESCE(display_skeleton, ?), "
+                    "username_fold = COALESCE(username_fold, ?) "
+                    "WHERE id = ?",
+                    [(confusable_skeleton(_as_text(r['username'])),
+                      confusable_skeleton(_as_text(r['display_name'])),
+                      username_fold(_as_text(r['username'])),
+                      r['id']) for r in _rows])
+                if cursor.failed or time.monotonic() >= _deadline:
+                    return
+        _optional_boot_step(cursor, 'backfill esqueletos de nome',
+                            _backfill_name_skeletons)
+        # Ciclo 11 (latencia clube): backfill name_skeleton/
+        # tag_skeleton no mesmo molde do ciclo 9 — lotes com
+        # orcamento por boot, marcador club_skeletons_v1 so com
+        # 0 NULLs, EXISTS conferido mesmo com marcador (linha NULL
+        # nova de escritor externo volta a ser preenchida) e
+        # COALESCE por coluna (troca de tag concorrente durante o
+        # boot nao e sobrescrita com o valor velho). Valor sobre
+        # as_text: nome/tag em BLOB decodifica igual a varredura
+        # antiga. Nenhuma cura de boot mexe em name/tag.
+        def _backfill_club_skeletons():
+            from core.sanitize import as_text as _as_text
+            from core.security import confusable_skeleton
+            _deadline = (time.monotonic()
+                         + CLUB_SKELETON_BACKFILL_BUDGET_SECONDS)
+            while True:
+                _rows = cursor.execute(
+                    "SELECT id, name, tag FROM clubs "
+                    "WHERE name_skeleton IS NULL "
+                    "OR tag_skeleton IS NULL ORDER BY id LIMIT ?",
+                    (CLUB_SKELETON_BACKFILL_BATCH,)).fetchall()
+                if cursor.failed:
+                    return
+                if not _rows:
+                    if not cursor.execute(
+                            "SELECT 1 FROM schema_migrations "
+                            "WHERE version = ?",
+                            ("club_skeletons_v1",)).fetchone():
+                        cursor.execute(
+                            "INSERT INTO schema_migrations (version) "
+                            "VALUES (?)", ("club_skeletons_v1",))
+                    return
+                cursor.executemany(
+                    "UPDATE clubs SET "
+                    "name_skeleton = COALESCE(name_skeleton, ?), "
+                    "tag_skeleton = COALESCE(tag_skeleton, ?) "
+                    "WHERE id = ?",
+                    [(confusable_skeleton(_as_text(r['name'])),
+                      confusable_skeleton(_as_text(r['tag'])),
+                      r['id']) for r in _rows])
+                if cursor.failed or time.monotonic() >= _deadline:
+                    return
+        _optional_boot_step(cursor, 'backfill esqueletos de clube',
+                            _backfill_club_skeletons)
 
 
 HEARTBEAT_KEY = 'last_heartbeat'

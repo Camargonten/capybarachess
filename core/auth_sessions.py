@@ -18,7 +18,7 @@ from datetime import datetime, timedelta, timezone
 from core.config import COOKIE_SECURE, LEGACY_REMEMBER_COOKIE_NAME, REMEMBER_COOKIE_NAME, REMEMBER_LIFETIME_DAYS, SESSION_LIFETIME_DAYS  # Beta 144 (500#34)
 from flask import g, jsonify, session
 
-from core.db import begin_scoped_transaction, get_db, sql_placeholders
+from core.db import begin_scoped_transaction, get_db, resolve_user_ban_status, sql_placeholders
 from core.security import get_csrf_token
 from core.sanitize import safe_int as _safe_int, as_text as _as_text  # Beta 95: helpers únicos
 
@@ -887,98 +887,120 @@ def establish_authenticated_session(username: str, response=None, fresh_authenti
     return response
 
 
-def session_identity_is_valid() -> bool:
-    username = session.get("username")
-    if not isinstance(username, str):  # Beta 110: cookie antigo/corrompido não é 500 no bind
+def _identity_query(conn, username, family, family_ok):
+    if family_ok:
+        return conn.execute(
+            "SELECT id, auth_version, username, is_banned, ban_reason, ban_expires_at, "
+            "(SELECT MIN(CAST(created_at AS TEXT)) FROM auth_sessions "
+            " WHERE CAST(username AS TEXT) = ? AND CAST(family_id AS TEXT) = ?) AS family_born, "
+            "(SELECT COUNT(*) FROM auth_sessions "
+            " WHERE CAST(username AS TEXT) = ? AND CAST(family_id AS TEXT) = ?) AS family_rows "
+            "FROM users WHERE CAST(username AS TEXT) = ?",
+            (username, family, username, family, username)).fetchone()
+    return conn.execute(
+        "SELECT id, auth_version, username, is_banned, ban_reason, ban_expires_at "
+        "FROM users WHERE CAST(username AS TEXT) = ?", (username,)  # Beta 110: BLOB
+    ).fetchone()
+
+
+def _identity_from_row(conn, username, user_id, auth_version, family, family_ok, user):
+    """Validacao de identidade sobre a linha ja lida (Ciclo 2: a mesma
+    leitura serve banimento+identidade). Semantica identica a antiga."""
+    if not user or _safe_int(user["id"]) != user_id \
+            or sane_auth_version(user["auth_version"]) != auth_version:
         return False
-    user_id = session.get("user_id")
-    auth_version = session.get("auth_version")
-    if not username or not isinstance(user_id, int) or isinstance(user_id, bool) \
-            or not isinstance(auth_version, int) or isinstance(auth_version, bool):
+    now = time.time()
+    if not family_ok:
+        family = secrets.token_hex(16)
+        stamp = _stamp(_now())
+        expires = _stamp(_now() + timedelta(days=REMEMBER_LIFETIME_DAYS))
+        conn.execute(
+            "INSERT INTO auth_sessions (token_hash, username, created_at, "
+            "expires_at, last_used_at, family_id) VALUES (?, ?, ?, ?, ?, ?)",
+            (_hash(secrets.token_urlsafe(32)), username, stamp, expires,
+             stamp, family))
+        new_version = next_auth_version(user["auth_version"])
+        if conn.execute(
+                "UPDATE users SET auth_version = ? "
+                "WHERE CAST(username AS TEXT) = ?",
+                (new_version, username)).rowcount != 1:
+            return False
+        session["auth_version"] = new_version
+        session["session_family"] = family
+        session["session_started_at"] = now
+        session["session_last_seen_at"] = now
+        return True
+    born = None
+    if _safe_int(user["family_rows"]):
+        try:
+            born = datetime.strptime(
+                _as_text(user["family_born"]).strip(),
+                "%Y-%m-%d %H:%M:%S").replace(
+                    tzinfo=timezone.utc).timestamp()
+        except ValueError:
+            born = None
+    if born is None:
         return False
-    family = session.get("session_family")
-    family_ok = isinstance(family, str) and _SESSION_FAMILY_RE.fullmatch(family)
-    with get_db() as conn:
-        # Beta 298 (fluidez): identidade valida em TODA requisicao
-        # autenticada; usuario + nascimento da familia numa consulta
-        # so (antes 2 idas ao banco por requisicao).
-        if family_ok:
-            user = conn.execute(
-                "SELECT id, auth_version, "
-                "(SELECT MIN(CAST(created_at AS TEXT)) FROM auth_sessions "
-                " WHERE CAST(username AS TEXT) = ? AND CAST(family_id AS TEXT) = ?) AS family_born, "
-                "(SELECT COUNT(*) FROM auth_sessions "
-                " WHERE CAST(username AS TEXT) = ? AND CAST(family_id AS TEXT) = ?) AS family_rows "
-                "FROM users WHERE CAST(username AS TEXT) = ?",
-                (username, family, username, family, username)).fetchone()
-        else:
-            user = conn.execute(
-                "SELECT id, auth_version FROM users WHERE CAST(username AS TEXT) = ?", (username,)  # Beta 110: BLOB
-            ).fetchone()
-        # Beta 72: auth_version/id em texto corrompido viram padrão, sem 500.
-        if not user or _safe_int(user["id"]) != user_id \
-                or sane_auth_version(user["auth_version"]) != auth_version:
-            return False
-        now = time.time()
-        if not family_ok:
-            # Beta 142 (500#23): sessao legada (anterior ao vinculo)
-            # migra na primeira requisicao valida: ganha familia
-            # propria (linha-marcador cujo token ninguem conhece,
-            # nenhum cookie novo e entregue) e a auth_version sobe —
-            # copias legadas do cookie, com a versao antiga, morrem;
-            # os outros aparelhos restauram pelo remember.
-            family = secrets.token_hex(16)
-            stamp = _stamp(_now())
-            expires = _stamp(_now() + timedelta(days=REMEMBER_LIFETIME_DAYS))  # Beta 144 (500#34): marcador da familia
-            conn.execute(
-                "INSERT INTO auth_sessions (token_hash, username, created_at, "
-                "expires_at, last_used_at, family_id) VALUES (?, ?, ?, ?, ?, ?)",
-                (_hash(secrets.token_urlsafe(32)), username, stamp, expires,
-                 stamp, family))
-            new_version = next_auth_version(user["auth_version"])
-            if conn.execute(
-                    "UPDATE users SET auth_version = ? "
-                    "WHERE CAST(username AS TEXT) = ?",
-                    (new_version, username)).rowcount != 1:
-                return False
-            session["auth_version"] = new_version
-            session["session_family"] = family
-            session["session_started_at"] = now
-            session["session_last_seen_at"] = now
-            return True
-        # Beta 142 (500#23): familia apagada (logout neste aparelho)
-        # invalida tambem a copia do cookie de sessao. Beta 298: o
-        # nascimento veio na mesma consulta do usuario.
-        born = None
-        if _safe_int(user["family_rows"]):
-            try:
-                born = datetime.strptime(
-                    _as_text(user["family_born"]).strip(),
-                    "%Y-%m-%d %H:%M:%S").replace(
-                        tzinfo=timezone.utc).timestamp()
-            except ValueError:
-                born = None
-        if born is None:
-            return False
     started = _sane_epoch(session.get("session_started_at")) or born
     last_seen = _sane_epoch(session.get("session_last_seen_at"))
     if last_seen is None:
         last_seen = now
         session["session_last_seen_at"] = now
-    # Beta 142 (500#24): teto absoluto desde o nascimento da familia
-    # e teto ocioso de 30 dias; vencido, quem chama tenta restaurar
-    # pelo remember (sem frescor) ou exige login de novo.
-    # Beta 144 (500#34): sessao (started) teto SESSION; familia
-    # (born) teto REMEMBER — nao trocar os dois.
     if now - started > SESSION_LIFETIME_DAYS * 24 * 60 * 60 \
             or now - born > REMEMBER_LIFETIME_DAYS * 24 * 60 * 60 \
             or now - last_seen > SESSION_IDLE_TIMEOUT_SECONDS:
         return False
-    if now - last_seen > 3600:  # renova o relogio ocioso no maximo 1x/h
+    if now - last_seen > 3600:
         session["session_last_seen_at"] = now
     return True
 
 
+def _session_identity_parts():
+    username = session.get("username")
+    if not isinstance(username, str):
+        return None
+    user_id = session.get("user_id")
+    auth_version = session.get("auth_version")
+    if not username or not isinstance(user_id, int) or isinstance(user_id, bool) \
+            or not isinstance(auth_version, int) or isinstance(auth_version, bool):
+        return None
+    family = session.get("session_family")
+    family_ok = isinstance(family, str) and bool(_SESSION_FAMILY_RE.fullmatch(family))
+    return username, user_id, auth_version, family, family_ok
+
+
+def session_identity_is_valid() -> bool:
+    parts = _session_identity_parts()
+    if not parts:
+        return False
+    username, user_id, auth_version, family, family_ok = parts
+    with get_db() as conn:
+        user = _identity_query(conn, username, family, family_ok)
+        return _identity_from_row(
+            conn, username, user_id, auth_version, family, family_ok, user)
+
+
+def check_ban_and_identity(check_ban):
+    """Ciclo 2: banimento+identidade numa leitura so (antes 2 contextos
+    e 2 SELECTs por requisicao logada). Devolve (ban_tuple, identity_ok);
+    ban_tuple None quando check_ban e falso. Ordem preservada: banimento
+    primeiro (com desban expirado), identidade depois, mesma transacao."""
+    parts = _session_identity_parts()
+    username = session.get("username")
+    with get_db() as conn:
+        if parts:
+            user = _identity_query(conn, parts[0], parts[3], parts[4])
+        else:
+            user = conn.execute(
+                "SELECT id, auth_version, username, is_banned, ban_reason, "
+                "ban_expires_at FROM users WHERE CAST(username AS TEXT) = ?",
+                (username,)).fetchone() if isinstance(username, str) else None
+        ban = resolve_user_ban_status(conn, user) if check_ban else None
+        if ban and ban[0]:
+            return ban, False
+        if not parts:
+            return ban, False
+        return ban, _identity_from_row(conn, *parts, user)
 def restore_session_from_remember(username, user_id, token) -> bool:
     """Beta 142 (500#23/#24): sessao Flask invalida (legada migrada em
     outro aparelho, teto ocioso/absoluto vencido) restaura pelo

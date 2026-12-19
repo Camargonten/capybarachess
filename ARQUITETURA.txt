@@ -2,8 +2,8 @@ CAPYBARA — ARQUITETURA (JOGO + PAINEL)
 ====================================
 
 Versões desta arquitetura:
-- Jogo:   Capybara Chess 0.9.0-beta.343
-- Painel: Capybara Admin Beta 344
+- Jogo:   Capybara Chess 0.9.0-beta.344
+- Painel: Capybara Admin Beta 345
 
 Este arquivo é igual nos dois projetos de propósito. Ele explica, em
 linguagem simples, como o jogo e o painel funcionam juntos.
@@ -11,7 +11,7 @@ linguagem simples, como o jogo e o painel funcionam juntos.
 REGRA MAIS IMPORTANTE DESTA VERSÃO
 ----------------------------------
 O jogo e o painel novos precisam subir JUNTOS, na mesma janela:
-Admin Beta 344 + Chess Beta 343 (deploy conjunto, seção 7).
+Admin Beta 345 + Chess Beta 344 (deploy conjunto, seção 7).
 
 Nesta versão, o painel assina cada chamada para o jogo. A versão antiga
 de um lado não conversa com a versão nova do outro. Se só um lado for
@@ -455,7 +455,7 @@ Resumo do que precisa bater nos dois lados:
 
 Como a chamada agora é assinada, jogo e painel novos só conversam
 entre si. Versão antiga de um lado não fala com a versão nova do outro.
-Então o deploy é conjunto — Admin Beta 344 + Chess Beta 343, na mesma
+Então o deploy é conjunto — Admin Beta 345 + Chess Beta 344, na mesma
 janela — nesta ordem:
 
   1. Configurar as variáveis de ambiente dos dois lados (seção 6),
@@ -471,7 +471,7 @@ janela — nesta ordem:
      Durante essa janela é esperado o painel falhar até os dois lados
      estarem na versão nova. Isso não é erro: é a troca acontecendo.
   3. Conferir o /health dos dois (jogo e painel) e confirmar a
-     versão nova nos dois: jogo 0.9.0-beta.343, painel Beta 344. Atenção ao que cada um prova:
+     versão nova nos dois: jogo 0.9.0-beta.344, painel Beta 345. Atenção ao que cada um prova:
      - /health do JOGO testa o banco: se o banco não responde, ele
        devolve erro (503). É vida + banco.
      - /health do PAINEL é só vida do processo + versão: ele
@@ -487,22 +487,22 @@ janela — nesta ordem:
 
 Renumeração e cache da tela do painel
   Os arquivos da tela do painel (portal.css e portal.js) são
-  chamados com um "?v=" no endereço (hoje ?v=344 no painel e
-  ?v=beta343 no jogo, com CACHE_NAME do service worker junto) e o navegador
+  chamados com um "?v=" no endereço (hoje ?v=345 no painel e
+  ?v=beta344 no jogo, com CACHE_NAME do service worker junto) e o navegador
   pode guardar esses arquivos por 1 hora. Sempre que a tela mudar
   — e sempre que a versão for renumerada — esse "?v=" precisa
   mudar junto, senão o navegador pode rodar a tela nova com o
   arquivo velho guardado. Conferir isso faz parte do deploy.
 
-  Checklist da próxima renumeração (painel 345 + jogo 344, quando
-  o Gabriel mandar — ainda NÃO renumerado nesta entrega): trocar
+  Checklist da próxima renumeração (painel 346 + jogo 345, quando
+  o Gabriel mandar): trocar
   juntos, nos dois projetos, (1) a versão que o /health responde
   e as constantes de versão do código; (2) este arquivo
   (ARQUITETURA.txt, cópias idênticas nos dois lados: topo, seção 7
   e seção 10); (3) README do painel (seção nova no topo, sem
   reescrever o histórico) e README do jogo; (4) o comentário de
   versão dos dois .env.example e do render.yaml do jogo; (5) o
-  "?v=" da tela (?v=345 no painel, ?v=beta344 no jogo) e o
+  "?v=" da tela (?v=346 no painel, ?v=beta345 no jogo) e o
   CACHE_NAME do service worker. Depois: empacotar pelos
   scripts/package_beta.py dos dois lados e deploy conjunto.
 
@@ -625,23 +625,17 @@ Coisas sabidas desta versão, para não serem surpresa depois:
    (horário automático) nos dois lados.
 
 
-10) RECONCILIAÇÃO COM A OUTRA FRENTE DO JOGO (edit/)
----------------------------------------------------
+10) RECONCILIAÇÃO COM A OUTRA FRENTE DO JOGO (edit/) — FEITA
+--------------------------------------------------------------
 
-A outra frente (conta/login, latência, adesivos, coleção brasileira,
-skin do adversário, recuperação de senha, i18n) segue sobre a Beta
-339, sem a API interna nova. A mescla futura é SOBRE ESTA ÁRVORE
-(Admin Beta 344 + Chess Beta 343, API assinada intacta), trazendo os
-arquivos só dela e resolvendo os poucos conflitos trecho a trecho
-(constants, db, pentacoin, xadrez, admin legado). NUNCA copiar a
-pasta edit/ por cima desta árvore: isso apagaria a API assinada, a
-paginação e as correções desta rodada. Catálogo (103 entradas/85
-IDs, ciclo 16) já convergiu dos dois lados, incluindo capas
-Caramelo/Oceano/Estações e Festa Junina/Sakura de preço duplo;
-arte/front desses itens só existem lá — item presenteado antes da
-mescla entrega o ID sem arte na loja. Esqueletos de nome reservado
-de equipe também convergiram (a regra de composto/leet/plural da
-outra frente, não). Rotas novas de lá (código de recuperação do
-jogador, checkout de pacotes sempre 503) não afetam o painel.
-Numeração e cache (?v= + CACHE_NAME) sobem juntos na mescla,
-decididos pelo Gabriel.
+A mescla dos ciclos 1-16 do jogo (conta/login, latência, adesivos,
+coleção brasileira, skin do adversário, recuperação de senha, i18n,
+arte/front completos) sobre a Beta 343 foi FEITA nesta versão
+(Chess Beta 344 + Admin Beta 345), preservando a API interna
+assinada, os nicks reservados e os endurecimentos da linha
+340-343. Catálogo: 103 entradas/85 IDs, incluindo capas
+Caramelo/Oceano/Estações e Festa Junina/Sakura de preço duplo
+(preços Junina/Sakura ainda a confirmar pelo Gabriel). Compra com
+dinheiro real segue desligada. Painel segue só local na máquina do
+Gabriel até ele mandar abrir servidor. Numeração e cache (?v= +
+CACHE_NAME) subiram juntos: jogo beta344, painel 345.

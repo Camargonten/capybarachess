@@ -27,12 +27,16 @@ import time
 from flask import Blueprint, jsonify, render_template, request, session
 
 from core.config import APP_NAME, APP_VERSION, USING_POSTGRES
-from core.constants import MISSION_DEFINITIONS, SHOP_ITEMS
+from core.constants import MISSION_DEFINITIONS, SHOP_ITEMS  # Ciclo 8: recompensa das missoes
 from core.db import get_db, presence_invisible_value
 from core.metrics import burst_snapshot
 from core.pentacoin import PENTACOIN_ITEMS
-from core.sanitize import as_text as _as_text, safe_int as _safe_int_base
-from core.security import get_csrf_token, rate_limit
+from core.sanitize import (
+    as_text as _as_text,
+    json_dict as _json_dict,  # Ciclo 8: tipo errado nao grava repr
+    safe_int as _safe_int_base,
+)
+from core.security import get_csrf_token, message_has_unsafe_chars, rate_limit
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -41,6 +45,15 @@ _ONLINE_WINDOW_SECONDS = 90
 _VALID_BUG_CATEGORIES = {'bug', 'clock', 'ui', 'network', 'economy', 'other'}
 _VALID_BUG_SEVERITIES = {'low', 'medium', 'high', 'critical'}
 _VALID_BUG_STATUSES = {'open', 'investigating', 'resolved', 'wontfix'}
+# Ciclo 4: limites do Reportar Bug nomeados; as mensagens usam
+# f-string com os numeros (padrao traduzivel do servidor, como a
+# vitrine 'Escolha ate {n} itens.').
+BUG_REPORT_RATE_LIMIT = 10
+BUG_REPORT_RATE_WINDOW_SECONDS = 60
+BUG_REPORT_TITLE_MIN_CHARS = 3
+BUG_REPORT_TITLE_MAX_CHARS = 120
+BUG_REPORT_DESCRIPTION_MIN_CHARS = 5
+BUG_REPORT_DESCRIPTION_MAX_CHARS = 2000
 # Login recente (senha/Google/cadastro) de no maximo 12h: o remember-token
 # restaura sessao por dias sem provar identidade; telemetria completa e
 # escrita administrativa nao podem viver so dele (cookie roubado = painel
@@ -77,8 +90,6 @@ def _parse_utc_ts(raw) -> datetime.datetime | None:
     if isinstance(raw, (bytes, bytearray, memoryview)):
         raw = bytes(raw).decode('utf-8', 'replace')
     text = raw.strip() if isinstance(raw, str) else ''
-    if not text:
-        return None
     if not text:
         return None
     # Normaliza sufixos comuns de ISO/Postgres/SQLite
@@ -233,6 +244,706 @@ def _require_admin_session(conn):
     return username, None
 
 
+# --- Ciclo 11 (latencia painel interno): limpo em SQL + sujo em Python ---
+# Overview/users varriam TODOS os usuarios p/ Python a cada poll de
+# 15 s (5,0 s / 4,4 s a 200 mil contas). SQL puro nao fecha: a
+# semantica em base suja (_safe_int texto/float/BLOB/'inf',
+# _parse_utc_ts tolerante, inventario JSON, lower Unicode, repr de
+# BLOB no payload, presenca duplicada multiplicando o JOIN) nao e
+# expressavel em SQL portatil SQLite x Postgres pelo tradutor.
+# Desenho (auditoria ciclo 11): cada secao define em SQL o que e
+# linha LIMPA — onde a expressao SQL e provadamente igual ao Python
+# atual — agrega/filtra/ordena so as limpas no banco, busca as
+# SUJAS e roda nelas o codigo Python atual, mesclando. Payload
+# identico em base suja. Mescla 344: o ramo sujo roda o _safe_int
+# da 343 (core.sanitize) — coins='inf'/gigante vira o padrao em
+# vez do OverflowError/500 que os ciclos preservavam.
+# Empate de ordenacao fixo por id ASC (a ordem da varredura atual
+# no SQLite; deterministico no Postgres). now e parametro p/ o
+# teste congelar o relogio; a rota passa o now que ja calcula.
+
+
+def _admin_canon_ts_sql(col):
+    """1 so se col e texto 'YYYY-MM-DD' ou 'YYYY-MM-DD HH:MM:SS'
+    valido de calendario, ano >= 0001 — a forma em que datetime()
+    (SQLite normaliza; tradutor PG anula impossivel) devolve a
+    propria entrada e _parse_utc_ts le o mesmo instante. T/Z/
+    offset/fracao/digito unico/impossivel/BLOB caem p/ sujo."""
+    return (
+        f"(CASE WHEN {col} = CAST({col} AS TEXT) "
+        f"AND SUBSTR({col}, 1, 4) >= '0001' "
+        f"AND (datetime({col}) = {col} "
+        f"OR (LENGTH({col}) = 10 "
+        f"AND datetime({col}) = ({col} || ' 00:00:00'))) "
+        f"THEN 1 ELSE 0 END)")
+
+
+def _admin_num_sql(col):
+    """NULL ou inteiro de verdade dentro do int4: onde
+    _safe_int/max(0,...) em Python e a expressao SQL coincidem.
+    Texto '1_000'/'1.9', BLOB e gigante caem p/ sujo."""
+    return (f"({col} IS NULL OR ({col} = CAST({col} AS INTEGER) "
+            f"AND {col} BETWEEN -2147483647 AND 2147483647))")
+
+
+def _admin_txt_sql(col):
+    """NULL ou texto de verdade (BLOB falha a igualdade no SQLite;
+    no Postgres a coluna TEXT sempre passa)."""
+    return f"({col} IS NULL OR {col} = CAST({col} AS TEXT))"
+
+
+def _admin_joined_sql(fields, clean_extra, date_clean=True):
+    """Subquery users LEFT JOIN presenca (JOIN como esta: gemea de
+    presenca multiplica a linha, como hoje) com eff (atividade
+    efetiva canonica: presenca, senao login) e clean calculados
+    UMA vez — repetir a expressao em cada agregado deixava o
+    prototipo mais lento que o atual (auditoria ciclo 11)."""
+    canon_seen = _admin_canon_ts_sql('p.last_seen_at')
+    canon_login = _admin_canon_ts_sql('u.last_login')
+    eff = (
+        f"CASE WHEN {canon_seen} = 1 "
+        f"THEN CASE WHEN LENGTH(p.last_seen_at) = 10 "
+        f"THEN p.last_seen_at || ' 00:00:00' ELSE p.last_seen_at END "
+        f"WHEN (p.last_seen_at IS NULL OR p.last_seen_at = '') "
+        f"AND {canon_login} = 1 "
+        f"THEN CASE WHEN LENGTH(u.last_login) = 10 "
+        f"THEN u.last_login || ' 00:00:00' ELSE u.last_login END "
+        f"ELSE NULL END")
+    if date_clean:
+        date_ok = (
+            f"({canon_seen} = 1 "
+            f"OR ((p.last_seen_at IS NULL OR p.last_seen_at = '') "
+            f"AND ({canon_login} = 1 OR u.last_login IS NULL "
+            f"OR u.last_login = '')))")
+        clean = f"({clean_extra}) AND {date_ok}"
+    else:
+        clean = f"({clean_extra})"
+    return (
+        f"SELECT {fields}, {eff} AS eff, "
+        f"CASE WHEN {clean} THEN 1 ELSE 0 END AS clean "
+        f"FROM users u LEFT JOIN user_presence p "
+        f"ON CAST(p.username AS TEXT) = CAST(u.username AS TEXT)")
+
+
+def _admin_threshold(now, seconds):
+    """Limiar de eff p/ diff_sec <= seconds: com now tendo
+    microssegundos e timestamp de segundo inteiro, vale
+    eff >= floor(now) - seconds (texto canonico compara
+    lexicalmente; futuro entra em active_* e em nenhum
+    inactive_*, como hoje)."""
+    floor = now.replace(microsecond=0)
+    return (floor - datetime.timedelta(seconds=seconds)).strftime(
+        '%Y-%m-%d %H:%M:%S')
+
+
+_ADMIN_USER_FIELDS = (
+    "u.id AS _uid, u.username AS username, "
+    "u.display_name AS display_name, u.coins AS coins, "
+    "u.pentacoins AS pentacoins, u.rating AS rating, "
+    "u.last_login AS last_login, u.google_sub AS google_sub, "
+    "u.is_admin AS is_admin, "
+    "u.presence_invisible AS presence_invisible, "
+    "p.last_seen_at AS last_seen_at")
+# Ciclo 14 (overview, variante A da auditoria de latencia):
+# joined enxuto so p/ o agg agrupado por bucket — o agg nao le
+# username/display/avatar/presenca, so estes campos (eff/clean
+# seguem calculados dentro do joined, como sempre). O joined
+# cheio continua p/ sujos/wallets/users, intocado.
+_ADMIN_AGG_FIELDS = (
+    "u.coins AS coins, u.pentacoins AS pentacoins, "
+    "u.rating AS rating, u.google_sub AS google_sub, "
+    "u.is_admin AS is_admin")
+_ADMIN_COINS_CLAMP = ("CASE WHEN COALESCE(coins, 0) < 0 THEN 0 "
+                      "ELSE COALESCE(coins, 0) END")
+_ADMIN_PENTA_CLAMP = ("CASE WHEN COALESCE(pentacoins, 0) < 0 THEN 0 "
+                      "ELSE COALESCE(pentacoins, 0) END")
+
+
+
+def _admin_coins_from_missions(conn):
+    """Emissao de missoes resgatadas, hibrido limpo/sujo (Ciclo 12).
+
+    Antes: DISTINCT decodificado sobre TODAS as resgatadas (a gemea
+    TEXT+BLOB conta 1x) ordenava a tabela inteira a cada poll.
+    Limpo (username texto de verdade, mission_id inteiro de
+    verdade, claimed NULL ou inteiro de verdade) agrupa direto —
+    a PK (username, mission_id) garante par unico. Sujo roda a
+    consulta antiga so nele; par sujo com mission_id canonico que
+    ja tem linha limpa resgatada do mesmo par nao conta 2x
+    (gemea BLOB da linha limpa). Mescla 344: mission_id='inf'
+    sujo cai no _safe_int da 343 (padrao, sem OverflowError)."""
+    rewards = {m.id: m.reward for m in MISSION_DEFINITIONS}
+    clean = ("(CASE WHEN username IS NOT NULL "
+             "AND username = CAST(username AS TEXT) "
+             "AND mission_id = CAST(mission_id AS INTEGER) "
+             f"AND {_admin_num_sql('claimed')} "
+             "THEN 1 ELSE 0 END)")
+    owners = {}
+    for row in conn.execute(
+            f"SELECT mission_id AS mid, COUNT(*) AS owners "
+            f"FROM missions WHERE {clean} = 1 AND claimed >= 1 "
+            f"GROUP BY mission_id").fetchall():
+        mid = _safe_int(row['mid'])
+        owners[mid] = owners.get(mid, 0) + _safe_int(row['owners'])
+    for row in conn.execute(
+            f"SELECT DISTINCT CAST(username AS TEXT) AS uname, "
+            f"CAST(mission_id AS TEXT) AS mid FROM missions "
+            f"WHERE {clean} = 0 "
+            f"AND COALESCE(CAST(claimed AS INTEGER), 0) >= 1"
+            ).fetchall():
+        uname = row['uname']
+        mid_text = row['mid']
+        # Gemea suja de linha limpa resgatada: so com mission_id
+        # canonico o par decodificado pode ser o mesmo da linha
+        # limpa (' 4 '/'04'/'1.5' sao pares distintos no DISTINCT
+        # antigo e contam a parte, como hoje).
+        if uname is not None and isinstance(mid_text, str) \
+                and mid_text == str(_safe_int(mid_text)) \
+                and conn.execute(
+                    f"SELECT 1 FROM missions "
+                    f"WHERE username = ? AND mission_id = ? "
+                    f"AND {clean} = 1 AND claimed >= 1",
+                    (uname, _safe_int(mid_text))).fetchone():
+            continue
+        mid = _safe_int(mid_text)
+        owners[mid] = owners.get(mid, 0) + 1
+    return sum(rewards.get(mid, 0) * count
+               for mid, count in owners.items())
+
+
+def _admin_games_played_for(conn, names):
+    """games_played so dos nomes dados (IN em lotes de 400), pelo
+    _as_text(username) da 343: BLOB decodificado casa com o CAST
+    AS TEXT do player, como na lista da 343."""
+    counts = {}
+    names = sorted(set(names))
+    for start in range(0, len(names), 400):
+        chunk = names[start:start + 400]
+        marks = ', '.join('?' for _name in chunk)
+        for row in conn.execute(
+                f"SELECT player, COUNT(*) AS cnt FROM ("
+                f"SELECT CAST(white_user AS TEXT) AS player "
+                f"FROM games WHERE white_user IS NOT NULL "
+                f"AND white_user != '' "
+                f"AND CAST(white_user AS TEXT) IN ({marks}) "
+                f"UNION ALL "
+                f"SELECT CAST(black_user AS TEXT) AS player "
+                f"FROM games WHERE black_user IS NOT NULL "
+                f"AND black_user != '' "
+                f"AND CAST(black_user AS TEXT) IN ({marks})"
+                f") t GROUP BY player",
+                (*chunk, *chunk)).fetchall():
+            counts[_as_text(row['player'])] = _safe_int(row['cnt'])
+    return counts
+
+def _admin_overview_users(conn, now):
+    """Secao usuarios/economia do overview sem varrer todos."""
+    clean_extra = " AND ".join((
+        _admin_num_sql('u.coins'), _admin_num_sql('u.pentacoins'),
+        _admin_num_sql('u.rating'), _admin_txt_sql('u.google_sub'),
+        "(u.is_admin IS NULL OR (u.is_admin IN (0, 1, '0', '1') "
+         "AND CAST(u.is_admin AS TEXT) IN ('0', '1')))"))
+    joined = _admin_joined_sql(_ADMIN_USER_FIELDS, clean_extra)
+    thr = {s: _admin_threshold(now, s)
+           for s in (90, 900, 86400, 7 * 86400, 30 * 86400)}
+    # Ciclo 14 (overview variante A, sem decisao do Gabriel):
+    # agg agrupado por bucket em vez de ~10 SUM(CASE WHEN
+    # eff...) + 6 somas de rating. O SQLite achata o joined e
+    # substituia a expressao de eff (com os dois canon de data)
+    # em cada SUM; agrupando, eff e avaliado so no CASE do bk.
+    # bk: 0=online (eff>=90s), 1=<=15m, 2=<=24h, 3=1-7d,
+    # 4=7-30d, 5=>30d, 6=nunca (eff NULL); rb: faixa de rating
+    # 0-5 (mesmos cortes 600/800/1000/1200/1500, NULL=400);
+    # gf/af: google/admin como nos contadores antigos.
+    # Contadores acumulados sao somas de prefixos de bk
+    # (online=bk0, active_15m=bk0+bk1, ..., inactive_1_7d=bk3,
+    # inactive_7_30d=bk4, inactive_30d_plus=bk5, never=bk6) —
+    # payload identico ao agg antigo, provado na fixture suja
+    # de test_ciclo14_back (empates, BLOB, erros). Teto de
+    # retorno 7x6x2x2=168 grupos; base vazia = 0 grupos = tudo
+    # zero/max_coins=0, como o COALESCE antigo. MATERIALIZED
+    # (variante B, -42% no agg) segue decisao do Gabriel: nao
+    # usado aqui nem no _admin_joined_sql (nas outras consultas
+    # materializar regrede — auditoria ciclo 14).
+    joined_slim = _admin_joined_sql(_ADMIN_AGG_FIELDS, clean_extra)
+    _bk = ("CASE WHEN eff IS NULL THEN 6 "
+           "WHEN eff >= ? THEN 0 WHEN eff >= ? THEN 1 "
+           "WHEN eff >= ? THEN 2 WHEN eff >= ? THEN 3 "
+           "WHEN eff >= ? THEN 4 ELSE 5 END")
+    _rb = ("CASE WHEN COALESCE(rating, 400) < 600 THEN 0 "
+           "WHEN COALESCE(rating, 400) < 800 THEN 1 "
+           "WHEN COALESCE(rating, 400) < 1000 THEN 2 "
+           "WHEN COALESCE(rating, 400) < 1200 THEN 3 "
+           "WHEN COALESCE(rating, 400) < 1500 THEN 4 "
+           "ELSE 5 END")
+    _gf = ("CASE WHEN google_sub IS NOT NULL "
+           "AND google_sub <> '' THEN 1 ELSE 0 END")
+    _af = ("CASE WHEN TRIM(CAST(is_admin AS TEXT)) = '1' "
+           "THEN 1 ELSE 0 END")
+    _agg_rows = conn.execute(
+        f"SELECT {_bk} AS bk, {_rb} AS rb, {_gf} AS gf, "
+        f"{_af} AS af, COUNT(*) AS n, "
+        f"SUM({_ADMIN_COINS_CLAMP}) AS coins, "
+        f"MAX({_ADMIN_COINS_CLAMP}) AS maxc, "
+        f"SUM({_ADMIN_PENTA_CLAMP}) AS penta, "
+        f"SUM(CASE WHEN {_ADMIN_PENTA_CLAMP} > 0 "
+        f"THEN 1 ELSE 0 END) AS up "
+        f"FROM ({joined_slim}) AS joined_users "
+        f"WHERE clean = 1 GROUP BY bk, rb, gf, af",
+        (thr[90], thr[900], thr[86400], thr[7 * 86400],
+         thr[30 * 86400]),
+    ).fetchall()
+    _bk_counts = [0] * 7
+    _rb_counts = [0] * 6
+    _agg_total = _agg_google = _agg_admins = 0
+    _agg_coins = _agg_max_coins = _agg_penta = _agg_up = 0
+    for _row in _agg_rows:
+        _n = _safe_int(_row['n'])
+        _bk_counts[_safe_int(_row['bk'])] += _n
+        _rb_counts[_safe_int(_row['rb'])] += _n
+        _agg_total += _n
+        if _safe_int(_row['gf']):
+            _agg_google += _n
+        if _safe_int(_row['af']):
+            _agg_admins += _n
+        _agg_coins += _safe_int(_row['coins'])
+        if _safe_int(_row['maxc']) > _agg_max_coins:
+            _agg_max_coins = _safe_int(_row['maxc'])
+        _agg_penta += _safe_int(_row['penta'])
+        _agg_up += _safe_int(_row['up'])
+    counters = {
+        'online_now': _bk_counts[0],
+        'active_15m': sum(_bk_counts[:2]),
+        'active_24h': sum(_bk_counts[:3]),
+        'active_7d': sum(_bk_counts[:4]),
+        'active_30d': sum(_bk_counts[:5]),
+        'inactive_1_7d': _bk_counts[3],
+        'inactive_7_30d': _bk_counts[4],
+        'inactive_30d_plus': _bk_counts[5],
+        'never_seen': _bk_counts[6],
+        'google_linked': _agg_google,
+        'admins': _agg_admins,
+        'total_coins': _agg_coins,
+        'max_coins': _agg_max_coins,
+        'total_pentacoins': _agg_penta,
+        'users_with_pentacoins': _agg_up,
+    }
+    rating_buckets = {
+        '400-599': _rb_counts[0],
+        '600-799': _rb_counts[1],
+        '800-999': _rb_counts[2],
+        '1000-1199': _rb_counts[3],
+        '1200-1499': _rb_counts[4],
+        '1500+': _rb_counts[5],
+    }
+    total_users = _agg_total
+
+    # Sujas: o loop Python atual, so nelas (inventario e wallets
+    # tem ramo proprio abaixo — sujo de data nao tira a linha das
+    # wallets, e inventario agrupa por valor distinto).
+    dirty_rows = conn.execute(
+        f"SELECT _uid, username, display_name, coins, pentacoins, "
+        f"rating, last_login, google_sub, is_admin, "
+        f"presence_invisible, last_seen_at "
+        f"FROM ({joined}) AS joined_users WHERE clean = 0"
+    ).fetchall()
+    total_users += len(dirty_rows)
+    for row in dirty_rows:
+        coins = max(0, _safe_int(row['coins'], 0))
+        penta = max(0, _safe_int(row['pentacoins'], 0))
+        rating = _safe_int(row['rating'], 400)
+        counters['total_coins'] += coins
+        if coins > counters['max_coins']:
+            counters['max_coins'] = coins
+        counters['total_pentacoins'] += penta
+        if penta > 0:
+            counters['users_with_pentacoins'] += 1
+        if _as_text(row['google_sub']):
+            counters['google_linked'] += 1
+        if _is_admin_value(row['is_admin']):
+            counters['admins'] += 1
+        if rating < 600:
+            rating_buckets['400-599'] += 1
+        elif rating < 800:
+            rating_buckets['600-799'] += 1
+        elif rating < 1000:
+            rating_buckets['800-999'] += 1
+        elif rating < 1200:
+            rating_buckets['1000-1199'] += 1
+        elif rating < 1500:
+            rating_buckets['1200-1499'] += 1
+        else:
+            rating_buckets['1500+'] += 1
+        last_dt = (_parse_utc_ts(row['last_seen_at'])
+                   or _parse_utc_ts(row['last_login']))
+        if last_dt is None:
+            counters['never_seen'] += 1
+        else:
+            diff_sec = max(0, int((now - last_dt).total_seconds()))
+            if diff_sec <= _ONLINE_WINDOW_SECONDS:
+                counters['online_now'] += 1
+            if diff_sec <= 15 * 60:
+                counters['active_15m'] += 1
+            if diff_sec <= 24 * 3600:
+                counters['active_24h'] += 1
+            if diff_sec <= 7 * 86400:
+                counters['active_7d'] += 1
+            if diff_sec <= 30 * 86400:
+                counters['active_30d'] += 1
+            if 24 * 3600 < diff_sec <= 7 * 86400:
+                counters['inactive_1_7d'] += 1
+            elif 7 * 86400 < diff_sec <= 30 * 86400:
+                counters['inactive_7_30d'] += 1
+            elif diff_sec > 30 * 86400:
+                counters['inactive_30d_plus'] += 1
+
+    # Wallets: limpo proprio (sem data). Limpos top-8 no banco;
+    # sujos todos, mescla e reordena por (-score, id).
+    wallet_clean = " AND ".join((
+        "(u.username = CAST(u.username AS TEXT))",
+        _admin_txt_sql('u.display_name'),
+        _admin_num_sql('u.coins'), _admin_num_sql('u.pentacoins'),
+        _admin_num_sql('u.rating')))
+    wallet_joined = _admin_joined_sql(
+        _ADMIN_USER_FIELDS, wallet_clean, date_clean=False)
+    score_sql = f"({_ADMIN_PENTA_CLAMP} * 1000 + {_ADMIN_COINS_CLAMP})"
+    wallet_rows = conn.execute(
+        f"SELECT _uid, username, display_name, coins, pentacoins, "
+        f"rating FROM ({wallet_joined}) AS joined_users "
+        f"WHERE clean = 1 ORDER BY {score_sql} DESC, _uid ASC "
+        f"LIMIT 8").fetchall()
+    wallet_rows += conn.execute(
+        f"SELECT _uid, username, display_name, coins, pentacoins, "
+        f"rating FROM ({wallet_joined}) AS joined_users "
+        f"WHERE clean = 0").fetchall()
+    wallets = []
+    for row in wallet_rows:
+        coins = max(0, _safe_int(row['coins'], 0))
+        penta = max(0, _safe_int(row['pentacoins'], 0))
+        wallets.append((-(penta * 1000 + coins), _safe_int(row['_uid']), {
+            'username': _as_text(row['username']),
+            'display_name': _as_text(row['display_name']) or _as_text(row['username']),
+            'coins': coins,
+            'pentacoins': penta,
+            'rating': _safe_int(row['rating'], 400),
+        }))
+    wallets.sort(key=lambda item: (item[0], item[1]))
+    top_wallets = [wallet for _score, _uid, wallet in wallets[:8]]
+
+    # Ciclo 13 (overview): inventario agrupado por valor distinto
+    # SEM o JOIN de presenca. A gemea TEXT+BLOB multiplicava a
+    # contagem no JOIN antigo; aqui a base conta usuarios e a
+    # correcao soma (c-1) por inventario so quando ha gemea
+    # casada. Gatilho sem consulta extra: total_users neste ponto
+    # e agg.total + sujos = linhas do JOIN users x presenca
+    # (SUM max(1,c(u))); igual a soma da base (nº de usuarios)
+    # <=> nenhuma gemea casada. Diferente: 1 consulta agregada
+    # (a chave da gemea nunca vem p/ Python — CAST de BLOB
+    # invalido levantaria no fetch onde o JOIN nao levantava).
+    # Payload identico: n(grupo) = SUM max(1,c) = base + extra,
+    # first_id nao muda com a multiplicacao, ordem dos grupos e
+    # erros de parse os mesmos. No PG a PK impede gemea e a
+    # extra nunca roda. Corrida cadastro+gemea entre as secoes
+    # pode pular a correcao num poll (telemetria; proximo corrige).
+    total_unlocked_items = 0
+    catalog_value_coins = 0
+    catalog_value_penta = 0
+    item_counts = {}
+    item_first = {}
+    _inv_rows = conn.execute(
+        "SELECT inventory, COUNT(*) AS n, MIN(id) AS first_id "
+        "FROM users GROUP BY inventory").fetchall()
+    _inv_extra = {}
+    if sum(_safe_int(r['n']) for r in _inv_rows) != total_users:
+        for _er in conn.execute(
+                "SELECT u.inventory AS inventory, "
+                "SUM(d.c - 1) AS extra FROM users u "
+                "JOIN (SELECT CAST(username AS TEXT) AS k, "
+                "COUNT(*) AS c FROM user_presence "
+                "GROUP BY CAST(username AS TEXT) "
+                "HAVING COUNT(*) > 1) d "
+                "ON CAST(u.username AS TEXT) = d.k "
+                "GROUP BY u.inventory").fetchall():
+            _inv_extra[_er['inventory']] = _safe_int(_er['extra'])
+    for row in _inv_rows:
+        n = _safe_int(row['n']) + _inv_extra.get(row['inventory'], 0)
+        first_id = _safe_int(row['first_id'])
+        try:
+            inv = json.loads(_as_text(row['inventory']) or '[]')
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(inv, list):
+            continue
+        seen_inv = set()
+        for pos, item_id in enumerate(inv):
+            if isinstance(item_id, str) and item_id \
+                    and item_id not in seen_inv:
+                seen_inv.add(item_id)
+                total_unlocked_items += n
+                item_counts[item_id] = item_counts.get(item_id, 0) + n
+                first = (first_id, pos)
+                if item_id not in item_first or first < item_first[item_id]:
+                    item_first[item_id] = first
+                if item_id in SHOP_ITEMS:
+                    catalog_value_coins += \
+                        _safe_int(SHOP_ITEMS[item_id], 0) * n
+                elif item_id in PENTACOIN_ITEMS:
+                    catalog_value_penta += \
+                        _safe_int(PENTACOIN_ITEMS[item_id], 0) * n
+    top_items = sorted(
+        [
+            {
+                'item_id': k,
+                'owners': v,
+                'currency': ('pentacoin' if k in PENTACOIN_ITEMS
+                             else 'camarcoin'),
+                'price': PENTACOIN_ITEMS.get(k, SHOP_ITEMS.get(k, 0)),
+            }
+            for k, v in item_counts.items()
+        ],
+        key=lambda x: (-x['owners'], item_first[x['item_id']]),
+    )[:10]
+
+    return {
+        'total_users': total_users,
+        'rating_buckets': rating_buckets,
+        'top_wallets': top_wallets,
+        'top_items': top_items,
+        'total_unlocked_items': total_unlocked_items,
+        'catalog_value_coins': catalog_value_coins,
+        'catalog_value_penta': catalog_value_penta,
+        **counters,
+    }
+
+
+def _admin_user_entry(row, now):
+    """Linha do payload de users com as leituras da 343 (_as_text
+    decodifica BLOB em vez da repr str(b'...'))."""
+    uname = _as_text(row['username'])
+    dname = _as_text(row['display_name']) or uname
+    last_dt = (_parse_utc_ts(row['last_seen_at'])
+               or _parse_utc_ts(row['last_login']))
+    diff_sec = (max(0, int((now - last_dt).total_seconds()))
+                if last_dt else None)
+    is_online = diff_sec is not None and diff_sec <= _ONLINE_WINDOW_SECONDS
+    return {
+        'username': uname,
+        'display_name': dname,
+        'online': is_online,
+        # Leitura unica de privacidade: 'False'/0.0/BLOB nao invertem.
+        'invisible': presence_invisible_value(row['presence_invisible']),
+        'last_seen_at': (last_dt.strftime('%Y-%m-%d %H:%M:%S UTC')
+                         if last_dt else ''),
+        'inactive_seconds': diff_sec,
+        'inactive_label': _format_inactivity(diff_sec, is_online),
+        'rating': _safe_int(row['rating'], 400),
+        'coins': max(0, _safe_int(row['coins'], 0)),
+        'pentacoins': max(0, _safe_int(row['pentacoins'], 0)),
+        'games_played': 0,
+        'google_linked': bool(_as_text(row['google_sub'])),
+        'is_admin': _is_admin_value(row['is_admin']),
+        'country_code': _as_text(row['country_code']),
+        '_uid': _safe_int(row['_uid']),
+    }
+
+
+def _admin_user_matches(entry, filter_mode, query_text):
+    """Filtro/busca atuais em Python (ramo sujo)."""
+    if query_text and query_text not in entry['username'].lower() \
+            and query_text not in entry['display_name'].lower():
+        return False
+    diff_sec = entry['inactive_seconds']
+    is_online = entry['online']
+    if filter_mode == 'online' and not is_online:
+        return False
+    if filter_mode == 'inactive' and is_online:
+        return False
+    if filter_mode == 'inactive_24h' and (
+            is_online or diff_sec is None or diff_sec > 24 * 3600):
+        return False
+    if filter_mode == 'inactive_7d' and (
+            diff_sec is None or diff_sec <= 24 * 3600
+            or diff_sec > 7 * 86400):
+        return False
+    if filter_mode == 'inactive_30d' and (
+            diff_sec is None or diff_sec <= 7 * 86400):
+        return False
+    if filter_mode == 'never' and diff_sec is not None:
+        return False
+    return True
+
+
+_ADMIN_GAMES_COUNTS_SQL = (
+    "SELECT player, COUNT(*) AS cnt FROM ("
+    "SELECT CAST(white_user AS TEXT) AS player FROM games "
+    "WHERE white_user IS NOT NULL AND white_user != '' "
+    "UNION ALL "
+    "SELECT CAST(black_user AS TEXT) AS player FROM games "
+    "WHERE black_user IS NOT NULL AND black_user != ''"
+    ") t GROUP BY player")
+
+
+def _admin_users_page(conn, now, filter_mode, query_text, sort_by, limit):
+    """Pagina de users: candidatos limpos ordenados no banco
+    (<= limit bastam: sujo so desloca), sujos filtrados em Python,
+    mescla com a chave atual + desempate id, corta limit."""
+    clean_parts = [
+        "(u.username = CAST(u.username AS TEXT))",
+        _admin_txt_sql('u.display_name'),
+        _admin_txt_sql('u.google_sub'),
+        _admin_txt_sql('u.country_code'),
+        _admin_num_sql('u.coins'), _admin_num_sql('u.pentacoins'),
+        _admin_num_sql('u.rating'),
+        "(u.is_admin IS NULL OR (u.is_admin IN (0, 1, '0', '1') "
+        "AND CAST(u.is_admin AS TEXT) IN ('0', '1')))",
+        "(u.presence_invisible IS NULL "
+        "OR u.presence_invisible IN (0, 1, '0', '1') "
+        "OR CAST(u.presence_invisible AS TEXT) IN ('', 'false'))",
+    ]
+    search_where = ''
+    search_params = []
+    if query_text:
+        if query_text.isascii():
+            # So İ/K tem lower() contendo ASCII sem ser ASCII —
+            # linha com eles e suja; o resto casa com LOWER/LIKE
+            # escapado nos dois bancos.
+            clean_parts.append(
+                "(u.username NOT LIKE '%İ%' "
+                "AND u.username NOT LIKE '%K%' "
+                "AND COALESCE(u.display_name, '') NOT LIKE '%İ%' "
+                "AND COALESCE(u.display_name, '') NOT LIKE '%K%')")
+            pattern = '%' + query_text.replace(
+                '\\', '\\\\').replace('%', '\\%').replace(
+                '_', '\\_') + '%'
+            search_where = (
+                "AND (LOWER(username) LIKE ? ESCAPE '\\' "
+                "OR LOWER(COALESCE(NULLIF(display_name, ''), "
+                "username)) LIKE ? ESCAPE '\\') ")
+            search_params = [pattern, pattern]
+        else:
+            # Busca nao-ASCII: linha com username/display nao-ASCII
+            # e suja (LENGTH chars x bytes via CAST AS BLOB, que o
+            # tradutor vira convert_to); limpa ASCII nao casa.
+            clean_parts.append(
+                "(LENGTH(u.username) "
+                "= LENGTH(CAST(u.username AS BLOB)) "
+                "AND (u.display_name IS NULL "
+                "OR LENGTH(u.display_name) "
+                "= LENGTH(CAST(u.display_name AS BLOB))))")
+            search_where = "AND 1 = 0 "
+    fields = _ADMIN_USER_FIELDS + ", u.country_code AS country_code"
+    joined = _admin_joined_sql(fields, " AND ".join(clean_parts))
+
+    thr90 = _admin_threshold(now, 90)
+    thr24h = _admin_threshold(now, 86400)
+    thr7d = _admin_threshold(now, 7 * 86400)
+    # inactive_30d hoje e diff > 7d (nao 30d) — manter.
+    filter_sql = {
+        'online': ("AND eff >= ? ", [thr90]),
+        'inactive': ("AND (eff IS NULL OR eff < ?) ", [thr90]),
+        'inactive_24h': ("AND eff >= ? AND eff < ? ",
+                         [thr24h, thr90]),
+        'inactive_7d': ("AND eff >= ? AND eff < ? ",
+                        [thr7d, thr24h]),
+        'inactive_30d': ("AND eff < ? ", [thr7d]),
+        'never': ("AND eff IS NULL ", []),
+    }.get(filter_mode, ('', []))
+    floor_text = now.replace(microsecond=0).strftime('%Y-%m-%d %H:%M:%S')
+    capped_eff = (f"CASE WHEN eff > '{floor_text}' "
+                  f"THEN '{floor_text}' ELSE eff END")
+    order_sql = {
+        'inactivity': f"(eff IS NULL) DESC, {capped_eff} ASC, _uid ASC",
+        'rating': "COALESCE(rating, 400) DESC, _uid ASC",
+        'coins': f"{_ADMIN_COINS_CLAMP} DESC, _uid ASC",
+        'pentacoins': f"{_ADMIN_PENTA_CLAMP} DESC, _uid ASC",
+        'games': "games_played DESC, _uid ASC",
+    }.get(sort_by,
+          f"(eff IS NULL) ASC, {capped_eff} DESC, _uid ASC")
+    games_join = ''
+    games_field = ''
+    if sort_by == 'games':
+        # Agrupamento de partidas so nesta ordenacao (scan no
+        # banco, retorno pequeno) — residuo assumido.
+        games_join = (f"LEFT JOIN ({_ADMIN_GAMES_COUNTS_SQL}) "
+                      f"AS game_counts "
+                      f"ON game_counts.player = joined_users.username ")
+        games_field = ", COALESCE(game_counts.cnt, 0) AS games_played"
+    select_fields = ("_uid, username, display_name, coins, "
+                     "pentacoins, rating, last_login, google_sub, "
+                     "is_admin, country_code, presence_invisible, "
+                     "last_seen_at")
+    clean_rows = conn.execute(
+        f"SELECT {select_fields}{games_field}, "
+        f"COUNT(*) OVER () AS total_clean "
+        f"FROM ({joined}) AS joined_users {games_join}"
+        f"WHERE clean = 1 {search_where}{filter_sql[0]}"
+        f"ORDER BY {order_sql} LIMIT ?",
+        (*search_params, *filter_sql[1], limit)).fetchall()
+    total_clean = (_safe_int(clean_rows[0]['total_clean'])
+                   if clean_rows else 0)
+    entries = []
+    for row in clean_rows:
+        entry = _admin_user_entry(row, now)
+        if sort_by == 'games':
+            entry['games_played'] = _safe_int(row['games_played'])
+        entries.append(entry)
+    # Ciclo 12: ramo sujo SEM o JOIN de partidas — com linha suja
+    # presente ele agrupava todas as partidas de novo (~200 ms a
+    # 100 mil partidas). games_played das sujas que casaram vem
+    # depois, pela consulta IN em lotes; o agrupamento inteiro
+    # roda 1x, so no ramo limpo que ordena por ele.
+    dirty_rows = conn.execute(
+        f"SELECT {select_fields} "
+        f"FROM ({joined}) AS joined_users "
+        f"WHERE clean = 0").fetchall()
+    dirty_matched = 0
+    dirty_entries = []
+    for row in dirty_rows:
+        entry = _admin_user_entry(row, now)
+        if _admin_user_matches(entry, filter_mode, query_text):
+            dirty_matched += 1
+            dirty_entries.append(entry)
+    if sort_by == 'games' and dirty_entries:
+        counts = _admin_games_played_for(
+            conn, [entry['username'] for entry in dirty_entries])
+        for entry in dirty_entries:
+            entry['games_played'] = counts.get(entry['username'], 0)
+    entries.extend(dirty_entries)
+
+    if sort_by == 'inactivity':
+        entries.sort(key=lambda u: (
+            0 if u['inactive_seconds'] is None else 1,
+            -(u['inactive_seconds'] or 0), u['_uid']))
+    elif sort_by == 'rating':
+        entries.sort(key=lambda u: (-u['rating'], u['_uid']))
+    elif sort_by == 'coins':
+        entries.sort(key=lambda u: (-u['coins'], u['_uid']))
+    elif sort_by == 'pentacoins':
+        entries.sort(key=lambda u: (-u['pentacoins'], u['_uid']))
+    elif sort_by == 'games':
+        entries.sort(key=lambda u: (-u['games_played'], u['_uid']))
+    else:
+        entries.sort(key=lambda u: (
+            u['inactive_seconds'] is None,
+            u['inactive_seconds']
+            if u['inactive_seconds'] is not None else 10 ** 12,
+            u['_uid']))
+    page = entries[:limit]
+
+    if sort_by != 'games' and page:
+        # games_played so p/ a pagina (<=200), pelos indices cast
+        # existentes; busca pelo _as_text(username) da 343. Fora
+        # de sort=games nao agrupa todas
+        # as partidas.
+        counts = _admin_games_played_for(
+            conn, [entry['username'] for entry in page])
+        for entry in page:
+            entry['games_played'] = counts.get(entry['username'], 0)
+    for entry in page:
+        del entry['_uid']
+    return total_clean + dirty_matched, page
+
+
 @admin_bp.route('/admin', methods=['GET'])
 @rate_limit(max_requests=60, window_seconds=60)
 def admin_panel():
@@ -294,138 +1005,33 @@ def admin_overview():
         conn.execute('SELECT 1').fetchone()
         db_latency_ms = round((time.monotonic() - db_t0) * 1000.0, 2)
 
-        # 1) Usuarios: presenca, inatividade, ratings e saldos
-        user_rows = conn.execute(
-            """
-            SELECT u.username, u.display_name, u.coins, u.pentacoins, u.rating,
-                   u.inventory, u.last_login, u.google_sub, u.is_admin,
-                   p.last_seen_at
-            FROM users u
-            LEFT JOIN user_presence p
-              ON CAST(p.username AS TEXT) = CAST(u.username AS TEXT)
-            """
-        ).fetchall()
-
-        total_users = len(user_rows)
-        online_now = 0
-        active_15m = 0
-        active_24h = 0
-        active_7d = 0
-        active_30d = 0
-        inactive_1_7d = 0
-        inactive_7_30d = 0
-        inactive_30d_plus = 0
-        never_seen = 0
-        google_linked_users = 0
-        admin_users = 0
-
-        total_coins = 0
-        max_coins = 0
-        total_pentacoins = 0
-        users_with_pentacoins = 0
-        total_unlocked_items = 0
-        catalog_value_coins = 0
-        catalog_value_penta = 0
-        item_counts: dict[str, int] = {}
-        wallets = []
-
-        rating_buckets = {
-            '400-599': 0,
-            '600-799': 0,
-            '800-999': 0,
-            '1000-1199': 0,
-            '1200-1499': 0,
-            '1500+': 0,
-        }
-
-        for row in user_rows:
-            coins = max(0, _safe_int(row['coins'], 0))
-            penta = max(0, _safe_int(row['pentacoins'], 0))
-            rating = _safe_int(row['rating'], 400)
-            total_coins += coins
-            if coins > max_coins:
-                max_coins = coins
-            total_pentacoins += penta
-            if penta > 0:
-                users_with_pentacoins += 1
-            if _as_text(row['google_sub']):
-                google_linked_users += 1
-            if _is_admin_value(row['is_admin']):
-                admin_users += 1
-
-            wallets.append({
-                'username': _as_text(row['username']),
-                'display_name': _as_text(row['display_name']) or _as_text(row['username']),
-                'coins': coins,
-                'pentacoins': penta,
-                'rating': rating,
-            })
-
-            if rating < 600:
-                rating_buckets['400-599'] += 1
-            elif rating < 800:
-                rating_buckets['600-799'] += 1
-            elif rating < 1000:
-                rating_buckets['800-999'] += 1
-            elif rating < 1200:
-                rating_buckets['1000-1199'] += 1
-            elif rating < 1500:
-                rating_buckets['1200-1499'] += 1
-            else:
-                rating_buckets['1500+'] += 1
-
-            try:
-                inv = json.loads(_as_text(row['inventory']) or '[]')
-                if isinstance(inv, list):
-                    seen_inv = set()
-                    for item_id in inv:
-                        if isinstance(item_id, str) and item_id and item_id not in seen_inv:
-                            seen_inv.add(item_id)
-                            total_unlocked_items += 1
-                            item_counts[item_id] = item_counts.get(item_id, 0) + 1
-                            if item_id in SHOP_ITEMS:
-                                catalog_value_coins += _safe_int(SHOP_ITEMS[item_id], 0)
-                            elif item_id in PENTACOIN_ITEMS:
-                                catalog_value_penta += _safe_int(PENTACOIN_ITEMS[item_id], 0)
-            except (TypeError, ValueError):
-                pass
-
-            last_dt = _parse_utc_ts(row['last_seen_at']) or _parse_utc_ts(row['last_login'])
-            if last_dt is None:
-                never_seen += 1
-            else:
-                diff_sec = max(0, int((now - last_dt).total_seconds()))
-                if diff_sec <= _ONLINE_WINDOW_SECONDS:
-                    online_now += 1
-                if diff_sec <= 15 * 60:
-                    active_15m += 1
-                if diff_sec <= 24 * 3600:
-                    active_24h += 1
-                if diff_sec <= 7 * 86400:
-                    active_7d += 1
-                if diff_sec <= 30 * 86400:
-                    active_30d += 1
-                if 24 * 3600 < diff_sec <= 7 * 86400:
-                    inactive_1_7d += 1
-                elif 7 * 86400 < diff_sec <= 30 * 86400:
-                    inactive_7_30d += 1
-                elif diff_sec > 30 * 86400:
-                    inactive_30d_plus += 1
-
-        wallets.sort(key=lambda w: (w['pentacoins'] * 1000 + w['coins']), reverse=True)
-        top_items = sorted(
-            [
-                {
-                    'item_id': k,
-                    'owners': v,
-                    'currency': 'pentacoin' if k in PENTACOIN_ITEMS else 'camarcoin',
-                    'price': PENTACOIN_ITEMS.get(k, SHOP_ITEMS.get(k, 0)),
-                }
-                for k, v in item_counts.items()
-            ],
-            key=lambda x: x['owners'],
-            reverse=True,
-        )[:10]
+        # 1) Usuarios: presenca, inatividade, ratings e saldos.
+        # Ciclo 11 (latencia): limpo em SQL + sujo em Python
+        # (_admin_overview_users) — payload identico em base suja,
+        # sem transferir todos os usuarios a cada poll.
+        _users = _admin_overview_users(conn, now)
+        total_users = _users['total_users']
+        online_now = _users['online_now']
+        active_15m = _users['active_15m']
+        active_24h = _users['active_24h']
+        active_7d = _users['active_7d']
+        active_30d = _users['active_30d']
+        inactive_1_7d = _users['inactive_1_7d']
+        inactive_7_30d = _users['inactive_7_30d']
+        inactive_30d_plus = _users['inactive_30d_plus']
+        never_seen = _users['never_seen']
+        google_linked_users = _users['google_linked']
+        admin_users = _users['admins']
+        total_coins = _users['total_coins']
+        max_coins = _users['max_coins']
+        total_pentacoins = _users['total_pentacoins']
+        users_with_pentacoins = _users['users_with_pentacoins']
+        total_unlocked_items = _users['total_unlocked_items']
+        catalog_value_coins = _users['catalog_value_coins']
+        catalog_value_penta = _users['catalog_value_penta']
+        rating_buckets = _users['rating_buckets']
+        wallets = _users['top_wallets']
+        top_items = _users['top_items']
 
         # 2) Partidas ao vivo, fila e historico
         live_rows = conn.execute(
@@ -434,7 +1040,7 @@ def admin_overview():
                    time_initial, time_increment, status, created_at
             FROM games
             WHERE CAST(status AS TEXT) IN ('active', 'waiting')
-            ORDER BY CAST(created_at AS TEXT) DESC
+            ORDER BY (CAST(created_at AS TEXT) IS NULL) ASC, CAST(created_at AS TEXT) DESC
             LIMIT 40
             """
         ).fetchall()
@@ -467,6 +1073,8 @@ def admin_overview():
             (cutoff_24h, cutoff_7d, cutoff_24h, cutoff_24h, cutoff_24h, cutoff_24h),
         ).fetchone()
 
+        # Ciclo 8 (P1): game_aborts nao tem created_at — a coluna
+        # real e aborted_at (core/db.py); a rota era 500 sempre.
         aborts_24h = _safe_int(
             conn.execute(
                 "SELECT COUNT(*) AS c FROM game_aborts WHERE CAST(aborted_at AS TEXT) >= ?",
@@ -526,15 +1134,15 @@ def admin_overview():
         coins_from_games = _safe_int(
             conn.execute("SELECT COALESCE(SUM(amount), 0) AS s FROM game_coin_awards").fetchone()['s']
         )
-        # mission_awards nao guarda valor: soma recompensa da definicao
-        # atual por missao resgatada (SUM(amount) era coluna inexistente
-        # e derrubava o overview inteiro com 500).
-        _mission_rewards = {m.id: m.reward for m in MISSION_DEFINITIONS}
-        coins_from_missions = sum(
-            _mission_rewards.get(_safe_int(r['mission_id']), 0) * _safe_int(r['cnt'])
-            for r in conn.execute(
-                "SELECT mission_id, COUNT(*) AS cnt FROM mission_awards "
-                "GROUP BY mission_id").fetchall())
+        # Ciclo 8 (P1): mission_awards nao tem amount (so registra a
+        # conclusao). Emissao de missoes = recompensa das missoes
+        # RESGATADAS (missions.claimed >= 1, mesma regra do resgate;
+        # gemea TEXT+BLOB conta 1x pelo DISTINCT decodificado),
+        # derivada de MISSION_DEFINITIONS. Diarias/diplomas fora,
+        # como no campo original (so missoes classicas).
+        # Ciclo 12: hibrido limpo/sujo (helper acima), payload
+        # identico sem DISTINCT sobre as limpas.
+        coins_from_missions = _admin_coins_from_missions(conn)
         pentacoins_granted = _safe_int(
             conn.execute("SELECT COALESCE(SUM(amount), 0) AS s FROM pentacoin_grants").fetchone()['s']
         )
@@ -566,10 +1174,16 @@ def admin_overview():
             FROM bug_reports
             """
         ).fetchone()
-        # message_reports nao tem coluna status (idem 500): denuncia
-        # registrada e pendente ate existir fluxo de resolucao.
-        msg_rep_total = _safe_int(conn.execute(
-            "SELECT COUNT(*) AS c FROM message_reports").fetchone()['c'])
+        # Ciclo 8 (P1): message_reports nao tem status (sem triagem
+        # no schema) — toda denuncia gravada aguarda o admin, entao
+        # pending = total. Campo mantido p/ o front do painel;
+        # coluna de triagem seria migracao/decisao de schema.
+        msg_rep_row = conn.execute(
+            """
+            SELECT COUNT(*) AS total, COUNT(*) AS pending_cnt
+            FROM message_reports
+            """
+        ).fetchone()
 
         # 6) Seguranca & sessoes
         sec_rows = conn.execute(
@@ -645,7 +1259,7 @@ def admin_overview():
             'total_unlocked_items': total_unlocked_items,
             'catalog_value_coins': catalog_value_coins,
             'catalog_value_pentacoins': catalog_value_penta,
-            'top_wallets': wallets[:8],
+            'top_wallets': wallets,
             'top_items': top_items,
         },
         'reports': {
@@ -654,8 +1268,8 @@ def admin_overview():
             'bugs_investigating': _safe_int(bug_row['inv_cnt']),
             'bugs_resolved': _safe_int(bug_row['res_cnt']),
             'bugs_critical_open': _safe_int(bug_row['crit_cnt']),
-            'message_reports_total': msg_rep_total,
-            'message_reports_pending': msg_rep_total,
+            'message_reports_total': _safe_int(msg_rep_row['total']),
+            'message_reports_pending': _safe_int(msg_rep_row['pending_cnt']),
         },
         'system': {
             'app_name': APP_NAME,
@@ -690,87 +1304,15 @@ def admin_users_list():
         if err:
             return err
 
-        rows = conn.execute(
-            """
-            SELECT u.username, u.display_name, u.coins, u.pentacoins, u.rating,
-                   u.last_login, u.google_sub, u.is_admin, u.country_code,
-                   u.presence_invisible, p.last_seen_at
-            FROM users u
-            LEFT JOIN user_presence p
-              ON CAST(p.username AS TEXT) = CAST(u.username AS TEXT)
-            """
-        ).fetchall()
-
-        game_counts_rows = conn.execute(
-            """
-            SELECT player, COUNT(*) AS cnt FROM (
-                SELECT CAST(white_user AS TEXT) AS player FROM games WHERE white_user IS NOT NULL AND white_user != ''
-                UNION ALL
-                SELECT CAST(black_user AS TEXT) AS player FROM games WHERE black_user IS NOT NULL AND black_user != ''
-            ) t
-            GROUP BY player
-            """
-        ).fetchall()
-        games_by_user = {_as_text(r['player']): _safe_int(r['cnt']) for r in game_counts_rows}
-
-    users_out = []
-    for row in rows:
-        uname = _as_text(row['username'])
-        dname = _as_text(row['display_name']) or uname
-        if query_text and query_text not in uname.lower() and query_text not in dname.lower():
-            continue
-
-        last_dt = _parse_utc_ts(row['last_seen_at']) or _parse_utc_ts(row['last_login'])
-        diff_sec = max(0, int((now - last_dt).total_seconds())) if last_dt else None
-        is_online = diff_sec is not None and diff_sec <= _ONLINE_WINDOW_SECONDS
-
-        if filter_mode == 'online' and not is_online:
-            continue
-        if filter_mode == 'inactive' and is_online:
-            continue
-        if filter_mode == 'inactive_24h' and (is_online or diff_sec is None or diff_sec > 24 * 3600):
-            continue
-        if filter_mode == 'inactive_7d' and (diff_sec is None or diff_sec <= 24 * 3600 or diff_sec > 7 * 86400):
-            continue
-        if filter_mode == 'inactive_30d' and (diff_sec is None or diff_sec <= 7 * 86400):
-            continue
-        if filter_mode == 'never' and diff_sec is not None:
-            continue
-
-        users_out.append({
-            'username': uname,
-            'display_name': dname,
-            'online': is_online,
-            # Leitura unica de privacidade: 'False'/0.0/BLOB nao invertem.
-            'invisible': presence_invisible_value(row['presence_invisible']),
-            'last_seen_at': last_dt.strftime('%Y-%m-%d %H:%M:%S UTC') if last_dt else '',
-            'inactive_seconds': diff_sec,
-            'inactive_label': _format_inactivity(diff_sec, is_online),
-            'rating': _safe_int(row['rating'], 400),
-            'coins': max(0, _safe_int(row['coins'], 0)),
-            'pentacoins': max(0, _safe_int(row['pentacoins'], 0)),
-            'games_played': games_by_user.get(uname, 0),
-            'google_linked': bool(_as_text(row['google_sub'])),
-            'is_admin': _is_admin_value(row['is_admin']),
-            'country_code': _as_text(row['country_code']),
-        })
-
-    if sort_by == 'inactivity':
-        users_out.sort(key=lambda u: (u['inactive_seconds'] is None, u['inactive_seconds'] or 0), reverse=True)
-    elif sort_by == 'rating':
-        users_out.sort(key=lambda u: u['rating'], reverse=True)
-    elif sort_by == 'coins':
-        users_out.sort(key=lambda u: u['coins'], reverse=True)
-    elif sort_by == 'pentacoins':
-        users_out.sort(key=lambda u: u['pentacoins'], reverse=True)
-    elif sort_by == 'games':
-        users_out.sort(key=lambda u: u['games_played'], reverse=True)
-    else:
-        users_out.sort(key=lambda u: (u['inactive_seconds'] is None, u['inactive_seconds'] if u['inactive_seconds'] is not None else 10**12))
+        # Ciclo 11 (latencia): candidatos limpos no banco + sujos
+        # em Python (_admin_users_page); games_played so p/ a
+        # pagina fora de sort=games. Payload identico em base suja.
+        total_matched, users_out = _admin_users_page(
+            conn, now, filter_mode, query_text, sort_by, limit)
 
     return jsonify({
-        'total_matched': len(users_out),
-        'users': users_out[:limit],
+        'total_matched': total_matched,
+        'users': users_out,
     })
 
 
@@ -915,17 +1457,20 @@ def admin_bug_update_status(bug_id: int):
 @admin_bp.route('/bug-reports', methods=['POST'])
 # by_ip alem da conta: alts do mesmo endereco nao somam 10/min cada
 # para inundar a fila e empurrar relato legitimo para fora da lista.
-@rate_limit(max_requests=10, window_seconds=60, by_ip=True)
+@rate_limit(max_requests=BUG_REPORT_RATE_LIMIT,
+            window_seconds=BUG_REPORT_RATE_WINDOW_SECONDS, by_ip=True)
 def submit_bug_report():
-    """Permite que usuarios logados enviem relatorios de bugs para o painel.
-    Acesso: logado (conta existente); CSRF/same-origin da guarda global."""
+    """Reportar Bug: envia relatorio ao painel. Acesso: logado
+    (conta existente; so o proprio relato); CSRF/same-origin da
+    guarda global."""
     username = session.get('username')
     if not isinstance(username, str) or not username:
         return jsonify({'error': 'Entre na sua conta para continuar.'}), 401
 
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        data = {}
+    data = _json_dict(request.get_json(silent=True))
+    # Tipo errado e 400 (343 _strict_text), nao repr gravada nem
+    # '' silencioso; texto livre passa pela redacao de segredo/
+    # controles da 343 antes de gravar.
     fields = {name: _strict_text(data, name) for name in (
         'title', 'description', 'category', 'severity',
         'page_context', 'app_version')}
@@ -940,12 +1485,14 @@ def submit_bug_report():
     user_agent = _CONTROL_OR_BIDI_RE.sub(
         '', request.headers.get('User-Agent') or '').strip()[:240]
 
-    if len(title) < 3 or len(title) > 120:
-        return jsonify({'error': 'Título do relatório deve ter entre 3 e 120 caracteres.'}), 400
-    if len(description) < 5 or len(description) > 2000:
-        return jsonify({'error': 'Descrição deve ter entre 5 e 2000 caracteres.'}), 400
-    # Valor desconhecido segue coagido (cliente antigo nao quebra);
-    # tipo errado ja foi recusado acima.
+    if len(title) < BUG_REPORT_TITLE_MIN_CHARS or len(title) > BUG_REPORT_TITLE_MAX_CHARS:
+        return jsonify({'error': f'Título do relatório deve ter entre {BUG_REPORT_TITLE_MIN_CHARS} e {BUG_REPORT_TITLE_MAX_CHARS} caracteres.'}), 400
+    if len(description) < BUG_REPORT_DESCRIPTION_MIN_CHARS or len(description) > BUG_REPORT_DESCRIPTION_MAX_CHARS:
+        return jsonify({'error': f'Descrição deve ter entre {BUG_REPORT_DESCRIPTION_MIN_CHARS} e {BUG_REPORT_DESCRIPTION_MAX_CHARS} caracteres.'}), 400
+    # Ciclo 11 (adversarial P3): Cf que a limpeza da 343 nao tirou
+    # (ex.: zero-width) ainda recusa, como nos chats.
+    if message_has_unsafe_chars(title) or message_has_unsafe_chars(description):
+        return jsonify({'error': 'Mensagem inválida.'}), 400
     if category not in _VALID_BUG_CATEGORIES:
         category = 'other'
     if severity not in _VALID_BUG_SEVERITIES:

@@ -48,7 +48,7 @@ import chess
 import chess.engine
 
 from core.engine import ENGINE_SLOTS, engine_version_fingerprint, stockfish_engine  # Beta 289 (500#352)
-from core.opening_book import book_info, opening_book_stats
+from core.opening_book import book_info, opening_book_stats, warm_opening_book
 from core.metrics import record_counter  # Beta 226 (500#220): contadores por área
 
 logger = logging.getLogger("capybara_analysis")
@@ -759,6 +759,21 @@ def _terminal_evaluation(board: chess.Board) -> dict:
 # tratada antes de qualquer fallback.
 _HEURISTIC_CP = {chess.PAWN: 100, chess.KNIGHT: 320, chess.BISHOP: 330,
                  chess.ROOK: 500, chess.QUEEN: 900, chess.KING: 0}
+
+
+def _cheap_evaluation(board) -> dict:
+    """Ciclo 2: avaliacao so de material (~0,03 ms) para quando ate a
+    heuristica nao cabe mais no orcamento da analise. Marcada
+    estimated; o refinamento a prioriza se sobrar orcamento."""
+    if board.is_game_over():
+        return _terminal_evaluation(board)
+    cp = 0
+    for piece in board.piece_map().values():
+        value = _HEURISTIC_CP[piece.piece_type]
+        cp += value if piece.color == chess.WHITE else -value
+    return {'cp': cp, 'mate': None, 'win_white': expected_white(cp, None),
+            'candidates': [], 'depth': None, 'seconds': 0.0,
+            'multipv': 0, 'estimated': True}
 
 
 def _claimable_draw(board) -> bool:
@@ -11910,6 +11925,31 @@ def analyze_game(moves_uci, seconds_per_position=0.6, total_budget=None,
         board.push(move)
         boards.append(board.copy())
 
+    # Ciclo 4: warm-up do livro ANTES do relogio — a carga unica
+    # fria (leitura/validacao do banco) nao e custo desta partida;
+    # dentro do orcamento ela degradava a 1a analise pos-deploy e
+    # quebrava o determinismo frio x quente (test_beta141). As
+    # features da partida seguem dentro do orcamento (ciclo 2).
+    warm_opening_book()
+    budget_config = analysis_budget_config()
+    if total_budget is None:
+        seconds_per_position = _finite_positive(seconds_per_position, 0.6)
+        total_budget = min(
+            budget_config['total_budget_seconds'],
+            max(2.0, len(boards) * seconds_per_position * 1.75))
+    total_budget = _clamp(
+        _finite_positive(total_budget, budget_config['total_budget_seconds']),
+        1.0, budget_config['total_budget_seconds'])
+    started = time.monotonic()
+    # Prazo da heuristica: depois dele, so avaliacao barata de material,
+    # deixando >=25% do orcamento p/ refinamento/finalizacao.
+    heuristic_deadline = started + total_budget - max(1.0, total_budget * 0.25)
+
+    def _fallback_evaluation(position):
+        if time.monotonic() < heuristic_deadline:
+            return _heuristic_evaluation(position)
+        return _cheap_evaluation(position)
+
     _features_cache = {}
     features = [_position_features(position, _features_cache)
                 for position in boards]
@@ -11921,20 +11961,6 @@ def analyze_game(moves_uci, seconds_per_position=0.6, total_budget=None,
     in_book_flags = [info is not None for info in book_infos] + [
         bool(book_infos and book_infos[-1] is not None)]
 
-    # Beta 142 (500#379): orçamento efetivo do servidor (env).
-    budget_config = analysis_budget_config()
-    if total_budget is None:
-        seconds_per_position = _finite_positive(seconds_per_position, 0.6)
-        total_budget = min(
-            budget_config['total_budget_seconds'],
-            # Beta 111 (#198): piso proporcional — partida de 1 lance
-            # não precisa de 8 s de orçamento; o piso de 2 s cobre a
-            # 1ª passada + refinamento das 2 posições.
-            max(2.0, len(boards) * seconds_per_position * 1.75))
-    total_budget = _clamp(
-        _finite_positive(total_budget, budget_config['total_budget_seconds']),
-        1.0, budget_config['total_budget_seconds'])
-    started = time.monotonic()
     factory = engine_factory or stockfish_engine
 
     # Beta 225 (500#380): cancelamento cooperativo — conferido antes
@@ -11996,7 +12022,7 @@ def analyze_game(moves_uci, seconds_per_position=0.6, total_budget=None,
                 continue
             remaining_first = first_pass_deadline - time.monotonic()
             if remaining_first < 0.02:
-                evaluation = _heuristic_evaluation(position)
+                evaluation = _fallback_evaluation(position)
                 seen_positions[epd] = evaluation
                 evaluations.append(evaluation)
                 continue
@@ -12014,7 +12040,7 @@ def analyze_game(moves_uci, seconds_per_position=0.6, total_budget=None,
                 remaining_first = first_pass_deadline - time.monotonic()
                 if remaining_first < 0.02:
                     record_counter('engine_fallback')  # Beta 226 (500#220)
-                    evaluation = _heuristic_evaluation(position)
+                    evaluation = _fallback_evaluation(position)
                 else:
                     try:
                         evaluation = _evaluate_position(
@@ -12023,7 +12049,7 @@ def analyze_game(moves_uci, seconds_per_position=0.6, total_budget=None,
                     except Exception:
                         record_counter('engine_fallback')  # Beta 226 (500#220)
                         logger.warning("Retry da posição %s falhou; usando heurística.", index, exc_info=True)
-                        evaluation = _heuristic_evaluation(position)
+                        evaluation = _fallback_evaluation(position)
             seen_positions[epd] = evaluation
             evaluations.append(evaluation)
 

@@ -151,7 +151,7 @@ def run():
         return r.get_json()['totp_secret']
 
     maria_totp = make_team('maria', 'support', 300)
-    make_team('admin1', 'admin', 25000)
+    make_team('chefe1', 'admin', 25000)
     make_team('sup2', 'support', 300)
     make_team('sup3', 'support', 300)
     make_team('dono2', 'owner', 1000000)
@@ -381,10 +381,10 @@ def run():
     penta = {'gift_type': 'pentacoins', 'amount': 50,
              'confirm_username': 'alvo', 'message': 'oi', 'valid_days': 30}
     codes = parallel(lambda cl, i: signed(
-        cl, 'POST', '/admin-api/players/alvo/gifts', operator='admin1',
+        cl, 'POST', '/admin-api/players/alvo/gifts', operator='chefe1',
         role='admin', body=penta)[0].status_code, 8)
     total = conn.execute("SELECT COALESCE(SUM(amount),0) FROM player_gifts "
-                         "WHERE sent_by='admin1' AND gift_type='pentacoins'"
+                         "WHERE sent_by='chefe1' AND gift_type='pentacoins'"
                          ).fetchone()[0]
     check('teto diario pentacoins sob paralelismo (100)',
           sorted(codes) == [201] * 2 + [403] * 6 and total == 100)
@@ -392,10 +392,10 @@ def run():
     item = {'gift_type': 'item', 'amount': 1, 'item_id': 'frame_oak',
             'confirm_username': 'alvo', 'message': 'oi', 'valid_days': 30}
     codes = parallel(lambda cl, i: signed(
-        cl, 'POST', '/admin-api/players/alvo/gifts', operator='admin1',
+        cl, 'POST', '/admin-api/players/alvo/gifts', operator='chefe1',
         role='admin', body=item)[0].status_code, 16)
     total = conn.execute("SELECT COUNT(*) FROM player_gifts WHERE "
-                         "sent_by='admin1' AND gift_type='item'").fetchone()[0]
+                         "sent_by='chefe1' AND gift_type='item'").fetchone()[0]
     check('teto diario itens sob paralelismo (10)',
           sorted(codes) == [201] * 10 + [403] * 6 and total == 10)
 
@@ -409,8 +409,8 @@ def run():
           codes.count(200) == 1 and set(codes) <= {200, 401, 429})
 
     codes = parallel(lambda cl, i: signed(
-        cl, 'POST', '/admin-api/auth/verify', operator='admin1',
-        role='readonly', body={'username': 'admin1',
+        cl, 'POST', '/admin-api/auth/verify', operator='chefe1',
+        role='readonly', body={'username': 'chefe1',
                                'password': 'errada-123456',
                                'totp': '000000'})[0].status_code, 32)
     check('rajada de login errado: 401/429, nunca 500',
@@ -445,7 +445,7 @@ def run():
                           body={'reason': 't', 'confirm_username': 'alvo',
                                 'duration_hours': 0})[0].status_code
         return signed(cl, 'POST', '/admin-api/players/alvo/unban',
-                      operator='admin1', role='admin',
+                      operator='chefe1', role='admin',
                       body={'confirm_username': 'alvo'})[0].status_code
 
     codes = parallel(perm_or_unban, 12)
@@ -454,7 +454,7 @@ def run():
     check('ban permanente do dono vence desban de admin simultaneo',
           set(codes) <= {200, 403} and row[0] == 1 and row[1] == '')
     r, _, _ = signed(c, 'POST', '/admin-api/players/alvo/unban',
-                     operator='admin1', role='admin',
+                     operator='chefe1', role='admin',
                      body={'confirm_username': 'alvo'})
     check('admin nao desbane permanente depois da corrida',
           r.status_code == 403)
@@ -503,14 +503,14 @@ def run():
                   admin_api._revalidate_ctx(db, fresh) is None)
             db.rollback()
 
-    make_team('equipe1', 'support', 100)
+    make_team('funcionario1', 'support', 100)
     codes = parallel(lambda cl, i: signed(
         cl, 'POST', '/admin-api/team', body={
-            'username': 'equipe1', 'role': 'support',
+            'username': 'funcionario1', 'role': 'support',
             'password': 'senha-forte-123',
             'daily_gift_limit': 100})[0].status_code, 8)
     row = conn.execute("SELECT COUNT(*), MAX(cred_version) FROM admin_users "
-                       "WHERE username='equipe1'").fetchone()
+                       "WHERE username='funcionario1'").fetchone()
     check('salvar equipe simultaneo: 1 linha, versao sobe 1 por sucesso',
           set(codes) <= {200, 429} and row[0] == 1
           and row[1] == 1 + codes.count(200))
@@ -532,10 +532,9 @@ def run():
                                   'password': 'Zebra#Azul9182',
                                   'terms_accepted': True})
     assert r.status_code == 200, r.get_json()
-    html = c.get('/').get_data(as_text=True)
-    token = re.search(r'name="csrf-token" content="([^"]+)"', html)
+    token = c.get('/').headers.get('X-CSRF-Token')  # mescla: header
     cookie = c.get_cookie('session')
-    claim_headers = {'X-CSRF-Token': token.group(1)} if token else {}
+    claim_headers = {'X-CSRF-Token': token} if token else {}
 
     def claim(cl, gift_id):
         if cookie:

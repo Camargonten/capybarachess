@@ -78,29 +78,25 @@ SHOP_ITEMS = {
     'banner_check': 700, 'banner_mate': 960, 'banner_knights': 1140, 'banner_grandmaster': 1350,
     'skin_emerald': 240, 'skin_ice': 320, 'skin_sunset': 500,
     'skin_wood': 280, 'skin_candy': 360, 'skin_neon': 600, 'skin_pixel': 650, 'skin_gold': 900,
-    # Ciclo 2 (contrato Beta 341): colecao brasileira de preco DUPLO --
-    # os mesmos 12 IDs tambem estao em PENTACOIN_ITEMS
-    # (core/pentacoin.py) na razao 90 camarcoins = 1 pentacoin.
-    # So IDs/precos aqui: arte (CSS da moldura, SVG da capa, pasta da
-    # skin), front e a escolha de moeda na compra sao reconciliacao
-    # pendente com a outra frente -- sem isso o item nao aparece na
-    # loja do nosso front. Presente do painel: como o ID consta como
-    # pentacoin, so o dono envia (admin/suporte recusados).
+    # Ciclo 2 (adendo; contrato Beta 341): colecao brasileira preco
+    # duplo (camarcoins OU pentacoins, razao 90:1; penta em
+    # core/pentacoin.py). Presente do painel: como o ID consta como
+    # pentacoin, so o dono/co-dono envia (admin/suporte recusados).
     'frame_rio': 360, 'banner_rio': 450, 'skin_rio': 540,
     'frame_pantanal': 540, 'banner_pantanal': 630, 'skin_pantanal': 720,
     'frame_cafe': 720, 'banner_cafe': 810, 'skin_cafe': 900,
     'frame_carnaval': 990, 'banner_carnaval': 1080, 'skin_carnaval': 1170,
-    # Integracao final 4a rodada (ciclo 16 da outra frente, catalogo
-    # final): capas so-camarcoin + Festa Junina e Sakura de preco
-    # DUPLO (tambem em PENTACOIN_ITEMS, razao 90:1; precos Sakura/
-    # Junina aguardando confirmacao do Gabriel). Arte/front seguem
-    # reconciliacao pendente, como a colecao brasileira: sem arte o
-    # item nao aparece na loja do nosso front, mas o presente do
-    # painel ja entrega o ID. Capas puras: admin pode enviar; duplos
-    # contam como pentacoin (so dono/co-dono).
-    'banner_caramelo': 720, 'banner_oceano': 540, 'banner_estacoes': 810,
+    # Ciclo 8 (arte): conjunto Festa Junina, preco duplo no
+    # degrau de entrada (90 camarcoins = 1 pentacoin).
     'frame_junina': 450, 'banner_junina': 540, 'skin_junina': 630,
+    # Ciclo 9 (arte): conjunto Sakura, preco duplo proposto
+    # 810/900/990 (9/10/11 pentacoins) -- decisao do Gabriel
+    # a confirmar, como o degrau do Junina. Duplos contam como
+    # pentacoin no presente do painel (so dono/co-dono).
     'frame_sakura': 810, 'banner_sakura': 900, 'skin_sakura': 990,
+    # Ciclo 5 (arte): capas novas so em camarcoins (admin pode
+    # enviar no presente do painel).
+    'banner_caramelo': 720, 'banner_oceano': 540, 'banner_estacoes': 810,
 }
 
 # Ritmos de jogo aceitos pelo servidor: "inicial,incremento" (segundos) -> (inicial, incremento).

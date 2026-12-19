@@ -36,60 +36,66 @@ DATABASE_PATH=<descartavel> python3 tests/test_beta282_i18n.py
 """
 
 
-import os
-import sys
+import os 
+import sys 
+try:
+    from _versao import APP_VERSION, BETA, ASSET_V, SW_V
+except ImportError:
+    import os as _os, sys as _sys
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__))))
+    from _versao import APP_VERSION, BETA, ASSET_V, SW_V
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-errors = []
-
-
-def check(cond, label):
-    print(('ok   ' if cond else 'FALHA'), label)
-    if cond:
-        return
-    errors.append(label)
-
-
-def read(*parts):
-    with open(os.path.join(ROOT, *parts), encoding='utf-8') as fh:
-        return fh.read()
+ROOT =os .path .dirname (os .path .dirname (os .path .abspath (__file__ )))
+errors =[]
 
 
-def main():
-    tpl = read('templates', 'index.html', 'index.html')
+def check (cond ,label ):
+    print (('ok   'if cond else 'FALHA'),label )
+    if cond :
+        return 
+    errors .append (label )
 
-    check("'0.9.0-beta.343'" in read('core', 'config.py'),
-          'APP_VERSION beta.296')
-    check('capybara-beta-shell-v343' in read('static', 'sw.js'),
-          'SW shell-v296')
-    check('?v=beta343' in tpl, 'assets ?v=beta343 no template')
+
+def read (*parts ):
+    with open (os .path .join (ROOT ,*parts ),encoding ='utf-8')as fh :
+        return fh .read ()
+
+
+def main ():
+    tpl =read ('templates','index.html','index.html')
+
+    check (f"'{APP_VERSION}'"in read ('core','config.py'),
+    'APP_VERSION beta.296')
+    check (f'capybara-beta-shell-{SW_V}'in read ('static','sw.js'),
+    'SW shell-v296')
+    check (f'?v={ASSET_V}'in tpl ,f'assets ?v={ASSET_V} no template')
     # Fatia 35: guardas restantes do setLanguage.
-    check('const text = languageText[currentLanguage] || languageText.en;' in tpl,
-          'guarda languageText no setLanguage')
-    check("setPickerLabel('language-trigger', languageNames[currentLanguage] || 'English');" in tpl,
-          'guarda languageNames no seletor do lobby')
-    check("setPickerLabel('auth-language-trigger', languageNames[currentLanguage] || 'English');" in tpl,
-          'guarda languageNames no seletor do login')
+    check ('const text = languageText[currentLanguage] || languageText.en;'in tpl ,
+    'guarda languageText no setLanguage')
+    check ("setPickerLabel('language-trigger', languageNames[currentLanguage] || 'English');"in tpl ,
+    'guarda languageNames no seletor do lobby')
+    check ("setPickerLabel('auth-language-trigger', languageNames[currentLanguage] || 'English');"in tpl ,
+    'guarda languageNames no seletor do login')
     # Os 11 idiomas seguem completos (guarda e defesa, nao mascara falta).
-    for frag, label in (
-            ("zh: '中文（简体）'", 'nome zh presente'),
-            ("uk: 'Українська'", 'nome uk presente'),
-            ("tr: 'Türkçe'", 'nome tr presente'),
-            ("ar: 'العربية'", 'nome ar presente')):
-        check(frag in tpl, label)
-    check(tpl.count('languageText[currentLanguage];') == 0,
-          'nenhum acesso languageText sem guarda restou')
-    check('\ufffd' not in tpl, 'sem U+FFFD no template')
-    regra_toast = ('body.beta-focus #connection-toast { bottom: '
-                   'calc(150px + env(safe-area-inset-bottom, 0px)); }')
-    check(tpl.count(regra_toast) == 1,
-          'regra CSS do toast em modo foco preservada (1x)')
-    if errors:
-        print('\nBeta 274 (i18n fatia 35): %d FALHA(s)' % len(errors))
-        return 1
-    print('\nBeta 274 (i18n fatia 35): tudo verde.')
-    return 0
+    for frag ,label in (
+    ("zh: '中文（简体）'",'nome zh presente'),
+    ("uk: 'Українська'",'nome uk presente'),
+    ("tr: 'Türkçe'",'nome tr presente'),
+    ("ar: 'العربية'",'nome ar presente')):
+        check (frag in tpl ,label )
+    check (tpl .count ('languageText[currentLanguage];')==0 ,
+    'nenhum acesso languageText sem guarda restou')
+    check ('\ufffd'not in tpl ,'sem U+FFFD no template')
+    regra_toast =('body.beta-focus #connection-toast { bottom: '
+    'calc(150px + env(safe-area-inset-bottom, 0px)); }')
+    check (tpl .count (regra_toast )==1 ,
+    'regra CSS do toast em modo foco preservada (1x)')
+    if errors :
+        print ('\nBeta 274 (i18n fatia 35): %d FALHA(s)'%len (errors ))
+        return 1 
+    print ('\nBeta 274 (i18n fatia 35): tudo verde.')
+    return 0 
 
 
-if __name__ == '__main__':
-    sys.exit(main())
+if __name__ =='__main__':
+    sys .exit (main ())

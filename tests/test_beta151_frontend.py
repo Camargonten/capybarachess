@@ -127,8 +127,8 @@ for trecho in (
         '<label for="matchmake-max-offset" class="text-xs',
         '<label class="text-xs font-bold text-slate-300">'
         'Tipo da partida do link:</label>',
-        '<label class="text-xs text-slate-400">Mínimo abaixo:',
-        '<label class="text-xs text-slate-400">Máximo acima:',
+        '<label class="min-w-0 text-xs text-slate-400">Mínimo abaixo:',  # Ciclo 5: select nao trunca
+        '<label class="min-w-0 text-xs text-slate-400">Máximo acima:',
         '<span id="ranked-matchmaking-range" '
         'class="col-span-2 text-xs',
         '<span id="club-active-meta" class="text-xs',
@@ -141,8 +141,7 @@ for botao in ('link-kind-friendly', 'link-kind-bermuda',
                   if f'id="{botao}"' in ln), '')
     check('text-xs' in linha and 'text-[11px]' not in linha,
           f'botao {botao} em 12px')
-for trecho in ("loadClubs()\" class=\"min-h-[44px] bg-slate-700 px-2.5 py-1.5 "
-               "rounded-lg text-xs",
+for trecho in (  # Ciclo 5: chip Explorar duplicado removido (fica a aba)
                "loadClubs('', 'ranking')\" class=\"min-h-[44px] bg-slate-700 "
                "px-2.5 py-1.5 rounded-lg text-xs",
                "loadClubs('', 'recommended')\" class=\"min-h-[44px] bg-slate-700 "
@@ -205,9 +204,9 @@ assert(clockTickDelay() === 1000, 'aba escondida: 1 s');
 document.hidden = false; clockEnabled = false;
 assert(clockTickDelay() === 1000, 'sem relogio: 1 s');
 clockEnabled = true; playerTime = 20.5;
-assert(clockTickDelay() === 50, '20,5 s (centesimos Beta 295): 50 ms');
+assert(clockTickDelay() === 33, '20,5 s (centesimos Beta 332): 33 ms');  // re-travado ciclo 3
 playerTime = 20.6;
-assert(clockTickDelay() === 50, '20,6 s (centesimos Beta 295): 50 ms');
+assert(clockTickDelay() === 33, '20,6 s (centesimos Beta 332): 33 ms');
 playerTime = 65.3;
 assert(clockTickDelay() === 320, '65,3 s: 300 ms ate virar + 20');
 playerTime = 65.99;
@@ -215,9 +214,9 @@ assert(clockTickDelay() === 1000, 'teto de 1 s');
 playerTime = 65.01;
 assert(clockTickDelay() === 50, 'piso de 50 ms');
 playerTime = NaN;
-assert(clockTickDelay() === 50, 'tempo corrompido: 50 ms (seguro, Beta 295)');
+assert(clockTickDelay() === 33, 'tempo corrompido: 33 ms (seguro, Beta 332)');
 myTurn = false; playerTime = 600; opponentTime = 9.2;
-assert(clockTickDelay() === 50, 'vez do oponente usa o relogio dele (centesimos)');
+assert(clockTickDelay() === 33, 'vez do oponente usa o relogio dele (centesimos)');
 myTurn = true; opponentTime = 600;
 
 // startClocks: primeiro tick em 100 ms, reagenda adaptativo.
@@ -244,7 +243,7 @@ playerTime = 0;
 scheduled.shift().fn();
 assert(expired === 1 && timeoutChecks === 1,
        'zerou: mostra expirado e confirma com o servidor');
-assert(scheduled[0].delay === 50, 'zona de expiracao segue em 50 ms (centesimos Beta 295)');
+assert(scheduled[0].delay === 33, 'zona de expiracao segue em 33 ms (centesimos Beta 332)');
 
 // Partida encerra dentro do tick: nao reagenda (sem loop zumbi).
 playerTime = 600; endMatchOnUpdate = true;

@@ -144,6 +144,14 @@ body {
 .input-ctrl:focus, .refresh-control select:focus {
     border-color: var(--sky);
 }
+/* Ciclo 4: foco visivel de verdade (antes so a borda de 1px mudava)
+   e alvos de toque de 44px no painel usado no celular. */
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+.input-ctrl:focus, .refresh-control select:focus {
+    outline: 3px solid var(--sky); outline-offset: 1px;
+}
+.btn-primary, .btn-secondary, .btn-ghost, .tab-btn,
+.input-ctrl, .refresh-control select { min-height: 44px; }
 
 .btn-primary, .btn-secondary, .btn-ghost {
     display: inline-flex;

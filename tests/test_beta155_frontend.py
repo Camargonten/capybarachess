@@ -51,8 +51,10 @@ regra_toast = ('body.beta-focus #connection-toast { bottom: '
                'calc(150px + env(safe-area-inset-bottom, 0px)); }')
 check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
-# Guia do tutorial Camargo (Beta 152) intacto.
-check('tutorial-camargo' in tpl and 'Beta 152' in tpl,
+# Guia Camargo (Beta 152) no #guide-tour; tela morta removida Ciclo 4.
+check('id="guide-tour"' in tpl and 'class="camargo-guide-svg"' in tpl
+      and 'id="tutorial-screen"' not in tpl
+      and 'tutorial-camargo' not in tpl,
       'guia Camargo do tutorial presente')
 
 # --- 11 metadados 10px -> 12px -----------------------------------------

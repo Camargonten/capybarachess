@@ -63,10 +63,10 @@ ESPERADAS = {
     'GAME_RANKED_MAX_OFFSET_FLOOR': (-300, 2),
     'GAME_RANKED_MAX_OFFSET_CEILING': (100000, 2),
     'GAME_RANKED_OPEN_OFFSET_THRESHOLD': (9999, 4),
-    'GAME_RANKED_MAX_RATING_CAP': (2147483647, 8),
-    'GAME_RATING_PLAUSIBLE_MIN': (100, 8),
-    'GAME_RATING_PLAUSIBLE_MAX': (10000, 8),
-    'GAME_MS_PER_SECOND': (1000.0, 5),  # Beta 289 final (500#110): relogio do bot real, usos mudaram
+    'GAME_RANKED_MAX_RATING_CAP': (2147483647, 10),  # Ciclo 5: fila cruzada
+    'GAME_RATING_PLAUSIBLE_MIN': (100, 13),  # Ciclo 5: fila cruzada
+    'GAME_RATING_PLAUSIBLE_MAX': (10000, 13),  # Ciclo 5: fila cruzada
+    'GAME_MS_PER_SECOND': (1000.0, 6),  # Beta 289 final (500#110): relogio do bot real, usos mudaram
     'GAME_LAG_SECONDS_PER_MINUTE': (60.0, 2),  # Beta 214 (300#100)
     'GAME_BOT_COINS_MIN_PLIES': (10, 2),  # Beta 215 (300#100)
     'GAME_FEN_COMPARE_FIELD_COUNT': (4, 5),  # Beta 207 (300#100): definicao + 4 usos
@@ -78,8 +78,8 @@ for nome, (valor, usos) in ESPERADAS.items():
           f'constante {nome} = {valor}')
     check(len(re.findall(rf'\b{re.escape(nome)}\b', game_src)) == usos,
           f'{nome} em definicao + usos ({usos - 1} uso(s) de codigo)')
-check(len(re.findall(r'\bNEW_ACCOUNT_RATING\b', game_src)) == 12,
-      'NEW_ACCOUNT_RATING importado e reusado nos clamps (12x)')
+check(len(re.findall(r'\bNEW_ACCOUNT_RATING\b', game_src)) == 15,  # Ciclo 5: fila cruzada
+      'NEW_ACCOUNT_RATING importado e reusado nos clamps (15x)')
 check("data.get('min_offset', -100)" not in game_src,
       'padrao do min_offset sem literal no uso')
 check("data.get('max_offset', 200)" not in game_src,
@@ -287,7 +287,8 @@ def _hash_normalizado():
 # dia), nao foi extracao de constante. A trava segue valendo daqui
 # para frente: mudanca de comportamento nova re-trava com motivo.
 check(_hash_normalizado()
-      == '2fe4d26440a1caba8b917dc0fe231f96c08674cdeec9fe44e71583bb9aa28c58',  # Beta 289 final: fusao Lotes B+C
+      # re-travado ciclo 6: back do ciclo 6 (guerra sticker/busca ranking/sino/Google/leave/Bermuda); ciclo 4: back do ciclo 4 (SQL fundido/clubes/auth/state); ciclo 3: hash anterior ja vencido na Beta 339 (features 296-339 + ciclos 1-3: lag/rating/skin/stickers/recuperacao/clubes/detalhe enxuto); nao e prova de refatoracao neutra desde a Beta 295.
+      == '58c9b4176262fe00723ca413ceda9c3d19db231acda94eebda93974a18776075',  # re-travado mescla Beta 344 (admin_api/banimento 342/cache beta344); re-travado ciclo 16 back: /state 1 reconstrucao (origem estrita reusada, auto-abort so candidato, game.py); ciclo 11: fila/revanche x bloqueio
       'AST normalizado identico ao da Beta 294 (re-travado: tempo so desafio) (Lotes B+C)')
 
 # --- constantes no modulo real ------------------------------------------

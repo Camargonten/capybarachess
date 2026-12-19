@@ -284,7 +284,8 @@ def _hash_normalizado():
 
 
 check(_hash_normalizado()
-      == 'bd2b914fc7eada1cf7b0c1b0baa3515703d27c2735068a189ef4e4f3d063aa01',
+      # re-travado ciclo 6: back do ciclo 6 (guerra sticker/busca ranking/sino/Google/leave/Bermuda); ciclo 4: back do ciclo 4 (SQL fundido/clubes/auth/state); ciclo 3: hash anterior ja vencido na Beta 339 (features 296-339 + ciclos 1-3: lag/rating/skin/stickers/recuperacao/clubes/detalhe enxuto); nao e prova de refatoracao neutra desde a Beta 295.
+      == '86530a14414153384bfffd390cd400e4337195382f11909c8b061dc37639870d',  # re-travado mescla Beta 344 (admin_api/banimento 342/cache beta344); re-travado ciclo 16 back: /state 1 reconstrucao (origem estrita reusada, auto-abort so candidato, game.py); ciclo 11: fila/revanche x bloqueio
       'AST normalizado re-travado na Beta 295 (relogio/Mendes/Stockfish) (re-travado: menu/conta/tempo) (re-travado: missoes em lote + PGN nick atual + fallback bot fraco casual)')
 
 # --- constantes no modulo real -----------------------------------------

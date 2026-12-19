@@ -49,8 +49,11 @@ regra_toast = ('body.beta-focus #connection-toast { bottom: '
                'calc(150px + env(safe-area-inset-bottom, 0px)); }')
 check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
-# Guia do tutorial Camargo (Beta 152) intacto.
-check('tutorial-camargo' in tpl and 'Beta 152' in tpl,
+# Guia Camargo (Beta 152) no #guide-tour; tela morta do tutorial
+# removida no Ciclo 4 (sem #tutorial-screen/.tutorial-camargo).
+check('id="guide-tour"' in tpl and 'class="camargo-guide-svg"' in tpl
+      and 'id="tutorial-screen"' not in tpl
+      and 'tutorial-camargo' not in tpl,
       'guia Camargo do tutorial presente')
 
 # --- 6 ultimos 10px -> 12px, com guardas -------------------------------
@@ -70,10 +73,10 @@ esperados = [
     # selos: shrink-0, nome vizinho trunca
     'id="match-opp-seal" class="shrink-0 max-w-10 truncate text-xs '
     'leading-tight '
-    'px-1.5 rounded bg-red-600 font-bold hidden"',
+    'px-1.5 rounded bg-red-600 font-bold text-white hidden"',  # Ciclo 4: contraste
     'id="match-player-seal" class="shrink-0 max-w-10 truncate text-xs '
     'leading-tight '
-    'px-1.5 rounded bg-red-600 font-bold hidden"',
+    'px-1.5 rounded bg-red-600 font-bold text-white hidden"',  # Ciclo 4: contraste
     # badge do modo: quebra linha a direita, nao estoura o painel
     'id="game-mode-badge" class="min-w-0 text-right text-xs '
     'leading-tight font-bold px-2 py-0.5 rounded bg-slate-800 '
@@ -137,8 +140,10 @@ for trecho in [
     check(trecho in tpl, f'avatar_hash cliente: {trecho[:48]}')
 check(tpl.count("fetch('/auth/me'") == 1,
       'so restaurar sessao busca /auth/me sem hash (sem copia local)')
-check(tpl.count('authMeUrl()') == 3,
-      'authMeUrl definido e usado nos 2 /auth/me repetidos')
+# Ciclo 5: claimAdminGift tambem confirma saldo via authMeUrl()
+# (antes fetch('/auth/me') sem hash baixava o avatar inteiro).
+check(tpl.count('authMeUrl()') == 4,
+      'authMeUrl definido e usado nos 3 /auth/me repetidos')
 
 print(f'\n{len(errors)} falhas' if errors else '\nTODOS OK')
 sys.exit(1 if errors else 0)

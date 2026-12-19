@@ -285,8 +285,14 @@ for nome, texto in fontes:
                     content_fora.append(s)
     check(not trans_all,
           '%s: zero transition: all %s' % (nome, trans_all))
-    check(not outline_off,
-          '%s: zero outline none/0 %s' % (nome, outline_off))
+    # Ciclo 4 (c): unico outline none aceito e o par acessivel exato
+    # #notifications-panel:focus + :focus-visible de 3px (beta.css).
+    check(not outline_off or (
+        outline_off == ['#notifications-panel:focus']
+        and '#notifications-panel:focus { outline: none; }' in texto
+        and '#notifications-panel:focus-visible { outline: 3px solid' in texto),
+        '%s: outline none so no par :focus/:focus-visible %s'
+        % (nome, outline_off))
     check(not z_solto,
           '%s: todo z-index via var(--z-*) %s' % (nome, z_solto))
     check(not content_fora,

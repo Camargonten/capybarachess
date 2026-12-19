@@ -50,12 +50,18 @@ check('tab-shop-premium' not in tpl and 'renderPentacoinShop' not in tpl,
 check("currentShopCategory === 'banners' ? id.startsWith('banner_')" in tpl
       and "PENTA_UTILITIES.includes(id)" in tpl,
       'premium filtrado pela aba da categoria (utilidades em Molduras)')
+# Ciclo 4 (c): captura tambem os 12 dual-price brasileiros (front em
+# camarcoins = 90 x pentacoins); penta puro segue preco igual em P.
 catalog = dict(re.findall(r"\['((?:banner|skin|frame)_penta_\w+|"
-                          r"(?:name_effect|aura|showcase_slot|stickers|music_match|playlist)_penta)',"
+                          r"(?:name_effect|aura|showcase_slot|stickers|music_match|playlist)_penta|"
+                          r"(?:banner|skin|frame)_(?:rio|pantanal|cafe|carnaval|junina|sakura))',"
                           r" '[^']+', (\d+)\]", tpl))
-check(set(catalog) == set(PENTACOIN_ITEMS)
-      and all(int(catalog[k]) == v for k, v in PENTACOIN_ITEMS.items()),
-      'catalogo da loja = PENTACOIN_ITEMS com os mesmos precos')
+_brasileiros = {k for k in PENTACOIN_ITEMS if 'penta' not in k}
+check(set(catalog) == set(PENTACOIN_ITEMS) and len(catalog) == 54
+      and len(_brasileiros) == 18  # Ciclo 9: +3 Sakura dual; Ciclo 8: +3 Junina dual
+      and all(int(catalog[k]) == (90 * v if k in _brasileiros else v)
+              for k, v in PENTACOIN_ITEMS.items()),
+      'catalogo da loja = PENTACOIN_ITEMS (54; Ciclo 9: +3 Sakura; Ciclo 8: +3 Junina; brasileiros camar=90xP)')
 for item in PENTACOIN_ITEMS:
     if item.startswith('banner_penta_'):
         path = os.path.join(ROOT, 'static', 'banners', item + '.svg')

@@ -384,7 +384,7 @@
   }
   var NAV_ICONS = {
     play: svgIcon('<path d="M7 4l13 8-13 8z" fill="currentColor" stroke="none"/>'),
-    bots: svgIcon('<circle cx="12" cy="7" r="3"/><path d="M8 21h8M9 21c0-4 1-6 3-8 2 2 3 4 3 8"/>'),
+    bots: svgIcon('<path d="M12 3v3"/><circle cx="12" cy="3" r="1.2" fill="currentColor" stroke="none"/><rect x="5" y="7" width="14" height="12" rx="3"/><circle cx="9.5" cy="13" r="1.1" fill="currentColor" stroke="none"/><circle cx="14.5" cy="13" r="1.1" fill="currentColor" stroke="none"/><path d="M9.5 16.5h5"/>'),
     studies: svgIcon('<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/>'),
     shop: svgIcon('<path d="M4 7h16l-1.5 12h-13z"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/>'),
     friends: svgIcon('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5 6.5-5s5.7 1.5 6.5 5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 15c2.4.2 4 1.6 4.5 4"/>'),
@@ -393,8 +393,8 @@
     clubs: svgIcon('<path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/>'),
     missions: svgIcon('<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z"/>'),
     achievements: svgIcon('<path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 5H4a3 3 0 0 0 3 4M17 5h3a3 3 0 0 1-3 4M12 14v3M8 21h8M10 17h4l.5 4h-5z"/>'),
-    guide: svgIcon('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5A2.5 2.5 0 1 1 12 12v2"/><circle cx="12" cy="17.5" r=".5" fill="currentColor"/>'),
-    access: svgIcon('<circle cx="12" cy="5" r="2"/><path d="M4 10h16M12 10v5l3 6M12 15l-3 6"/>'),
+    guide: svgIcon('<circle cx="12" cy="12" r="9"/><path d="M12 5L14.5 12L12 19L9.5 12Z"/><path d="M12 5L14.5 12H9.5Z" fill="currentColor" stroke="none"/>'),
+    access: svgIcon('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="7" r="1.8" fill="currentColor" stroke="none"/><path d="M5.5 10.5Q12 12.5 18.5 10.5M12 10.8V15M12 15L9.3 19M12 15L14.7 19"/>'),
     support: svgIcon('<path d="M4 12a8 8 0 0 1 16 0"/><rect x="2.5" y="12" width="4" height="6" rx="2"/><rect x="17.5" y="12" width="4" height="6" rx="2"/><path d="M19.5 18a3 3 0 0 1-3 3H12"/>'),
     logout: svgIcon('<path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M15 8l4 4-4 4M19 12H9"/>'),
     config: svgIcon('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/>')
@@ -531,9 +531,8 @@
     var inGame = visible('game-screen');
     if (inGame || visible('lobby-screen')) preloadPiecesOnce();  // Beta 138 (300#276): pos-login
     var inAuth = visible('auth-screen');
-    var inTutorial = visible('tutorial-screen');
     document.body.classList.toggle('beta-in-game', inGame);
-    document.body.classList.toggle('beta-no-nav', inAuth || inTutorial);
+    document.body.classList.toggle('beta-no-nav', inAuth);  // Ciclo 5: tela morta fora (sem trocar por guide-tour)
     var active = '';
     if (visible('config-screen')) {
       var shop = $('shop-panel');
@@ -553,7 +552,7 @@
     });
   }
   function watchScreens() {
-    var ids = ['lobby-screen', 'config-screen', 'friends-screen', 'game-screen', 'auth-screen', 'tutorial-screen',
+    var ids = ['lobby-screen', 'config-screen', 'friends-screen', 'game-screen', 'auth-screen',
       'bots-area', 'play-area', 'studies-area', 'shop-panel'];
     var observer = new MutationObserver(syncNav);
     ids.forEach(function (id) {
@@ -619,7 +618,8 @@
 
 /* Camargo guia imersivo (Beta 291: era a capivara): aparece de vez em quando e nos momentos marcantes
    (primeiro mate dado/levado, primeira vitória, missão concluída...),
-   comemorando ou apoiando, traduzida nos 7 idiomas. */
+   comemorando ou apoiando, traduzida nos 11 idiomas
+   (Ciclo 3: zh/uk/tr/ar entraram; antes caiam no portugues). */
 (function () {
   var MESSAGES = {
     pt: { first_mate_given:'XEQUE-MATE! Seu primeiro mate, que orgulho! ', first_win:'Sua primeira vitória! Eu sabia que você conseguia!', first_mate_taken:'Levou mate dessa vez... acontece com todo mundo. Respira e vamos pra próxima, você consegue!', mission:'Missão concluída! Você tá voando!', win:'Vitória! Jogou demais!', draw:'Empate lutado até o fim. Respeito!', loss:'Não foi dessa vez, mas cada partida ensina. Bora de novo?', hello:'Oi! Eu sou o Camargo, seu guia. No fim da partida, Revisar mostra minerais, barrinha e seta do melhor lance. Dúvidas? Configurações > O que fazer?' },
@@ -628,7 +628,11 @@
     fr: { first_mate_given:'ÉCHEC ET MAT ! Ton premier mat, quelle fierté ! ', first_win:'Ta première victoire ! Je savais que tu pouvais !', first_mate_taken:'Mat cette fois... ça arrive à tout le monde. Respire et on repart, tu vas y arriver !', mission:'Mission accomplie ! Tu voles !', win:'Victoire ! Super partie !', draw:'Nulle combattue jusqu au bout. Respect !', loss:'Pas cette fois, mais chaque partie apprend. Encore une ?', hello:'Salut ! Je suis Camargo, ton guide. Après la partie, Revoir montre les minéraux, la barre et la flèche du meilleur coup. Des questions ? Réglages > Que faire ?' },
     ru: { first_mate_given:'МАТ! Твой первый мат, горжусь! ', first_win:'Твоя первая победа! Я знала, что получится!', first_mate_taken:'В этот раз мат тебе... бывает со всеми. Выдохни и давай ещё, ты сможешь!', mission:'Миссия выполнена! Ты летишь!', win:'Победа! Отличная партия!', draw:'Боевая ничья. Уважение!', loss:'Не в этот раз, но каждая партия учит. Ещё одну?', hello:'Привет! Я Камargo, твой гид. После партии разбор покажет минералы, шкалу и стрелку лучшего хода. Вопросы? Настройки > Что делать?' },
     de: { first_mate_given:'SCHACHMATT! Dein erstes Matt, so stolz! ', first_win:'Dein erster Sieg! Ich wusste, du schaffst es!', first_mate_taken:'Diesmal matt... passiert jedem. Atme durch und weiter, du schaffst das!', mission:'Mission erfüllt! Du fliegst!', win:'Sieg! Starke Partie!', draw:'Hart umkämpftes Remis. Respekt!', loss:'Diesmal nicht, aber jede Partie lehrt. Noch eine?', hello:'Hallo! Ich bin Camargo, dein Guide. Nach der Partie zeigt die Prüfung Minerale, Balken und Bestzug-Pfeil. Fragen? Einstellungen > Was tun?' },
-    hi: { first_mate_given:'शह-मात! तुम्हारी पहली मात, गर्व है! ', first_win:'तुम्हारी पहली जीत! मुझे पता था तुम कर सकते हो!', first_mate_taken:'इस बार मात मिली... सबके साथ होता है। साँस लो और फिर कोशिश करो, तुम कर सकते हो!', mission:'मिशन पूरा! तुम उड़ रहे हो!', win:'जीत! शानदार खेल!', draw:'अंत तक लड़ी बराबरी। सम्मान!', loss:'इस बार नहीं, लेकिन हर खेल सिखाता है। एक और?', hello:'नमस्ते! मैं Camargo हूँ, तुम्हारा गाइड। खेल के बाद समीक्षा में खनिज, बार और सर्वश्रेष्ठ चाल का तीर दिखेगा। सवाल? सेटिंग्स > क्या करें?' }
+    hi: { first_mate_given:'शह-मात! तुम्हारी पहली मात, गर्व है! ', first_win:'तुम्हारी पहली जीत! मुझे पता था तुम कर सकते हो!', first_mate_taken:'इस बार मात मिली... सबके साथ होता है। साँस लो और फिर कोशिश करो, तुम कर सकते हो!', mission:'मिशन पूरा! तुम उड़ रहे हो!', win:'जीत! शानदार खेल!', draw:'अंत तक लड़ी बराबरी। सम्मान!', loss:'इस बार नहीं, लेकिन हर खेल सिखाता है। एक और?', hello:'नमस्ते! मैं Camargo हूँ, तुम्हारा गाइड। खेल के बाद समीक्षा में खनिज, बार और सर्वश्रेष्ठ चाल का तीर दिखेगा। सवाल? सेटिंग्स > क्या करें?' },
+    zh: { first_mate_given:'将杀！你的第一次将杀，太自豪了！ ', first_win:'你的首场胜利！我就知道你能做到！', first_mate_taken:'这次被将杀了……谁都会遇到。深呼吸，再来一局，你可以的！', mission:'任务完成！你飞起来了！', win:'胜利！下得太棒了！', draw:'拼到最后的和棋。致敬！', loss:'这次没赢，但每局都能学到东西。再来一局？', hello:'你好！我是 Camargo，你的向导。对局结束后，复盘会显示矿物、评估条和最佳着法箭头。有疑问？设置 > 怎么办？' },
+    uk: { first_mate_given:'МАТ! Твій перший мат, пишаюся! ', first_win:'Твоя перша перемога! Я знав, що ти зможеш!', first_mate_taken:'Цього разу мат тобі... буває з усіма. Видихни і давай ще, ти зможеш!', mission:'Місію виконано! Ти летиш!', win:'Перемога! Чудова партія!', draw:'Бойова нічия до кінця. Повага!', loss:'Не цього разу, але кожна партія навчає. Ще одну?', hello:'Привіт! Я Camargo, твій гід. Після партії огляд покаже мінерали, шкалу і стрілку найкращого ходу. Питання? Налаштування > Що робити?' },
+    tr: { first_mate_given:'ŞAH-MAT! İlk matın, gurur duyuyorum! ', first_win:'İlk galibiyetin! Başaracağını biliyordum!', first_mate_taken:'Bu sefer mat oldun... herkesin başına gelir. Nefes al ve bir daha deneyelim, başarabilirsin!', mission:'Görev tamamlandı! Uçuyorsun!', win:'Galibiyet! Harika oyun!', draw:'Sonuna kadar savaşılan beraberlik. Saygı!', loss:'Bu sefer olmadı ama her oyun öğretir. Bir tane daha?', hello:'Merhaba! Ben Camargo, rehberin. Oyundan sonra İncele; mineralleri, çubuğu ve en iyi hamle okunu gösterir. Sorun mu var? Ayarlar > Ne yapmalı?' },
+    ar: { first_mate_given:'كش مات! أول مات لك، فخور بك! ', first_win:'أول فوز لك! كنت أعلم أنك تستطيع!', first_mate_taken:'تلقيت المات هذه المرة... يحدث هذا للجميع. تنفس ولنحاول مجددًا، أنت تستطيع!', mission:'اكتملت المهمة! أنت تطير!', win:'فوز! لعبت رائعًا!', draw:'تعادل قاتلت فيه حتى النهاية. احترام!', loss:'ليس هذه المرة، لكن كل مباراة تعلّم. واحدة أخرى؟', hello:'مرحبًا! أنا Camargo، مرشدك. بعد المباراة، تُظهر المراجعة المعادن والشريط وسهم أفضل نقلة. أسئلة؟ الإعدادات > ماذا أفعل؟' }
   };
   var timer = null;
   function lang() {
@@ -640,7 +644,7 @@
     el = document.createElement('div');
     el.id = 'capybara-guide';
     el.setAttribute('role', 'status');
-    el.innerHTML = '<img src="/static/camargo-guide.svg?v=beta343" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"></div>';
+    el.innerHTML = '<img src="/static/camargo-bust.svg?v=beta344" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"></div>';
     el.addEventListener('click', hide);
     document.body.appendChild(el);
     return el;

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Capybara Chess{% endblock %} — Capybara Chess</title>
     <meta name="theme-color" content="#17221e">
-    <link rel="icon" href="/static/capybara-icon.svg" type="image/svg+xml">
+    <link rel="icon" href="/static/capybara-icon-small.svg?v=beta344" type="image/svg+xml">
     <style>
         body { margin: 0; background: #17221e; color: #e5efe9; font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
         main { max-width: 760px; margin: 0 auto; padding: 24px 18px 56px; }
@@ -17,6 +17,10 @@
         .back { display: inline-block; margin-bottom: 8px; text-decoration: none; }
         .card { background: #1f2f29; border: 1px solid #2f4a40; border-radius: 12px; padding: 14px 16px; }
         footer { margin-top: 40px; color: #8aa399; font-size: .85rem; }
+        /* Ciclo 4: foco visivel e alvo de 44px nos links de navegacao
+           (links no meio do texto seguem inline). */
+        a:focus-visible { outline: 3px solid #e0a234; outline-offset: 2px; }
+        .back, footer a { display: inline-flex; align-items: center; min-height: 44px; padding-inline: 4px; }
     </style>
 </head>
 <body>

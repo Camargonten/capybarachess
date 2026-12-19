@@ -242,8 +242,8 @@ for sel, prop, valor in (
           'vencedor %s %s = %s' % (sel, prop, valor))
 
 # Reduced-motion gemeo segue separado (contagem pinada, Beta 169).
-check(inlines[1].count('@media (prefers-reduced-motion: reduce)') == 7,
-      'inline2: 7 blocos reduced-motion (gemeo pinado mantido)')
+check(inlines[1].count('@media (prefers-reduced-motion: reduce)') == 6,  # Ciclo 4: tutorial fora
+      'inline2: 6 blocos reduced-motion (gemeo pinado mantido)')
 RM = ('@media (prefers-reduced-motion: reduce)',)
 check(vencedor('#blocked-users-summary::after', 'transition', RM)
       == 'none'

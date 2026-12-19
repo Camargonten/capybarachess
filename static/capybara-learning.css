@@ -14,23 +14,21 @@
 }
 .kids-phase img { width: 56px; height: 56px; }
 .kids-phase.locked { border-color: #7c8aa5; background: #eef1f6; color: #5b6b82; cursor: not-allowed; opacity: .75; }
-.kids-phase.soon { border-style: dashed; border-color: #ffb3cd; background: #fffafc; cursor: default; opacity: .8; }
 .kids-phase-name { font-size: .95rem; line-height: 1.15; text-align: center; }
 .kids-phase-stars { display: flex; gap: 2px; }
 .kids-star { width: 24px; height: 24px; fill: #c9d2e0; }
 .kids-star.filled { fill: #ffb703; }
 .kids-lock { width: 30px; height: 30px; }
-.kids-soon-tag { font-size: .8rem; background: #ff8fb3; color: #fff; border-radius: 999px; padding: .1rem .6rem; }
 .kids-big-btn {
-  min-height: 56px; padding: .7rem 1.4rem; border-radius: 999px; border: 3px solid #ff5f8f;
-  background: linear-gradient(180deg, #ff8fb3, #ff5f8f); color: #fff; font-size: 1.05rem; font-weight: 800;
-  cursor: pointer; box-shadow: 0 4px 0 #c2436e;
+  min-height: 56px; padding: .7rem 1.4rem; border-radius: 999px; border: 3px solid #be185d;
+  background: linear-gradient(180deg, #d6336c, #be185d); color: #fff; font-size: 1.05rem; font-weight: 800;
+  cursor: pointer; box-shadow: 0 4px 0 #9d174d;
 }
 .kids-big-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #c2436e; }
-.kids-big-btn.next { border-color: #2a9d8f; background: linear-gradient(180deg, #57c4b5, #2a9d8f); box-shadow: 0 4px 0 #1d6f64; }
-.kids-big-btn.back { border-color: #7c8aa5; background: linear-gradient(180deg, #aebbd2, #7c8aa5); box-shadow: 0 4px 0 #55647c; }
+.kids-big-btn.next { border-color: #17705f; background: linear-gradient(180deg, #1d7a6e, #17705f); box-shadow: 0 4px 0 #14532d; }
+.kids-big-btn.back { border-color: #52637a; background: linear-gradient(180deg, #64748b, #52637a); box-shadow: 0 4px 0 #3c4a5e; }
 .kids-big-btn.small { min-height: 48px; font-size: .95rem; padding: .5rem 1rem; }
-.kids-big-btn.free { width: 100%; border-color: #2a9d8f; background: linear-gradient(180deg, #57c4b5, #2a9d8f); box-shadow: 0 4px 0 #1d6f64; }
+.kids-big-btn.free { width: 100%; border-color: #17705f; background: linear-gradient(180deg, #1d7a6e, #17705f); box-shadow: 0 4px 0 #14532d; }
 .kids-guide-row { display: flex; align-items: flex-end; gap: .6rem; margin: .4rem 0 .8rem; }
 .kids-guide-svg { width: 92px; height: 84px; flex: none; animation: kidsBob 2.2s ease-in-out infinite; }
 .kids-bubble {
@@ -113,7 +111,6 @@
 .kids-diploma-svg { width: 160px; max-width: 80%; height: auto; }
 .kids-diploma-msg { font-size: 1.1rem; font-weight: 700; }
 .kids-confetti { height: 0; }
-.menu-kids-btn { border-color: #ff8fb3 !important; background: linear-gradient(180deg, #ffe3ef, #ffd1e3); color: #7a2b4d; }
 
 /* ---------- ABC do Xadrez ---------- */
 .abc-h { font-size: 1.15rem; font-weight: 800; color: #f5c542; margin: .3rem 0 .6rem; }
@@ -138,10 +135,12 @@
 .abc-task { color: #f5c542; font-weight: 700; margin-bottom: .6rem; }
 .abc-btn {
   min-height: 48px; padding: .6rem 1.3rem; border-radius: 10px; border: 0; cursor: pointer;
-  background: #d97706; color: #fff; font-weight: 700; font-size: 1rem; margin-top: .6rem;
+  /* Ciclo 4: texto escuro no ambar (branco era 3,19:1; escuro 5,13:1),
+     hover escurece e volta o branco (5,02:1). */
+  background: #d97706; color: #1c211c; font-weight: 700; font-size: 1rem; margin-top: .6rem;
 }
-.abc-btn:hover { background: #b45309; }
-.abc-btn.ghost { background: #334155; }
+.abc-btn:hover { background: #b45309; color: #fff; }
+.abc-btn.ghost { background: #334155; color: #fff; }
 .abc-btn.small { min-height: 44px; font-size: .9rem; padding: .45rem .9rem; margin-top: 0; }
 .abc-board-holder { position: relative; width: min(100%, 520px); max-width: 100%; box-sizing: border-box; margin: 0 auto; }
 .abc-board {
@@ -195,4 +194,16 @@
 
 /* Beta 291: número da fileira dentro da casa a (coordenadas completas do ABC). */
 .abc-rank { position: absolute; left: 3px; top: 1px; font-size: .68rem; font-weight: 700; color: #334155; pointer-events: none; }
-.abc-sq.dark .abc-rank { color: #eeeed2; }
+.abc-sq.dark .abc-rank {
+  /* Ciclo 4: numero da fileira legivel na casa escura (era 2,84:1). */
+  color: #fff; background: rgba(0, 0, 0, .45);
+  border-radius: 4px; padding: 0 3px;
+}
+
+/* Ciclo 4: foco visivel nas casas claras Kids/ABC (o dourado global
+   sumia sobre #fff3f8/#eeeed2, ~1,8:1); rosa escuro >= 4,6:1 nas
+   duas casas, para dentro da grade. */
+.kids-sq:focus-visible, .abc-sq:focus-visible,
+.kids-pick:focus-visible, .kids-card:focus-visible {
+  outline: 3px solid #be185d; outline-offset: -3px;
+}

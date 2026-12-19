@@ -175,11 +175,12 @@ def regras_com(texto, seletor_exato, ctx):
 # --- 1. Fatoracoes -----------------------------------------------
 M767 = ('@media (max-width: 767px)',)
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 617, '617 regras (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 714, '714 regras (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40 molduras/sticker-guerra -gemea; Ciclo 5: grade/selects/disabled) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 total_decls = sum(len(decls(r[2])) for _nome, texto in fontes
                   for r in parse(texto))
-check(total_decls == 1651,  # Beta 298: game-screen/pos-jogo  # Beta 297: rolagem rank  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
-      '1651 declaracoes textuais (Beta 298) (achou %d)' % total_decls)
+check(total_decls == 1834,  # Ciclo 9: +2 declaracoes moldura Sakura; Ciclo 8: +2 Junina
+        # Beta 298: game-screen/pos-jogo  # Beta 297: rolagem rank  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
+      '1834 declaracoes (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +5 c/ token faixa; Ciclo 6: -14 c/ max-h-40 borda/outline molduras fora +overlay; Ciclo 5: +z-ban/grade/botoes/selects/disabled -clip) textuais (Beta 298) (achou %d)' % total_decls)
 for sel, n in (
         ('.menu-icon, .header-icon', 3),
         ('.camargo-guide-svg .camargo-upper, '
@@ -279,21 +280,22 @@ for sel, prop, valor, ctx in (
 RM = ('@media (prefers-reduced-motion: reduce)',)
 TABLET = ('@media (min-width: 768px) and (max-width: 1023px)',)
 PINADAS = {
+    # re-travado ciclo 3: gemeas desktop >=1024px (fusao e frente CSS, nao teste)
+    ('beta', ('@media (min-width: 1024px)',)): [
+        '#btn-return-menu', '#post-game-controls'],
     ('custom', ()): [
         '[role="button"], textarea', 'summary',
         'input[type="text"], input[type="password"], '
         'input[type="search"], input[type="number"], '
         'input[type="range"], input:not([type])'],
-    ('inline2', RM): [
-        '.tutorial-badge.pop, .tutorial-copy.slide',
+    ('inline2', RM): [  # Ciclo 4: gemeas do tutorial removidas
         '.ui-toast, .ui-dialog-card',
         '.gift-box.shaking, .gift-box.opening .gift-lid, '
         '.gift-rays.on',
-        '.tutorial-progress span',
         '#blocked-users-summary::after',
         '#muted-users-summary::after'],
     ('inline2', ()): [
-        '.board-wrap', '#tutorial-screen',
+        '.board-wrap',
         '#blocked-users-summary::-webkit-details-marker, '
         '#muted-users-summary::-webkit-details-marker',
         '.menu-badge.hidden, .ui-dialog.hidden, '
@@ -338,6 +340,7 @@ PINADAS = {
         'body.beta-loser-white .board-piece, '
         'body.beta-loser-black .board-piece',
         '[class*="frame-frame_penta_"], [class*="piece-skin-penta-"] .board-piece, .penta-name-effect, .penta-aura',
+        '.animate-fade-in',  # Ciclo 4: regra nova, gemea animation:none
         ],  # Beta 294: premium reduced-motion
 }
 gemeas = defaultdict(list)
@@ -392,14 +395,16 @@ check(sticky and not sticky_orfao,
       % (len(sticky), sorted(sticky_orfao)))
 
 # z-index/offset sem position != static sao ignorados.
-EXC_Z = {'#btn-start-bot', '#btn-start-game-flow', '#color-menu',
+EXC_Z = {'.z-50',  # Ciclo 7: utilitaria, fixed no mesmo elemento
+         '#btn-start-bot', '#btn-start-game-flow', '#color-menu',
          '#lobby-language-menu', '#notifications-panel',
          '#time-menu', '.board-piece-dragging'}
 com_z = {s for s in por_seletor if valores(s, 'z-index')}
 check({s for s in com_z if not posicionado(s)} == EXC_Z,
       'z-index sem position so nas excecoes pinadas (%s)'
       % sorted({s for s in com_z if not posicionado(s)} ^ EXC_Z))
-EXC_OFFSET = {'#btn-start-bot', '#btn-start-game-flow',
+EXC_OFFSET = {'.top-3',  # Ciclo 7: utilitaria, fixed no mesmo elemento
+              '#btn-start-bot', '#btn-start-game-flow',
               'body.beta-focus #connection-toast',
               # Beta 292: picker-menu-up (base absoluta via Tailwind)
               '#auth-language-menu.picker-menu-up',
@@ -437,8 +442,12 @@ CONTAINER = {'gap', 'row-gap', 'column-gap', 'align-items',
              'flex-direction', 'flex-wrap',
              'grid-template-columns', 'grid-template-rows'}
 EXC_CONTAINER = {'#bots-area', '#config-screen',
+                 # re-travado ciclo 3: .beta-empty--inline herda display de .beta-empty;
+                 # grade de stickers e .grid do Tailwind
+                 '.beta-empty--inline', '.grid[id^="sticker-panel-"]',
+                 '#friends-screen .grid[id^="sticker-panel-"]',
                  '#friends-screen .grid', '#game-screen',
-                 '#in-game-controls', '#lobby-header-card',
+                 '#lobby-header-card',  # Ciclo 5: #in-game-controls ganhou display:grid, saiu da excecao
                  '#lobby-header-card > div:last-child',
                  '#lobby-screen', '#play-area', '.beta-more-wide',
                  'body.p-4'}
@@ -463,7 +472,8 @@ check(vencedor('.beta-more-grid button', 'display') == 'flex',
 
 # Origem de transform sem transform/animation no seletor.
 EXC_ORIGEM = {'#guide-capy.guide-walking .camargo-leg',
-              '.board-arrow', '.board-piece', '.gift-lid'}
+              '.beta-mission-bar > span',  # re-travado ciclo 3: transform inline scaleX no JS
+              '.board-piece', '.gift-lid'}  # Ciclo 4: .board-arrow morta fora
 com_origem = {s for s in por_seletor
               if props(s) & {'transform-origin', 'transform-box'}}
 sem_transform = {s for s in com_origem

@@ -124,8 +124,12 @@ check(r.status_code in (400, 401, 403), f'matriz: escrita apos logout barrada ({
 r = a.get('/auth/google')
 check(r.status_code in (302, 503), f'matriz: /auth/google controlado ({r.status_code})')
 if r.status_code == 302:
-    check('accounts.google.com' in r.headers.get('Location', ''),
-          'matriz: redirect OAuth so p/ Google')
+    # Ciclo 4 (c): sem config, /auth/google volta p/ a home com erro
+    # legivel (Ciclo 1); com config, so p/ o Google. Externo proibido.
+    _loc = r.headers.get('Location', '')
+    check(_loc == '/?google_error=not_configured'
+          or _loc.startswith('https://accounts.google.com/'),
+          f'matriz: redirect OAuth interno exato ou so p/ Google ({_loc})')
 
 print('ERROS:', errors if errors else 'nenhum')
 sys.exit(1 if errors else 0)

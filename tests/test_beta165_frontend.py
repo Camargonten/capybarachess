@@ -115,10 +115,10 @@ check('Beta 165 (300#297)' in custom,
       'comentario Beta 165 no custom.css')
 
 # --- 3. 300#293: contagens ------------------------------------------
-check(css_nc.count('!important') == 20,
-      '!important no beta.css: 67 -> 20 (Beta 166)')
-check(len(re.findall(r'z-index\s*:', css_nc)) == 27,  # Beta 294: sticky pos-jogo (antes Beta 186)
-      'z-index no beta.css intacto (27, Beta 294)')
+check(css_nc.count('!important') == 21,
+      '!important no beta.css: 67 -> 21 (re-travado ciclo 3: #bot-speech.hidden) (Beta 166)')
+check(len(re.findall(r'z-index\s*:', css_nc)) == 31,  # Ciclo 7: .z-50 faixa; Ciclo 6: overlay moldura  # Beta 294: sticky pos-jogo (antes Beta 186)
+      'z-index no beta.css intacto (31, Ciclo 7: +1 .z-50; Ciclo 6: +1 overlay)')
 check(custom_nc.count('!important') == 0,
       'custom.css sem !important')
 # Nenhuma outra declaracao de position para os botoes de iniciar
@@ -223,7 +223,8 @@ def anuladas(css_text):
 
 
 check(anuladas(css_nc) == [('#beta-bottom-nav button', 'font-size'),
-      ('#guide-capy', 'transition')],  # Beta 186: transition fundida (300#292)
+      ('#guide-capy', 'transition'),  # Beta 186: transition fundida (300#292)
+      ('#in-game-controls button', 'min-height')],  # Ciclo 5: override mesmo valor
       'beta.css: anuladas agrupadas restantes so a pinada Beta 161 '
       '%s' % (anuladas(css_nc)[:4],))
 check(anuladas(custom_nc) == [],
@@ -287,11 +288,29 @@ fontes = sem_style + fontes_js
 dinamicas = {'piece-skin-capy', 'piece-skin-meme', 'piece-skin-pixel',
              'capybara-guide-party', 'capybara-guide-support',
              'notation-322f9', 'penta-aura', 'penta-name-effect',
+             # Ciclo 6: overlay ::after por moldura (dinamica frame-<id>)
+             'frame-frame_oak',
+             'frame-frame_bronze',
+             'frame-frame_steel',
+             'frame-frame_marble',
+             'frame-frame_royal',
+             'frame-frame_ruby',
+             'frame-frame_emerald',
+             'frame-frame_sapphire',
+             'frame-frame_obsidian',
+             'frame-frame_crown',
+             'frame-frame_rio',
+             'frame-frame_pantanal',
+             'frame-frame_cafe',
+             'frame-frame_carnaval', 'frame-frame_junina', 'frame-frame_sakura',  # Ciclo 9: moldura Sakura dinamica; Ciclo 8: Junina frame-<id>
              'frame-frame_penta_aurora', 'frame-frame_penta_bloom',
              'frame-frame_penta_ember', 'frame-frame_penta_frost',
              'frame-frame_penta_nebula', 'frame-frame_penta_ocean',
              'frame-frame_penta_prism', 'frame-frame_penta_solar',
-             'frame-frame_penta_storm', 'frame-frame_penta_void'}  # Beta 294: premium dinamico
+             'frame-frame_penta_storm', 'frame-frame_penta_void',
+             # re-travado ciclo 3: diploma-scroll--<raridade> e dinamica
+             'diploma-scroll--epico', 'diploma-scroll--lendario',
+             'diploma-scroll--raro'}  # Beta 294: premium dinamico
 for nome, texto in (('beta.css', css_nc), ('custom.css', custom_nc)):
     classes = set()
     for ctx, sel, body in parse(texto):
@@ -304,8 +323,8 @@ check('piece-skin-' in fontes and "capybara-guide-' + (mood" in fontes_js,
       'prefixos dinamicos piece-skin-/capybara-guide- provam as vivas')
 
 # Seguranca intacta: nenhum JS/template alterado nesta frente.
-check(tpl.count('escapeHtml(') == 300, 'escapeHtml intacto (300, Beta 298: sino do desafio)')
-check(tpl.count('innerHTML') == 86, 'innerHTML auditado (86, Beta 298: faixa do link)')
+check(tpl.count('escapeHtml(') == 325, 'escapeHtml intacto (325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
+check(tpl.count('innerHTML') == 99, 'innerHTML auditado (99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
 
 print()
 if errors:

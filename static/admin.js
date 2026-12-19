@@ -383,13 +383,38 @@
     }
 
     function bindEvents() {
-        document.querySelectorAll('.tab-btn').forEach((btn) => {
+        // Ciclo 4: tablist de verdade (aria-selected, roving tabindex
+        // e setas/Home/End movendo o foco, ativacao manual).
+        const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+        const syncTabs = () => {
+            tabBtns.forEach((b) => {
+                const on = b.getAttribute('data-tab') === activeTab;
+                b.classList.toggle('active', on);
+                b.setAttribute('aria-selected', String(on));
+                b.tabIndex = on ? 0 : -1;
+            });
+            document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${activeTab}`));
+        };
+        tabBtns.forEach((btn) => {
             btn.addEventListener('click', () => {
                 activeTab = btn.getAttribute('data-tab') || 'overview';
-                document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
-                document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `tab-${activeTab}`));
+                syncTabs();
                 if (activeTab === 'users') loadUsers().catch(() => {});
                 if (activeTab === 'bugs') loadBugsAndReports().catch(() => {});
+            });
+            btn.addEventListener('keydown', (event) => {
+                const index = tabBtns.indexOf(btn);
+                let next = null;
+                if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+                    next = tabBtns[(index + 1) % tabBtns.length];
+                } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+                    next = tabBtns[(index - 1 + tabBtns.length) % tabBtns.length];
+                } else if (event.key === 'Home') next = tabBtns[0];
+                else if (event.key === 'End') next = tabBtns[tabBtns.length - 1];
+                else return;
+                event.preventDefault();
+                tabBtns.forEach((b) => { b.tabIndex = b === next ? 0 : -1; });
+                next.focus();
             });
         });
 

@@ -62,7 +62,7 @@ def read(*parts):
 game_src = read('blueprints', 'game.py')
 # nome -> (valor, ocorrencias no fonte: definicao + usos)
 ESPERADAS = {
-    'GAME_MS_PER_SECOND': (1000.0, 5),  # Beta 206 (300#100): definicao + 6 usos
+    'GAME_MS_PER_SECOND': (1000.0, 6),  # Beta 206 (300#100): definicao + 6 usos
     'GAME_LAG_SECONDS_PER_MINUTE': (60.0, 2),  # Beta 214 (300#100)
     'GAME_BOT_COINS_MIN_PLIES': (10, 2),  # Beta 215 (300#100)
     'GAME_FEN_COMPARE_FIELD_COUNT': (4, 5),  # Beta 207 (300#100): definicao + 4 usos
@@ -232,7 +232,8 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(game_src) ==
-      '9940c6808965f786fd1d4deed1f2c287153797da4635f851e8f81b8362058851',  # Beta 294: identidade/relogio  # Beta 197: retravado com LOW_CLOCK_THRESHOLD no _VALORES (dump igual ao da Beta 196 sob o mesmo _VALORES)
+      # re-travado ciclo 6: back do ciclo 6 (guerra sticker/busca ranking/sino/Google/leave/Bermuda); ciclo 4: back do ciclo 4 (SQL fundido/clubes/auth/state); ciclo 3: hash anterior ja vencido na Beta 339 (features 296-339 + ciclos 1-3: lag/rating/skin/stickers/recuperacao/clubes/detalhe enxuto); nao e prova de refatoracao neutra desde a Beta 295.
+      '955609a5fec925f5104b913746de22104160493ea2b504d66b9a6c65c0fddd05',  # re-travado mescla Beta 344 (admin_api/banimento 342/cache beta344); re-travado ciclo 16 back: /state 1 reconstrucao (origem estrita reusada, auto-abort so candidato, game.py); ciclo 11: fila/revanche x bloqueio
       'AST normalizado re-travado na Beta 295 (relogio/Mendes/Stockfish) (re-travado: tempo so desafio) (re-travado Beta 307: avatar do poll pelo hash gravado; antes Beta 185 (hash travado)')
 _backup = '/tmp/game-beta184-original.py'
 if os.path.exists(_backup):

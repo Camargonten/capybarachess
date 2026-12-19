@@ -29,13 +29,14 @@ from core.constants import (
 from core.bot_identity import classic_bot_country, classic_bot_identity
 from core.daily_missions import add_daily_progress, daily_payload, daily_definitions, server_today, _ensure_rows as _ensure_daily_rows  # Beta 294: missoes do dia
 from core.diplomas import DIPLOMAS, diplomas_payload  # Beta 294: diplomas/vitrine
-from core.pentacoin import PENTACOIN_ITEMS, grant_pentacoins  # Beta 294: pentacoin
-from core.security import DUMMY_PASSWORD_HASH, check_password_limited, is_reserved_name, confusable_skeleton, google_sub_sane, name_has_unsafe_chars, promo_failures, rate_limit, parse_bounded_integer, verify_password  # Beta 136: dummy/promo lockout  # Beta 129 (500#5); Beta 120: esqueleto confusável
+from core.pentacoin import DUAL_PRICE_ITEM_NAMES, PENTACOIN_ITEMS, grant_pentacoins  # Beta 294: pentacoin; Ciclo 5: nome dual
+from core.packs import PAYMENTS_ENABLED, packs_payload  # Ciclo 2: pacotes R$ desligados
+from core.security import DUMMY_PASSWORD_HASH, check_password_limited, is_reserved_name, confusable_skeleton, username_fold, google_sub_sane, name_has_unsafe_chars, promo_failures, rate_limit, parse_bounded_integer, verify_password  # Beta 136: dummy/promo lockout  # Beta 129 (500#5); Beta 120: esqueleto confusável
 from core.engine import elo_expected
 from blueprints.auth import is_user_admin, staff_reserved_names  # Integracao 1 (B1/B2): dono/equipe reservados tambem no display
 from core.auth_sessions import end_session_response, next_auth_version, revoke_user_sessions  # Beta 121: next_auth_version saneado; Beta 134: reset/delete como logout; Beta 142 (500#65)
-from core.config import ADMIN_USERS, SECRET_KEY, predictable_promo_code  # Beta 87 (C7): mesmos reservados do cadastro; Integracao 1 (E4): promo de exemplo nao resgata
-from core.sanitize import safe_int as _safe_int, as_text as _as_text, json_dict as _json_dict, text_field as _text_field, gift_refund_amount as _gift_refund_amount  # Beta 95: helpers únicos (antes copiados em 6 módulos); Beta 98: text_field
+from core.config import SECRET_KEY, predictable_promo_code  # Integracao 1 (E4): promo de exemplo nao resgata; Mescla Beta 344: ADMIN_USERS sem uso (staff_reserved_names)
+from core.sanitize import safe_int as _safe_int, as_text as _as_text, json_dict as _json_dict, text_field as _text_field, gift_refund_amount as _gift_refund_amount, gift_paid_with_pentacoins as _gift_paid_penta  # Beta 95: helpers únicos (antes copiados em 6 módulos); Beta 98: text_field
 
 def _utf8_ok(value) -> bool:
     # Beta 95: surrogate solitário no JSON estourava UnicodeEncodeError
@@ -85,6 +86,19 @@ CLASSIC_SIM_RATING_MIN = 200  # piso do rating simulado
 CLASSIC_SIM_RATING_MAX = 3000  # teto do rating simulado
 CLASSIC_MINUTES_PER_DAY = 1440  # julianday (dias) -> minutos no SQL da simulacao
 CLASSIC_RANKING_PLAYERS_LIMIT = 100  # jogadores reais listados no ranking Bermuda
+# Ciclo 4: paginacao opt-in do ranking Bermuda (sem parametros =
+# legado: 711 bots + top 100). Pagina 1 da tela nova pede 60 bots
+# + 20 jogadores; teto de pagina impede pedir os 711 de uma vez.
+CLASSIC_RANKING_BOTS_PAGE_LIMIT = 60
+CLASSIC_RANKING_PLAYERS_PAGE_LIMIT = 20
+CLASSIC_RANKING_PAGE_LIMIT_MAX = 100
+CLASSIC_RANKING_PAGE_OFFSET_MAX = 10000
+# Ciclo 4: tetos da vitrine nomeados (mensagem 'Escolha ate {n}
+# itens.' segue o padrao traduzivel do servidor).
+SHOWCASE_LIMIT_DEFAULT = 3
+SHOWCASE_LIMIT_PREMIUM = 4
+SHOP_PACK_CHECKOUT_RATE_LIMIT = 30  # Ciclo 4: teto do checkout (desligado)
+SHOP_PACK_CHECKOUT_RATE_WINDOW_SECONDS = 60
 CLASSIC_MATCH_DEFAULT_MIN_OFFSET = -100  # faixa padrao do pareamento: -100..+200
 CLASSIC_MATCH_DEFAULT_MAX_OFFSET = 200
 CLASSIC_MATCH_OFFSET_PARSE_LIMIT = 100000  # teto de parse dos offsets/exclusao (cliente nao manda gigante)
@@ -176,8 +190,13 @@ STUDY_MAX_NEW_IDS_PER_SYNC = 300  # teto de IDs novos por sincronizacao (anti-fa
 # teto proprio menor, porque "rapido" em massa e a assinatura do
 # farm. Decisao (delegada por Gabriel): quem estoura o teto nao perde
 # progresso -- o cliente mantem tudo no aparelho e ressincroniza no
-# dia seguinte (a recusa e a mesma de progresso invalido, sem
-# mensagem nova para traduzir).
+# dia seguinte. Ciclo 8: a recusa do teto ganhou code
+# study_daily_limit + remaining/fast_remaining (mesmo 400 e mesma
+# frase de sempre, cliente antigo ignora os campos novos) p/ o
+# front re-fatiar o lote que cabe parcialmente e avisar — sem
+# aceitar parcial no servidor (ack do cliente antigo marcaria o
+# lote inteiro como sincronizado e o resto nunca subiria).
+# Valores 400/150 nao mudam (decisao do Gabriel).
 STUDY_MAX_NEW_IDS_PER_DAY = 400  # IDs novos de Estudos por 24 h
 STUDY_MAX_NEW_FAST_PER_DAY = 150  # IDs ':fast' novos por 24 h
 STUDY_FAST_SUFFIX = ':fast'  # sufixo do registro "resolvido contra o tempo" em study_solved
@@ -205,6 +224,10 @@ STUDY_MISSIONS_RATE_WINDOW_SECONDS = 60  # janela dos tetos de Estudos/missoes a
 # exclusao apaga tudo isso e tambem club_members/missions inteiros.
 _ACCOUNT_PURGE_COMMON = (
     ('achievements', 'username'), ('mission_awards', 'username'),
+    # Ciclo 3 (P2): rating por modo tambem zera — sem isto o reset
+    # mantinha bullet/blitz/rapid e conta nova com o mesmo nick
+    # herdava o rating (ranking e fila pareando pelo resíduo).
+    ('online_profiles', 'username'),
     ('classic_profiles', 'username'), ('classic_bots', 'username'),
     ('game_rating_results', 'username'), ('game_coin_awards', 'username'),
     ('ranked_queue', 'username'), ('user_presence', 'username'),
@@ -214,6 +237,13 @@ _ACCOUNT_PURGE_COMMON = (
     ('club_follows', 'username'), ('club_invites', 'invitee'),
     ('club_poll_votes', 'username'), ('club_event_rsvps', 'username'),
     ('club_message_reactions', 'username'), ('club_war_members', 'username'),
+    # Ciclo 4 (A5): vitrine sai tambem no reset — diploma exibido
+    # cuja conquista o reset apagou nao fica no perfil publico.
+    # Pentacoins, diploma_claims, diaria e pentacoin_grants FICAM
+    # no reset de proposito: saldo premium (um dia comprado com
+    # dinheiro real nao some ao reiniciar) e anti-farm (resgate
+    # nao rearma). So a exclusao apaga esses (DELETE_ONLY abaixo).
+    ('user_showcase', 'username'),
     # Beta 147 (500#265): bloqueios proprios saem no reset e na
     # exclusao; bloqueio de terceiro contra quem reseta FICA (reset
     # nao e desbloqueio, mesma ideia do club_bans) e so sai na
@@ -229,6 +259,10 @@ _ACCOUNT_PURGE_DELETE_ONLY = (
     ('study_solved', 'username'), ('club_bans', 'username'),
     ('user_blocks', 'blocked'),
     ('user_mutes', 'muted'),
+    # Ciclo 1: tabelas da Beta 294 tambem saem na exclusao, senao
+    # conta nova com o mesmo nick herda diplomas/vitrine/diaria/grant.
+    ('daily_missions', 'username'), ('diploma_claims', 'username'),
+    ('pentacoin_grants', 'username'),
 )
 # Tabelas de par (os dois lados saem juntos), identicas nos dois fluxos.
 _ACCOUNT_PURGE_PAIRS = (
@@ -245,6 +279,25 @@ def _purge_account_tables(conn, username, extra=()):
         conn.execute(
             f"DELETE FROM {table} WHERE CAST({column} AS TEXT) = ?",
             (username,))  # CAST: identidade em BLOB tambem sai
+
+
+def _purge_account_residue(conn, username):
+    """Ciclo 3 (P3): resíduo por nick que reset/exclusão apagam.
+
+    Presente da Administração ainda pendente (player_gifts) e as
+    marcas password_changed/google_email_changed em server_state
+    sobreviviam: conta nova com o mesmo nick resgatava o presente
+    do dono anterior e herdava os avisos de troca. No reset o
+    pendente tambem sai (resgatar depois furava o teto de moedas/
+    inventario zerado do reinicio). Presente ja resgatado/expirado
+    fica como historico da Administracao."""
+    conn.execute(
+        "DELETE FROM player_gifts WHERE CAST(recipient AS TEXT) = ? "
+        "AND CAST(status AS TEXT) = 'pending'", (username,))
+    conn.execute(
+        "DELETE FROM server_state WHERE key IN (?, ?)",
+        (f"password_changed:{username.casefold()}",
+         f"google_email_changed:{username.casefold()}"))
 
 
 def _purge_account_pairs(conn, username):
@@ -325,13 +378,25 @@ def _refund_pending_gifts_to_recipient(conn, username) -> None:
             "WHERE id = ? AND CAST(status AS TEXT) = 'pending'",
             (gift['id'],))
         if claimed.rowcount == 1:
+            # Ciclo 2: estorno na moeda certa (presente pentacoin
+            # estornava em camarcoins e o remetente perdia os P).
+            # Ciclo 3 (P11): preco-duplo estorna na moeda PAGA.
+            _penta = _gift_paid_penta(gift['item_id'], gift['item_price'],
+                                      gift['fee'], SHOP_ITEMS,
+                                      PENTACOIN_ITEMS)
+            _column = 'pentacoins' if _penta else 'coins'
+            _refund = _gift_refund_amount(
+                gift['item_id'], gift['item_price'], gift['fee'],
+                PENTACOIN_ITEMS if _penta else SHOP_ITEMS,
+                fee_cap=1 if _penta else 50)
             conn.execute(
-                "UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ? "
+                # Ciclo 10: clamp int4 (idem moedas).
+                f"UPDATE users SET {_column} = CASE WHEN COALESCE(CAST({_column} AS INTEGER), 0) > 2147483647 - ? THEN 2147483647 ELSE COALESCE(CAST({_column} AS INTEGER), 0) + ? END "
                 "WHERE CAST(username AS TEXT) = ?",
-                (_gift_refund_amount(gift['item_id'], gift['item_price'], gift['fee'], SHOP_ITEMS), sender))  # Beta 115: clamp
+                (_refund, _refund, sender))
 
 
-def _cancel_pending_gifts_sent_by(conn, username) -> int:
+def _cancel_pending_gifts_sent_by(conn, username):
     """Beta 131 (500#325): cancela presente pendente ENVIADO por quem
     reinicia e devolve o total a estornar ao remetente (ele mesmo).
 
@@ -346,6 +411,7 @@ def _cancel_pending_gifts_sent_by(conn, username) -> int:
     este caminho não roda — a conta e o saldo somem juntos.
     """
     total = 0
+    total_penta = 0  # Ciclo 2: estorno pentacoin separado (moeda certa)
     for gift in conn.execute(
             "SELECT id, status, item_id, item_price, fee FROM gift_requests "
             "WHERE CAST(sender AS TEXT) = ?", (username,)).fetchall():
@@ -357,9 +423,15 @@ def _cancel_pending_gifts_sent_by(conn, username) -> int:
             "WHERE id = ? AND CAST(status AS TEXT) = 'pending'",
             (gift['id'],))
         if claimed.rowcount == 1:
-            total += _gift_refund_amount(
-                gift['item_id'], gift['item_price'], gift['fee'], SHOP_ITEMS)
-    return total
+            if _gift_paid_penta(gift['item_id'], gift['item_price'],
+                                gift['fee'], SHOP_ITEMS, PENTACOIN_ITEMS):
+                total_penta += _gift_refund_amount(
+                    gift['item_id'], gift['item_price'], gift['fee'],
+                    PENTACOIN_ITEMS, fee_cap=1)
+            else:
+                total += _gift_refund_amount(
+                    gift['item_id'], gift['item_price'], gift['fee'], SHOP_ITEMS)
+    return total, total_penta
 
 
 def _succeed_or_delete_led_clubs(conn, username: str) -> list:
@@ -557,6 +629,32 @@ def _insert_classic_bots_missing(cursor, rows) -> None:
 _CLASSIC_PROFILE_OK_CACHE = {}
 _CLASSIC_SIM_PEEK_CACHE = {}
 _CLASSIC_CACHE_MAX = 2000
+
+
+def invalidate_classic_profile_cache(username: str) -> None:
+    """Ciclo 8 (adversarial P2): reset/exclusao apagam
+    classic_profiles/classic_bots, mas o fast-path em memoria
+    seguia dizendo "perfil completo" por ate 300 s — ranking
+    Bermuda vazio e matchmake 404 apos reset e apos excluir +
+    recriar o mesmo nick. Quem apaga/recria a conta chama isto
+    DEPOIS do commit (antes, um poll concorrente releria o perfil
+    antigo ainda nao commitado e regravava o cache). Limpar a
+    mais e seguro: so custa a pre-checagem de leitura de sempre.
+    Caixa diferente do nick tambem sai (recriacao pode mudar a
+    caixa; a chave do cache e o username da sessao). Cache segue
+    por processo: reset num worker nao limpa o outro (teto segue
+    os 300 s de sempre, sem perder o ganho do fast-path)."""
+    if not isinstance(username, str) or not username:
+        return
+    folded = username.casefold()
+    for key in [k for k in _CLASSIC_PROFILE_OK_CACHE
+                if isinstance(k, str) and k.casefold() == folded]:
+        _CLASSIC_PROFILE_OK_CACHE.pop(key, None)
+    for key in [k for k in _CLASSIC_SIM_PEEK_CACHE
+                if isinstance(k, tuple) and k
+                and isinstance(k[0], str)
+                and k[0].casefold() == folded]:
+        _CLASSIC_SIM_PEEK_CACHE.pop(key, None)
 
 
 def ensure_classic_profile(username: str):
@@ -1215,12 +1313,13 @@ def update_profile_name():
     # continua válido.
     # Beta 137 (300#152): regra unica de nome reservado.
     skeleton_name = confusable_skeleton(display_name)
-    # Integracao 1 (B2): o proprio nick como display nao e impersonacao
-    # (conta do dono/funcionario ja existente); nome de OUTRA pessoa da
-    # equipe cai na conferencia do banco abaixo.
-    if skeleton_name != confusable_skeleton(username) and \
-            is_reserved_name(display_name, ADMIN_USERS):
-        return jsonify({"error": "Esse nome não pode ser usado."}), 400
+    # Ciclo 11: a recusa de reservado desceu p/ dentro da transacao
+    # (abaixo): conta antiga com nome que virou reservado (ex.:
+    # 'suporte') reenviando o nome atual nao quebra; trocar PARA
+    # reservado segue 400. Mescla Beta 344: a conferencia de dentro
+    # usa staff_reserved_names (dono+equipe, Integracao 1 B2), nao
+    # so ADMIN_USERS -- sem a pre-recusa da 343, que quebraria o
+    # reenvio do display legado.
 
     with get_db() as conn:
         conn.execute("BEGIN IMMEDIATE")
@@ -1234,13 +1333,14 @@ def update_profile_name():
         # regra nova de colisão (nome legado segue como está).
         _current_display = unicodedata.normalize(
             'NFC', _as_text(user['display_name']) or username)
-        # Integracao 1 (B2): display igual ao dono ou a funcionario
-        # (qualquer cargo, inclusive support/readonly) impersona a
-        # equipe no chat/clube, mesmo sem conta de jogador com esse
-        # nick. Dentro da trava: funcionario criado no meio da troca
-        # tambem barra. Reenviar o display atual ou o proprio nick
-        # segue valendo (nome legado nao e punido retroativamente).
-        if display_name != _current_display and \
+        # Integracao 1 (B2) + Ciclo 11: display igual ao dono ou a
+        # funcionario (qualquer cargo, inclusive support/readonly)
+        # impersona a equipe no chat/clube, mesmo sem conta de
+        # jogador com esse nick. Dentro da trava: funcionario
+        # criado no meio da troca tambem barra. Reenviar o display
+        # atual (pelo esqueleto, Ciclo 11) ou o proprio nick segue
+        # valendo (nome legado nao e punido retroativamente).
+        if skeleton_name != confusable_skeleton(_current_display) and \
                 skeleton_name != confusable_skeleton(username) and \
                 is_reserved_name(display_name, staff_reserved_names(conn)):
             return jsonify({"error": "Esse nome não pode ser usado."}), 400
@@ -1249,9 +1349,19 @@ def update_profile_name():
         # 'MARIAÉ' vs conta 'mariaé' (impersonação visual).
         # Beta 120: esqueleto confusável pega também o homóglifo
         # ('mаria' com 'а' cirílico vs conta 'maria').
+        # Ciclo 9 (latencia): candidatos pelo indice de esqueleto +
+        # fallback NULL, reverificados em Python nas duas passadas
+        # de sempre (username antes de display: mensagens
+        # distintas) — sem fetchall de todos os outros dentro do
+        # BEGIN IMMEDIATE. Reenviar o nome atual nem consulta.
         _others = conn.execute(
-            "SELECT username, display_name FROM users WHERE CAST(username AS TEXT) <> ?",
-            (username,)).fetchall()
+            "SELECT username, display_name FROM users "
+            "WHERE CAST(username AS TEXT) <> ? "
+            "AND (username_skeleton = ? OR display_skeleton = ? "
+            "OR username_skeleton IS NULL "
+            "OR display_skeleton IS NULL)",
+            (username, skeleton_name, skeleton_name)).fetchall() \
+            if display_name != _current_display else []
         if display_name != _current_display and any(
                 confusable_skeleton(_as_text(r['username'])) == skeleton_name
                 for r in _others):
@@ -1289,8 +1399,9 @@ def update_profile_name():
         # guarda `coins >= 0` virava NULL (falso) e até a troca grátis
         # (charged=0) era recusada com erro de saldo.
         charged_name = conn.execute(
-            "UPDATE users SET display_name = ?, display_name_changes = ?, coins = COALESCE(CAST(coins AS INTEGER), 0) - ? WHERE CAST(username AS TEXT) = ? AND COALESCE(CAST(coins AS INTEGER), 0) >= ?",
-            (display_name, changes + 1, charged, username, charged)
+            # Ciclo 9: display_skeleton gravado no mesmo UPDATE.
+            "UPDATE users SET display_name = ?, display_skeleton = ?, display_name_changes = ?, coins = COALESCE(CAST(coins AS INTEGER), 0) - ? WHERE CAST(username AS TEXT) = ? AND COALESCE(CAST(coins AS INTEGER), 0) >= ?",
+            (display_name, skeleton_name, changes + 1, charged, username, charged)
         )
         if charged_name.rowcount != 1:
             conn.rollback()
@@ -1325,7 +1436,34 @@ def update_profile_bio():
     if len(bio) > PROFILE_BIO_MAX_LENGTH or any(ord(char) < PROFILE_TEXT_CONTROL_CHAR_LIMIT for char in bio) or name_has_unsafe_chars(bio):
         return jsonify({"error": "A bio deve ter no máximo 30 caracteres."}), 400
     # Beta 136 (500#323): bio nao e vitrine de link/phishing.
-    if re.search(r'(?i)(https?://|www\.|\b[a-z0-9-]+\.(com|net|org|io|br|gg|xyz|top|click|link)\b)', bio):
+    # Ciclo 12 (adversarial P3): TLD curto de mensageiro/encurtador
+    # (t.me, bit.ly) e dominio espacado ("exemplo . com") tambem.
+    # Espaco ANTES do ponto e o sinal: fim de frase ("Jogo xadrez.
+    # Com amigos") segue livre, sem falso-positivo.
+    # Ciclo 13 (adversarial P3): ponto Unicode (U+3002/U+2024/
+    # U+FF0E/U+FF61) e largura cheia (NFKC) nao furam; espaco
+    # DEPOIS do ponto so nos hosts curtos conhecidos ('t. me'),
+    # p/ fim de frase ('exemplo. com amigos') seguir livre.
+    # Ciclo 14 (adversarial P3): TLD fora da lista de 12
+    # (exemplo.site, golpe.app, is.gd, rb.gy...), homoglifo/
+    # acento no host (t.m<cirilico>, exemplo.c<cirilico>m,
+    # t.me com acento) e ponto medio (U+00B7/U+22C5) furavam.
+    # A checagem (nunca a bio gravada) dobra pelo esqueleto
+    # confusavel (NFKC + homoglifo) sem acento e normaliza o
+    # ponto medio; host.ponto SEM espaco aceita qualquer TLD
+    # de 2+ letras (lista nunca fecha os ~1500 TLDs), mas o
+    # dominio ESPACADO segue so com TLD conhecido (ampliado),
+    # senao frase com ponto espacado ('capivara fa . bora')
+    # viraria falso-positivo. Fim de frase com ponto+espaco
+    # segue livre, como sempre.
+    _bio_check = confusable_skeleton(bio)
+    _bio_check = unicodedata.normalize('NFC', ''.join(
+        _ch for _ch in unicodedata.normalize('NFKD', _bio_check)
+        if unicodedata.category(_ch) != 'Mn'))
+    for _dot in ('\u3002', '\u2024', '\uff0e', '\uff61',
+                 '\u00b7', '\u22c5'):
+        _bio_check = _bio_check.replace(_dot, '.')
+    if re.search(r'(https?://|www\.|\b[a-z0-9-]+\.[a-z]{2,}\b|\b[a-z0-9-]+\s+\.\s*(com|net|org|io|br|gg|me|ly|xyz|top|click|link|site|app|online|co|info|dev|club|live|gd|gy|id|vip|pro|fun|store|tech|web|chat|play|bet)\b|\b(t|wa|bit|discord|telegram)\.\s+(me|ly|gg)\b)', _bio_check):
         return jsonify({"error": "A bio não pode conter links."}), 400
 
     with get_db() as conn:
@@ -1346,7 +1484,7 @@ def profile_settings():
         return jsonify({"error": "Não autenticado."}), 401
 
     updates = {}
-    for field in ('colorblind_mode', 'skip_animation', 'confirm_moves', 'show_seal'):
+    for field in ('colorblind_mode', 'skip_animation', 'confirm_moves', 'show_seal', 'show_opponent_piece_skin'):
         if field in data:
             if not isinstance(data[field], bool):
                 return jsonify({"error": "Configuração inválida."}), 400
@@ -1361,8 +1499,12 @@ def profile_settings():
     # Beta 128 (500#324/300#148): campo desconhecido (typo) junto de
     # válido era ignorado com sucesso falso; rejeita antes de gravar.
     # As colunas do UPDATE vêm só desta whitelist fixa, nunca do cliente.
+    # Ciclo 3 (caça nova 1): o front manda username junto em 4 toggles
+    # e o 400 silencioso fazia a preferencia nunca salvar. Aceita e
+    # IGNORA (a conta e a da sessao; username de outro nao muda nada).
     if set(data) - {'colorblind_mode', 'skip_animation', 'confirm_moves',
-                    'show_seal', 'bgm_choice'}:
+                    'show_seal', 'show_opponent_piece_skin', 'bgm_choice',
+                    'username'}:
         return jsonify({"error": "Configuração inválida."}), 400
 
     with get_db() as conn:
@@ -1372,7 +1514,7 @@ def profile_settings():
         if updated.rowcount < 1:
             return jsonify({"error": "Conta não encontrada."}), 404
         row = conn.execute(
-            "SELECT colorblind_mode, skip_animation, bgm_choice, confirm_moves, show_seal FROM users WHERE CAST(username AS TEXT) = ?",
+            "SELECT colorblind_mode, skip_animation, bgm_choice, confirm_moves, show_seal, show_opponent_piece_skin FROM users WHERE CAST(username AS TEXT) = ?",
             (username,)).fetchone()
     if not row:
         return jsonify({"error": "Conta não encontrada."}), 404
@@ -1383,6 +1525,7 @@ def profile_settings():
         "bgm_choice": max(PROFILE_BGM_MIN, min(PROFILE_BGM_MAX, _safe_int(row['bgm_choice'], PROFILE_BGM_MIN) or PROFILE_BGM_MIN)),  # Beta 90: texto não vaza cru
         "confirm_moves": bool(_safe_int(row['confirm_moves'], 0)),  # Beta 90
         "show_seal": bool(_safe_int(row['show_seal'], 0)),  # Beta 90
+        "show_opponent_piece_skin": row['show_opponent_piece_skin'] is None or _safe_int(row['show_opponent_piece_skin'], 1) != 0,
     })
 
 @user_bp.route('/profile/equip', methods=['POST'])
@@ -1499,7 +1642,13 @@ def reset_account():
         # Beta 131 (500#325): presente pendente enviado e cancelado
         # com estorno ao proprio remetente, somado ANTES do
         # teto/top-up abaixo (sem farm de reposicao).
-        _sent_gift_refund = _cancel_pending_gifts_sent_by(conn, username)
+        _sent_gift_refund, _sent_gift_refund_penta = _cancel_pending_gifts_sent_by(conn, username)
+        if _sent_gift_refund_penta:
+            # Pentacoin nao tem top-up/teto de reset: credita direto.
+            conn.execute(
+                "UPDATE users SET pentacoins = CASE WHEN COALESCE(CAST(pentacoins AS INTEGER), 0) > 2147483647 - ? THEN 2147483647 ELSE COALESCE(CAST(pentacoins AS INTEGER), 0) + ? END "
+                "WHERE CAST(username AS TEXT) = ?",
+                (_sent_gift_refund_penta, _sent_gift_refund_penta, username))
         _current_coins = _safe_int(user['coins']) + _sent_gift_refund
         reset_coins = min(_current_coins, 100)
         if _current_coins < 100:
@@ -1534,7 +1683,7 @@ def reset_account():
         # concessao do dono gravada na coluna (ADMIN_USERS nao
         # devolve mais); zerar aqui trancaria o dono fora ao
         # reiniciar a propria conta. Revogar e is_admin=0 no banco.
-        conn.execute("UPDATE users SET coins = ?, rating = 400, promo_count = 0, display_name = username, display_name_changes = 0, inventory = '[]', calibrated = 1, calibration_games = 0, avatar = '', avatar_hash = '', bio = '', active_frame = '', active_banner = '', active_piece_skin = '', calib1_results = '[]', calib_base_rating = 0, calib2_games = 0, auth_version = ? WHERE CAST(username AS TEXT) = ?", (reset_coins, next_auth_version(user['auth_version']), username))  # Beta 305: hash da foto zera junto  # Beta 121: saneada+1 em Python ('lixo'/gigante não revogava sessão); Beta 120: coins calculado acima
+        conn.execute("UPDATE users SET coins = ?, rating = 400, promo_count = 0, display_name = username, display_skeleton = username_skeleton, display_name_changes = 0, inventory = '[]', calibrated = 1, calibration_games = 0, avatar = '', avatar_hash = '', bio = '', active_frame = '', active_banner = '', active_piece_skin = '', recovery_code_hash = NULL, recovery_code_created_at = 0, calib1_results = '[]', calib_base_rating = 0, calib2_games = 0, auth_version = ? WHERE CAST(username AS TEXT) = ?", (reset_coins, next_auth_version(user['auth_version']), username))  # Beta 305: hash da foto zera junto  # Beta 121: saneada+1 em Python ('lixo'/gigante não revogava sessão); Beta 120: coins calculado acima
         # Beta 72: líder que reinicia NÃO volta ao clube no boot. A
         # liderança passa ao próximo na sucessão (vice -> colíder -> mais
         # antigo); líder único apaga o clube. Antes o reset só removia
@@ -1558,6 +1707,7 @@ def reset_account():
         # participação em clubes, mas mensagens, desafios abertos e
         # recados de partida do usuário ficavam para trás.
         _purge_account_tables(conn, username)
+        _purge_account_residue(conn, username)  # Ciclo 3 (P3)
         # Beta 115: anti-farm de Estudos/Gambitos — study_solved e as
         # missoes de estudo/gambito SOBREVIVEM ao reset (como o promo de
         # uso limitado abaixo). Apagar os dois rearmava 3.435 moedas por
@@ -1589,6 +1739,7 @@ def reset_account():
             "UPDATE games SET status = 'aborted', winner = 'aborted', termination_reason = 'Conta reiniciada.' "
             "WHERE CAST(status AS TEXT) IN ('active', 'waiting') AND (CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ? OR CAST(creator_user AS TEXT) = ?)",
             (username, username, username))
+    invalidate_classic_profile_cache(username)  # Ciclo 8: pos-commit
     # Beta 120: saldo final vai na resposta (top-up de 24 h pode manter
     # o saldo abaixo de 100; o cliente mostra o valor real).
     # Beta 134 (residuo 500#36): como o logout — Clear-Site-Data e sem
@@ -1647,6 +1798,7 @@ def delete_account():
                 member_club_ids.append(club_id)
         _purge_club_references(conn, username)
         _purge_account_tables(conn, username, _ACCOUNT_PURGE_DELETE_ONLY)
+        _purge_account_residue(conn, username)  # Ciclo 3 (P3)
         # Idem ao reset: estorna o pendente recebido antes do DELETE.
         _refund_pending_gifts_to_recipient(conn, username)
         _purge_account_pairs(conn, username)
@@ -1679,6 +1831,7 @@ def delete_account():
                       f"terms_accepted:{username.casefold()}"))
         conn.execute("DELETE FROM users WHERE CAST(username AS TEXT) = ?", (username,))
 
+    invalidate_classic_profile_cache(username)  # Ciclo 8: pos-commit
     # Beta 140 (500#76, parcial): exclusao auditada, sem PII.
     record_security_event('account_delete', username=username)  # Beta 150 (500#76)
     # Beta 134 (residuo 500#36): idem reset — como o logout.
@@ -1747,7 +1900,20 @@ def purchase():
     data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username') or ''
     item = _text_field(data.get('item', '')).strip()
-    price = SHOP_ITEMS.get(item)
+    # Ciclo 2: item preco duplo aceita currency; servidor valida a
+    # moeda contra a tabela (front nunca manda preco).
+    # Ciclo 4 (A6): idem presente — currency nao-string recusada,
+    # sem cair na moeda padrao da compra em silencio.
+    if 'currency' in data and not isinstance(data.get('currency'), str):
+        return jsonify({"error": "Item inválido."}), 400
+    _currency = _text_field(data.get('currency', '')).strip()
+    if _currency not in ('', 'camarcoins', 'pentacoins'):
+        return jsonify({"error": "Item inválido."}), 400
+    if _currency == 'pentacoins' and item not in PENTACOIN_ITEMS:
+        return jsonify({"error": "Item inválido."}), 400
+    if _currency == 'camarcoins' and item not in SHOP_ITEMS:
+        return jsonify({"error": "Item inválido."}), 400
+    price = None if _currency == 'pentacoins' else SHOP_ITEMS.get(item)
 
     if item in MISSION_ITEMS:
         return jsonify({"error": "Este item é exclusivo de missão: complete a missão para desbloquear."}), 403
@@ -1761,22 +1927,41 @@ def purchase():
                 (username,)).fetchone()
             if not user:
                 return jsonify({"error": "Conta não encontrada."}), 404
-            inventory = parse_inventory(user['inventory'])
-            balance = _safe_int(user['pentacoins'])
-            if item in inventory:
-                return jsonify({"success": True, "already_owned": True,
-                                "pentacoins": balance,
-                                "inventory": sorted(inventory)})
-            if balance < penta_price:
-                return jsonify({"error": "Pentacoins insuficientes."}), 400
-            inventory.add(item)
-            updated = conn.execute(
-                "UPDATE users SET pentacoins = COALESCE(CAST(pentacoins AS INTEGER), 0) - ?, "
-                "inventory = ? WHERE CAST(username AS TEXT) = ? "
-                "AND COALESCE(CAST(pentacoins AS INTEGER), 0) >= ?",
-                (penta_price, json.dumps(sorted(inventory)), username, penta_price))
-            if updated.rowcount != 1:
-                return jsonify({"error": "Pentacoins insuficientes."}), 400
+            # Ciclo 2: guarda+releitura igual a compra camarcoins (a
+            # escrita absoluta apagava item de promo/grant concorrente).
+            read_inventory = _as_text(user['inventory'])
+            read_balance = _safe_int(user['pentacoins'])
+            inventory = parse_inventory(read_inventory)
+            balance = read_balance
+            updated = None
+            for _attempt in range(PURCHASE_WRITE_ATTEMPTS):
+                inventory = parse_inventory(read_inventory)
+                if item in inventory:
+                    return jsonify({"success": True, "already_owned": True,
+                                    "pentacoins": read_balance,
+                                    "inventory": sorted(inventory)})
+                if read_balance < penta_price:
+                    return jsonify({"error": "Pentacoins insuficientes."}), 400
+                inventory.add(item)
+                updated = conn.execute(
+                    "UPDATE users SET pentacoins = COALESCE(CAST(pentacoins AS INTEGER), 0) - ?, "
+                    "inventory = ? WHERE CAST(username AS TEXT) = ? "
+                    "AND COALESCE(CAST(pentacoins AS INTEGER), 0) >= ? "
+                    "AND COALESCE(CAST(inventory AS TEXT), '') = COALESCE(?, '')",
+                    (penta_price, json.dumps(sorted(inventory)), username,
+                     penta_price, read_inventory))
+                if updated.rowcount == 1:
+                    break
+                fresh = conn.execute(
+                    "SELECT pentacoins, inventory FROM users WHERE CAST(username AS TEXT) = ?",
+                    (username,)).fetchone()
+                if not fresh:
+                    return jsonify({"error": "Conta não encontrada."}), 404
+                read_balance = _safe_int(fresh['pentacoins'])
+                read_inventory = _as_text(fresh['inventory'])
+            if updated is None or updated.rowcount != 1:
+                return jsonify({"error": "Seu inventário mudou; tente de novo."}), 409
+            balance = read_balance - penta_price
             row = conn.execute(
                 "SELECT pentacoins FROM users WHERE CAST(username AS TEXT) = ?",
                 (username,)).fetchone()
@@ -1874,9 +2059,14 @@ def redeem_promo():
     if promo_config.get('admin_only') and not is_user_admin(username):
         # Beta 97: mesma resposta de código inválido — confirmar que o
         # código existe e é de admin era oráculo para quem chuta códigos.
+        # Ciclo 8: conta falha no lockout igual a codigo inexistente —
+        # sem registrar, intercalar o codigo admin nao travava nunca
+        # e o timing do lockout confirmava a existencia dele.
+        promo_failures.record(_promo_key)
         return jsonify({"error": "Código promocional inválido ou expirado."}), 400
     if promo_config.get('type') not in ('unlock_all', 'coins'):
         # Beta 97: tipo desconhecido não consome a redemption nem finge sucesso.
+        promo_failures.record(_promo_key)  # Ciclo 8: idem acima
         return jsonify({"error": "Código promocional inválido ou expirado."}), 400
 
     with get_db() as conn:
@@ -1972,7 +2162,7 @@ def redeem_promo():
             # Beta 82: COALESCE nos dois — com coins/promo_count NULL o
             # prêmio e o contador sumiam, mas a redemption já estava
             # gravada (segunda tentativa: "já usado").
-            conn.execute("UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ?, promo_count = COALESCE(CAST(promo_count AS INTEGER), 0) + 1 WHERE CAST(username AS TEXT) = ?", (amount, username))  # Beta 96 CAST
+            conn.execute("UPDATE users SET coins = CASE WHEN COALESCE(CAST(coins AS INTEGER), 0) > 2147483647 - ? THEN 2147483647 ELSE COALESCE(CAST(coins AS INTEGER), 0) + ? END, promo_count = CASE WHEN COALESCE(CAST(promo_count AS INTEGER), 0) >= 2147483647 THEN 2147483647 ELSE COALESCE(CAST(promo_count AS INTEGER), 0) + 1 END WHERE CAST(username AS TEXT) = ?", (amount, amount, username))  # Beta 96 CAST; Ciclo 10: clamp int4
             response_data['coins'] = _stored_coins(conn, username, new_coins)  # Beta 109 (300#132)
             response_data['message'] = f"+{amount} Camarcoins adicionadas com sucesso à sua conta!"
 
@@ -2072,6 +2262,51 @@ def _gambit_exercise_themes():
     return _GAMBIT_EXERCISE_THEMES
 
 
+def _study_owner_mismatch(username, declared):
+    """Ciclo 7 (Estudos multi-aba P1-1, lado servidor): dono
+    declarado pelo cliente x dono da sessao.
+
+    O cookie e do navegador, nao da aba: aba velha de outra conta
+    postava/buscava progresso creditado a sessao atual. Contrato
+    novo p/ o front: declarar o dono em toda chamada de sync —
+    POST /studies/progress e /studies/learning-progress com
+    {"username": "<dono da tela>"} no corpo; GETs com
+    ?username=<dono> (ou header X-Capybara-Owner). Se o declarado
+    divergir da sessao, 409 tratavel code=session_owner_mismatch
+    e NADA le/grava — front nao marca ack, para de sincronizar e
+    avisa sessao trocada. Cliente antigo que nao declara (campo
+    ausente/vazio) segue no comportamento atual (compatibilidade);
+    declarado nao-texto e divergencia (fail-closed). Comparacao
+    sem caixa/espacos: nick e unico em minusculas no cadastro.
+    Nao devolve o username da sessao (sem vazar a conta nova p/
+    a aba velha)."""
+    if declared is None:
+        return None
+    if isinstance(declared, str) and not declared.strip():
+        return None
+    # Ciclo 11 (adversarial P3): username_fold (casefold), nao lower
+    # — conta 'ßrei' declarando 'SSREI' (grafia que o login aceita)
+    # levava 409 de sessao trocada sem troca nenhuma.
+    if (not isinstance(declared, str)
+            or username_fold(declared.strip())
+            != username_fold(username.strip())):
+        return jsonify({
+            "error": "Sessão trocada em outra aba; recarregue a página.",
+            "code": "session_owner_mismatch",
+            "success": False,
+        }), 409
+    return None
+
+
+def _declared_study_owner(data=None):
+    """Dono declarado: corpo (POST) > query (GET) > header."""
+    if isinstance(data, dict) and 'username' in data:
+        return data.get('username')
+    if 'username' in request.args:
+        return request.args.get('username')
+    return request.headers.get('X-Capybara-Owner')
+
+
 @user_bp.route('/studies/progress', methods=['GET'])
 @rate_limit(max_requests=STUDY_PROGRESS_RATE_LIMIT,
             window_seconds=STUDY_MISSIONS_RATE_WINDOW_SECONDS)
@@ -2083,6 +2318,9 @@ def get_study_progress():
     username = session.get('username') or ''
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
+    _mismatch = _study_owner_mismatch(username, _declared_study_owner())
+    if _mismatch:
+        return _mismatch
     with get_db() as conn:
         rows = conn.execute(
             "SELECT CAST(puzzle_id AS TEXT) AS pid FROM study_solved "
@@ -2112,6 +2350,9 @@ def sync_study_progress():
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
     data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
+    _mismatch = _study_owner_mismatch(username, _declared_study_owner(data))
+    if _mismatch:
+        return _mismatch
     solved_ids = data.get('solved_ids') or []
     gambit_ids = data.get('gambit_ids') or []
     fast_ids = data.get('fast_ids') or []
@@ -2203,7 +2444,7 @@ def sync_study_progress():
                 "SELECT COUNT(*) AS n, "
                 "SUM(CASE WHEN CAST(theme AS TEXT) = 'study_fast' THEN 1 ELSE 0 END) AS fast_n "
                 "FROM study_solved WHERE CAST(username AS TEXT) = ? "
-                "AND CAST(theme AS TEXT) NOT LIKE 'kids:%' "
+                "AND LOWER(CAST(theme AS TEXT)) NOT LIKE 'kids:%' "  # Ciclo 9 P3: LIKE do PG e case-sensitive; LOWER iguala ao SQLite (tema 'KIDS:3' nao consome teto nos dois)
                 "AND CAST(theme AS TEXT) != 'abc' "
                 "AND CAST(solved_at AS TEXT) BETWEEN datetime('now', '-1 day') "
                 "AND datetime('now', '+5 minutes')", (username,)).fetchone()
@@ -2212,7 +2453,23 @@ def sync_study_progress():
             if (_safe_int(_today['n']) + len(new_ids) > STUDY_MAX_NEW_IDS_PER_DAY
                     or _safe_int(_today['fast_n']) + _new_fast
                     > STUDY_MAX_NEW_FAST_PER_DAY):
-                return jsonify({"error": "Progresso de Estudos inválido."}), 400
+                # Ciclo 8: teto distinguivel do payload invalido.
+                # remaining = vagas totais de IDs novos na janela
+                # (fast conta nas duas: entra no total e no teto
+                # proprio); fast_remaining = vagas so de ':fast'.
+                # O lote inteiro segue recusado (nada grava); quem
+                # re-fatia p/ caber e o front novo, com estes numeros.
+                return jsonify({
+                    "error": "Progresso de Estudos inválido.",
+                    "code": "study_daily_limit",
+                    "success": False,
+                    "remaining": max(
+                        0, STUDY_MAX_NEW_IDS_PER_DAY
+                        - _safe_int(_today['n'])),
+                    "fast_remaining": max(
+                        0, STUDY_MAX_NEW_FAST_PER_DAY
+                        - _safe_int(_today['fast_n'])),
+                }), 400
         conn.executemany(
             "INSERT OR IGNORE INTO study_solved (username, puzzle_id, theme) VALUES (?, ?, ?)", valid)
         # Beta 294: problemas NOVOS de hoje contam pras missoes do dia
@@ -2267,7 +2524,15 @@ def sync_study_progress():
             if isinstance(value, int) and not isinstance(value, bool):
                 return value
             text = _as_text(value).strip()
-            return int(text) if text.lstrip('-').isdigit() else text
+            # Ciclo 14 (carona adversarial): isdigit()+int() sem
+            # guarda — mission_id sujo com digito Unicode (U+00B2)
+            # ou gigante levantava ValueError; vira chave suja que
+            # nao casa missao nenhuma, como outro lixo.
+            digits = text[1:] if text.startswith('-') else text
+            if digits.isascii() and digits.isdigit() \
+                    and len(digits) <= 18:
+                return int(text)
+            return text
         rows = {
             _mission_key(row['mission_id']): row for row in conn.execute(
                 "SELECT mission_id, progress, completed FROM missions WHERE CAST(username AS TEXT) = ?",
@@ -2344,8 +2609,10 @@ def _learning_progress_payload(conn, username):
         if pid.startswith('kids:') and pid[5:] in LEARNING_KIDS_LESSONS:
             if pid[5:] not in kids_done:
                 kids_done.append(pid[5:])
+            # Ciclo 3 (caça nova 2): memoria sincroniza o done, mas
+            # estrela dela nao entra em kids_stars (nem legado gravado).
             stars = _safe_int(theme[5:], 0) if theme.startswith('kids:') else 0
-            if 0 < stars <= 3:
+            if pid[5:] != 'memory' and 0 < stars <= 3:
                 kids_stars[pid[5:]] = max(kids_stars.get(pid[5:], 0), stars)
         elif pid.startswith('abc:') and pid[4:] in LEARNING_ABC_CHAPTERS:
             if pid[4:] not in abc_done:
@@ -2362,6 +2629,9 @@ def get_learning_progress():
     username = session.get('username') or ''
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
+    _mismatch = _study_owner_mismatch(username, _declared_study_owner())
+    if _mismatch:
+        return _mismatch
     with get_db() as conn:
         return jsonify(_learning_progress_payload(conn, username))
 
@@ -2375,6 +2645,9 @@ def sync_learning_progress():
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
     data = _json_dict(request.get_json(silent=True))
+    _mismatch = _study_owner_mismatch(username, _declared_study_owner(data))
+    if _mismatch:
+        return _mismatch
     kids = data.get('kids') if isinstance(data.get('kids'), dict) else {}
     abc = data.get('abc') if isinstance(data.get('abc'), dict) else {}
     kids_done = kids.get('done') or []
@@ -2391,7 +2664,9 @@ def sync_learning_progress():
         if isinstance(lesson, str) and lesson in LEARNING_KIDS_LESSONS:
             wanted[f'kids:{lesson}'] = 0
     for lesson, stars in kids_stars.items():
+        # Ciclo 3 (caça nova 2): estrela da memoria nao grava.
         if (isinstance(lesson, str) and lesson in LEARNING_KIDS_LESSONS
+                and lesson != 'memory'
                 and isinstance(stars, int) and not isinstance(stars, bool)
                 and 0 <= stars <= 3):
             wanted[f'kids:{lesson}'] = max(wanted.get(f'kids:{lesson}', 0), stars)
@@ -2427,6 +2702,90 @@ def list_missions():
     username = session.get('username') or ''
     if not username:
         return jsonify({"error": "Não autenticado.", "missions": []}), 401
+
+    # Ciclo 2: badge do menu (poll de 12 s) nao baixa a lista inteira
+    # (~18,7 KB): contagem leve somente-leitura, espelhando a lista —
+    # rating_peak conta pelo rating atual mesmo sem linha semeada.
+    # Ciclo 3 (P10 + conhecido): badge = TUDO resgatavel — classicas
+    # + missoes do dia de hoje + diplomas concluidos nao resgatados
+    # (antes diaria/diploma prontos davam badge 0). Mesma conta do
+    # Coletar tudo (claim_all), p/ badge zerar depois de coletar.
+    if request.args.get('badge') == '1':
+        # Ciclo 4: badge era 11 SQL/poll (rating lido 2x, missoes,
+        # diaria, diplomas 6+claims). Agora rating+missoes+diaria+
+        # claims vem num UNION ALL rotulado e os diplomas reusam
+        # rating/claims ja lidos (known_rating/claimed_keys):
+        # auth 1 + UNION 1 + metricas 3 = 5 SQL, mesma conta.
+        # Valores numericos viajam como TEXTO p/ o saneamento em
+        # Python ser o mesmo de antes (_safe_int nas classicas e
+        # int() com fallback na diaria, como daily_payload).
+        with get_db() as badge_conn:
+            badge_rating = 0
+            badge_rows = {}
+            _daily_rows = {}
+            _claimed_keys = set()
+            for _r in badge_conn.execute(
+                    "SELECT 'rating' AS kind, CAST(NULL AS TEXT) AS k, "
+                    "CAST(rating AS TEXT) AS a, CAST(NULL AS TEXT) AS b, "
+                    "CAST(NULL AS TEXT) AS c FROM (SELECT rating FROM users "
+                    "WHERE CAST(username AS TEXT) = ? LIMIT 1) AS _badge_user "
+                    "UNION ALL "
+                    "SELECT 'mission', CAST(mission_id AS TEXT), "
+                    "CAST(progress AS TEXT), CAST(completed AS TEXT), "
+                    "CAST(claimed AS TEXT) FROM missions "
+                    "WHERE CAST(username AS TEXT) = ? "
+                    "UNION ALL "
+                    "SELECT 'daily', CAST(mission_key AS TEXT), "
+                    "CAST(progress AS TEXT), CAST(claimed AS TEXT), "
+                    "CAST(NULL AS TEXT) FROM daily_missions "
+                    "WHERE CAST(username AS TEXT) = ? "
+                    "AND CAST(day AS TEXT) = ? "
+                    "UNION ALL "
+                    "SELECT 'claim', CAST(diploma_key AS TEXT), "
+                    "CAST(NULL AS TEXT), CAST(NULL AS TEXT), "
+                    "CAST(NULL AS TEXT) FROM diploma_claims "
+                    "WHERE CAST(username AS TEXT) = ?",
+                    (username, username, username,
+                     server_today().isoformat(), username)):
+                if _r['kind'] == 'rating':
+                    badge_rating = _safe_int(_r['a'])
+                elif _r['kind'] == 'mission':
+                    badge_rows[_safe_int(_r['k'])] = _r
+                elif _r['kind'] == 'daily':
+                    _daily_rows[_as_text(_r['k'])] = _r
+                elif _r['kind'] == 'claim':
+                    _claimed_keys.add(_r['k'])
+            claimable = 0
+            for mission in MISSION_DEFINITIONS:
+                row = badge_rows.get(mission.id)
+                claimed = row is not None and _safe_int(row['c']) >= 1
+                completed = (row is not None and (
+                    _safe_int(row['b']) >= 1
+                    or _safe_int(row['a']) >= mission.target)) or (
+                    mission.event_key == 'rating_peak'
+                    and badge_rating >= mission.target)
+                if completed and not claimed:
+                    claimable += 1
+            for _key, _event, _target, _reward in daily_definitions():
+                _drow = _daily_rows.get(_key)
+                if _drow is None:
+                    continue
+                try:
+                    _progress = int(_drow['a'] or 0)
+                except (TypeError, ValueError):
+                    _progress = 0
+                try:
+                    _dclaimed = 1 if int(_drow['b'] or 0) >= 1 else 0
+                except (TypeError, ValueError):
+                    _dclaimed = 0
+                if _progress >= _target and not _dclaimed:
+                    claimable += 1
+            claimable += sum(
+                1 for d in diplomas_payload(
+                    badge_conn, username, known_rating=badge_rating,
+                    claimed_keys=_claimed_keys)
+                if d['completed'] and not d['claimed'])
+        return jsonify({"claimable": claimable})
 
     # Beta 135 (500#333): GET /missions nao chama ensure_classic_profile
     # — abrir a lista de missoes criava perfil classico + 2.133 bots
@@ -2569,7 +2928,41 @@ def list_missions():
 
     with get_db() as _daily_conn:
         _daily = daily_payload(_daily_conn, username)
-    return jsonify({"daily": _daily, "missions": [{
+        # Ciclo 7 (adversarial P2-4, lado servidor): resumo do
+        # Coletar tudo na mesma resposta — classicas + diarias +
+        # diplomas resgataveis, mesma conta do badge/claim_all
+        # (antes o botao so olhava classicas: com so diaria/
+        # diploma pronto ficava desabilitado e o total mentia).
+        # reward = camarcoins; pentacoin de diploma lendario nao
+        # entra (grant 1x por chave, claim_all devolve o saldo).
+        # Espelha o badge: diploma que so fecha com o resgate da
+        # diaria dentro do claim_all entra na coleta, nao aqui.
+        _ready_classic = [
+            m for m in MISSION_DEFINITIONS
+            if _safe_int(row_dict.get(m.id, {}).get('claimed', 0)) < 1
+            and (_safe_int(row_dict.get(m.id, {}).get('completed', 0)) >= 1
+                 or _safe_int(row_dict.get(m.id, {}).get('progress', 0)) >= m.target
+                 or (m.event_key == 'rating_peak'
+                     and _peek_rating >= m.target))]
+        _ready_daily = [d for d in _daily['missions']
+                        if d['completed'] and not d['claimed']]
+        _ready_diplomas = [
+            d for d in diplomas_payload(
+                _daily_conn, username, known_rating=_peek_rating)
+            if d['completed'] and not d['claimed']]
+        _claim_all_summary = {
+            "count": (len(_ready_classic) + len(_ready_daily)
+                      + len(_ready_diplomas)),
+            "reward": (sum(m.reward for m in _ready_classic)
+                       + sum(d['reward'] for d in _ready_daily)
+                       + sum(d['reward'] for d in _ready_diplomas)),
+            "classic_count": len(_ready_classic),
+            "daily_count": len(_ready_daily),
+            "diploma_count": len(_ready_diplomas),
+        }
+    return jsonify({"daily": _daily,
+                    "claim_all_summary": _claim_all_summary,
+                    "missions": [{
         "id": mission.id, "title": mission[1], "target": mission.target,
         "reward": mission.reward, "difficulty": mission[4],
         # Beta 72: progress/completed/claimed corrompidos viram número.
@@ -2629,6 +3022,16 @@ def claim_mission():
         # do outro (item pago sumindo). Mesmo escopo = exclusão mútua.
         # No SQLite as duas são BEGIN IMMEDIATE, sem mudança de comportamento.
         begin_scoped_transaction(conn, f"user:{username}")
+        # Ciclo 7 (adversarial P3-8): claim individual alinhado ao
+        # badge/claim_all — sem abrir a lista, rating_peak que o
+        # badge ja conta nao pode dar 400. Conta conferida antes de
+        # semear (sem missao fantasma p/ sessao de conta excluida),
+        # semeia faltantes sob a trava (igual lista/claim_all) e
+        # rating atual prova a conclusao rating_peak abaixo.
+        u_row = conn.execute("SELECT coins, rating FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+        if not u_row:
+            return jsonify({"error": "Conta não encontrada."}), 404
+        _insert_missions_missing(conn, username)
         row = conn.execute(
             "SELECT progress, completed, claimed FROM missions WHERE CAST(username AS TEXT) = ? AND CAST(mission_id AS TEXT) = CAST(? AS TEXT)",
             (username, mission_id)
@@ -2640,29 +3043,46 @@ def claim_mission():
         # claimed podre não duplica (CAST('xyz') = 0 = ainda não resgatada).
         _sanitize_mission_row(conn, username, mission_id, row)
         target = mission.target
+        # Ciclo 7 (P3-8): mesma regra do badge/claim_all — rating
+        # atual >= meta conclui rating_peak mesmo com linha recem-
+        # semeada ou progress velho (lista nunca aberta).
+        _peak_done = (mission.event_key == 'rating_peak'
+                      and _safe_int(u_row['rating']) >= target)
         # Beta 121: claimed negativo é "não resgatada" (a guarda SQL
         # abaixo era = 0 e claimed=-1 ficava irresgatável p/ sempre);
         # completed >= 1 conta como concluída (completed=2 recusava).
         if (not row or _safe_int(row['claimed']) >= 1  # Beta 117: claimed=2 nao prende em 409 eterno
-                or (_safe_int(row['completed']) < 1 and _safe_int(row['progress']) < target)):
+                or (_safe_int(row['completed']) < 1 and _safe_int(row['progress']) < target
+                    and not _peak_done)):
             return jsonify({"error": "Missão ainda não disponível para resgate."}), 400
 
-        u_row = conn.execute("SELECT coins FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
-        if not u_row:
-            return jsonify({"error": "Conta não encontrada."}), 404
         coins = _safe_int(u_row['coins'])  # Beta 72
-        cursor = conn.execute(
-            "UPDATE missions SET claimed = 1 WHERE CAST(username AS TEXT) = ? AND CAST(mission_id AS TEXT) = CAST(? AS TEXT) "
-            "AND (CAST(completed AS INTEGER) >= 1 OR CAST(progress AS INTEGER) >= ?) "
-            "AND COALESCE(CAST(claimed AS INTEGER), 0) <= 0",  # Beta 121: claimed=-1 resgata
-            (username, mission_id, target)
-        )
+        if _peak_done and _safe_int(row['completed']) < 1 \
+                and _safe_int(row['progress']) < target:
+            # Grava completed/progress junto (igual claim_all);
+            # guarda claimed<=0 mantem pagamento unico.
+            cursor = conn.execute(
+                "UPDATE missions SET claimed = 1, completed = 1, "
+                "progress = ? WHERE CAST(username AS TEXT) = ? "
+                "AND CAST(mission_id AS TEXT) = CAST(? AS TEXT) "
+                "AND COALESCE(CAST(claimed AS INTEGER), 0) <= 0",
+                (target, username, mission_id))
+        else:
+            cursor = conn.execute(
+                "UPDATE missions SET claimed = 1 WHERE CAST(username AS TEXT) = ? AND CAST(mission_id AS TEXT) = CAST(? AS TEXT) "
+                "AND (CAST(completed AS INTEGER) >= 1 OR CAST(progress AS INTEGER) >= ?) "
+                "AND COALESCE(CAST(claimed AS INTEGER), 0) <= 0",  # Beta 121: claimed=-1 resgata
+                (username, mission_id, target)
+            )
         # Beta 119: duplicata legada (BLOB+texto) atualiza 2 linhas; a
         # guarda claimed=0 ja garante pagamento unico — exigir ==1
         # queimava as duas sem pagar nada.
         if cursor.rowcount < 1:
             return jsonify({"error": "Esta recompensa já foi resgatada."}), 409
-        conn.execute("UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ? WHERE CAST(username AS TEXT) = ?", (mission.reward, username))  # Beta 115: coins texto nao cunha/destroi
+        # Ciclo 10 (P1 PG provado): saldo no teto int4 + recompensa
+        # estourava a coluna INTEGER do PG e o resgate se perdia
+        # (500); clamp iguala os dois bancos.
+        conn.execute("UPDATE users SET coins = CASE WHEN COALESCE(CAST(coins AS INTEGER), 0) > 2147483647 - ? THEN 2147483647 ELSE COALESCE(CAST(coins AS INTEGER), 0) + ? END WHERE CAST(username AS TEXT) = ?", (mission.reward, mission.reward, username))  # Beta 115: coins texto nao cunha/destroi
         granted, inventory_now = _grant_mission_items(conn, username, [mission_id])
         # Beta 133 (500#331): item da missao precisa estar no inventario
         # relido; escrita concorrente absoluta que o apagou nao consome
@@ -2686,7 +3106,7 @@ def achievements_area():
     with get_db() as conn:
         seals = [r[0] for r in conn.execute(
             "SELECT CAST(seal AS TEXT) FROM achievements "
-            "WHERE CAST(username AS TEXT) = ? ORDER BY earned_at", (username,)).fetchall()]
+            "WHERE CAST(username AS TEXT) = ? ORDER BY (earned_at IS NULL) DESC, earned_at ASC", (username,)).fetchall()]
         diplomas = diplomas_payload(conn, username)
         # Beta 294 (19:31): progresso do selo (vitorias limpas/3).
         seal_progress = {}
@@ -2708,7 +3128,7 @@ def achievements_area():
         _inv = conn.execute(
             "SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?",
             (username,)).fetchone()
-        showcase_limit = 4 if 'showcase_slot_penta' in parse_inventory(
+        showcase_limit = SHOWCASE_LIMIT_PREMIUM if 'showcase_slot_penta' in parse_inventory(
             _inv['inventory'] if _inv else '') else 3
     return jsonify({'seals': seals, 'diplomas': diplomas, 'showcase': showcase,
                     'showcase_limit': showcase_limit,
@@ -2747,13 +3167,20 @@ def claim_diploma():
             # Corrida: outra requisicao resgatou primeiro.
             return jsonify({'error': 'Diploma ja resgatado.'}), 409
         conn.execute(
-            "UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ? "
-            "WHERE CAST(username AS TEXT) = ?", (diploma[4], username))
+            "UPDATE users SET coins = CASE WHEN COALESCE(CAST(coins AS INTEGER), 0) > 2147483647 - ? THEN 2147483647 ELSE COALESCE(CAST(coins AS INTEGER), 0) + ? END "
+            "WHERE CAST(username AS TEXT) = ?", (diploma[4], diploma[4], username))
         penta = grant_pentacoins(conn, username, 'diploma_lendario') \
             if diploma[3] == 'lendario' else 0  # Beta 294: raro, 1x
         coins = _stored_coins(conn, username, diploma[4])
+        # Ciclo 7 (P3-7): saldo pentacoin relido (autoridade do
+        # servidor) junto do concedido — front nao soma na mao.
+        _penta_row = conn.execute(
+            "SELECT pentacoins FROM users WHERE CAST(username AS TEXT) = ?",
+            (username,)).fetchone()
+        pentacoins = _safe_int(_penta_row['pentacoins']) if _penta_row else 0
     return jsonify({'success': True, 'reward': diploma[4], 'coins': coins,
-                    'pentacoins_granted': penta})
+                    'pentacoins_granted': penta,
+                    'pentacoins': pentacoins})
 
 
 @user_bp.route('/achievements/showcase', methods=['POST'])
@@ -2766,8 +3193,8 @@ def save_showcase():
         return jsonify({'error': 'Nao autenticado.'}), 401
     data = _json_dict(request.get_json(silent=True))
     items = data.get('items')
-    if not isinstance(items, list) or len(items) > 4:
-        return jsonify({'error': 'Escolha ate 3 itens.'}), 400
+    if not isinstance(items, list) or len(items) > SHOWCASE_LIMIT_PREMIUM:
+        return jsonify({'error': f'Escolha ate {SHOWCASE_LIMIT_DEFAULT} itens.'}), 400
     raw_count = len(items)  # Beta 295: duplicado nao fura o teto
     items = list(dict.fromkeys(_as_text(i).strip() for i in items))
     with get_db() as conn:
@@ -2775,7 +3202,7 @@ def save_showcase():
         _inv_row = conn.execute(
             "SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?",
             (username,)).fetchone()
-        _limit = 4 if 'showcase_slot_penta' in parse_inventory(
+        _limit = SHOWCASE_LIMIT_PREMIUM if 'showcase_slot_penta' in parse_inventory(
             _inv_row['inventory'] if _inv_row else '') else 3
         if raw_count > _limit or len(items) > _limit:
             # Beta 337: a mensagem diz o teto real da conta (3 ou 4).
@@ -2827,7 +3254,7 @@ def claim_daily_mission():
             (username, day, key, target))
         if cursor.rowcount < 1:
             return jsonify({"error": "Esta recompensa já foi resgatada ou ainda não está pronta."}), 409
-        conn.execute("UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ? WHERE CAST(username AS TEXT) = ?", (reward, username))
+        conn.execute("UPDATE users SET coins = CASE WHEN COALESCE(CAST(coins AS INTEGER), 0) > 2147483647 - ? THEN 2147483647 ELSE COALESCE(CAST(coins AS INTEGER), 0) + ? END WHERE CAST(username AS TEXT) = ?", (reward, reward, username))
         coins = _stored_coins(conn, username, reward)
     return jsonify({"success": True, "coins": coins, "reward": reward})
 
@@ -2849,9 +3276,14 @@ def claim_all_missions():
         # Beta 64: mesma trava por usuário do resgate individual (acima) —
         # serializa com a compra, que também lê-e-grava o inventário.
         begin_scoped_transaction(conn, f"user:{username}")
-        u_row = conn.execute("SELECT coins FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+        u_row = conn.execute("SELECT coins, rating, pentacoins FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
         if not u_row:
             return jsonify({"error": "Conta não encontrada."}), 404
+        _rating = _safe_int(u_row['rating'])
+        _event_keys = {m.id: m.event_key for m in MISSION_DEFINITIONS}
+        # Ciclo 3: semeia linhas faltantes sob a trava (igual a lista)
+        # p/ rating_peak que o badge contou sem linha tambem coletar.
+        _insert_missions_missing(conn, username)
 
         # Beta 86: busca as não resgatadas (CAST casa claimed em texto) e
         # filtra pela conclusão efetiva — completed saneado OU progresso
@@ -2874,27 +3306,85 @@ def claim_all_missions():
                 continue
             if _safe_int(row['claimed']) >= 1:
                 continue
-            if _safe_int(row['completed']) < 1 and _safe_int(row['progress']) < targets[mission_id]:  # Beta 121: completed=2 conclui
+            _peak_done = (_event_keys.get(mission_id) == 'rating_peak'
+                          and _rating >= targets[mission_id])
+            if (_safe_int(row['completed']) < 1
+                    and _safe_int(row['progress']) < targets[mission_id]
+                    and not _peak_done):  # Beta 121: completed=2 conclui
                 continue
             _sanitize_mission_row(conn, username, mission_id, row)
-            cursor = conn.execute(
-                "UPDATE missions SET claimed = 1 WHERE CAST(username AS TEXT) = ? AND CAST(mission_id AS TEXT) = CAST(? AS TEXT) "
-                "AND (CAST(completed AS INTEGER) >= 1 OR CAST(progress AS INTEGER) >= ?) "
-                "AND COALESCE(CAST(claimed AS INTEGER), 0) <= 0",  # Beta 121: idem claim individual
-                (username, mission_id, targets[mission_id])
-            )
+            if _peak_done and _safe_int(row['completed']) < 1 \
+                    and _safe_int(row['progress']) < targets[mission_id]:
+                # Rating atual prova a conclusao (mesma regra do
+                # badge/lista); grava completed/progress junto.
+                cursor = conn.execute(
+                    "UPDATE missions SET claimed = 1, completed = 1, "
+                    "progress = ? WHERE CAST(username AS TEXT) = ? "
+                    "AND CAST(mission_id AS TEXT) = CAST(? AS TEXT) "
+                    "AND COALESCE(CAST(claimed AS INTEGER), 0) <= 0",
+                    (targets[mission_id], username, mission_id))
+            else:
+                cursor = conn.execute(
+                    "UPDATE missions SET claimed = 1 WHERE CAST(username AS TEXT) = ? AND CAST(mission_id AS TEXT) = CAST(? AS TEXT) "
+                    "AND (CAST(completed AS INTEGER) >= 1 OR CAST(progress AS INTEGER) >= ?) "
+                    "AND COALESCE(CAST(claimed AS INTEGER), 0) <= 0",  # Beta 121: idem claim individual
+                    (username, mission_id, targets[mission_id])
+                )
             if cursor.rowcount >= 1:  # Beta 119: idem claim individual
                 total += rewards[mission_id]
                 count += 1
                 claimed_ids.append(mission_id)
+        classic_count = count
+
+        # Ciclo 3 (conhecido): Coletar tudo coleta tambem as missoes
+        # do dia de hoje e os diplomas resgataveis (antes coletava 0
+        # com diaria/diploma prontos). Guardas iguais aos resgates
+        # individuais; diaria antes do diploma (daily_20 pode fechar
+        # com o resgate de hoje e entra na mesma coleta).
+        daily_count = 0
+        _ensure_daily_rows(conn, username, server_today())
+        for _key, _event, _target, _reward in daily_definitions():
+            _cur = conn.execute(
+                "UPDATE daily_missions SET claimed = 1 "
+                "WHERE CAST(username AS TEXT) = ? AND CAST(day AS TEXT) = ? "
+                "AND CAST(mission_key AS TEXT) = ? "
+                "AND COALESCE(CAST(progress AS INTEGER), 0) >= ? "
+                "AND COALESCE(CAST(claimed AS INTEGER), 0) <= 0",
+                (username, server_today().isoformat(), _key, _target))
+            if _cur.rowcount >= 1:
+                total += _reward
+                count += 1
+                daily_count += 1
+
+        diploma_count = 0
+        penta_granted = 0
+        _diploma_rewards = {d[0]: d for d in DIPLOMAS}
+        for _dip in diplomas_payload(conn, username):
+            if not _dip['completed'] or _dip['claimed']:
+                continue
+            _cur = conn.execute(
+                "INSERT INTO diploma_claims (username, diploma_key) "
+                "VALUES (?, ?) ON CONFLICT (username, diploma_key) "
+                "DO NOTHING", (username, _dip['key']))
+            if getattr(_cur, 'rowcount', 1) == 0:
+                continue  # corrida: outra requisicao resgatou
+            total += _dip['reward']
+            count += 1
+            diploma_count += 1
+            if _diploma_rewards[_dip['key']][3] == 'lendario':
+                penta_granted += grant_pentacoins(
+                    conn, username, 'diploma_lendario')
 
         if count == 0:
             # Beta 136 (300#140): mesmo schema do resgate com premio.
             inv_row = conn.execute("SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
             return jsonify({"success": True, "coins": _safe_int(u_row['coins']), "reward": 0, "count": 0, "items": [],
+                            "daily_count": 0, "diploma_count": 0,
+                            "pentacoins_granted": 0,
+                            "pentacoins": _safe_int(u_row['pentacoins']),
                             "inventory": sorted(parse_inventory(_as_text(inv_row['inventory']) if inv_row else ''))})
 
-        conn.execute("UPDATE users SET coins = COALESCE(CAST(coins AS INTEGER), 0) + ? WHERE CAST(username AS TEXT) = ?", (total, username))  # Beta 115
+        conn.execute("UPDATE users SET coins = CASE WHEN COALESCE(CAST(coins AS INTEGER), 0) > 2147483647 - ? THEN 2147483647 ELSE COALESCE(CAST(coins AS INTEGER), 0) + ? END WHERE CAST(username AS TEXT) = ?", (total, total, username))  # Beta 115; Ciclo 10: clamp int4
         coins = _stored_coins(conn, username, _safe_int(u_row['coins']) + total)  # Beta 109 (300#132)
         granted_all, inventory_now = _grant_mission_items(conn, username, claimed_ids)
         # Beta 133 (500#331): idem claim_all — nenhum item esperado
@@ -2904,8 +3394,21 @@ def claim_all_missions():
         if _missing_items:
             conn.rollback()
             return jsonify({"error": "Não foi possível resgatar agora; tente novamente."}), 409
+        # Ciclo 7 (adversarial P3-7): claim_all concedia pentacoin
+        # (diploma lendario) mas o payload nao trazia o saldo novo
+        # — tela so descobria no proximo /auth/me. Saldo relido do
+        # servidor (nao soma na mao: grant e 1x por chave).
+        _penta_row = conn.execute(
+            "SELECT pentacoins FROM users WHERE CAST(username AS TEXT) = ?",
+            (username,)).fetchone()
+        pentacoins = _safe_int(_penta_row['pentacoins']) if _penta_row else 0
 
-    return jsonify({"success": True, "coins": coins, "reward": total, "count": count, "items": granted_all, "inventory": inventory_now})
+    return jsonify({"success": True, "coins": coins, "reward": total, "count": count, "items": granted_all, "inventory": inventory_now,
+                    "classic_count": classic_count,
+                    "daily_count": daily_count,
+                    "diploma_count": diploma_count,
+                    "pentacoins_granted": penta_granted,
+                    "pentacoins": pentacoins})
 
 @user_bp.route('/classic/ranking', methods=['GET'])
 # Beta 70: o refresh do cliente é de 15 s (4/min); teto anti-martelada
@@ -2924,10 +3427,31 @@ def classic_ranking():
     if not username:
         return jsonify({"error": "Ranking inválido."}), 400
 
+    # Ciclo 4: paginacao opt-in (bots_offset/bots_limit/
+    # players_offset/players_limit). Sem parametros, payload
+    # legado (todos os bots + top 100) p/ shell antigo em cache.
+    # Invalido cai no padrao da pagina 1, nunca 500.
+    _paged = any(k in request.args for k in (
+        'bots_offset', 'bots_limit', 'players_offset', 'players_limit'))
+    bots_offset = parse_bounded_integer(
+        request.args.get('bots_offset'), 0,
+        CLASSIC_RANKING_PAGE_OFFSET_MAX) or 0
+    bots_limit = parse_bounded_integer(
+        request.args.get('bots_limit'), 1,
+        CLASSIC_RANKING_PAGE_LIMIT_MAX) or CLASSIC_RANKING_BOTS_PAGE_LIMIT
+    players_offset = parse_bounded_integer(
+        request.args.get('players_offset'), 0,
+        CLASSIC_RANKING_PAGE_OFFSET_MAX) or 0
+    players_limit = parse_bounded_integer(
+        request.args.get('players_limit'), 1,
+        CLASSIC_RANKING_PAGE_LIMIT_MAX) or CLASSIC_RANKING_PLAYERS_PAGE_LIMIT
     # Beta 44: portão de calibração removido por completo (a função sempre
     # devolvia True; a decisão do Gabriel é não bloquear nada por calibração).
-    ensure_classic_profile(username)
-    simulate_classic_bots(username, mode)
+    # Ciclo 4: ensure/simulacao so na pagina 1 (poll) — virar
+    # pagina nao semeia perfil nem roda simulacao de novo.
+    if not _paged or (bots_offset == 0 and players_offset == 0):
+        ensure_classic_profile(username)
+        simulate_classic_bots(username, mode)
 
     with get_db() as conn:
         # Beta 322 (latencia): o rating do perfil e a identidade propria
@@ -2940,59 +3464,253 @@ def classic_ranking():
         # texto podre/real viram o padrao igual ao valor cru). As demais
         # leituras (bots e jogadores) entram na MESMA conexao: um
         # snapshot so por requisicao, nenhuma escrita nova.
-        _rank_rows = conn.execute("""
-            SELECT 'rating' AS kind, CAST(rating AS TEXT) AS rating, CAST(NULL AS TEXT) AS display_name, CAST(NULL AS TEXT) AS active_banner, CAST(NULL AS TEXT) AS active_frame
-            FROM (SELECT rating FROM classic_profiles WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ? LIMIT 1)
+        # Ciclo 4: minha posicao e o total na escada de JOGADORES
+        # (universo unico abaixo: users LEFT JOIN classic_profiles,
+        # rating efetivo 400 sem perfil, desempate por MIN(id);
+        # fantasma sem conta fora). players_rank = 1 + quem esta a
+        # frente pela MESMA expressao da lista/busca.
+        # Ciclo 6: meta e pagina agrupavam TODOS os usuarios 2x por
+        # poll (a pagina ainda lia identidade/avatar de todo mundo
+        # p/ mostrar 20). Agora a pontual carrega n1/n2 BRUTOS (meu
+        # rating efetivo MAX das gemeas e meu MIN(id), sem
+        # _safe_int: gigante corrompido compara igual a antes; sem
+        # perfil n1=400, sem conta n2=NULL) nos dois ramos, e
+        # pagina+meta saem de UM agrupamento magro (username/uid/
+        # rating) em CTE + UNION ALL, com identidade buscada so
+        # p/ as linhas da pagina (MAX sobre as gemeas, o mesmo MAX
+        # do agrupamento largo de antes). Payload identico, SQL=4.
+        _n1 = (f"COALESCE((SELECT MAX(CAST(rating AS INTEGER)) "
+               f"FROM classic_profiles "
+               f"WHERE CAST(username AS TEXT) = ? "
+               f"AND CAST(mode AS TEXT) = ?), {CLASSIC_SEED_RATING})")
+        _n2 = ("(SELECT MIN(id) FROM users "
+               "WHERE CAST(username AS TEXT) = ?)")
+        _rank_rows = conn.execute(f"""
+            SELECT 'rating' AS kind, CAST(rating AS TEXT) AS rating, CAST(NULL AS TEXT) AS display_name, CAST(NULL AS TEXT) AS active_banner, CAST(NULL AS TEXT) AS active_frame, {_n1} AS n1, {_n2} AS n2
+            FROM (SELECT rating FROM classic_profiles WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ? LIMIT 1) AS _classic_rating
             UNION ALL
-            SELECT 'me' AS kind, CAST(NULL AS TEXT) AS rating, CAST(display_name AS TEXT) AS display_name, CAST(active_banner AS TEXT) AS active_banner, CAST(active_frame AS TEXT) AS active_frame
-            FROM (SELECT display_name, active_banner, active_frame FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT) LIMIT 1)
-        """, (username, mode, username)).fetchall()
+            SELECT 'me' AS kind, CAST(NULL AS TEXT) AS rating, CAST(display_name AS TEXT) AS display_name, CAST(active_banner AS TEXT) AS active_banner, CAST(active_frame AS TEXT) AS active_frame, {_n1} AS n1, {_n2} AS n2
+            FROM (SELECT display_name, active_banner, active_frame FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT) LIMIT 1) AS _classic_me
+        """, (username, mode, username, username, mode,
+              username, mode, username, username)).fetchall()
         p_row = next((r for r in _rank_rows if r['kind'] == 'rating'), None)
         _me = next((r for r in _rank_rows if r['kind'] == 'me'), None)
+        _n_row = p_row or _me
+        _my_rating_raw = (_n_row['n1'] if _n_row
+                          else CLASSIC_SEED_RATING)
+        _my_uid = _n_row['n2'] if _n_row else None
         player_rating = _safe_int(p_row['rating'], CLASSIC_SEED_RATING) if p_row else CLASSIC_SEED_RATING  # Beta 72
         col_name = LANGUAGE_COLUMN_WHITELIST.get(language, "name_pt")
-        bot_rows = conn.execute(
-            f"SELECT bot_number, {col_name} as bname, rating, style FROM classic_bots WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ? ORDER BY CAST(rating AS INTEGER) DESC, bot_number ASC",  # Beta 87 (C9)
-            (username, mode)
-        ).fetchall()
-        # Beta 133: gemea TEXT+BLOB do mesmo bot duplicava no ranking
-        # (711 -> 712, rank do jogador deslocado). Dedup por numero
-        # mantendo a primeira (maior rating, pela ordem da consulta).
-        _seen_bots = set()
-        _dedup_rows = []
-        for _r in bot_rows:
-            _num = _safe_int(_r['bot_number'], 0)
-            if _num in _seen_bots:
-                continue
-            _seen_bots.add(_num)
-            _dedup_rows.append(_r)
-        bots = [{"rank": idx, "number": _safe_int(r['bot_number'], 0), "name": _as_text(r['bname']), "rating": _safe_int(r['rating'], CLASSIC_SEED_RATING), "style": _as_text(r['style']), "country": classic_bot_country(_safe_int(r['bot_number'], 0))} for idx, r in enumerate(_dedup_rows, 1)]  # Beta 80; Beta 90: bot_number saneado; Beta 93: textos BLOB
-        player_rank = 1 + sum(b["rating"] > player_rating for b in bots)
+        if _paged:
+            # Ciclo 5: pagina no banco (LIMIT/OFFSET) UNION ALL com o
+            # agregado (total/a frente/sujeira/gemeas) numa consulta
+            # so — poll nao materializa mais os 711 bots p/ fatiar 60.
+            # Limpo (numero/rating inteiros canonicos, sem gemea; no
+            # Postgres e o unico caso possivel): pagina = fatia do
+            # legado pela mesma ordem, rank = 1 + rating > o meu
+            # (empate fica atras, como sempre), meta vem mesmo com
+            # pagina vazia. Sujo/gemea (SQLite legado): o agregado
+            # denuncia e cai no caminho completo abaixo, exato.
+            # Sem indice novo (planner nao usava o candidato).
+            # Ciclo 8 (P0 Postgres): NULL sem tipo dentro da subquery
+            # da pagina resolve p/ text no PG e o UNION com o meta
+            # (COUNT/SUM bigint) recusava (500 no Bermuda inteiro);
+            # CAST(NULL AS BIGINT) nos 6 NULL pagina+meta (bots e
+            # jogadores abaixo). SQLite: affinity BIGINT=INTEGER,
+            # resultado identico.
+            _dirty = (
+                "(bot_number IS NULL OR rating IS NULL "
+                "OR CAST(CAST(bot_number AS INTEGER) AS TEXT) "
+                "<> CAST(bot_number AS TEXT) "
+                "OR CAST(CAST(rating AS INTEGER) AS TEXT) "
+                "<> CAST(rating AS TEXT) "
+                "OR CAST(bot_number AS INTEGER) > 1000000000000000 "
+                "OR CAST(bot_number AS INTEGER) < -1000000000000000 "
+                "OR CAST(rating AS INTEGER) > 1000000000000000 "
+                "OR CAST(rating AS INTEGER) < -1000000000000000)")
+            _page_rows = conn.execute(f"""
+                SELECT kind, bot_number, bname, rating, style,
+                       bots_total, ahead, dirty_total, dupes, ord_r
+                FROM (
+                  SELECT 'bot' AS kind, bot_number,
+                         {col_name} AS bname, rating, style,
+                         CAST(NULL AS BIGINT) AS bots_total,
+                         CAST(NULL AS BIGINT) AS ahead,
+                         CAST(NULL AS BIGINT) AS dirty_total,
+                         CAST(NULL AS BIGINT) AS dupes,
+                         CAST(rating AS INTEGER) AS ord_r
+                  FROM classic_bots
+                  WHERE CAST(username AS TEXT) = ?
+                    AND CAST(mode AS TEXT) = ?
+                  ORDER BY CAST(rating AS INTEGER) DESC,
+                           bot_number ASC
+                  LIMIT ? OFFSET ?) AS _bots_page
+                UNION ALL
+                SELECT 'meta', NULL, NULL, NULL, NULL, bots_total,
+                       ahead, dirty_total, dupes, NULL
+                FROM (
+                  SELECT COUNT(*) AS bots_total,
+                         COALESCE(SUM(CASE WHEN maxr > ?
+                                      THEN 1 ELSE 0 END), 0) AS ahead,
+                         COALESCE(SUM(dirty), 0) AS dirty_total,
+                         COALESCE(SUM(cnt - 1), 0) AS dupes
+                  FROM (SELECT MAX(CAST(rating AS INTEGER)) AS maxr,
+                               COUNT(*) AS cnt,
+                               MAX(CASE WHEN {_dirty}
+                                   THEN 1 ELSE 0 END) AS dirty
+                        FROM classic_bots
+                        WHERE CAST(username AS TEXT) = ?
+                          AND CAST(mode AS TEXT) = ?
+                        GROUP BY CAST(bot_number AS INTEGER)
+                       ) AS _bots_grouped) AS _bots_meta
+                ORDER BY kind ASC, ord_r DESC, bot_number ASC
+            """, (username, mode, bots_limit, bots_offset,
+                  player_rating, username, mode)).fetchall()
+            _bots_meta = next(
+                (r for r in _page_rows if r['kind'] == 'meta'), None)
+            if (_bots_meta is not None
+                    and not _safe_int(_bots_meta['dirty_total'])
+                    and not _safe_int(_bots_meta['dupes'])):
+                bots = [{"rank": bots_offset + idx,
+                         "number": _safe_int(r['bot_number'], 0),
+                         "name": _as_text(r['bname']),
+                         "rating": _safe_int(r['rating'],
+                                             CLASSIC_SEED_RATING),
+                         "style": _as_text(r['style']),
+                         "country": classic_bot_country(
+                             _safe_int(r['bot_number'], 0))}
+                        for idx, r in enumerate(
+                            (r for r in _page_rows
+                             if r['kind'] == 'bot'), 1)]
+                bots_total = _safe_int(_bots_meta['bots_total'])
+                player_rank = 1 + _safe_int(_bots_meta['ahead'])
+            else:
+                # Fallback sujo/gemea: caminho completo de sempre,
+                # dicts so da pagina (rank somado nas linhas dedup).
+                bot_rows = conn.execute(
+                    f"SELECT bot_number, {col_name} as bname, rating, style FROM classic_bots WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ? ORDER BY CAST(rating AS INTEGER) DESC, bot_number ASC",  # Beta 87 (C9)
+                    (username, mode)
+                ).fetchall()
+                _seen_bots = set()
+                _dedup_rows = []
+                for _r in bot_rows:
+                    _num = _safe_int(_r['bot_number'], 0)
+                    if _num in _seen_bots:
+                        continue
+                    _seen_bots.add(_num)
+                    _dedup_rows.append(_r)
+                bots_total = len(_dedup_rows)
+                player_rank = 1 + sum(
+                    _safe_int(r['rating'], CLASSIC_SEED_RATING)
+                    > player_rating for r in _dedup_rows)
+                bots = [{"rank": bots_offset + idx,
+                         "number": _safe_int(r['bot_number'], 0),
+                         "name": _as_text(r['bname']),
+                         "rating": _safe_int(r['rating'],
+                                             CLASSIC_SEED_RATING),
+                         "style": _as_text(r['style']),
+                         "country": classic_bot_country(
+                             _safe_int(r['bot_number'], 0))}
+                        for idx, r in enumerate(
+                            _dedup_rows[bots_offset:
+                                        bots_offset + bots_limit], 1)]
+        else:
+            # Legado sem parametros: consulta/Python de sempre,
+            # intocado (escada inteira p/ shell antigo em cache).
+            bot_rows = conn.execute(
+                f"SELECT bot_number, {col_name} as bname, rating, style FROM classic_bots WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ? ORDER BY CAST(rating AS INTEGER) DESC, bot_number ASC",  # Beta 87 (C9)
+                (username, mode)
+            ).fetchall()
+            # Beta 133: gemea TEXT+BLOB do mesmo bot duplicava no ranking
+            # (711 -> 712, rank do jogador deslocado). Dedup por numero
+            # mantendo a primeira (maior rating, pela ordem da consulta).
+            _seen_bots = set()
+            _dedup_rows = []
+            for _r in bot_rows:
+                _num = _safe_int(_r['bot_number'], 0)
+                if _num in _seen_bots:
+                    continue
+                _seen_bots.add(_num)
+                _dedup_rows.append(_r)
+            bots_all = [{"rank": idx, "number": _safe_int(r['bot_number'], 0), "name": _as_text(r['bname']), "rating": _safe_int(r['rating'], CLASSIC_SEED_RATING), "style": _as_text(r['style']), "country": classic_bot_country(_safe_int(r['bot_number'], 0))} for idx, r in enumerate(_dedup_rows, 1)]  # Beta 80; Beta 90: bot_number saneado; Beta 93: textos BLOB
+            player_rank = 1 + sum(b["rating"] > player_rating for b in bots_all)
+            bots_total = len(bots_all)
+            bots = bots_all
 
         # Beta 322: jogadores na mesma conexao da leitura acima (snapshot
         # unico da requisicao; antes abria uma segunda conexao so aqui).
-        player_rows = conn.execute(
-            # Beta 124: gemea TEXT+BLOB de perfil duplicava o jogador;
-            # agrupa pelo username decodificado (maior rating das gemeas).
-            # Beta 131 (500#340): JOIN users com CAST — perfil sem
-            # conta (fantasma de conta excluida/corrompido) fora do
-            # ranking publico.
-            # Beta 294: nome ATUAL + capa/moldura de cada jogador
-            # (antes ia so o username = nome velho, sem capa). MAX
-            # nas colunas de identidade: gemea TEXT+BLOB do mesmo
-            # jogador agrupa igual e a identidade e a mesma conta.
-            # Avatar base64 fica fora (100 linhas); a tela usa a
-            # letra + capa, e o perfil abre no clique.
-            "SELECT CAST(cp.username AS TEXT) AS username, MAX(CAST(cp.rating AS INTEGER)) AS rating, "
-            "MAX(CAST(u.display_name AS TEXT)) AS display_name, "
-            "MAX(CAST(u.active_banner AS TEXT)) AS active_banner, "
-            "MAX(CAST(u.active_frame AS TEXT)) AS active_frame, "
-            "MAX(CAST(u.country_code AS TEXT)) AS country_code "
-            "FROM classic_profiles cp "
-            "JOIN users u ON CAST(u.username AS TEXT) = CAST(cp.username AS TEXT) "
-            "WHERE CAST(cp.mode AS TEXT) = ? "
-            f"GROUP BY CAST(cp.username AS TEXT) ORDER BY rating DESC LIMIT {CLASSIC_RANKING_PLAYERS_LIMIT}",  # Beta 87 (C9)
-            (mode,)).fetchall()
+        # Beta 124: gemea TEXT+BLOB de perfil duplicava o jogador;
+        # agrupa pelo username decodificado (maior rating das gemeas).
+        # Beta 131 (500#340): perfil sem conta (fantasma) fora.
+        # Beta 294: nome ATUAL + capa/moldura/pais de cada jogador,
+        # MAX nas colunas de identidade (gemea = mesma conta);
+        # avatar base64 fica fora, a tela usa letra + capa.
+        # Ciclo 4: universo unico (users LEFT JOIN perfis, efetivo
+        # 400 sem perfil, desempate MIN(id)) — lista, busca e minha
+        # posicao dizem o mesmo.
+        # Ciclo 6: pagina + meta num agrupamento magro so (CTE g,
+        # referenciada 2x: SQLite e Postgres >=12 materializam);
+        # identidade so das linhas da pagina, via o mesmo MAX sobre
+        # as gemeas do username. O ramo meta (agregado sem GROUP BY
+        # externo) vem sempre, mesmo com pagina vazia/alem do fim.
+        # Vale paginado e legado (legado = limit 100/offset 0).
+        _page_rows = conn.execute(f"""
+            WITH g AS (
+              SELECT CAST(u.username AS TEXT) AS username,
+                     MIN(u.id) AS uid,
+                     COALESCE(MAX(CAST(cp.rating AS INTEGER)),
+                              {CLASSIC_SEED_RATING}) AS rating
+              FROM users u LEFT JOIN classic_profiles cp
+                ON CAST(cp.username AS TEXT)
+                   = CAST(u.username AS TEXT)
+               AND CAST(cp.mode AS TEXT) = ?
+              GROUP BY CAST(u.username AS TEXT))
+            SELECT kind, username, rating, display_name,
+                   active_banner, active_frame, country_code,
+                   players_rank, players_total, uid
+            FROM (
+              SELECT 'player' AS kind, g.username, g.rating,
+                     (SELECT MAX(CAST(u2.display_name AS TEXT))
+                      FROM users u2
+                      WHERE CAST(u2.username AS TEXT) = g.username)
+                         AS display_name,
+                     (SELECT MAX(CAST(u2.active_banner AS TEXT))
+                      FROM users u2
+                      WHERE CAST(u2.username AS TEXT) = g.username)
+                         AS active_banner,
+                     (SELECT MAX(CAST(u2.active_frame AS TEXT))
+                      FROM users u2
+                      WHERE CAST(u2.username AS TEXT) = g.username)
+                         AS active_frame,
+                     (SELECT MAX(CAST(u2.country_code AS TEXT))
+                      FROM users u2
+                      WHERE CAST(u2.username AS TEXT) = g.username)
+                         AS country_code,
+                     CAST(NULL AS BIGINT) AS players_rank,
+                     CAST(NULL AS BIGINT) AS players_total,
+                     g.uid
+              FROM g ORDER BY g.rating DESC, g.uid ASC
+              LIMIT ? OFFSET ?) AS _page
+            UNION ALL
+            SELECT 'meta', NULL, NULL, NULL, NULL, NULL, NULL,
+                   COALESCE(SUM(CASE WHEN rating > ?
+                                OR (rating = ? AND uid < ?)
+                                THEN 1 ELSE 0 END), 0) + 1,
+                   COUNT(*), NULL
+            FROM g
+            ORDER BY kind ASC, rating DESC, uid ASC
+        """, (mode,
+              players_limit if _paged else CLASSIC_RANKING_PLAYERS_LIMIT,
+              players_offset if _paged else 0,
+              _my_rating_raw, _my_rating_raw, _my_uid)).fetchall()
+        _meta = next((r for r in _page_rows if r['kind'] == 'meta'),
+                     None)
+        # Regra de sempre: sem a minha conta (_me ausente) nao ha
+        # posicao; o total vem do meta mesmo assim.
+        players_rank = (_safe_int(_meta['players_rank'])
+                        if _meta and _me else None)
+        players_total = _safe_int(_meta['players_total']) if _meta else 0
+        player_rows = [r for r in _page_rows if r['kind'] == 'player']
     players = [{"rank": i, "username": _as_text(r['username']),
                 "display_name": _as_text(r['display_name']) or _as_text(r['username']),
                 # Beta 294: 'name' e o nome de exibicao atual.
@@ -3001,15 +3719,30 @@ def classic_ranking():
                 "active_frame": _as_text(r['active_frame']),
                 "country_code": _as_text(r['country_code']),
                 "rating": _safe_int(r['rating'], CLASSIC_SEED_RATING)}
-               for i, r in enumerate(player_rows, 1)]  # Beta 86/94: BLOB não derruba o ranking clássico
+               for i, r in enumerate(
+                   player_rows,
+                   (players_offset if _paged else 0) + 1)]  # Beta 86/94; Ciclo 4: rank global da pagina
     return jsonify({"mode": mode,
                     "player": {"username": username,
                                "display_name": (_as_text(_me['display_name']) if _me else '') or username,
                                "name": (_as_text(_me['display_name']) if _me else '') or username,
                                "active_banner": _as_text(_me['active_banner']) if _me else '',
                                "active_frame": _as_text(_me['active_frame']) if _me else '',
-                               "rating": player_rating, "rank": player_rank},
-                    "bots": bots, "players": players})
+                               "rating": player_rating, "rank": player_rank,
+                               # Ciclo 4: posicao/total de jogadores
+                               # (rank segue sendo o da escada de bots).
+                               "players_rank": players_rank,
+                               "players_total": players_total},
+                    "bots": bots, "players": players,
+                    # Ciclo 4: campos aditivos da paginacao (front
+                    # antigo ignora; sem parametros, offsets 0).
+                    "bots_total": bots_total,
+                    "bots_offset": bots_offset if _paged else 0,
+                    "bots_limit": bots_limit if _paged else bots_total,
+                    "players_total": players_total,
+                    "players_offset": players_offset if _paged else 0,
+                    "players_limit": (players_limit if _paged
+                                      else CLASSIC_RANKING_PLAYERS_LIMIT)})
 
 @user_bp.route('/classic/matchmake', methods=['POST'])
 @rate_limit(max_requests=CLASSIC_MATCH_RATE_LIMIT,
@@ -3165,8 +3898,22 @@ def shop_catalog():
     # name/rarity/mission_id nos de missao) mantendo os campos que ja
     # existiam (id/price; mission_items segue ordenado por id).
     """Catalogo da loja: itens, precos e itens de missao. Acesso: logado (guarda global)."""
+    # Ciclo 5: contrato presente/loja — prices diz as moedas aceitas
+    # (null = moeda nao vende o item; dual tem as duas) e name traz o
+    # nome completo PT (chave i18n) do item dual, p/ confirmacao nao
+    # derivar nome truncado do id nem chutar a moeda. Campos aditivos:
+    # id/price/category de sempre intactos p/ shell antigo.
+    def _catalog_entry(item_id, price):
+        return {"id": item_id, "price": price,
+                "category": _shop_item_category(item_id),
+                "name": DUAL_PRICE_ITEM_NAMES.get(item_id),
+                "prices": {"camarcoins": SHOP_ITEMS.get(item_id),
+                           "pentacoins": PENTACOIN_ITEMS.get(item_id)}}
     return jsonify({
-        "items": [{"id": k, "price": v, "category": _shop_item_category(k)}
+        "packs": packs_payload(),
+        "penta_items": [_catalog_entry(k, v)
+                        for k, v in sorted(PENTACOIN_ITEMS.items())],
+        "items": [_catalog_entry(k, v)
                   for k, v in sorted(SHOP_ITEMS.items())],
         "mission_items": [
             {"id": item_id, "name": name, "rarity": rarity,
@@ -3174,3 +3921,17 @@ def shop_catalog():
              "category": _shop_item_category(item_id)}
             for item_id, (name, mission_id, rarity)
             in sorted(MISSION_ITEMS.items())]})
+
+
+@user_bp.route('/shop/packs/<pack_id>/checkout', methods=['POST'])
+@rate_limit(max_requests=SHOP_PACK_CHECKOUT_RATE_LIMIT,
+            window_seconds=SHOP_PACK_CHECKOUT_RATE_WINDOW_SECONDS)
+def shop_pack_checkout(pack_id):
+    """Checkout de pacote com dinheiro real. Acesso: logado.
+    Ciclo 2: compra DESLIGADA (Gabriel configura pagamento por
+    ultimo) — sempre 503, nenhum credito de moeda."""
+    if not PAYMENTS_ENABLED:
+        return jsonify({"error": "Compras ainda não estão disponíveis.",
+                        "code": "payments_unavailable"}), 503
+    return jsonify({"error": "Compras ainda não estão disponíveis.",
+                    "code": "payments_unavailable"}), 503

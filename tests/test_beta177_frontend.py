@@ -181,7 +181,7 @@ def regras_com(texto, seletor_exato, ctx):
 # --- 1. Fatoracoes: comum numa regra so, resto na sua ---------------
 M767 = ('@media (max-width: 767px)',)
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 655, '655 regras (Beta 337: pergaminho dos diplomas) (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 714, '714 regras (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40 molduras/sticker-guerra -gemea; Ciclo 5: grade/selects/disabled) (Beta 337: pergaminho dos diplomas) (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 for sel, ctx, n in (
         ('#in-game-controls, #post-game-controls', M767, 10),
         ('#board .legal-move-square::after, '
@@ -299,16 +299,14 @@ PINADAS = {
         'input[type="text"], input[type="password"], '
         'input[type="search"], input[type="number"], '
         'input[type="range"], input:not([type])'],
-    ('inline2', RM): [
-        '.tutorial-badge.pop, .tutorial-copy.slide',
+    ('inline2', RM): [  # Ciclo 4: gemeas do tutorial removidas
         '.ui-toast, .ui-dialog-card',
         '.gift-box.shaking, .gift-box.opening .gift-lid, '
         '.gift-rays.on',
-        '.tutorial-progress span',
         '#blocked-users-summary::after',
         '#muted-users-summary::after'],
     ('inline2', ()): [
-        '.board-wrap', '#tutorial-screen',
+        '.board-wrap',
         '#blocked-users-summary::-webkit-details-marker, '
         '#muted-users-summary::-webkit-details-marker',
         '.menu-badge.hidden, .ui-dialog.hidden, '
@@ -354,6 +352,7 @@ PINADAS = {
         'body.beta-loser-white .board-piece, '
         'body.beta-loser-black .board-piece',
         '[class*="frame-frame_penta_"], [class*="piece-skin-penta-"] .board-piece, .penta-name-effect, .penta-aura',
+        '.animate-fade-in',  # Ciclo 4: regra nova, gemea animation:none
         ],  # Beta 294: premium reduced-motion
 }
 gemeas = defaultdict(list)
@@ -525,8 +524,8 @@ ids_existem |= set(re.findall(
 ids_existem |= set(re.findall(r'id=["\']([\w-]+)["\']', js_tudo))
 # Orfaos conhecidos, pinados como excecao exata (ver docstring):
 # remover a regra ou criar o elemento exige atualizar aqui.
-ORFAOS_CONHECIDOS = {'beta-highlights', 'beta-tip', 'bot-picker',
-                     'install-app-btn'}
+ORFAOS_CONHECIDOS = {'beta-highlights', 'beta-tip',
+                     'install-app-btn'}  # Ciclo 4: #bot-picker morto removido
 for nome, texto in fontes:
     ids_css = set()
     for ctx, sel, _body in parse(texto):

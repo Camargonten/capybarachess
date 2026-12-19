@@ -7,7 +7,10 @@ operações sensíveis; respostas de erro são JSON {"error": ...} em pt,
 traduzidas no cliente.
 """
 import hashlib
+import hmac
 import json
+import re
+import secrets
 import os
 import time
 import unicodedata
@@ -16,7 +19,7 @@ from core.db import IntegrityError, get_db, resolve_user_ban_status  # Beta 337:
 from core.audit import record_security_event  # Beta 150 (500#76): trilha persistente sem PII
 from core.config import APP_NAME, APP_VERSION, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_USERS, TERMS_VERSION  # Beta 143 (500#67)
 from core.auth_sessions import end_session_response as _end_session_response, establish_authenticated_session, list_user_sessions, next_auth_version, remember_cookie_from_request, revoke_remember_token, revoke_remember_token_and_predecessors, revoke_rotated_predecessors, revoke_session_family, revoke_user_session, revoke_user_sessions  # Beta 121: next_auth_version saneado; Beta 142 (500#23): familia
-from core.security import DUMMY_PASSWORD_HASH, PasswordHashBusy, check_password_limited, confusable_skeleton, country_from_accept_language, google_sub_sane, hash_password, is_reserved_name, login_throttle, password_meets_policy, rate_limit, validate_username, verify_password  # Beta 99: método de hash pinado; Beta 120: esqueleto confusável; Beta 135: semáforo do scrypt (500#22); Beta 137: is_reserved_name único (300#152)
+from core.security import DUMMY_PASSWORD_HASH, PasswordHashBusy, check_password_limited, confusable_skeleton, username_fold, country_from_accept_language, google_sub_sane, hash_password, is_reserved_name, login_throttle, password_meets_policy, recovery_throttle, rate_limit, validate_username, verify_password  # Beta 99: método de hash pinado; Beta 120: esqueleto confusável; Beta 135: semáforo do scrypt (500#22); Beta 137: is_reserved_name único (300#152)
 from core.sanitize import as_text as _as_text, json_dict as _json_dict, text_field as _text_field  # Beta 95/97: helpers únicos; Beta 98: text_field
 from core.constants import NEW_ACCOUNT_COINS, NEW_ACCOUNT_RATING, mark_new_account_welcome  # Beta 137 (300#153): conta nova numa fonte só
 
@@ -47,6 +50,18 @@ AUTH_AVATAR_HASH_LENGTH = 16  # caracteres do hash curto do avatar (so igualdade
 AUTH_BGM_MIN = 1  # musica de fundo: opcoes 1..4 no payload
 AUTH_BGM_MAX = 4  # idem (teto da faixa)
 AUTH_BGM_DEFAULT = 1  # padrao quando o gravado e ilegivel/ausente
+AUTH_RECOVERY_RETRY_FALLBACK_SECONDS = 60  # Ciclo 4: Retry-After se o throttle da recuperacao nao souber
+RECOVERY_FRESH_WINDOW_SECONDS = 600  # Ciclo 6: janela do Google fresco p/ gerar/revogar codigo (mesmo 600 de sempre, agora nomeado e exposto no contrato)
+
+
+def _google_session_fresh() -> bool:
+    """Sessao Google dentro da janela de frescor (prova de recuperacao)."""
+    auth_time = session.get('auth_time')
+    return (session.get('auth_method') == 'google'
+            and not isinstance(auth_time, bool)
+            and isinstance(auth_time, (int, float))
+            and 0 <= time.time() - auth_time
+            <= RECOVERY_FRESH_WINDOW_SECONDS)
 
 def _utf8_ok(value) -> bool:
     # Beta 95: surrogate solitário no JSON estourava UnicodeEncodeError
@@ -101,22 +116,42 @@ def _masked_email(raw) -> str:
     return f"{local[0]}***@{domain}"
 
 
-def _state_flag_at(conn, key):
+def _state_flag_value(raw):
     # Beta 135 (500#10/#68): instante (epoch) de uma marca em
     # server_state, saneado — marca corrompida/futura vira None em
     # vez de vazar numero absurdo p/ o cliente avisar errado.
-    row = conn.execute(
-        "SELECT value FROM server_state WHERE key = ?", (key,)).fetchone()
-    if not row:
-        return None
     try:
-        stamp = float(_as_text(row['value']))
+        stamp = float(_as_text(raw))
     except (TypeError, ValueError, OverflowError):
         return None
     if stamp != stamp or stamp in (float('inf'), float('-inf')) \
             or not 0 < stamp <= time.time() + AUTH_STATE_FLAG_FUTURE_TOLERANCE_SECONDS:
         return None
     return stamp
+
+
+def _state_flag_at(conn, key):
+    row = conn.execute(
+        "SELECT value FROM server_state WHERE key = ?", (key,)).fetchone()
+    return _state_flag_value(row['value']) if row else None
+
+
+def _state_flags_at(conn, keys):
+    """Ciclo 4: varias marcas de server_state numa consulta so
+    (o /auth/me lia password_changed e google_email_changed em 2
+    SELECTs por boot). Mesmo saneamento de _state_flag_at; chave
+    ausente/corrompida vira None no mapa."""
+    keys = list(keys)
+    if not keys:
+        return {}
+    marks = ', '.join('?' for _ in keys)
+    found = {}
+    for row in conn.execute(
+            f"SELECT key, value FROM server_state WHERE key IN ({marks})",
+            keys):
+        found.setdefault(_as_text(row['key']),
+                         _state_flag_value(row['value']))
+    return {key: found.get(key) for key in keys}
 
 
 
@@ -187,6 +222,35 @@ def staff_reserved_names(conn) -> list:
     return names
 
 
+def _is_admin_value(value) -> bool:
+    """Ciclo 4: saneamento unico do is_admin (valor ja lido ou da
+    linha) — payload do /auth/me usa a linha que ja leu, sem reler
+    users; a porta is_user_admin usa a mesma regra."""
+    if isinstance(value, float):
+        return value == 1.0 and value.is_integer() and value == 1  # Beta 99: 1.9 não trunca para admin
+    try:
+        return int(value) == 1
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
+
+def _recovery_blocked_for_staff_name(conn, username) -> bool:
+    """Mescla Beta 344: staff_reserved_names tambem na recuperacao
+    por codigo (caminho novo dos ciclos). Conta de jogador com nick
+    do dono/equipe ou reservado generico nao gera nem usa codigo de
+    recuperacao -- funcionario nao tem conta de jogador, e o codigo
+    nao pode virar persistencia/atalho p/ conta legada com nick da
+    equipe (que abriria o legado). Excecao: a conta do proprio dono
+    (ADMIN_OWNER_USER), que e legitima. Revogar segue permitido.
+    """
+    owner = os.environ.get('ADMIN_OWNER_USER', '').strip() or 'Gabriel'
+    if confusable_skeleton(_as_text(username)) == \
+            confusable_skeleton(owner):
+        return False
+    return is_reserved_name(username, staff_reserved_names(conn))
+
+
 def is_user_admin(username: str, conn=None) -> bool:
     # Beta 117 (300#160): fonte unica — payload e porta usam esta
     # funcao, sem segunda fonte divergente.
@@ -203,15 +267,7 @@ def is_user_admin(username: str, conn=None) -> bool:
     # Beta 91: saneia como o _safe_number do /auth/me — com is_admin em
     # texto/BLOB '1' o payload dizia admin e a porta negava (divergência).
     def _is_admin_row(r):
-        if not r:
-            return False
-        value = r['is_admin']
-        if isinstance(value, float):
-            return value == 1.0 and value.is_integer() and value == 1  # Beta 99: 1.9 não trunca para admin
-        try:
-            return int(value) == 1
-        except (TypeError, ValueError, OverflowError):
-            return False
+        return _is_admin_value(r['is_admin']) if r else False
     if conn is not None:
         return _is_admin_row(conn.execute("SELECT is_admin FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone())  # Beta 110: username em BLOB
     with get_db() as own_conn:
@@ -229,7 +285,7 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
     with get_db() as conn:
         user = conn.execute("""
                  SELECT id, username, display_name, display_name_changes, bio, coins, rating, inventory, avatar_hash, google_sub, google_email, country_code, country_locked, is_admin,  -- Beta 144 (300#36): calibrated nao era lido (payload devolve True fixo)
-                     active_frame, active_banner, active_piece_skin, calibration_games, colorblind_mode, skip_animation, bgm_choice, confirm_moves, show_seal, pentacoins
+                     active_frame, active_banner, active_piece_skin, calibration_games, colorblind_mode, skip_animation, bgm_choice, confirm_moves, show_seal, show_opponent_piece_skin, recovery_code_created_at, pentacoins
             FROM users WHERE CAST(username AS TEXT) = ?
         """, (username,)).fetchone()  # Beta 110: username em BLOB não derruba o /auth/me
         # Beta 307: a consulta principal le so o avatar_hash gravado
@@ -253,7 +309,7 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
         # sem nenhuma linha, o total e 0 por definicao). Ordem,
         # LIMIT e saneamento seguem identicos.
         achievements_rows = list(reversed(conn.execute(
-            f"SELECT seal, (SELECT COUNT(*) FROM achievements WHERE CAST(username AS TEXT) = ?) AS total FROM achievements WHERE CAST(username AS TEXT) = ? ORDER BY earned_at DESC, rowid DESC LIMIT {AUTH_ACHIEVEMENTS_PAYLOAD_LIMIT}", (username, username)
+            f"SELECT seal, (SELECT COUNT(*) FROM achievements WHERE CAST(username AS TEXT) = ?) AS total FROM achievements WHERE CAST(username AS TEXT) = ? ORDER BY (earned_at IS NULL) ASC, earned_at DESC, rowid DESC LIMIT {AUTH_ACHIEVEMENTS_PAYLOAD_LIMIT}", (username, username)
         ).fetchall()))
         achievements_total = achievements_rows[0]['total'] if achievements_rows else 0
         # Beta 93: selo em BLOB era o único campo cru do payload — 500 no /auth/me.
@@ -331,6 +387,9 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
                     "UPDATE users SET avatar_hash = ? WHERE id = ? "
                     "AND COALESCE(CAST(avatar_hash AS TEXT), '') = ?",
                     (_target_avatar_hash, user['id'], _stored_avatar_hash))
+        _flags = _state_flags_at(conn, [
+            f"password_changed:{username.casefold()}",
+            f"google_email_changed:{username.casefold()}"])
         return {
             "success": True,
             "user_id": _safe_number(user['id']),  # Beta 110: id corrompido não vaza cru
@@ -354,6 +413,20 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
             "avatar_hash": avatar_hash,  # Beta 156 (300#149)
             "avatar_unchanged": avatar_unchanged,
             "google_linked": google_sub_sane(user['google_sub']),  # Beta 133 (500#327)
+            # Ciclo 6: contrato da reautenticacao p/ a UI de
+            # recuperacao (conta Google sem senha conhecida): a
+            # prova aceita Google fresco <=600 s; logado, GET
+            # /auth/google com a MESMA conta vinculada renova o
+            # frescor (intent 'link', mesmo sub nao e vinculo novo
+            # e o callback abre sessao google fresca) sem logout.
+            # google_fresh diz se a janela ja esta aberta;
+            # google_reauth_url e o caminho quando nao esta.
+            "google_fresh": _google_session_fresh(),
+            "google_reauth_url": ("/auth/google"
+                                  if google_sub_sane(user['google_sub'])
+                                  else None),
+            "recovery_fresh_window_seconds":
+                RECOVERY_FRESH_WINDOW_SECONDS,
             # Beta 138 (500#75): /auth/me e chamado toda hora; o
             # e-mail completo nao precisa viajar em cada resposta
             # (a tela so mostra qual conta esta vinculada). Vai
@@ -363,10 +436,12 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
             # Beta 89: flags em texto ('0') são truthy em Python — saneia
             # com _safe_number como coins/rating (is_admin '0' dizia true).
             "country_locked": bool(_safe_number(user['country_locked'])),
-            # Beta 117 (300#160): fonte unica is_user_admin
-            # (is_admin==1 saneado; Beta 151: ADMIN_USERS nao concede
-            # sozinha); float 1.9 dizia admin no payload e a porta negava.
-            "is_admin": bool(is_user_admin(username, conn)),
+            # Beta 117 (300#160): is_admin==1 saneado (Beta 151:
+            # ADMIN_USERS nao concede sozinha); float 1.9 dizia
+            # admin no payload e a porta negava. Ciclo 4: o valor
+            # vem da linha ja lida acima (mesma regra
+            # _is_admin_value da porta), sem reler users.
+            "is_admin": bool(_is_admin_value(user['is_admin'])),
             "active_frame": _as_text(user['active_frame']),  # Beta 92
             "active_banner": _as_text(user['active_banner']),  # Beta 92
             "active_piece_skin": _as_text(user['active_piece_skin']),  # Beta 92
@@ -375,16 +450,20 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
             "bgm_choice": max(AUTH_BGM_MIN, min(AUTH_BGM_MAX, _safe_number(user['bgm_choice'], AUTH_BGM_DEFAULT) or AUTH_BGM_DEFAULT)),  # Beta 87 (C8): texto corrompido saneado
             "confirm_moves": bool(_safe_number(user['confirm_moves'])),
             "show_seal": bool(_safe_number(user['show_seal'])),
+            # Ciclo 2: NULL legado = ligado (so 0 explicito desliga)
+            "show_opponent_piece_skin": user['show_opponent_piece_skin'] is None or _safe_number(user['show_opponent_piece_skin']) != 0,
+            "recovery_code_created_at": (int(user['recovery_code_created_at']) if _safe_number(user['recovery_code_created_at']) else None),
             # Beta 135 (500#10/#68): quando a senha/e-mail Google
             # mudaram pela ultima vez (epoch ou None). As outras
             # sessoes/aparelhos leem daqui no /auth/me e avisam o
             # dono; a marca persiste ate a proxima troca (o cliente
             # guarda o ultimo instante ja avisado). Sem a marca,
             # troca feita em outro aparelho era silenciosa.
-            "password_changed_at": _state_flag_at(
-                conn, f"password_changed:{username.casefold()}"),
-            "google_email_changed_at": _state_flag_at(
-                conn, f"google_email_changed:{username.casefold()}"),
+            # Ciclo 4: as duas marcas numa consulta so (antes 2).
+            "password_changed_at": _flags[
+                f"password_changed:{username.casefold()}"],
+            "google_email_changed_at": _flags[
+                f"google_email_changed:{username.casefold()}"],
             # Beta 136 (500#42): csrf fora do JSON — cliente usa meta+header.
         }
 
@@ -452,13 +531,26 @@ def register():
     # A varredura definitiva continua dentro do BEGIN IMMEDIATE (a
     # corrida de gemeas segue fechada); esta e so rejeicao rapida.
     def _nick_taken(conn):
-        wanted = unicodedata.normalize('NFC', username).casefold()
-        for r in conn.execute("SELECT username, display_name FROM users"):
+        # Ciclo 9 (latencia): candidatos pelo indice de esqueleto +
+        # fallback das linhas ainda NULL (backfill em andamento),
+        # reverificando o predicado original em Python so neles —
+        # mesmo booleano da varredura inteira, incl. a excecao do
+        # display com grafia exata. Colisao de username exige
+        # username_skeleton = skeleton e a de display exige
+        # display_skeleton = skeleton, entao nenhum colidente com
+        # colunas preenchidas fica fora dos candidatos.
+        wanted = username_fold(username)
+        for r in conn.execute(
+                "SELECT username, display_name FROM users "
+                "WHERE username_skeleton = ? OR display_skeleton = ? "
+                "OR username_skeleton IS NULL "
+                "OR display_skeleton IS NULL",
+                (skeleton, skeleton)):
             if confusable_skeleton(_as_text(r['username'])) == skeleton:
                 return True
             other_display = _as_text(r['display_name'])
             if other_display and confusable_skeleton(other_display) == skeleton and \
-                    unicodedata.normalize('NFC', other_display).casefold() != wanted:
+                    username_fold(other_display) != wanted:
                 return True
         return False
     with get_db() as conn:
@@ -498,8 +590,13 @@ def register():
             # obrigatória foi excluída; o flag é só compatibilidade e o
             # rating ranqueado liquida desde a primeira partida).
             cursor.execute(
-                "INSERT INTO users (username, password, coins, rating, calibrated, is_admin, country_code, country_locked) VALUES (?, ?, ?, ?, 1, ?, '', 0)",
-                (username, pwd_hash, initial_coins, NEW_ACCOUNT_RATING, initial_is_admin)
+                # Ciclo 9: colunas de esqueleto/fold gravadas no
+                # nascimento (display nasce '' -> esqueleto ''; a
+                # cura do boot troca p/ username anulando a coluna
+                # e o backfill recomputa — nao mudar display_name
+                # aqui, mudaria dado/payload).
+                "INSERT INTO users (username, password, coins, rating, calibrated, is_admin, country_code, country_locked, username_skeleton, display_skeleton, username_fold) VALUES (?, ?, ?, ?, 1, ?, '', 0, ?, '', ?)",
+                (username, pwd_hash, initial_coins, NEW_ACCOUNT_RATING, initial_is_admin, skeleton, username_fold(username))
             )
             user_id = cursor.lastrowid
             # Beta 121 (anti-farm doar/presentear + excluir + recriar):
@@ -523,6 +620,11 @@ def register():
                 conn.execute(
                     "DELETE FROM server_state WHERE key = ?",
                     (f"terms_accepted:{username.casefold()}",))
+        # Ciclo 8: nick reciclado nao herda o cache Bermuda em
+        # memoria do dono anterior (import tardio: user importa
+        # auth; pos-commit do cadastro, como reset/exclusao).
+        from blueprints.user import invalidate_classic_profile_cache
+        invalidate_classic_profile_cache(username)
         _payload = {
             "success": True,
             "user_id": user_id,
@@ -601,10 +703,18 @@ def login():
             (username,)
         ).fetchone()
         if not user:
-            wanted = unicodedata.normalize('NFC', username).casefold()
+            # Ciclo 9 (latencia): candidatos pelo indice de fold +
+            # fallback NULL, reverificados em Python, ORDER BY id —
+            # a ordem da varredura antiga (gemea legada ana/Ana:
+            # login 'ANA' segue caindo na de menor id; o canonical
+            # do social segue na ordem binaria do username).
+            wanted = username_fold(username)
             user = next(
-                (r for r in conn.execute("SELECT id, username, password, is_banned, ban_reason, ban_expires_at FROM users")
-                 if unicodedata.normalize('NFC', _as_text(r['username'])).casefold() == wanted),
+                (r for r in conn.execute(
+                    "SELECT id, username, password, is_banned, ban_reason, ban_expires_at FROM users "
+                    "WHERE username_fold = ? OR username_fold IS NULL ORDER BY id",
+                    (wanted,))
+                 if username_fold(_as_text(r['username'])) == wanted),
                 None)
         if not user:
             # Hash de mentira: o tempo de resposta não revela se o nick existe.
@@ -828,7 +938,7 @@ def change_password():
         # auth_version 'lixo'/gigante não mudava a versão da sessão e
         # a troca de senha não revogava as outras sessões Flask.
         if conn.execute(
-            "UPDATE users SET password = ?, auth_version = ? WHERE CAST(username AS TEXT) = ?",
+            "UPDATE users SET password = ?, auth_version = ?, recovery_code_hash = NULL, recovery_code_created_at = 0 WHERE CAST(username AS TEXT) = ?",
             (new_hash,
              next_auth_version(user['auth_version'] if user else None),
              username)).rowcount != 1:
@@ -847,6 +957,263 @@ def change_password():
     revoke_user_sessions(username)
     record_security_event('password_changed', username=username)  # Beta 150 (500#76)
     return _end_session_response({"success": True, "message": "Senha alterada. Entre novamente."}, clear_site_data=True)  # Beta 129 (500#36)
+
+
+# Ciclo 2: codigo de recuperacao de uso unico (cadastro nao coleta
+# e-mail; sem provedor de envio). 80 bits, so hash no banco amarrado
+# ao id, prova = senha atual ou Google fresco (sessao restaurada nao
+# basta). Uso consome, revoga sessoes e entra com a senha nova.
+_RECOVERY_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'
+
+
+def _normalize_recovery_code(raw):
+    if not isinstance(raw, str):
+        return ''
+    cleaned = re.sub(r'[\s-]', '', raw.strip().upper())
+    if cleaned.startswith('CAPY'):
+        cleaned = cleaned[4:]
+    cleaned = cleaned.replace('O', '0').replace('I', '1').replace('L', '1')
+    if len(cleaned) != 16 or any(ch not in _RECOVERY_ALPHABET for ch in cleaned):
+        return ''
+    return cleaned
+
+
+def _recovery_hash(user_id, normalized):
+    return hashlib.sha256(
+        f'capy-recovery-v1:{user_id}:{normalized}'.encode()).hexdigest()
+
+
+def _recovery_proof_ok(conn, username, data):
+    """(ok, busy_response). Senha atual OU Google fresco <=600s."""
+    if _google_session_fresh():
+        return True, None
+    current = data.get('current_password', '')
+    user = conn.execute(
+        "SELECT password FROM users WHERE CAST(username AS TEXT) = ?",
+        (username,)).fetchone()
+    stored = _as_text(user['password']) if user else ''
+    try:
+        valid, _rehash, expensive = verify_password(
+            stored, current, raise_on_busy=True) \
+            if isinstance(current, str) and _utf8_ok(current) and stored \
+            else (False, False, False)
+        if not expensive and isinstance(current, str) and _utf8_ok(current):
+            check_password_limited(DUMMY_PASSWORD_HASH, current)
+    except PasswordHashBusy:
+        return False, _hash_busy_response()
+    return valid, None
+
+
+def _recovery_proof_error(conn, username):
+    """403 tratavel da prova de recuperacao (Ciclo 6).
+
+    Conta criada pelo Google tem senha aleatoria desconhecida: o
+    erro seco "Senha atual incorreta." era um beco. O caminho de
+    reautenticacao ja existia no back (logado, GET /auth/google
+    com a mesma conta vinculada renova o frescor sem logout —
+    intent 'link', mesmo sub nao exige frescor e o callback abre
+    sessao google fresca); faltava a UI saber disso. Contrato:
+    code='recovery_proof_required', google_linked diz se ha
+    Google p/ reautenticar, google_reauth_url e o destino (None
+    sem vinculo: so senha), janela em
+    recovery_fresh_window_seconds. Nada enfraquece: a prova
+    continua senha atual OU Google fresco <=600 s. Cliente antigo
+    ignora os campos e ve o mesmo erro de sempre.
+    """
+    row = conn.execute(
+        "SELECT google_sub FROM users WHERE CAST(username AS TEXT) = ?",
+        (username,)).fetchone()
+    linked = bool(row) and google_sub_sane(row['google_sub'])
+    return jsonify({
+        "error": "Senha atual incorreta.",
+        "code": "recovery_proof_required",
+        "google_linked": linked,
+        "google_fresh": _google_session_fresh(),
+        "google_reauth_url": "/auth/google" if linked else None,
+        "recovery_fresh_window_seconds": RECOVERY_FRESH_WINDOW_SECONDS,
+    }), 403
+
+
+@auth_bp.route('/account/recovery-code', methods=['POST'])
+@rate_limit(max_requests=AUTH_PASSWORD_CHANGE_RATE_LIMIT, window_seconds=AUTH_RATE_WINDOW_SECONDS)
+def generate_recovery_code():
+    """Gera codigo de recuperacao de uso unico (mostrado uma vez).
+    Acesso: logado, provando senha atual ou Google fresco."""
+    username = session.get('username')
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    data = _json_dict(request.get_json(silent=True))
+    with get_db() as conn:
+        ok, busy = _recovery_proof_ok(conn, username, data)
+        if busy:
+            return busy
+        if not ok:
+            record_security_event('recovery_code_generate_failed',
+                                  username=username, conn=conn)
+            return _recovery_proof_error(conn, username)
+        if _recovery_blocked_for_staff_name(conn, username):
+            record_security_event('recovery_code_generate_failed',
+                                  username=username, conn=conn)
+            return jsonify({"error": "Código de recuperação indisponível para esta conta."}), 403
+        row = conn.execute(
+            "SELECT id FROM users WHERE CAST(username AS TEXT) = ?",
+            (username,)).fetchone()
+        if not row:
+            return jsonify({"error": "Conta não encontrada."}), 404
+        normalized = ''.join(secrets.choice(_RECOVERY_ALPHABET)
+                             for _ in range(16))
+        created_at = int(time.time())
+        if conn.execute(
+                "UPDATE users SET recovery_code_hash = ?, "
+                "recovery_code_created_at = ? WHERE id = ?",
+                (_recovery_hash(row['id'], normalized), created_at,
+                 row['id'])).rowcount != 1:
+            return jsonify({"error": "Conta não encontrada."}), 404
+    record_security_event('recovery_code_generated', username=username)
+    grouped = '-'.join(normalized[i:i + 4] for i in range(0, 16, 4))
+    return jsonify({"success": True,
+                    "recovery_code": f'CAPY-{grouped}',
+                    "recovery_code_created_at": created_at})
+
+
+@auth_bp.route('/account/recovery-code/revoke', methods=['POST'])
+@rate_limit(max_requests=AUTH_PASSWORD_CHANGE_RATE_LIMIT, window_seconds=AUTH_RATE_WINDOW_SECONDS)
+def revoke_recovery_code():
+    """Revoga o codigo de recuperacao vigente. Acesso: logado,
+    provando senha atual ou Google fresco."""
+    username = session.get('username')
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    data = _json_dict(request.get_json(silent=True))
+    with get_db() as conn:
+        ok, busy = _recovery_proof_ok(conn, username, data)
+        if busy:
+            return busy
+        if not ok:
+            record_security_event('recovery_code_generate_failed',
+                                  username=username, conn=conn)
+            return _recovery_proof_error(conn, username)
+        conn.execute(
+            "UPDATE users SET recovery_code_hash = NULL, "
+            "recovery_code_created_at = 0 "
+            "WHERE CAST(username AS TEXT) = ?", (username,))
+    record_security_event('recovery_code_revoked', username=username)
+    return jsonify({"success": True, "recovery_code_created_at": None})
+
+
+@auth_bp.route('/auth/recovery/reset', methods=['POST'])
+@rate_limit(max_requests=AUTH_REGISTER_RATE_LIMIT, window_seconds=AUTH_RATE_WINDOW_SECONDS, by_ip=True)
+def recovery_reset():
+    """Redefine a senha com nick + codigo de recuperacao.
+    Acesso: publico (erro generico unico, throttle proprio)."""
+    data = _json_dict(request.get_json(silent=True))
+    username = _text_field(data.get('username', '')).strip()
+    new = data.get('new_password', '')
+    normalized = _normalize_recovery_code(data.get('recovery_code', ''))
+    generic = (jsonify({"error": "Nick ou código de recuperação incorretos."}), 401)
+    if not password_meets_policy(new) or (isinstance(new, str) and username
+            and ''.join(ch for ch in new.lower() if ch.isalnum()) == username.lower()):
+        return jsonify({"error": "A senha deve ter de 7 a 128 caracteres, incluir letra ou número e um símbolo, e ser diferente do nick."}), 400
+    # Ciclo 3 (P14): compara NORMALIZADO — a forma completa
+    # CAPY-XXXX-... (prefixo/hifens/caixa) tambem e o codigo; antes
+    # ela virava a senha e quem achasse o papel entrava depois do uso.
+    # Simbolos fora tambem (codigo + '!' e o mesmo papel).
+    if isinstance(new, str) and normalized and _normalize_recovery_code(
+            re.sub(r'[^A-Za-z0-9]', '', new)) == normalized:
+        return jsonify({"error": "A nova senha deve ser diferente do código de recuperação."}), 400
+    client_ip = request.remote_addr or 'unknown'
+    if recovery_throttle.is_blocked(client_ip, username):
+        record_security_event('recovery_reset_blocked', username=username)
+        response = jsonify({"error": "Muitas tentativas. Aguarde alguns minutos e tente de novo."})
+        response.headers['Retry-After'] = str(
+            recovery_throttle.retry_after(client_ip, username) or AUTH_RECOVERY_RETRY_FALLBACK_SECONDS)
+        return response, 429
+    with get_db() as conn:
+        user = conn.execute(
+            "SELECT id, username, auth_version, is_banned, ban_reason, "
+            "ban_expires_at, recovery_code_hash FROM users "
+            "WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+        if not user:
+            # Ciclo 3 (P15): sem varrer users em Python (rota publica:
+            # nick inexistente transferia a tabela inteira).
+            # Ciclo 10 (adversarial P3): candidatos pelo indice de
+            # fold + fallback NULL, igual ao login (ciclo 9) — o LIKE
+            # antigo tinha comprimento fixo e a variante que muda de
+            # tamanho no fold ('SSREI9' p/ conta 'ßrei9', İ, ﬀ) nunca
+            # casava, embora o login aceitasse: codigo certo virava
+            # 401 generico. Reverificacao NFC+casefold e ordem por
+            # id iguais ao login; erro generico nao muda.
+            wanted = username_fold(username)
+            user = next(
+                (r for r in conn.execute(
+                    "SELECT id, username, auth_version, is_banned, "
+                    "ban_reason, ban_expires_at, recovery_code_hash "
+                    "FROM users WHERE username_fold = ? "
+                    "OR username_fold IS NULL ORDER BY id", (wanted,))
+                 if username_fold(_as_text(r['username'])) == wanted),
+                None)
+        stored_hash = _as_text(user['recovery_code_hash']) if user else ''
+        if not re.fullmatch(r'[0-9a-f]{64}', stored_hash or ''):
+            stored_hash = '0' * 64
+        candidate = _recovery_hash(user['id'] if user else 0, normalized)
+        if not user or not normalized or not hmac.compare_digest(
+                candidate, stored_hash):
+            recovery_throttle.record_failure(client_ip, username)
+            record_security_event('recovery_reset_failed',
+                                  username=username, conn=conn)
+            return generic
+        if _recovery_blocked_for_staff_name(
+                conn, _as_text(user['username'])):
+            # Mesmo erro generico: nao vira oraculo de nick da equipe.
+            recovery_throttle.record_failure(client_ip, username)
+            record_security_event('recovery_reset_failed',
+                                  username=username, conn=conn)
+            return generic
+        is_banned, reason, ban_expires_at = resolve_user_ban_status(conn, user)
+        if is_banned:
+            msg = f"Conta suspensa pela administração: {reason}" if reason else "Conta suspensa pela administração."
+            if ban_expires_at:
+                msg += f" (até {ban_expires_at} UTC)"
+            return jsonify({"error": msg, "banned": True,
+                            "ban_reason": reason,
+                            "ban_expires_at": ban_expires_at}), 403
+        try:
+            new_hash = hash_password(new)
+        except PasswordHashBusy:
+            return _hash_busy_response()
+        real_username = _as_text(user['username'])
+        if conn.execute(
+                "UPDATE users SET password = ?, auth_version = ?, "
+                "recovery_code_hash = NULL, recovery_code_created_at = 0 "
+                "WHERE id = ? AND CAST(recovery_code_hash AS TEXT) = ?",
+                (new_hash, next_auth_version(user['auth_version']),
+                 user['id'], stored_hash)).rowcount != 1:
+            recovery_throttle.record_failure(client_ip, username)
+            return generic
+        conn.execute(
+            "INSERT INTO server_state (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (f"password_changed:{real_username.casefold()}",
+             repr(time.time())))
+        record_terms_acceptance(conn, real_username, 'password_login',
+                                refresh_outdated=True)
+    revoke_user_sessions(real_username)
+    recovery_throttle.reset(client_ip, username)
+    record_security_event('recovery_reset_success', username=real_username)
+    response = establish_authenticated_session(
+        real_username, jsonify({}), fresh_authentication=True,
+        auth_method="password")
+    if response.status_code != 200:
+        return jsonify({"success": True,
+                        "message": "Senha alterada. Entre novamente."})
+    payload = build_auth_payload(real_username)
+    if payload is None:
+        return jsonify({"success": True,
+                        "message": "Senha alterada. Entre novamente."})
+    response.set_data(json.dumps(
+        {"success": True, **payload}, ensure_ascii=False))
+    response.content_type = 'application/json'
+    return response
 
 
 @auth_bp.route('/account/logout_all', methods=['POST'])

@@ -25,7 +25,7 @@ check(c.post('/achievements/diplomas/claim', json={'key':'abc_full'}).status_cod
 check(c.post('/achievements/showcase', json={'items':['diploma:abc_full']}).status_code == 409,
       'vitrine sem conquistar recusada')
 with get_db() as conn:
-    for i in range(20):
+    for i in range(21):  # re-travado ciclo 3: abc_full = 21 capitulos reais (capybara-abc.js)
         conn.execute("INSERT OR IGNORE INTO study_solved (username,puzzle_id,theme) VALUES ('diplomas294',?, 'abc')", (f'abc:cap{i}',))
     conn.execute("INSERT OR IGNORE INTO achievements (username,seal) VALUES ('diplomas294','C')")
     conn.commit()

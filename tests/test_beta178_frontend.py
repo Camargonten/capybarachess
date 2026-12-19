@@ -183,7 +183,7 @@ def regras_com(texto, seletor_exato, ctx):
 # --- 1. Fatoracoes e remocoes mortas ------------------------------
 M767 = ('@media (max-width: 767px)',)
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 620, '620 regras (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 714, '714 regras (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40 molduras/sticker-guerra -gemea; Ciclo 5: grade/selects/disabled) (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 for sel, n in (
         ('.study-theme-icon img, .study-gambits-icon img', 2),
         ('#guide-tour, #guide-capy', 2)):
@@ -269,16 +269,14 @@ PINADAS = {
         'input[type="text"], input[type="password"], '
         'input[type="search"], input[type="number"], '
         'input[type="range"], input:not([type])'],
-    ('inline2', RM): [
-        '.tutorial-badge.pop, .tutorial-copy.slide',
+    ('inline2', RM): [  # Ciclo 4: gemeas do tutorial removidas
         '.ui-toast, .ui-dialog-card',
         '.gift-box.shaking, .gift-box.opening .gift-lid, '
         '.gift-rays.on',
-        '.tutorial-progress span',
         '#blocked-users-summary::after',
         '#muted-users-summary::after'],
     ('inline2', ()): [
-        '.board-wrap', '#tutorial-screen',
+        '.board-wrap',
         '#blocked-users-summary::-webkit-details-marker, '
         '#muted-users-summary::-webkit-details-marker',
         '.menu-badge.hidden, .ui-dialog.hidden, '
@@ -323,6 +321,7 @@ PINADAS = {
         'body.beta-loser-white .board-piece, '
         'body.beta-loser-black .board-piece',
         '[class*="frame-frame_penta_"], [class*="piece-skin-penta-"] .board-piece, .penta-name-effect, .penta-aura',
+        '.animate-fade-in',  # Ciclo 4: regra nova, gemea animation:none
         ],  # Beta 294: premium reduced-motion
 }
 gemeas = defaultdict(list)
@@ -381,8 +380,12 @@ for nome, texto in fontes_audit:
             foco_sem_indicador.append((nome, sel, sorted(props)))
         if 'outline-offset' in props and 'outline' not in props:
             offset_orfao.append((nome, sel))
-check(not outline_ruim,
-      'zero outline:none/0 nas folhas %s' % outline_ruim)
+# Ciclo 4 (c): unico outline none aceito e o par acessivel exato
+# #notifications-panel:focus + :focus-visible de 3px (beta.css).
+_beta_css = dict(fontes_audit).get('beta', '')
+check(outline_ruim in ([], [('beta', '#notifications-panel:focus', 'none')])
+      and '#notifications-panel:focus-visible { outline: 3px solid' in _beta_css,
+      'outline:none so no par :focus/:focus-visible %s' % outline_ruim)
 check(not foco_sem_indicador,
       ':focus-visible sempre com indicador visivel %s'
       % foco_sem_indicador)
@@ -405,9 +408,8 @@ for nome, texto in fontes_audit:
     for pre in re.findall(r'@supports\s+([^{]+)\{', limpo):
         supports.append((nome, re.sub(r'\s+', ' ', pre.strip())))
 check(sorted(supports) == [
-        ('beta', 'not (height: 100svh)'),
-        ('inline1', 'not (height: 100dvh)')],
-      '@supports so os 2 fallbacks de altura (%s)' % supports)
+        ('beta', 'not (height: 100svh)')],  # Ciclo 4: @supports do tutorial fora
+      '@supports so o fallback de altura (%s)' % supports)
 check(all(re.fullmatch(r'(not )?\([a-z-]+: [^()]+\)', pre)
           for _nome, pre in supports),
       '@supports com preludio (not) (propriedade: valor)')

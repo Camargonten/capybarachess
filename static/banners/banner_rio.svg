@@ -1,0 +1,29 @@
+<!-- Capybara Chess: asset original (Ciclo 5). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" width="600" height="200" role="img" aria-label="Capa Rio da Capivara"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Capybara Chess</dc:creator><dc:rights>Capybara Chess - asset original do jogo</dc:rights></metadata><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="0.55" stop-color="#2dd4bf"/><stop offset="1" stop-color="#0f766e"/></linearGradient><linearGradient id="wa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#065f46"/></linearGradient><pattern id="ck" width="50" height="50" patternUnits="userSpaceOnUse"><rect width="25" height="25" fill="#fff" fill-opacity="0.05"/><rect x="25" y="25" width="25" height="25" fill="#fff" fill-opacity="0.05"/></pattern></defs><rect width="600" height="200" fill="url(#bg)"/><rect width="600" height="200" fill="url(#ck)"/>
+<circle cx="105" cy="52" r="30" fill="#fef9c3"/><circle cx="105" cy="52" r="44" fill="#fef9c3" opacity=".25"/>
+<path d="M0 118 Q90 78 190 108 Q280 132 360 112 L600 96 V200 H0Z" fill="#14532d" opacity=".55"/>
+<g fill="#166534"><circle cx="52" cy="104" r="26"/><circle cx="96" cy="92" r="32"/><circle cx="146" cy="104" r="24"/><circle cx="212" cy="110" r="20"/></g>
+<g stroke="#14532d" stroke-width="5" stroke-linecap="round"><path d="M96 112v22M52 118v16M146 118v16"/></g>
+<path d="M0 132 Q75 116 150 132 T300 132 T450 132 T600 132 V200 H0Z" fill="url(#wa)"/>
+<g stroke="#a7f3d0" stroke-width="4" fill="none" stroke-linecap="round" opacity=".8">
+<path d="M28 158q22-10 44 0t44 0"/><path d="M180 176q22-10 44 0t44 0"/><path d="M60 186q18-8 36 0t36 0"/></g>
+<g><ellipse cx="250" cy="150" rx="34" ry="9" fill="#22c55e"/><path d="M250 150l24-6-6 8z" fill="#15803d"/>
+<g fill="#f8fafc" stroke="#134e4a" stroke-width="2.4" stroke-linejoin="round"><circle cx="250" cy="112" r="10"/><path d="M240 122h20l5 24h-30z"/><rect x="232" y="144" width="36" height="8" rx="3"/></g></g>
+<g stroke="#15803d" stroke-width="5" fill="none" stroke-linecap="round"><path d="M352 200q-4-44 6-70M368 200q2-36-6-58M576 200q4-40-4-64"/></g>
+<g fill="#16a34a"><ellipse cx="360" cy="126" rx="7" ry="15" transform="rotate(-18 360 126)"/><ellipse cx="362" cy="140" rx="6" ry="13" transform="rotate(20 362 140)"/><ellipse cx="570" cy="132" rx="7" ry="15" transform="rotate(16 570 132)"/></g>
+<!-- capivara -->
+<ellipse cx="468" cy="150" rx="102" ry="42" fill="#a9713f" stroke="#5b3a1a" stroke-width="5"/>
+<path d="M392 132q30-26 74-22" stroke="#c98a56" stroke-width="9" fill="none" stroke-linecap="round"/>
+<circle cx="438" cy="66" r="14" fill="#a9713f" stroke="#5b3a1a" stroke-width="5"/><circle cx="438" cy="66" r="6" fill="#e8b48c"/>
+<circle cx="512" cy="66" r="14" fill="#a9713f" stroke="#5b3a1a" stroke-width="5"/><circle cx="512" cy="66" r="6" fill="#e8b48c"/>
+<path d="M428 118q-6-44 34-56 44-13 82 8 34 19 34 46 0 24-28 32-58 13-96-2-24-9-26-28z" fill="#b97e47" stroke="#5b3a1a" stroke-width="5" stroke-linejoin="round"/>
+<path d="M516 90q44-4 58 20 10 16-6 28-24 14-54 6-12-26 2-54z" fill="#d9a066"/><path d="M512 92q48-6 62 18 10 16-6 28-22 15-56 8" fill="none" stroke="#5b3a1a" stroke-width="4.5" stroke-linecap="round"/>
+<ellipse cx="558" cy="112" rx="8" ry="6" fill="#5b3a1a"/>
+<path d="M540 132q14 6 26-2" stroke="#5b3a1a" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M470 102q10-9 21 0" stroke="#2b1a0c" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+<circle cx="452" cy="124" r="10" fill="#e8956d" opacity=".55"/>
+<path d="M0 158 Q75 140 150 158 T300 158 T450 158 T600 158 V200 H0Z" fill="#0d9488" opacity=".62"/>
+<g stroke="#ccfbf1" stroke-width="4.5" fill="none" stroke-linecap="round" opacity=".9">
+<path d="M382 166q24-11 48 0t48 0"/><path d="M470 184q24-11 48 0t48 0"/><path d="M120 168q20-9 40 0t40 0"/></g>
+<ellipse cx="468" cy="160" rx="118" ry="13" fill="none" stroke="#ccfbf1" stroke-width="3.5" opacity=".65"/>
+<g><circle cx="318" cy="66" r="4" fill="#fff"/><path d="M300 60q9-9 18 0q9-9 18 0" stroke="#134e4a" stroke-width="3.5" fill="none" stroke-linecap="round"/></g></svg>

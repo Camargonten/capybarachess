@@ -47,20 +47,23 @@ regra_toast = ('body.beta-focus #connection-toast { bottom: '
 check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
 
-# --- Personagem: SVG do Camargo no tour e na tela do tutorial -------
-check(tpl.count('class="camargo-guide-svg"') == 2,
-      'SVG do Camargo no tour e na tela do tutorial (2x)')
-check('id="guide-capy" class="camargo-guide"' in tpl
-      and 'class="tutorial-camargo"' in tpl,
-      'guia do tour e da tela do tutorial e o Camargo')
+# --- Personagem: SVG do Camargo no #guide-tour ---------------------
+# Ciclo 4: a tela morta #tutorial-screen (nunca exibida) saiu com a
+# 2a copia do desenho; resta 1 SVG, no guia de verdade.
+check(tpl.count('class="camargo-guide-svg"') == 1,
+      'SVG do Camargo no tour (1x, tela morta removida)')
+check('id="guide-capy"' in tpl
+      and 'id="tutorial-screen"' not in tpl
+      and 'class="tutorial-camargo"' not in tpl,
+      'guia do tour e o Camargo, sem tela morta do tutorial')
 for parte in ('camargo-leg-left', 'camargo-leg-right',
               'camargo-arm-point', 'camargo-eyes', 'camargo-spark'):
-    check(tpl.count(parte) >= 2, 'parte animavel do desenho: ' + parte)
-check('#24282f' in tpl and '#7f97ab' in tpl,
-      'boina escura e camiseta cinza-azulada da foto no desenho')
-check('aria-label="Camargo, seu guia do tutorial"' in tpl
-      and 'aria-label="Camargo, seu guia"' in tpl,
-      'rotulos acessiveis no nome do Camargo')
+    check(tpl.count(parte) == 1, 'parte animavel do desenho: ' + parte)
+# Ciclo 7: paleta do inline unificada com os SVG (#6d97bd).
+check('#24282f' in tpl and '#6d97bd' in tpl and '#7f97ab' not in tpl,
+      'boina escura e camiseta azulada da foto no desenho')
+check('aria-label="Camargo, seu guia"' in tpl,
+      'rotulo acessivel no nome do Camargo')
 check('Capivara guia com chapéu' not in tpl
       and 'class="tutorial-capy"' not in tpl
       and 'Voltar à Capivara Guia' not in tpl
@@ -69,8 +72,7 @@ check('Capivara guia com chapéu' not in tpl
 
 # Sem foto embutida: nada de base64/data URI nem <img> no guia.
 guia = tpl[tpl.index('id="guide-tour"'):tpl.index('id="friends-screen"')]
-tela = tpl[tpl.index('id="tutorial-screen"'):tpl.index('id="tutorial-return-control"')]
-check('<img' not in guia and '<img' not in tela
+check('<img' not in guia
       and 'data:image' not in guia and 'base64' not in guia
       and 'capybara-icon.svg' not in guia,
       'sem foto embutida nem icone da capivara no guia')
@@ -78,7 +80,7 @@ check('<img' not in guia and '<img' not in tela
 # Sem emoji novo no desenho nem nos textos novos do guia.
 emoji = re.compile(
     '[\U0001F300-\U0001FAFF☀-➿️]')
-check(not emoji.search(guia) and not emoji.search(tela),
+check(not emoji.search(guia),
       'sem emoji no guia do tutorial')
 
 # A Rafachess continua existindo como bot (so nao e a guia).
@@ -114,11 +116,11 @@ check("matchMedia('(prefers-reduced-motion: reduce)')" in tpl
 # --- Tour continua funcionando: ids e funcoes ------------------------
 for id_ in ('guide-tour', 'guide-capy', 'guide-panel', 'guide-title',
             'guide-text', 'guide-back', 'guide-skip', 'guide-next',
-            'guide-progress-fill', 'tutorial-screen', 'tutorial-next'):
+            'guide-progress-fill'):
     check(tpl.count('id="%s"' % id_) == 1, 'id unico do tour: ' + id_)
 for fn in ('showTutorial', 'renderTutorialStep', 'nextTutorialStep',
            'previousTutorialStep', 'skipTutorial', 'finishTutorial',
-           'openTutorialDestination', 'returnToTutorial',
+           'returnToTutorial',  # Ciclo 5: openTutorialDestination morta removida
            'positionGuideCapy'):
     check('function %s(' % fn in tpl, 'funcao do tour presente: ' + fn)
 render = tpl[tpl.index('function renderTutorialStep()'):
@@ -159,7 +161,7 @@ assert(total === tutorialDestinations.length
   'passos, destinos e alvos alinhados (' + total + ')');
 const apresenta = { pt: 'Eu sou o Camargo', en: 'I am Camargo',
   es: 'Soy Camargo', fr: 'Je suis Camargo', ru: 'Я Камарго',
-  de: 'Ich bin Camargo', hi: 'मैं कामार्गो हूँ',
+  de: 'Ich bin Camargo', hi: 'मैं कैमार्गो हूँ',
   zh: '我是 Camargo', uk: 'Я Камарго', tr: 'Ben Camargo', ar: 'أنا كامارغو' };  // Beta 245: fatia 6, passos reais nos +4
 for (const lang of langs) {
   const passos = languageText[lang].tutorial;
@@ -168,7 +170,7 @@ for (const lang of langs) {
     lang + ': Camargo se apresenta no primeiro passo');
   assert(!passos.some(([t, x]) => /Rafachess|Рафачесс|राफाचेस/.test(t + x)),
     lang + ': guia nao e a Rafachess em nenhum passo');
-  assert(/Camargo|Камарго|कामार्गो|كامارغو/.test(passos[total - 1][1]),
+  assert(/Camargo|Камарго|कैमार्गो|كامارغو/.test(passos[total - 1][1]),  // Ciclo 4: grafia hi
     lang + ': despedida assinada pelo Camargo no ultimo passo');
   assert(passos.every(([t, x]) => t && x),
     lang + ': nenhum passo vazio');
@@ -221,6 +223,7 @@ let timers = [], cancelados = 0;
 global.setTimeout = (fn) => { timers.push(fn); return timers.length; };
 global.clearTimeout = () => { cancelados++; };
 global.window = { innerWidth: 360, innerHeight: 640,
+  scrollTo() {},  // Ciclo 4: positionGuideCapy rola ate o alvo
   matchMedia: () => ({ matches: false }) };
 tutorialIndex = 0;
 positionGuideCapy(); positionGuideCapy(); positionGuideCapy();

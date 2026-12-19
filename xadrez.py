@@ -5,6 +5,7 @@ PUBLIC_ENDPOINTS/OWNER_FIELDS classificam cada rota: endpoint novo
 precisa entrar num dos dois, senão o hook global barra ou vaza.
 """
 import gzip
+import hashlib
 import os
 import re
 import secrets
@@ -21,23 +22,23 @@ from authlib.integrations.flask_client import OAuth
 from core.config import (
     BASE_DIR, APP_DEBUG, APP_NAME, APP_VERSION, PORT, SECRET_KEY, COOKIE_SECURE,
     GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
-    SESSION_COOKIE_NAME, SESSION_LIFETIME_DAYS, ADMIN_USERS,  # Beta 143 (500#25)
+    SESSION_COOKIE_NAME, SESSION_LIFETIME_DAYS,  # Mescla Beta 344: ADMIN_USERS sem uso (reservados via staff_reserved_names)
     TRUST_PROXY, ALLOWED_HOSTS, SECRET_KEY_FALLBACKS  # Beta 136 (500#39/#40/#86)
 )
 from core.auth_sessions import (
     authenticate_remember_token_with_version, clear_remember_cookie, establish_authenticated_session,
-    remember_cookie_from_request, restore_session_from_remember, revoke_remember_token, rotate_remember_token, session_identity_is_valid, set_remember_cookie  # Beta 142 (500#23/#24); Beta 143 (500#25)
+    check_ban_and_identity, remember_cookie_from_request, restore_session_from_remember, revoke_remember_token, rotate_remember_token, session_identity_is_valid, set_remember_cookie  # Beta 142 (500#23/#24); Beta 143 (500#25)
 )
 from core.db import init_db, get_db, freeze_clocks_after_downtime, start_heartbeat_thread, resolve_user_ban_status  # Beta 337: import que faltava na 336
 from core.metrics import record_burst_event  # Beta 152 (500#77): metrica/alerta de rajada
-from core.security import _ISO_REGIONS, PasswordHashBusy, apply_security_headers, country_from_accept_language, csrf_guard, get_csrf_token, google_sub_sane, hash_password, is_reserved_name, limiter, rate_limit, same_origin_guard  # Beta 135: semaforo do scrypt (500#22); Beta 137: is_reserved_name único (300#152)
+from core.security import _ISO_REGIONS, PasswordHashBusy, apply_security_headers, confusable_skeleton, country_from_accept_language, csrf_guard, get_csrf_token, google_sub_sane, hash_password, is_reserved_name, limiter, rate_limit, same_origin_guard, username_fold  # Beta 135: semaforo do scrypt (500#22); Beta 137: is_reserved_name único (300#152)
 from core.bot_identity import classic_bot_country
 from core.engine import warm_engine_pool  # Beta 141 (500#355)
 from core.constants import CLASSIC_BONUS_BOTS, NEW_ACCOUNT_COINS, NEW_ACCOUNT_RATING, mark_new_account_welcome  # Beta 137 (300#153): conta nova numa fonte só
 from blueprints.auth import auth_bp, record_terms_acceptance, staff_reserved_names  # Beta 163 (500#67): aceite tambem no Google; Integracao 1 (B1): dono/equipe reservados no nick gerado
 from blueprints.game import game_bp
 from blueprints.social import social_bp
-from blueprints.user import user_bp
+from blueprints.user import invalidate_classic_profile_cache, user_bp  # Ciclo 8: cache Bermuda
 from blueprints.admin import admin_bp
 from blueprints.admin_api import admin_api_bp
 
@@ -47,6 +48,38 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
 )
 logger = logging.getLogger("capybara_app")
+
+def _accepts_gzip(header) -> bool:
+    """Accept-Encoding aceita gzip de verdade (Ciclo 3, P13).
+
+    Token exato (xgzip nao casa) com q: gzip;q=0 e recusa explicita e
+    vence o curinga; *;q>0 aceita sem gzip explicito. q invalido
+    conta como recusa (identity sempre e legivel)."""
+    if not isinstance(header, str) or not header:
+        return False
+    gzip_q = None
+    star_q = None
+    for part in header.split(','):
+        pieces = [piece.strip() for piece in part.split(';')]
+        token = pieces[0].lower()
+        if token not in ('gzip', '*'):
+            continue
+        q = 1.0
+        for param in pieces[1:]:
+            if param.lower().startswith('q='):
+                try:
+                    q = float(param[2:].strip())
+                except ValueError:
+                    q = 0.0
+                if q != q or q in (float('inf'), float('-inf')):
+                    q = 0.0
+        if token == 'gzip' and gzip_q is None:
+            gzip_q = q
+        elif token == '*' and star_q is None:
+            star_q = q
+    chosen = gzip_q if gzip_q is not None else star_q
+    return chosen is not None and chosen > 0
+
 
 def google_locale_country_code(profile: dict) -> str:
     locale = profile.get("locale", "")
@@ -65,7 +98,7 @@ PUBLIC_ENDPOINTS = {
     "admin_api.admin_api_send_gift", "admin_api.admin_api_gifts_list",
     "admin_api.admin_api_cancel_gift", "admin_api.admin_api_resend_gift", "admin_api.admin_api_audit",
     "admin_api.admin_api_team", "admin_api.admin_api_auth_verify", "admin_api.admin_api_auth_status", "admin_api.admin_api_team_status",
-    "auth.register", "auth.login", "auth.logout", "auth.auth_me", "auth.auth_config",
+    "auth.register", "auth.login", "auth.logout", "auth.auth_me", "auth.auth_config", "auth.recovery_reset",
     "google_login", "google_callback",
     "social.ranking_online", "social.ranking_search",  # Beta 294
     "game.game_state", "game.game_create", "game.game_join", "game.game_move",
@@ -101,10 +134,19 @@ OWNER_FIELDS = {
 # Ciclo 2 (auditoria Beta 340/341): /admin-api e /player-gifts tambem
 # sao API — rota inexistente devolvia redirect HTML 302 p/ o painel,
 # que espera JSON; agora devolve 404 JSON como as demais APIs.
+# Ciclo 11 (adversarial P3): prefixos novos da API (messages/users/
+# studies/notifications/achievements/matchmaking/gifts/presence/
+# analysis/bot_move/bug-reports/redeem_promo e afins) faltavam — o
+# 404 redirecionava p/ a home e o fetch do cliente recebia o HTML
+# do index com 200. Lista = primeiros segmentos das rotas de API.
 API_PATH_PREFIXES = ("/api", "/game", "/clubs", "/auth", "/profile", "/missions",
                      "/ranking", "/purchase", "/players", "/friends", "/challenges",
                      "/shop", "/account", "/classic", "/calibrate",
-                     "/admin-api", "/player-gifts")
+                     "/messages", "/users", "/studies", "/notifications",
+                     "/achievements", "/matchmaking", "/gifts", "/presence",
+                     "/analysis", "/bot_move", "/bug-reports", "/redeem_promo",
+                     "/admin", "/admin-api", "/player-gifts",
+                     "/login", "/logout", "/register")
 
 # Ciclo 2 (auditoria Beta 340/341): teto de profundidade do JSON de
 # TODAS as rotas, igual ao da guarda da API interna (32). JSON
@@ -147,8 +189,35 @@ def _json_body_too_deep(raw: bytes) -> bool:
 
 oauth = OAuth()
 
+
+class _CapybaraFlask(Flask):
+    """Ciclo 15: a home (endpoint index) sai com ETag +
+    private,no-cache p/ o navegador revalidar em vez de baixar
+    ~327 KB gzip a cada navegacao. O corpo e identico p/ todo
+    mundo (meta CSRF vazia desde o ciclo 2, token so no header
+    X-CSRF-Token), entao o 'Vary: Cookie' que o Flask soma ao
+    gravar a sessao (save_session, depois dos after_request)
+    nao pode ficar nela: a sessao permanente e regravada a
+    cada request (SESSION_REFRESH_EACH_REQUEST), o cookie muda
+    sempre e o acerto do cache nunca aconteceria p/ logado.
+    Tira so o Cookie do Vary, so no index com ETag; as demais
+    rotas seguem com o Vary de sempre."""
+
+    def process_response(self, response):
+        response = super().process_response(response)
+        if request.endpoint == "index" and response.headers.get("ETag"):
+            vary = [part.strip() for part in
+                    response.headers.get("Vary", "").split(",")
+                    if part.strip() and part.strip().lower() != "cookie"]
+            if vary:
+                response.headers["Vary"] = ", ".join(vary)
+            else:
+                response.headers.pop("Vary", None)
+        return response
+
+
 def create_app():
-    app = Flask(__name__, template_folder=os.path.join(BASE_DIR, "templates", "index.html"))
+    app = _CapybaraFlask(__name__, template_folder=os.path.join(BASE_DIR, "templates", "index.html"))
     # Beta 136 (500#39/#41): ProxyFix so atras de proxy confiavel
     # (Render ou TRUST_PROXY=true). Direto, X-Forwarded-For/Proto
     # forjados furavam rate-limit por IP e forcavam HSTS. Nunca
@@ -234,7 +303,7 @@ def create_app():
         # 403 e a resposta ainda entregava um token novo válido: sair
         # era impossível e o token velho seguia vivo. O handler do
         # logout revoga o token apresentado pelo hash, sem sessão.
-        if not session.get("username") and request.endpoint not in {"static", "service_worker", "asset_links", "auth.login", "auth.register", "auth.logout", "csp_report"}:  # Beta 141 (500#48): relatorio nao restaura sessao
+        if not session.get("username") and request.endpoint not in {"static", "service_worker", "asset_links", "auth.login", "auth.register", "auth.logout", "auth.recovery_reset", "csp_report"}:  # Beta 141 (500#48): relatorio nao restaura sessao
             remember_token = remember_cookie_from_request()  # Beta 143 (500#25): nome novo ou antigo
             if remember_token:
                 # Beta 72: restauração FALHADA limitada por IP (30 falhas em
@@ -261,48 +330,40 @@ def create_app():
         username = session.get("username")
         if username:
             session.permanent = True
-            if request.endpoint not in {"index", "health", "static", "service_worker", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info", "csp_report", "auth.logout"}:
+            # Ciclo 2: banimento+identidade numa leitura so (antes 2
+            # contextos/SELECTs por requisicao logada). Logout segue so
+            # identidade; ordem e excecoes preservadas (banimento falha
+            # aberto, identidade nao).
+            if request.endpoint not in {"index", "health", "static", "service_worker", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info", "csp_report"}:
+                _check_ban = request.endpoint != "auth.logout"
                 try:
-                    with get_db() as _ban_conn:
-                        _ban_row = _ban_conn.execute(
-                            "SELECT username, is_banned, ban_reason, ban_expires_at FROM users WHERE CAST(username AS TEXT) = ?",
-                            (username,),
-                        ).fetchone()
-                        _is_banned, _ban_reason, _ban_exp = resolve_user_ban_status(_ban_conn, _ban_row)
-                    if _is_banned:
-                        revoke_remember_token(remember_cookie_from_request(), expected_username=username)
-                        revoke_remember_token(getattr(g, 'pending_remember_token', None))
-                        g.pending_remember_token = None
-                        session.clear()
-                        g.clear_remember_cookie = True
-                        _ban_msg = f"Conta suspensa pela administração: {_ban_reason}" if _ban_reason else "Conta suspensa pela administração."
-                        if _ban_exp:
-                            _ban_msg += f" (até {_ban_exp} UTC)"
-                        return jsonify({
-                            "error": _ban_msg,
-                            "banned": True,
-                            "ban_reason": _ban_reason,
-                            "ban_expires_at": _ban_exp,
-                        }), 403
+                    _ban, _identity_ok = check_ban_and_identity(_check_ban)
                 except Exception:
-                    pass
-            # Cookie antigo de conta excluída/recriada não pode ressuscitar.
-            if request.endpoint not in {"index", "health", "static", "service_worker", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info", "csp_report"}:  # Beta 141 (500#48): nem valida identidade
-                if not session_identity_is_valid():
-                    # Beta 142 (500#23/#24): sessao vencida pelo teto
-                    # ocioso/absoluto ou legada migrada em outro
-                    # aparelho restaura pelo remember do mesmo
-                    # usuario/id (sem frescor). Logout nao restaura:
-                    # a familia inteira, remember incluido, foi apagada.
+                    _ban = None
+                    _identity_ok = session_identity_is_valid()
+                if _ban and _ban[0]:
+                    _ban_reason, _ban_exp = _ban[1], _ban[2]
+                    revoke_remember_token(remember_cookie_from_request(), expected_username=username)
+                    revoke_remember_token(getattr(g, 'pending_remember_token', None))
+                    g.pending_remember_token = None
+                    session.clear()
+                    g.clear_remember_cookie = True
+                    _ban_msg = f"Conta suspensa pela administração: {_ban_reason}" if _ban_reason else "Conta suspensa pela administração."
+                    if _ban_exp:
+                        _ban_msg += f" (até {_ban_exp} UTC)"
+                    return jsonify({
+                        "error": _ban_msg,
+                        "banned": True,
+                        "ban_reason": _ban_reason,
+                        "ban_expires_at": _ban_exp,
+                    }), 403
+                if not _identity_ok:
                     if restore_session_from_remember(
                             username, session.get("user_id"),
                             remember_cookie_from_request()):
                         username = session.get("username")
                     else:
-                        # Beta 136: so revoga token da propria conta (cookie plantado de outra conta nao derruba a vitima).
                         revoke_remember_token(remember_cookie_from_request(), expected_username=username)
-                        # Beta 120: o token recém-emitido na restauração desta
-                        # requisição também morre (não só o cookie é limpo).
                         revoke_remember_token(getattr(g, 'pending_remember_token', None))
                         g.pending_remember_token = None
                         session.clear()
@@ -333,6 +394,14 @@ def create_app():
 
     @app.after_request
     def set_security_headers(response):
+        # Ciclo 3 (P13): recusa de gzip (gzip;q=0, xgzip) normalizada
+        # p/ identity antes de apply_security_headers, cujo gzip
+        # generico em core/security.py ainda casa substring 'gzip' e
+        # desfaria a recusa (home inclusive). Quando aquele parse for
+        # corrigido la, esta ponte pode sair.
+        _accept_encoding = request.headers.get('Accept-Encoding', '')
+        if _accept_encoding and not _accepts_gzip(_accept_encoding):
+            request.environ['HTTP_ACCEPT_ENCODING'] = 'identity'
         # Beta 120: limpar tem precedência sobre token pendente — se a
         # restauração emitiu token e logo depois a identidade caiu
         # (conta excluída/recriada) ou houve logout, o pendente não
@@ -367,20 +436,21 @@ def create_app():
             response.status_code == 200
             and not response.direct_passthrough
             and 'Content-Encoding' not in response.headers
-            and 'gzip' in request.headers.get('Accept-Encoding', '').lower()
             and response.mimetype in (
                 'application/json', 'text/html', 'text/css',
                 'application/javascript', 'text/javascript', 'image/svg+xml'
             )
         ):
-            raw_body = response.get_data()
-            if len(raw_body) >= 1024:
-                compressed = gzip.compress(raw_body, compresslevel=5)
-                if len(compressed) < len(raw_body):
-                    response.set_data(compressed)
-                    response.headers['Content-Encoding'] = 'gzip'
-                    response.headers['Content-Length'] = str(len(compressed))
-                    response.vary.add('Accept-Encoding')
+            # Vary nas duas variantes (gzip e identity), P13.
+            response.vary.add('Accept-Encoding')
+            if _accepts_gzip(request.headers.get('Accept-Encoding', '')):
+                raw_body = response.get_data()
+                if len(raw_body) >= 1024:
+                    compressed = gzip.compress(raw_body, compresslevel=5)
+                    if len(compressed) < len(raw_body):
+                        response.set_data(compressed)
+                        response.headers['Content-Encoding'] = 'gzip'
+                        response.headers['Content-Length'] = str(len(compressed))
         return apply_security_headers(response)
 
     @app.errorhandler(400)
@@ -465,14 +535,71 @@ def create_app():
             raise e
         return jsonify({"error": "Ocorreu um erro inesperado no processamento.", "request_id": request_id}), 500
 
+    # Ciclo 2: home identica p/ todos (meta CSRF vazia, como ja era no
+    # shell offline; token chega no header X-CSRF-Token de toda resposta
+    # e login/cadastro sao isentos). Corpo+gzip cacheados por versao e
+    # mtime/tamanho do template: some ~45-80 ms de CPU por navegacao.
+    # Ciclo 15 (latencia): ETag forte por representacao (hash do corpo
+    # ja cacheado; gzip e identity tem ETags distintos) +
+    # Cache-Control private,no-cache — o navegador guarda e REVALIDA
+    # sempre (frescor igual ao no-store de antes: mudou o template, o
+    # ETag muda e baixa inteiro), mas navegacao repetida vira 304 sem
+    # os ~327 KB gzip. O 304 passa pelo after_request de sempre, entao
+    # X-CSRF-Token fresco vai tambem nele; o corpo guardado tem meta
+    # vazia, nada de token vaza. SW network-first: o fetch de
+    # navegacao revalida no cache HTTP e recebe o corpo como 200 —
+    # clone/stripCsrfToken e o fallback offline seguem os mesmos.
+    _index_cache = {}
+
     @app.route("/")
     def index():
-        """Pagina inicial do jogo (HTML com bots bonus e token CSRF). Acesso: publico."""
-        bonus_bots = [
-            {"number": 701 + index, "name": name, "rating": rating, "country": classic_bot_country(701 + index)}
-            for index, (name, rating) in enumerate(CLASSIC_BONUS_BOTS)
-        ]
-        return render_template("index.html", bonus_bots=bonus_bots, app_name=APP_NAME, app_version=APP_VERSION, csrf_token=get_csrf_token())
+        """Pagina inicial do jogo (HTML cacheado, sem token no corpo). Acesso: publico."""
+        template_path = os.path.join(BASE_DIR, "templates", "index.html", "index.html")
+        try:
+            stat = os.stat(template_path)
+            cache_key = (APP_VERSION, stat.st_mtime_ns, stat.st_size)
+        except OSError:
+            cache_key = None
+        cached = _index_cache.get(cache_key) if cache_key else None
+        if cached is None:
+            bonus_bots = [
+                {"number": 701 + index, "name": name, "rating": rating, "country": classic_bot_country(701 + index)}
+                for index, (name, rating) in enumerate(CLASSIC_BONUS_BOTS)
+            ]
+            body = render_template(
+                "index.html", bonus_bots=bonus_bots, app_name=APP_NAME,
+                app_version=APP_VERSION, csrf_token="").encode("utf-8")
+            compressed = gzip.compress(body, compresslevel=6)
+            cached = (body, compressed,
+                      '"' + hashlib.sha256(body).hexdigest() + '"',
+                      '"' + hashlib.sha256(compressed).hexdigest() + '"')
+            if cache_key:
+                _index_cache.clear()
+                _index_cache[cache_key] = cached
+        body, compressed, body_etag, gzip_etag = cached
+        use_gzip = _accepts_gzip(request.headers.get('Accept-Encoding', ''))
+        etag = gzip_etag if use_gzip else body_etag
+        # If-None-Match: comparacao fraca (W/ casa), lista e '*'
+        # valem p/ GET/HEAD; divergente/baixado de outra variante
+        # (gzip x identity) devolve 200 inteiro.
+        _inm = request.headers.get('If-None-Match', '')
+        if _inm and any(
+                candidate.strip() == '*'
+                or candidate.strip().removeprefix('W/') == etag
+                for candidate in _inm.split(',')):
+            response = Response(status=304)
+        elif use_gzip:
+            response = Response(compressed, mimetype='text/html')
+            response.headers['Content-Encoding'] = 'gzip'
+        else:
+            response = Response(body, mimetype='text/html')
+        # 304 sem Content-Encoding/Content-Length: o Werkzeug
+        # remove os headers de entidade e o navegador usa a
+        # variante guardada que casou com o ETag.
+        response.headers['ETag'] = etag
+        response.headers['Cache-Control'] = 'private, no-cache'
+        response.vary.add('Accept-Encoding')
+        return response
 
     @app.route("/health")
     # Beta 72: teto bem folgado (monitoramento bate a cada poucos
@@ -626,7 +753,7 @@ def create_app():
         para entrar; logado para vincular.
         """
         if not GOOGLE_CLIENT_ID or not GOOGLE_CLIENT_SECRET:
-            return jsonify({"error": "Login Google ainda não configurado no servidor."}), 503
+            return redirect("/?google_error=not_configured")  # Ciclo 1: navegacao nao cai em JSON cru
         # Beta 137 (500#66): intencao do fluxo gravada na sessao
         # ANTES de sair p/ o Google — "login" (deslogado) ou "link"
         # (logado, com o username esperado). O callback consome e
@@ -866,8 +993,10 @@ def create_app():
                 # inicial NEW_ACCOUNT_RATING (Beta 137, 300#153) e
                 # calibrated=1 (sem calibração obrigatória).
                 conn.execute(
-                    "INSERT INTO users (username, password, coins, rating, calibrated, google_sub, google_email, country_code, country_locked, is_admin) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?)",
-                    (username, password_hash, initial_coins, NEW_ACCOUNT_RATING, google_sub, email, country_code, 1 if country_code else 0, initial_is_admin)
+                    # Ciclo 9: idem cadastro — esqueleto/fold no
+                    # nascimento, display '' com esqueleto ''.
+                    "INSERT INTO users (username, password, coins, rating, calibrated, google_sub, google_email, country_code, country_locked, is_admin, username_skeleton, display_skeleton, username_fold) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, '', ?)",
+                    (username, password_hash, initial_coins, NEW_ACCOUNT_RATING, google_sub, email, country_code, 1 if country_code else 0, initial_is_admin, confusable_skeleton(username), username_fold(username))
                 )
                 # Beta 122: conta Google nova ganha a MESMA marca de
                 # moedas iniciais do cadastro com senha (Beta 121) —
@@ -887,6 +1016,10 @@ def create_app():
                                     refresh_outdated=terms_refresh_only)
             conn.execute("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE CAST(username AS TEXT) = ?", (username,))  # Beta 110: BLOB
 
+        if terms_via == 'google_signup':
+            # Ciclo 8: nick reciclado nao herda o cache Bermuda do
+            # dono anterior (pos-commit, como reset/exclusao).
+            invalidate_classic_profile_cache(username)
         # Beta 72: retorno do Google é autenticação fresca (auth_time).
         # Beta 137 (500#71): metodo "google" (libera vinculo futuro).
         return establish_authenticated_session(username, redirect("/"), fresh_authentication=True, auth_method="google")

@@ -80,13 +80,22 @@ check('label:has(> input[type="checkbox"]) {' in custom
 # Todo link clicavel do template esta coberto pela regra de 44px
 # (os demais href sao <link> de CSS/icone/manifest, nao alvo).
 hrefs = set(re.findall(r'<a [^>]*href="([^"]*)"', tpl))
-cobertos = {'/privacidade', '/termos', '/excluir-conta'}
+# Ciclo 5: /admin entra em cobertos, mas NAO na regra CSS de links:
+# a regra declara display:inline-flex/padding com especificidade
+# (0,1,1) > .hidden (0,1,0) e o botao Painel ADM apareceria para
+# nao-admin. O alvo de 44px dele e provado no proprio anchor abaixo.
+cobertos = {'/privacidade', '/termos', '/excluir-conta', '/admin'}
 check(all(h in cobertos or h.endswith('/export.csv') for h in hrefs),
       'todo <a href> do template coberto pela regra de links 44px: '
       + repr(sorted(hrefs)))
 for sel in ('a[href="/privacidade"]', 'a[href="/termos"]',
             'a[href="/excluir-conta"]', 'a[href$="/export.csv"]'):
     check(sel in custom, 'regra de link 44px cobre ' + sel)
+check(re.search(r'<a id="btn-open-admin-panel" href="/admin"[^>]*'
+                r'class="[^"]*min-h-\[44px\] inline-flex', tpl) is not None,
+      'link /admin com min-h-[44px] inline-flex no anchor (sem regra CSS)')
+check('a[href="/admin"]' not in custom,
+      'sem a[href="/admin"] na regra CSS (quebraria o .hidden do Painel ADM)')
 
 # Todo <input> do template: tipo coberto pela regra de inputs ou
 # isento documentado (checkbox/file/hidden).

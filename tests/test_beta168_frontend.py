@@ -172,9 +172,9 @@ for var in MORTAS:
 check('setProperty' not in fontes_js
       and 'getPropertyValue' not in fontes_js,
       'JS nao le/escreve variavel CSS (remocao nao quebra nada)')
-definidas = set(re.findall(r'(--[\w-]+)\s*:', tudo_css))
+definidas = set(re.findall(r'(?<![\w-])(--[\w-]+)\s*:(?!:)', tudo_css))  # re-travado ciclo 3: sufixo de classe nao define var
 usadas = set(re.findall(r'var\((--[\w-]+)', tpl + tudo_css))
-check(definidas == usadas,
+check(definidas == usadas - {'--beta-accent'} and 'var(--beta-accent, #f59e0b)' in tudo_css,  # fallback provado
       'toda variavel definida e usada e vice-versa (%d) %s'
       % (len(definidas), sorted(definidas ^ usadas)))
 for var, valor in (('--gold', '#d69629'), ('--beta-gold', '#e8ae3e'),
@@ -251,6 +251,10 @@ ESPERADO_ANULADAS = {
     'inline1': [('inline1', 'body', 'min-height')],
     'beta': [('beta', '#beta-bottom-nav button', 'font-size'),
              ('beta', '#guide-capy', 'transition'),  # Beta 186: fundida (300#292)
+             # Ciclo 5: regra incondicional de botoes da partida
+             # (44px) anula a mesma declaracao da regra mobile;
+             # mesmo valor, alvo garantido nos dois contextos.
+             ('beta', '#in-game-controls button', 'min-height'),
              ('beta', 'body', 'min-height'),
              ('beta', 'body', 'min-height')],
 }
@@ -277,7 +281,8 @@ dinamicas = {'white-1e1d7', 'black-3c85d',
              'effect-purchase', 'effect-achievement', 'effect-menu'}
 dinamicas.update('frame-frame_' + nome for nome in (
     'oak', 'bronze', 'steel', 'marble', 'royal', 'ruby', 'emerald',
-    'sapphire', 'obsidian', 'crown'))
+    'sapphire', 'obsidian', 'crown',
+    'cafe', 'carnaval', 'pantanal', 'rio'))  # re-travado ciclo 3: colecao brasileira dinamica
 for nome in ('inline1', 'inline2'):
     classes = set()
     for ctx, sel, body in parse(dict(fontes)[nome]):
@@ -286,12 +291,12 @@ for nome in ('inline1', 'inline2'):
     check(mortas <= dinamicas,
           '%s: classes sem uso so as dinamicas provadas %s'
           % (nome, sorted(mortas)))
-check('`frame-${' in tpl and '`effect-${type}`' in tpl,
+check('`frame-wrap frame-${frameId}`' in tpl,
       'prefixos dinamicos frame-/effect- provam as vivas')
 
 # Seguranca intacta: nenhum JS alterado nesta frente.
-check(tpl.count('escapeHtml(') == 300, 'escapeHtml intacto (300, Beta 298: sino do desafio)')
-check(tpl.count('innerHTML') == 86, 'innerHTML auditado (86, Beta 298: faixa do link)')
+check(tpl.count('escapeHtml(') == 325, 'escapeHtml intacto (325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados)')
+check(tpl.count('innerHTML') == 99, 'innerHTML auditado (99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
 ids = re.findall(r' id="([^"]+)"', tpl)
 check(len(ids) == len(set(ids)), 'sem IDs duplicados no index.html')
 

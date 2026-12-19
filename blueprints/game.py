@@ -46,11 +46,12 @@ from core.analysis import (
 from core.rating import (
     settle_pvp_ratings, settle_bermuda_rating, settle_bermuda_pvp_rating,
     ensure_bermuda_profiles, describe_ratings, get_rating_summary, clamp_bot_rating,  # Beta 105: faixa de rating de bot
-    BOT_RATING_MIN, BOT_RATING_MAX, RATING_PRE_NOT_READ,  # Beta 186 (300#100): faixa valida unica do rating de bot (200..3000); Beta 327: sentinela de leitura previa do poll
+    BOT_RATING_MIN, BOT_RATING_MAX, RATING_PRE_NOT_READ, online_class_mode, online_profile_rating,  # Beta 186 (300#100): faixa valida unica do rating de bot (200..3000); Beta 327: sentinela de leitura previa do poll
 )
 from core.sanitize import safe_float as _safe_float, safe_int as _safe_int, as_text as _as_text, json_dict as _json_dict, text_field as _text_field  # Beta 99: text_field  # Beta 95: helpers únicos (antes copiados em 6 módulos)
 from core.identity import display_name_of, banner_of, frame_of  # Beta 294: nome/capa/moldura atuais (Beta 330: player_identities saiu — ultimo uso era o /game/active, agora fundido na SELECT)
 from core.daily_missions import add_daily_progress  # Beta 294: missoes do dia
+from core.pentacoin import is_reserved_sticker_text, resolve_sticker  # Ciclo 2: adesivos no chat da partida
 
 game_bp = Blueprint('game', __name__)
 
@@ -1255,9 +1256,12 @@ def award_game_coins(conn, game_id: str, username: str, amount: int) -> int:
     # NULL) mas a linha de idempotência acima já estava consumida.
     # Beta 117: username BLOB nao casava o UPDATE e o award queimava sem
     # pagar; CAST casa e, sem linha atingida, o award e desfeito.
+    # Ciclo 10 (P1 PG): clamp no teto int4 — saldo colado em
+    # 2147483647 + premio estourava a coluna INTEGER do PG (500);
+    # o CASE iguala os dois bancos (SQLite clampava nada).
     paid = conn.execute(
-        "UPDATE users SET coins = COALESCE(coins, 0) + ? WHERE CAST(username AS TEXT) = ?",
-        (int(amount), username))
+        "UPDATE users SET coins = CASE WHEN COALESCE(CAST(coins AS INTEGER), 0) > 2147483647 - ? THEN 2147483647 ELSE COALESCE(CAST(coins AS INTEGER), 0) + ? END WHERE CAST(username AS TEXT) = ?",
+        (int(amount), int(amount), username))
     if paid.rowcount < 1:
         conn.execute(
             "DELETE FROM game_coin_awards WHERE CAST(game_id AS TEXT) = ? AND CAST(username AS TEXT) = ?",
@@ -1687,16 +1691,18 @@ def board_from_game_state(fen: str, history: list[dict]) -> chess.Board:
         raise ValueError('Histórico de lances não corresponde à posição atual.')
     return board
 
-def _safe_board(fen: str, history: list[dict]):
-    """Tabuleiro tolerante a histórico divergente (Beta 52).
+def _safe_board_origin(fen: str, history: list[dict]):
+    """_safe_board + origem do tabuleiro (ciclo 16, latencia).
 
-    board_from_game_state levanta ValueError se o histórico gravado não
-    fecha com o FEN (dado antigo/corrompido, escrita interrompida). Sem
-    proteção, /move, /claim_draw, /claim_timeout e /draw_offer respondiam
-    500 a cada chamada e a partida travava (reproduzido com histórico
-    corrompido no banco). Cai para o tabuleiro do FEN, mesmo caminho do
-    resgate do bot no /state (Beta 44); se o FEN também estiver inválido,
-    devolve None e o chamador responde erro tratável em vez de 500.
+    Devolve (board, origem): 'strict' = reconstrucao estrita do
+    historico fechou com o FEN (board_from_game_state); 'counters'
+    = divergencia so nos contadores, tabuleiro do historico com
+    contadores corrigidos; 'fen' = fallback so do FEN, sem
+    historico de repeticao; None = nem o FEN presta. Quem reusa
+    tabuleiro entre secoes do mesmo poll (/state) so pode reusar
+    'strict': reusar fallback mudaria draw_claimable de linha
+    legada divergente. _safe_board segue sendo o wrapper de
+    sempre p/ os demais chamadores.
     """
     # Beta 120: FEN gravado em BLOB derrubava o chamador (comparação
     # board.fen() != bytes e chess.Board(bytes) não são o caminho
@@ -1705,7 +1711,7 @@ def _safe_board(fen: str, history: list[dict]):
     # Beta 93: chess.Board(int) levanta AttributeError, não ValueError —
     # capturar também TypeError/AttributeError como defesa em profundidade.
     try:
-        return board_from_game_state(fen, history)
+        return board_from_game_state(fen, history), 'strict'
     except (ValueError, TypeError, AttributeError):
         pass
     # Beta 132 (500#117): FEN divergente so nos contadores (halfmove/
@@ -1726,13 +1732,28 @@ def _safe_board(fen: str, history: list[dict]):
         if _rebuilt.fen().split()[:GAME_FEN_COMPARE_FIELD_COUNT] == _stored.fen().split()[:GAME_FEN_COMPARE_FIELD_COUNT]:
             _rebuilt.halfmove_clock = _stored.halfmove_clock
             _rebuilt.fullmove_number = _stored.fullmove_number
-            return _rebuilt
+            return _rebuilt, 'counters'
     except (ValueError, TypeError, AttributeError):
         pass
     try:
-        return chess.Board(fen)
+        return chess.Board(fen), 'fen'
     except (ValueError, TypeError, AttributeError):
-        return None
+        return None, None
+
+
+def _safe_board(fen: str, history: list[dict]):
+    """Tabuleiro tolerante a histórico divergente (Beta 52).
+
+    board_from_game_state levanta ValueError se o histórico gravado não
+    fecha com o FEN (dado antigo/corrompido, escrita interrompida). Sem
+    proteção, /move, /claim_draw, /claim_timeout e /draw_offer respondiam
+    500 a cada chamada e a partida travava (reproduzido com histórico
+    corrompido no banco). Cai para o tabuleiro do FEN, mesmo caminho do
+    resgate do bot no /state (Beta 44); se o FEN também estiver inválido,
+    devolve None e o chamador responde erro tratável em vez de 500.
+    Ciclo 16: wrapper de _safe_board_origin, comportamento identico.
+    """
+    return _safe_board_origin(fen, history)[0]
 
 
 def _effective_turn(row, board=None):
@@ -2050,12 +2071,20 @@ def update_missions_progress(
             raw_progress, raw_completed = current['progress'], current['completed']
             if (not isinstance(raw_progress, int) or not isinstance(raw_completed, int)
                     or raw_progress < 0 or raw_completed not in (0, 1)):
+                # Ciclo 10 (P0 PG): a guarda pelo valor cru era
+                # "progress IS ?" — o SQLite aceita IS <valor>, o
+                # PostgreSQL so IS NULL/TRUE/... (SyntaxError com
+                # progress=-5/completed=2, a partida nem encerrava).
+                # Mesma guarda sem IS ?: igual ao cru OU os dois NULL.
                 cursor.execute(
                     "UPDATE missions SET progress = ?, completed = ? "
-                    "WHERE CAST(username AS TEXT) = ? AND CAST(mission_id AS TEXT) = CAST(? AS TEXT) AND progress IS ? AND completed IS ?",
+                    "WHERE CAST(username AS TEXT) = ? AND CAST(mission_id AS TEXT) = CAST(? AS TEXT) "
+                    "AND (progress = ? OR (progress IS NULL AND ? IS NULL)) "
+                    "AND (completed = ? OR (completed IS NULL AND ? IS NULL))",
                     (max(0, _safe_int(raw_progress, 0)),
                      1 if _safe_int(raw_completed, 0) > 0 else 0,
-                     username, mission_id, raw_progress, raw_completed))
+                     username, mission_id, raw_progress, raw_progress,
+                     raw_completed, raw_completed))
                 continue
             if _safe_int(current['completed'], 0):  # Beta 80: completed texto/NULL saneado
                 settled = True
@@ -2864,72 +2893,223 @@ def _insert_ranked_queue_waiting(conn, username, rating, minimum_rating,
 def _find_ranked_queue_candidate(conn, username, time_control,
                                  minimum_rating, maximum_rating, rating,
                                  allow_cross_time_control=False,
-                                 order_by_wait_only=False):
+                                 order_by_wait_only=False,
+                                 my_queued_seconds=None):
     """Beta 165 (300#40): unica consulta de candidato da fila.
 
     Join e poll (rematch) tinham a mesma consulta copiada e ja
     divergindo; agora as guardas vivem so aqui: vaga 'waiting' de
-    outro jogador, rating do candidato dentro da faixa de quem
-    busca E faixa do candidato incluindo quem busca (CAST em
-    rating/min/max p/ texto/BLOB nao travar o pareamento, Beta
-    91/92), conta com Google (Beta 121), presenca fresca
+    outro jogador, sem bloqueio social entre os dois (Ciclo 11),
+    conta com Google (Beta 121), presenca fresca
     (-120s..+5s), heartbeat fresco (-90s..+5s) e candidato fora de
-    partida PvP ativa. As diferencas reais entre os chamadores sao
-    parametros explicitos, sem mudar comportamento:
+    partida PvP ativa. Rating/faixa (CAST em rating/min/max p/
+    texto/BLOB nao travar o pareamento, Beta 91/92):
+    - ritmo exato: como sempre, rating da vaga dentro da faixa de
+      quem busca E faixa do candidato incluindo quem busca;
+    - Ciclo 5, cruzado: compara os ratings DA CLASSE DO RITMO
+      JOGADO (ritmo de quem espera ha mais tempo, empate = do
+      candidato, igual ao rematch), relidos de online_profiles dos
+      dois (sem perfil, espelho users.rating, como a liquidacao),
+      com os mesmos offsets de faixa dos dois lados (min 0/max teto
+      = aberto). Antes comparava rating de classes diferentes e
+      pareava, p.ex., rapid 400 x rapid 2000 com faixas +-100.
     - allow_cross_time_control: so o poll passa True, e so quando
       quem polla consentiu e ja esperou o minimo (Beta 164); o
       candidato ainda precisa ter consentido (inteiro 1, sem CAST
       que promova texto/BLOB) e esperado o minimo. No join e
       sempre False: so o ritmo exato pareia na entrada.
     - order_by_wait_only: join com faixa aberta ordena so pela
-      espera (quem espera ha mais tempo primeiro); nos demais
-      casos, ritmo exato antes do cruzado, rating mais proximo e
-      depois espera. Com cruzado desligado o ritmo exato e
-      constante, entao a ordem do join fechado nao muda.
+      espera; nos demais casos, ritmo exato antes do cruzado,
+      rating mais proximo (na classe jogada, no cruzado) e espera.
     Devolve a linha do melhor candidato ou None; nao reivindica
     vaga nem cria partida (isso segue com trava/guarda de cada
-    chamador, na transacao dele).
+    chamador, na transacao dele). Segue 1 SQL.
     """
-    # Fragmentos fixos escolhidos por booleano interno; nenhum dado
-    # do cliente entra no texto do SQL, so nos parametros.
+    # Fragmentos fixos; nenhum dado do cliente entra no texto do
+    # SQL, so nos parametros (constantes inteiras do modulo a parte).
+    _qsec = ("CAST((julianday('now') - julianday("
+             "CAST(q.queued_at AS TEXT))) * 86400 AS INTEGER)")
+    _cand_class = (
+        "CASE CAST(q.time_control AS TEXT) "
+        "WHEN '60,0' THEN 'bullet' WHEN '60,1' THEN 'bullet' "
+        "WHEN '120,0' THEN 'bullet' WHEN '120,1' THEN 'bullet' "
+        "WHEN '600,0' THEN 'rapid' WHEN '600,3' THEN 'rapid' "
+        "WHEN '600,5' THEN 'rapid' WHEN '900,10' THEN 'rapid' "
+        "WHEN '1800,0' THEN 'rapid' ELSE 'blitz' END")
+    # Ritmo jogado: o meu se espero mais, senao o do candidato
+    # (mesma regra do rematch; sem espera conhecida, o do candidato).
+    _played_mode = f"(CASE WHEN ? > {_qsec} THEN ? ELSE {_cand_class} END)"
+    _my_class = (online_class_mode(*TIME_CONTROLS[time_control])
+                 if time_control in TIME_CONTROLS else 'blitz')
+    _my_wait = my_queued_seconds if isinstance(
+        my_queued_seconds, (int, float)) else -1
+
+    def _played_rating(profile_col, mirror_col):
+        # online_profile_rating + clamp do join em SQL: sem perfil/
+        # perfil 0-lixo-gigante cai no espelho saneado; fora da faixa
+        # plausivel clampa 100..10000.
+        return (
+            f"CASE WHEN {profile_col} IS NULL "
+            f"OR CAST({profile_col} AS INTEGER) = 0 "
+            f"OR CAST({profile_col} AS INTEGER) > 1000000000000000 "
+            f"OR CAST({profile_col} AS INTEGER) < -1000000000000000 "
+            f"THEN CASE WHEN {mirror_col} IS NULL "
+            f"OR CAST({mirror_col} AS INTEGER) = 0 "
+            f"OR CAST({mirror_col} AS INTEGER) > 1000000000000000 "
+            f"OR CAST({mirror_col} AS INTEGER) < -1000000000000000 "
+            f"THEN {NEW_ACCOUNT_RATING} "
+            f"WHEN CAST({mirror_col} AS INTEGER) "
+            f"< {GAME_RATING_PLAUSIBLE_MIN} "
+            f"THEN {GAME_RATING_PLAUSIBLE_MIN} "
+            f"WHEN CAST({mirror_col} AS INTEGER) "
+            f"> {GAME_RATING_PLAUSIBLE_MAX} "
+            f"THEN {GAME_RATING_PLAUSIBLE_MAX} "
+            f"ELSE CAST({mirror_col} AS INTEGER) END "
+            f"WHEN CAST({profile_col} AS INTEGER) "
+            f"< {GAME_RATING_PLAUSIBLE_MIN} "
+            f"THEN {GAME_RATING_PLAUSIBLE_MIN} "
+            f"WHEN CAST({profile_col} AS INTEGER) "
+            f"> {GAME_RATING_PLAUSIBLE_MAX} "
+            f"THEN {GAME_RATING_PLAUSIBLE_MAX} "
+            f"ELSE CAST({profile_col} AS INTEGER) END")
+
+    # Ciclo 10: (queued_at IS NULL) DESC = NULL primeiro, a ordem
+    # do SQLite no ASC; sem o termo o PG punha NULL por ultimo.
     order_by = (
-        "q.queued_at ASC"
+        "(queued_at IS NULL) DESC, queued_at ASC"
         if order_by_wait_only
-        else "CASE WHEN CAST(q.time_control AS TEXT) = ? THEN 0 ELSE 1 END, "
-             "ABS(CAST(q.rating AS INTEGER) - ?), q.queued_at ASC")
+        else "is_exact DESC, "
+             "CASE WHEN is_exact = 1 "
+             "THEN ABS(CAST(rating AS INTEGER) - ?) "
+             "ELSE ABS(cand_played - my_played) END, "
+             "(queued_at IS NULL) DESC, queued_at ASC")
     # Beta 289 (500#120): vaga legada com ritmo personalizado (gravada
     # antes da regra) nao pareia nem pelo cruzado; expira pelo heartbeat.
-    params = [username, *TIME_CONTROLS, time_control,
-              1 if allow_cross_time_control is True else 0,
-              CROSS_TIME_CONTROL_MIN_WAIT_SECONDS,
-              minimum_rating, maximum_rating, rating, rating]
+    params = [
+        # is_exact
+        time_control,
+        # perfil do candidato na classe jogada
+        _my_wait, _my_class,
+        # meu perfil na classe jogada + meu espelho
+        username, _my_wait, _my_class, username,
+        # base: outro jogador, ritmos prontos, exato ou cruzado
+        username, *TIME_CONTROLS, time_control,
+        1 if allow_cross_time_control is True else 0,
+        CROSS_TIME_CONTROL_MIN_WAIT_SECONDS,
+        # Ciclo 11: bloqueio social nos dois sentidos (NOT EXISTS)
+        username, username,
+        # exato: faixa dos dois lados como sempre
+        minimum_rating, maximum_rating, rating, rating,
+        # cruzado: meus offsets sobre a diferenca na classe jogada
+        minimum_rating, minimum_rating, rating,
+        maximum_rating, maximum_rating, rating,
+    ]
     if not order_by_wait_only:
-        params += [time_control, rating]
+        params.append(rating)
     return conn.execute(f"""
-        SELECT q.username, q.rating, q.queued_at, q.time_control,
-               CAST((julianday('now') - julianday(CAST(q.queued_at AS TEXT))) * 86400 AS INTEGER) AS queued_seconds
-        FROM ranked_queue q
-        JOIN users u ON CAST(u.username AS TEXT) = CAST(q.username AS TEXT)
-        JOIN user_presence p ON CAST(p.username AS TEXT) = CAST(q.username AS TEXT)
-        WHERE CAST(q.status AS TEXT) = 'waiting' AND CAST(q.username AS TEXT) != ?
-          AND CAST(q.time_control AS TEXT) IN ({','.join('?' for _tc in TIME_CONTROLS)})
-          AND (CAST(q.time_control AS TEXT) = ?
-               OR (? = 1 AND q.allow_other_time_control = 1
-                   AND (julianday('now') - julianday(CAST(q.queued_at AS TEXT))) * 86400 >= ?))
-          AND CAST(q.rating AS INTEGER) BETWEEN ? AND ?
-          AND CAST(q.min_rating AS INTEGER) <= ? AND CAST(q.max_rating AS INTEGER) >= ?
-           AND TRIM(COALESCE(CAST(u.google_sub AS TEXT), '')) != ''
-           AND (TRIM(CAST(u.is_banned AS TEXT)) != '1'
-                OR (julianday(CAST(u.ban_expires_at AS TEXT)) IS NOT NULL
-                    AND julianday(CAST(u.ban_expires_at AS TEXT)) <= julianday('now')))
-           AND julianday(CAST(p.last_seen_at AS TEXT)) >= julianday('now', '-120 seconds')
-           AND julianday(CAST(p.last_seen_at AS TEXT)) <= julianday('now', '+5 seconds')
-          AND julianday(COALESCE(CAST(q.heartbeat_at AS TEXT), CAST(q.queued_at AS TEXT))) >= julianday('now', '-90 seconds')
-          AND julianday(COALESCE(CAST(q.heartbeat_at AS TEXT), CAST(q.queued_at AS TEXT))) <= julianday('now', '+5 seconds')
-          AND NOT EXISTS (
-              SELECT 1 FROM games g WHERE CAST(g.status AS TEXT) = 'active' AND CAST(g.game_type AS TEXT) = 'pvp'
-                AND (CAST(g.white_user AS TEXT) = CAST(q.username AS TEXT) OR CAST(g.black_user AS TEXT) = CAST(q.username AS TEXT))
-          )
+        SELECT username, rating, queued_at, time_control, queued_seconds
+        FROM (
+          SELECT username, rating, queued_at, time_control,
+                 queued_seconds, is_exact, min_rating, max_rating,
+                 {_played_rating('cand_profile', 'cand_mirror')}
+                     AS cand_played,
+                 {_played_rating('my_profile', 'my_mirror')}
+                     AS my_played
+          FROM (
+            SELECT q.username AS username, q.rating AS rating,
+                   q.queued_at AS queued_at,
+                   q.time_control AS time_control,
+                   q.min_rating AS min_rating,
+                   q.max_rating AS max_rating,
+                   {_qsec} AS queued_seconds,
+                   CASE WHEN CAST(q.time_control AS TEXT) = ?
+                        THEN 1 ELSE 0 END AS is_exact,
+                   (SELECT rating FROM online_profiles
+                    WHERE CAST(username AS TEXT)
+                          = CAST(q.username AS TEXT)
+                      AND CAST(mode AS TEXT) = {_played_mode})
+                       AS cand_profile,
+                   u.rating AS cand_mirror,
+                   (SELECT rating FROM online_profiles
+                    WHERE CAST(username AS TEXT) = ?
+                      AND CAST(mode AS TEXT) = {_played_mode})
+                       AS my_profile,
+                   (SELECT rating FROM users
+                    WHERE CAST(username AS TEXT) = ?) AS my_mirror
+            FROM ranked_queue q
+            JOIN users u
+              ON CAST(u.username AS TEXT) = CAST(q.username AS TEXT)
+            JOIN user_presence p
+              ON CAST(p.username AS TEXT) = CAST(q.username AS TEXT)
+            WHERE CAST(q.status AS TEXT) = 'waiting'
+              AND CAST(q.username AS TEXT) != ?
+              AND CAST(q.time_control AS TEXT)
+                  IN ({','.join('?' for _tc in TIME_CONTROLS)})
+              AND (CAST(q.time_control AS TEXT) = ?
+                   OR (? = 1 AND q.allow_other_time_control = 1
+                       AND (julianday('now') - julianday(
+                                CAST(q.queued_at AS TEXT)))
+                           * 86400 >= ?))
+              AND TRIM(COALESCE(CAST(u.google_sub AS TEXT), '')) != ''
+              -- Beta 342 (frente banimento): candidato banido nao
+              -- pareia; ban expirado volta a parear (mesma regra
+              -- da listagem da 343, sem parametro novo).
+              AND (TRIM(CAST(u.is_banned AS TEXT)) != '1'
+                   OR (julianday(CAST(u.ban_expires_at AS TEXT)) IS NOT NULL
+                       AND julianday(CAST(u.ban_expires_at AS TEXT)) <= julianday('now')))
+              AND julianday(CAST(p.last_seen_at AS TEXT))
+                  >= julianday('now', '-120 seconds')
+              AND julianday(CAST(p.last_seen_at AS TEXT))
+                  <= julianday('now', '+5 seconds')
+              AND julianday(COALESCE(
+                      CAST(q.heartbeat_at AS TEXT),
+                      CAST(q.queued_at AS TEXT)))
+                  >= julianday('now', '-90 seconds')
+              AND julianday(COALESCE(
+                      CAST(q.heartbeat_at AS TEXT),
+                      CAST(q.queued_at AS TEXT)))
+                  <= julianday('now', '+5 seconds')
+              AND NOT EXISTS (
+                  -- Ciclo 11 (adversarial P2): fila ranqueada era o
+                  -- unico caminho PvP sem a guarda de bloqueio —
+                  -- pareava valendo rating com quem o jogador
+                  -- bloqueou (e com quem o bloqueou). CAST casa
+                  -- linha legada em BLOB, como o resto da consulta.
+                  SELECT 1 FROM user_blocks b
+                  WHERE (CAST(b.blocker AS TEXT) = CAST(? AS TEXT)
+                         AND CAST(b.blocked AS TEXT)
+                             = CAST(q.username AS TEXT))
+                     OR (CAST(b.blocker AS TEXT)
+                             = CAST(q.username AS TEXT)
+                         AND CAST(b.blocked AS TEXT)
+                             = CAST(? AS TEXT)))
+              AND NOT EXISTS (
+                  SELECT 1 FROM games g
+                  WHERE CAST(g.status AS TEXT) = 'active'
+                    AND CAST(g.game_type AS TEXT) = 'pvp'
+                    AND (CAST(g.white_user AS TEXT)
+                             = CAST(q.username AS TEXT)
+                         OR CAST(g.black_user AS TEXT)
+                             = CAST(q.username AS TEXT)))
+          ) AS _queue_base
+        ) AS _queue_played
+        WHERE (is_exact = 1
+               AND CAST(rating AS INTEGER) BETWEEN ? AND ?
+               AND CAST(min_rating AS INTEGER) <= ?
+               AND CAST(max_rating AS INTEGER) >= ?)
+           OR (is_exact = 0
+               AND (? = 0 OR cand_played - my_played >= ? - ?)
+               AND (? >= {GAME_RANKED_MAX_RATING_CAP}
+                    OR cand_played - my_played <= ? - ?)
+               AND (CAST(min_rating AS INTEGER) <= 0
+                    OR my_played - cand_played
+                       >= CAST(min_rating AS INTEGER)
+                          - CAST(rating AS INTEGER))
+               AND (CAST(max_rating AS INTEGER)
+                        >= {GAME_RANKED_MAX_RATING_CAP}
+                    OR my_played - cand_played
+                       <= CAST(max_rating AS INTEGER)
+                          - CAST(rating AS INTEGER)))
         ORDER BY {order_by}
         LIMIT 1
     """, params).fetchone()
@@ -2961,6 +3141,19 @@ def ranked_queue_join():
     # consente; ausente/1/"true"/lixo = so o ritmo escolhido
     # (fail-closed, cliente antigo nunca consente sem saber).
     allow_other_time_control = data.get('allow_other_time_control') is True
+    # Ciclo 5: resignar PvP ativo ao entrar na fila exige confirmacao
+    # explicita do cliente (so o booleano true; ausente/1/"true" =
+    # nao confirmou, fail-closed igual ao consentimento cruzado).
+    # Contrato p/ o front: sem confirmacao e com PvP ativo, 409
+    # {error_code: 'active_pvp_confirmation_required',
+    #  requires_confirmation: true,
+    #  confirm_field: 'confirm_resign_active_pvp', active_game_id}
+    # sem resignar nem entrar na fila; front confirma ("isso desiste
+    # da partida atual") e reenvia o mesmo join com
+    # confirm_resign_active_pvp: true. Bot/espera seguem abortando
+    # em silencio, sem confirmacao.
+    confirm_resign_active_pvp = \
+        data.get('confirm_resign_active_pvp') is True
 
     min_offset = parse_bounded_integer(data.get('min_offset', GAME_RANKED_MIN_OFFSET_DEFAULT), GAME_RANKED_MIN_OFFSET_FLOOR, GAME_RANKED_MIN_OFFSET_CEILING)
     max_offset = parse_bounded_integer(data.get('max_offset', GAME_RANKED_MAX_OFFSET_DEFAULT), GAME_RANKED_MAX_OFFSET_FLOOR, GAME_RANKED_MAX_OFFSET_CEILING)
@@ -3002,13 +3195,44 @@ def ranked_queue_join():
         # corrompido) distorcia faixa/pareamento e era gravado na fila;
         # clamp 100..10000 com padrão 400, como nas liquidações.
         user_rating = max(GAME_RATING_PLAUSIBLE_MIN, min(GAME_RATING_PLAUSIBLE_MAX, _safe_int(user['rating'], NEW_ACCOUNT_RATING) or NEW_ACCOUNT_RATING))
+        # Ciclo 2: fila pareia pelo rating DA CLASSE do ritmo escolhido
+        # (antes: espelho da ultima classe jogada; liquidava por classe).
+        _queue_mode = online_class_mode(*TIME_CONTROLS[time_control])
+        user_rating, _queue_calib = online_profile_rating(
+            conn, username, _queue_mode, user_rating)
+        user_rating = max(GAME_RATING_PLAUSIBLE_MIN, min(GAME_RATING_PLAUSIBLE_MAX, user_rating))
         # Beta 120: google_sub em branco ('   ') é truthy e passava como
         # vínculo; usa o helper oficial (CAST/vazio) e ainda exige texto
         # não-branco na linha já lida.
         if not google_account_is_linked(conn, username) or not _as_text(user['google_sub']).strip():
             return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil.", "error_code": "google_required"}), 403
 
+        # Ciclo 5: PvP ativo nao resigna sem confirmacao explicita
+        # (contrato no topo da rota). Recusa ANTES de qualquer
+        # limpeza/escrita: partida intacta, fora da fila. Bot e
+        # partida em espera nao entram aqui (abortam em silencio).
+        if not confirm_resign_active_pvp:
+            _active_pvp = conn.execute(
+                "SELECT id FROM games WHERE CAST(status AS TEXT) = 'active' "
+                "AND CAST(game_type AS TEXT) = 'pvp' "
+                "AND (CAST(white_user AS TEXT) = ? "
+                "OR CAST(black_user AS TEXT) = ?) "
+                "ORDER BY (CAST(created_at AS TEXT) IS NULL) DESC, "  # Ciclo 10: NULL primeiro (SQLite)
+                "CAST(created_at AS TEXT) ASC, "
+                "CAST(id AS TEXT) ASC LIMIT 1",
+                (username, username)).fetchone()
+            if _active_pvp:
+                return jsonify({
+                    "error": "Você tem uma partida ativa. Entrar na "
+                             "fila desiste dela.",
+                    "error_code": "active_pvp_confirmation_required",
+                    "requires_confirmation": True,
+                    "confirm_field": "confirm_resign_active_pvp",
+                    "active_game_id": _as_text(_active_pvp['id']),
+                }), 409
+
         # Entrar no online encerra automaticamente qualquer partida anterior
+        # (confirmado acima se PvP ativo; bot/espera aborta em silencio).
         # (bot/Bermuda aborta; PvP conta como desistência de quem entrou na fila).
         # Beta 72: LIMIT na carga das partidas anteriores (tetos de
         # criação já limitam, mas dado legado não pode virar varredura).
@@ -3022,7 +3246,7 @@ def ranked_queue_join():
                 SELECT {_GAME_ROW_COLUMNS} FROM games
                 WHERE CAST(status AS TEXT) IN ('active', 'waiting') AND (CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ?
                       OR (CAST(status AS TEXT) = 'waiting' AND CAST(creator_user AS TEXT) = ?))  -- Beta 129 (500#163)
-                ORDER BY CAST(created_at AS TEXT) ASC, CAST(id AS TEXT) ASC  -- Beta 120: BLOB não bagunça a ordem
+                ORDER BY (CAST(created_at AS TEXT) IS NULL) DESC, CAST(created_at AS TEXT) ASC, CAST(id AS TEXT) ASC  -- Beta 120: BLOB não bagunça a ordem; Ciclo 10: NULL primeiro (SQLite)
                 LIMIT 20
             """, (username, username, username)).fetchall()
             if not active_games:
@@ -3296,7 +3520,7 @@ def ranked_queue_status():
         queued = conn.execute(
             "SELECT status, game_id, time_control, allow_other_time_control, "
             "rating, min_rating, max_rating, "
-            "(SELECT rating FROM users WHERE CAST(username AS TEXT) = CAST(ranked_queue.username AS TEXT)) AS user_rating, "
+"COALESCE((SELECT rating FROM online_profiles WHERE CAST(username AS TEXT) = CAST(ranked_queue.username AS TEXT) AND CAST(mode AS TEXT) = CASE CAST(ranked_queue.time_control AS TEXT) WHEN '60,0' THEN 'bullet' WHEN '60,1' THEN 'bullet' WHEN '120,0' THEN 'bullet' WHEN '120,1' THEN 'bullet' WHEN '600,0' THEN 'rapid' WHEN '600,3' THEN 'rapid' WHEN '600,5' THEN 'rapid' WHEN '900,10' THEN 'rapid' WHEN '1800,0' THEN 'rapid' ELSE 'blitz' END), (SELECT rating FROM users WHERE CAST(username AS TEXT) = CAST(ranked_queue.username AS TEXT))) AS user_rating, "
             "(SELECT 1 FROM users WHERE CAST(username AS TEXT) = CAST(ranked_queue.username AS TEXT)) AS user_exists, "
             "(SELECT COUNT(*) FROM ranked_queue rq2 WHERE CAST(rq2.status AS TEXT) = 'waiting' AND CAST(rq2.time_control AS TEXT) = CASE WHEN ranked_queue.time_control IS NULL THEN '' ELSE CAST(ranked_queue.time_control AS TEXT) END) AS waiting_same_tc, "
             "(SELECT status FROM games WHERE CAST(id AS TEXT) = CAST(ranked_queue.game_id AS TEXT)) AS game_status, "
@@ -3370,6 +3594,12 @@ def _refresh_ranked_queue_rating(conn, username, me, prefetched_rating=None,
         if not user:
             return None
         raw_fresh_rating = user['rating']
+        # Ciclo 2: refresh le o rating da classe do ritmo da vaga.
+        _parsed_tc = parse_time_control(_as_text(me['time_control']))
+        if _parsed_tc:
+            raw_fresh_rating, _calib = online_profile_rating(
+                conn, username, online_class_mode(*_parsed_tc),
+                _safe_int(raw_fresh_rating, NEW_ACCOUNT_RATING) or NEW_ACCOUNT_RATING)
     fresh_rating = max(GAME_RATING_PLAUSIBLE_MIN, min(GAME_RATING_PLAUSIBLE_MAX, _safe_int(raw_fresh_rating, NEW_ACCOUNT_RATING) or NEW_ACCOUNT_RATING))
     delta = fresh_rating - old_rating
     if not delta:
@@ -3486,7 +3716,8 @@ def rematch_waiting_player(conn, username, queued_row=None, presence_done=False)
     # confere no SQL.
     opponent = _find_ranked_queue_candidate(
         conn, username, my_time_control, _fresh_min, _fresh_max,
-        my_rating, allow_cross_time_control=cross_ok_mine)
+        my_rating, allow_cross_time_control=cross_ok_mine,
+        my_queued_seconds=my_queued_seconds)
     if not opponent:
         return None
     # Beta 68 (bug profundo): este poll era o único caminho de criação
@@ -3589,13 +3820,60 @@ def rematch_waiting_player(conn, username, queued_row=None, presence_done=False)
 @game_bp.route('/matchmaking/ranked/leave', methods=['POST'])
 @rate_limit(max_requests=GAME_RANKED_QUEUE_LEAVE_RATE_LIMIT, window_seconds=GAME_RATE_WINDOW_SECONDS)
 def ranked_queue_leave():
-    """Sai da fila ranqueada. Acesso: logado (so a propria vaga)."""
+    """Sai da fila ranqueada. Acesso: logado (so a propria vaga).
+
+    Ciclo 6: cancelar no instante do pareamento respondia sucesso
+    fingindo cancelamento — a partida existia e o adversario
+    esperava o abort. Contrato: vaga waiting apagada -> 200
+    {success, status:'cancelled'}; sem vaga -> 200 status 'idle';
+    ja pareado com partida ativa -> 409 {success:false,
+    code:'already_matched', status:'matched', game_id, opponent,
+    game_status} p/ o front abrir a partida (ou oferecer
+    desistir explicito); pareado com partida encerrada/ausente ->
+    200 status 'finished' (nada a cancelar). Cliente antigo que
+    ignora a resposta fica igual; o que confere r.ok ve erro em
+    vez de "cancelado" falso — nunca pior.
+    """
     username = session.get('username')
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
     with get_db() as conn:
-        conn.execute("DELETE FROM ranked_queue WHERE CAST(username AS TEXT) = ? AND CAST(status AS TEXT) = 'waiting'", (username,))
-    return jsonify({"success": True})
+        # DELETE guardado primeiro (atomico contra o claim do
+        # pareamento, que tambem exige status='waiting'): se
+        # apagou, nao pareia depois; se nao apagou, le o estado
+        # real da vaga/partida e responde a verdade.
+        deleted = conn.execute(
+            "DELETE FROM ranked_queue WHERE CAST(username AS TEXT) = ? "
+            "AND CAST(status AS TEXT) = 'waiting'", (username,))
+        if deleted.rowcount:
+            return jsonify({"success": True, "status": "cancelled"})
+        row = conn.execute(
+            "SELECT CAST(q.status AS TEXT) AS queue_status, "
+            "CAST(q.game_id AS TEXT) AS game_id, "
+            "CAST(g.status AS TEXT) AS game_status, "
+            "CAST(g.white_user AS TEXT) AS white_user, "
+            "CAST(g.black_user AS TEXT) AS black_user "
+            "FROM ranked_queue q LEFT JOIN games g "
+            "ON CAST(g.id AS TEXT) = CAST(q.game_id AS TEXT) "
+            "WHERE CAST(q.username AS TEXT) = ?",
+            (username,)).fetchone()
+    if row and _as_text(row['queue_status']) == 'matched' \
+            and _as_text(row['game_id']):
+        if _as_text(row['game_status']) == 'active':
+            opponent = (_as_text(row['black_user'])
+                        if _as_text(row['white_user']) == username
+                        else _as_text(row['white_user']))
+            return jsonify({
+                "success": False,
+                "error": "Você já pareou: a partida já começou.",
+                "code": "already_matched",
+                "status": "matched",
+                "game_id": _as_text(row['game_id']),
+                "game_status": "active",
+                "opponent": opponent}), 409
+        return jsonify({"success": True, "status": "finished",
+                        "game_id": _as_text(row['game_id'])})
+    return jsonify({"success": True, "status": "idle"})
 
 FIRST_MOVE_LIMIT_SECONDS = 20
 # Beta 190 (MELHORIAS_300 #100, parcial): limiares do ritmo longo
@@ -3625,6 +3903,97 @@ LAG_COMPENSATION_MAX_SECONDS = 0.25
 GAME_LAG_BUDGET_MIN_SECONDS = 1.0  # piso do orcamento total de lag
 GAME_LAG_BUDGET_MAX_SECONDS = 10.0  # teto do orcamento total de lag
 GAME_LAG_PLAUSIBILITY_WINDOW_SECONDS = 2.0  # diferenca maxima aceita servidor-cliente
+# Ciclo 2 (anti-forja): a folga de premove/animacao NAO renasce a cada
+# lance. lag_credit_* guarda o credito NAO verificado ja usado, com teto
+# orcamento+folga unica; a entrega medida pelo servidor (1a entrega do
+# /state da posicao + animacao) nao consome o pool.
+# Ciclo 3 (P5): poll atrasado de proposito + animacao declarada no teto
+# rendiam 0,675 s gratis por lance para sempre no bullet. O gratis por
+# lance agora tem teto: metade da cadencia do poll (espera media honesta
+# ate a 1a entrega) + animacao maxima = 0,475 s bullet / 0,675 s demais.
+# O excedente continua creditado, mas sai do pool (o chamador cobra
+# credito - verificado); pool esgotado, o excedente desconta do relogio.
+GAME_LAG_ALLOWANCE_SECONDS = 0.90   # folga unica alem do orcamento
+GAME_LAG_NET_ALLOWANCE_SECONDS = 0.35  # rede alem da entrega, do pool
+GAME_ANIM_CREDIT_MAX_SECONDS = 0.275   # animacao real (declarar 350 nao rende mais)
+GAME_LAG_POLL_CAP_BULLET_SECONDS = 0.40  # cadencia do poll ate 2 min
+GAME_LAG_POLL_CAP_SECONDS = 0.80         # cadencia do poll nos demais ritmos
+_state_served = {}
+_state_served_lock = threading.Lock()
+
+
+def _record_state_served(game_id, username, history_len):
+    """Registra a 1a entrega da posicao ao jogador (poll repetido nao
+    renova). Memoria do processo (worker unico); teto e expiracao simples."""
+    if not game_id or not username:
+        return
+    now = time.time()
+    with _state_served_lock:
+        key = (str(game_id), str(username))
+        current = _state_served.get(key)
+        # So a mesma posicao nao renova. Historico menor (takeback/
+        # restauracao) e posicao nova: registra de novo, senao o
+        # registro velho (peek nao consome) bloquearia a entrega.
+        if current is not None and current[0] == history_len:
+            return
+        if len(_state_served) > 5000:
+            for old_key in [k for k, v in _state_served.items()
+                            if now - v[1] > 600]:
+                del _state_served[old_key]
+        _state_served[key] = (history_len, now)
+
+
+def _verified_delivery(game_id, username, history_len, last_move_epoch,
+                       time_initial, anim_delay_ms):
+    """Credito GRATIS da entrega verificada ou None sem registro valido.
+
+    Ciclo 3 (P5/P6): e um peek, nao consome o registro -- quem consome e
+    _consume_verified_delivery, so depois do lance aceito como legal,
+    para lance ilegal nao queimar a entrega do retry. O valor tem teto
+    gratis por lance (metade da cadencia do poll + animacao maxima):
+    poll atrasado de proposito e animacao declarada alem disso nao
+    rendem gratis ilimitado; o excedente o chamador cobra do pool."""
+    with _state_served_lock:
+        entry = _state_served.get((str(game_id), str(username)))
+    if entry is None or entry[0] != history_len:
+        return None
+    served_at = entry[1]
+    if not last_move_epoch or served_at < last_move_epoch:
+        return None
+    poll_cap = (GAME_LAG_POLL_CAP_BULLET_SECONDS
+                if (time_initial or 0) <= 120 else GAME_LAG_POLL_CAP_SECONDS)
+    anim_s = 0.0
+    parsed_anim = parse_bounded_integer(anim_delay_ms, 0, 350)
+    if parsed_anim is not None:
+        anim_s = min(GAME_ANIM_CREDIT_MAX_SECONDS,
+                     parsed_anim / GAME_MS_PER_SECOND)
+    free_cap = round(poll_cap / 2 + GAME_ANIM_CREDIT_MAX_SECONDS, 6)
+    return min(min(served_at - last_move_epoch, poll_cap) + anim_s, free_cap)
+
+
+def _consume_verified_delivery(game_id, username, history_len):
+    """Consome o registro de entrega (lance legal aceito). Devolve a
+    entrada consumida p/ restaurar se a gravacao do lance nao casar."""
+    with _state_served_lock:
+        key = (str(game_id), str(username))
+        entry = _state_served.get(key)
+        if entry is None or entry[0] != history_len:
+            return None
+        del _state_served[key]
+        return entry
+
+
+def _restore_verified_delivery(game_id, username, entry):
+    """Devolve o registro consumido quando o lance nao foi gravado
+    (UPDATE nao casou): o retry legitimo nao drena o pool. A guarda de
+    history_len impede reusar a entrega numa posicao seguinte."""
+    if entry is None:
+        return
+    with _state_served_lock:
+        key = (str(game_id), str(username))
+        current = _state_served.get(key)
+        if current is None or current[0] < entry[0]:
+            _state_served[key] = entry
 # Beta 202 (MELHORIAS_300 #100, parcial): sorteio de cor e
 # divisor da renovacao da lease do bot numa fonte so, com os
 # MESMOS valores de antes. A probabilidade 0,5 e o lance de
@@ -3658,7 +4027,7 @@ def lag_compensation_budget(time_initial) -> float:
 
 def apply_lag_compensation(server_elapsed: float, client_elapsed_ms,
                            budget_remaining=None, is_premove: bool = False,
-                           anim_delay_ms=0) -> float:
+                           anim_delay_ms=0, verified_delivery=None) -> float:
     client_elapsed = parse_bounded_integer(client_elapsed_ms, 0, GAME_MOVE_CLIENT_ELAPSED_MAX_MS)
     if client_elapsed is None:
         return server_elapsed
@@ -3675,29 +4044,40 @@ def apply_lag_compensation(server_elapsed: float, client_elapsed_ms,
     if anim_delay_ms:
         parsed_anim = parse_bounded_integer(anim_delay_ms, 0, 350)
         if parsed_anim is not None:
-            anim_s = min(0.30, parsed_anim / GAME_MS_PER_SECOND)
-    if is_premove and client_elapsed <= 50:
-        # Premove: compensa poll + animacao + rede ate 1,20 s sem drenar o
-        # orcamento inteiro em partidas bullet de 1+0.
-        raw_gap = max(0.0, server_elapsed - client_s)
-        credit = min(raw_gap, 1.20)
-        if budget_remaining is not None:
-            remaining = _safe_float(budget_remaining, 0)
-            if remaining != remaining or remaining in (float('inf'),):
-                remaining = 0.0
-            # Garante cobertura da animacao + poll normal mesmo se o orcamento
-            # base (1 s em 1+0) ja estiver baixo apos varios premoves.
-            credit = min(raw_gap, max(min(1.20, remaining + 0.90), 0.0))
+            anim_s = min(GAME_ANIM_CREDIT_MAX_SECONDS, parsed_anim / GAME_MS_PER_SECOND)
+    raw_gap = max(0.0, server_elapsed - client_s)
+    if budget_remaining is None:
+        # Compatibilidade (testes/chamadores sem orcamento): tetos de antes.
+        if is_premove and client_elapsed <= 50:
+            credit = min(raw_gap, 1.20)
+        else:
+            credit = min(raw_gap, LAG_COMPENSATION_MAX_SECONDS + anim_s)
         return max(client_s, server_elapsed - credit)
-    net_cap = LAG_COMPENSATION_MAX_SECONDS + anim_s
-    credit = min(max(0.0, server_elapsed - client_s), net_cap)
-    # Beta 147 (500#105): o credito de rede (descontando anim_s) nao passa
-    # do que resta do orcamento acumulado do jogador na partida.
-    if budget_remaining is not None:
-        remaining = _safe_float(budget_remaining, 0)
-        if remaining != remaining or remaining in (float('inf'),):
-            remaining = 0.0
-        credit = min(credit, max(0.0, remaining) + anim_s)
+    # Ciclo 2: budget_remaining = pool nao verificado restante
+    # (orcamento + folga unica - ja usado). A folga nao renasce.
+    remaining = _safe_float(budget_remaining, 0)
+    if remaining != remaining or remaining in (float('inf'), float('-inf')):
+        remaining = 0.0
+    remaining = max(0.0, remaining)
+    verified = None
+    if verified_delivery is not None:
+        verified = _safe_float(verified_delivery, 0)
+        if verified != verified or verified in (float('inf'), float('-inf')):
+            verified = 0.0
+        verified = max(0.0, verified)
+    if is_premove and client_elapsed <= 50:
+        if verified is not None:
+            credit = min(raw_gap, 1.20,
+                         verified + min(GAME_LAG_NET_ALLOWANCE_SECONDS, remaining))
+        else:
+            # Sem registro de entrega: folga de hoje, mas do pool (uma vez).
+            credit = min(raw_gap, GAME_LAG_ALLOWANCE_SECONDS, remaining)
+        return max(client_s, server_elapsed - credit)
+    if verified is not None:
+        credit = min(raw_gap,
+                     verified + min(GAME_LAG_NET_ALLOWANCE_SECONDS, remaining))
+    else:
+        credit = min(raw_gap, LAG_COMPENSATION_MAX_SECONDS + anim_s, remaining)
     return max(client_s, server_elapsed - credit)
 
 def clock_expired(remaining: float) -> bool:
@@ -3957,12 +4337,14 @@ def first_move_seconds_left(history: list[dict], turn: str, last_move_time, stat
 
 def auto_abort_idle_game(conn, game_id: str, history: list[dict], turn: str, last_move_time, status: str, fen=None, clock_row=None) -> bool:
     """Abort (rating-neutral, not counted in the daily limit) when a first move takes over 20s."""
-    # Beta 121: posicao terminal liquida pelo tabuleiro (mate/afogamento),
-    # o auto-abort nao preempta o fim real da partida.
-    if fen is not None:
-        _board = _safe_board(fen, history)
-        if _board is not None and _board.is_game_over():
-            return False
+    # Ciclo 16 (latencia): a checagem de posicao terminal (abaixo,
+    # Beta 121) desceu p/ depois de limite/left/relogio zerado —
+    # antes reconstruia o tabuleiro inteiro a cada poll de 800 ms
+    # (inclusive partida encerrada/longa, onde o resultado era
+    # sempre "nao abortar": terminal retorna falso e nao-terminal
+    # com 2+ meios-lances tem left None). So candidato real a
+    # aborto paga a reconstrucao, e a precedencia "terminal
+    # liquida pelo tabuleiro" segue a mesma.
     # Beta 315 (latencia): quem ja leu a linha da partida nesta requisicao
     # (o poll /state le _GAME_ROW_COLUMNS no topo, com as mesmas colunas)
     # passa a linha pronta e nao paga a releitura a cada 800 ms; sem ela,
@@ -3993,6 +4375,13 @@ def auto_abort_idle_game(conn, game_id: str, history: list[dict], turn: str, las
             _clock_row['white_time'] if turn == 'w' else _clock_row['black_time'], 0.0)
         _elapsed = max(0.0, time.time() - _epoch_seconds(last_move_time, time.time()))
         if _initial > 0 and _side_clock - _elapsed <= 0:
+            return False
+    # Beta 121: posicao terminal liquida pelo tabuleiro
+    # (mate/afogamento), o auto-abort nao preempta o fim real da
+    # partida. Ciclo 16: so aqui, com candidato real (acima).
+    if fen is not None:
+        _board = _safe_board(fen, history)
+        if _board is not None and _board.is_game_over():
             return False
     # Beta 54: a guarda por last_move_time impede que um poll antigo aborte
     # a partida depois que o primeiro lance já foi gravado por outra
@@ -4129,6 +4518,12 @@ def request_rematch(game_id):
         opponent = _as_text(game['black_user']) if username == _as_text(game['white_user']) else _as_text(game['white_user'])
         if not opponent:
             return jsonify({"error": "Não foi possível identificar o adversário."}), 409
+        # Ciclo 11 (adversarial P2): bloqueado pedia revanche e o
+        # pedido ficava pendente p/ quem o bloqueou. Erro generico
+        # (mesmo de adversario nao identificavel), sem revelar o
+        # bloqueio a quem foi bloqueado.
+        if block_between(conn, username, opponent):
+            return jsonify({"error": "Não foi possível identificar o adversário."}), 409
         existing = conn.execute(
             "SELECT id, status, julianday(CAST(created_at AS TEXT)) < julianday('now', '-7 days') AS expired, "
             "CAST(responded_at AS TEXT) BETWEEN datetime('now', '-10 minutes') AND datetime('now', '+5 minutes') AS recently_declined "
@@ -4230,6 +4625,11 @@ def respond_rematch():
                 return jsonify({"error": "Pedido de revanche não encontrado ou expirado."}), 404
             return jsonify({"success": True, "status": "declined"})
 
+        # Ciclo 11: pedido criado antes do bloqueio nao vira partida
+        # no aceite (recusar segue livre, acima). Mesmo 404 generico
+        # de pedido inexistente/expirado.
+        if block_between(conn, username, _as_text(rematch['requester'])):
+            return jsonify({"error": "Pedido de revanche não encontrado ou expirado."}), 404
         # Beta 129 (500#152): aceite confere os DOIS lados — solicitante
         # que desvinculou/apagou entre pedido e aceite nao cria partida.
         if not google_account_is_linked(conn, _as_text(rematch['requester'])):
@@ -4342,7 +4742,8 @@ def game_active():
             "(SELECT active_banner FROM users WHERE CAST(username AS TEXT) = CAST(CASE WHEN CAST(games.white_user AS TEXT) = ? THEN games.black_user ELSE games.white_user END AS TEXT) LIMIT 1) AS opp_banner, "
             "(SELECT active_frame FROM users WHERE CAST(username AS TEXT) = CAST(CASE WHEN CAST(games.white_user AS TEXT) = ? THEN games.black_user ELSE games.white_user END AS TEXT) LIMIT 1) AS opp_frame "
             "FROM games WHERE CAST(status AS TEXT) = 'active' AND (CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ?) "
-            "ORDER BY CAST(updated_at AS TEXT) DESC, CAST(created_at AS TEXT) DESC LIMIT 3",  # Beta 120: BLOB não bagunça a ordem
+            "ORDER BY (CAST(updated_at AS TEXT) IS NULL) ASC, CAST(updated_at AS TEXT) DESC, "  # Ciclo 10: NULL por ultimo como no SQLite (PG poe primeiro no DESC e cortava a datada)
+            "(CAST(created_at AS TEXT) IS NULL) ASC, CAST(created_at AS TEXT) DESC LIMIT 3",  # Beta 120: BLOB não bagunça a ordem
             (username, username, username, username, username)
         ).fetchall()
         # Beta 330 (latencia): a leitura separada de identidades
@@ -4621,6 +5022,8 @@ def game_state(game_id):
         black_banner = ''
         white_frame = ''  # Beta 294: moldura do avatar no cabecalho
         black_frame = ''
+        white_piece_skin = ''  # Ciclo 2: skin de pecas do dono da cor
+        black_piece_skin = ''
         opponent_display_name = ''
         opponent_banner = ''
         opponent_frame = ''
@@ -4674,10 +5077,24 @@ def game_state(game_id):
             # gravada (primeiro poll, troca de foto, hash legado).
             # Beta 327: rating/calib2_games entram nesta mesma SELECT
             # (sem SQL novo) para o describe_ratings inicial reusar.
+            # Ciclo 4: rating/calib da CLASSE (online_profiles) como
+            # subqueries escalares nesta mesma leitura — o
+            # describe_ratings fazia +1 SELECT por poll do jogador
+            # (o poll mais quente). Escalar com LIMIT 1 nao duplica
+            # gemea TEXT+BLOB do perfil nem muda _by_user; sem
+            # perfil (ou fora de PvP online, modo '') volta NULL +
+            # presente=0, o mesmo fallback-espelho de antes.
+            _state_online_mode = (
+                online_class_mode(time_initial, time_increment)
+                if game_type == 'pvp' and not classic_mode else '')
             _id_rows = conn.execute(
-                "SELECT id, username, display_name, active_banner, active_frame, country_code, avatar_hash, rating, calib2_games "
+                "SELECT id, username, display_name, active_banner, active_frame, active_piece_skin, country_code, avatar_hash, rating, calib2_games, "
+                "(SELECT op.rating FROM online_profiles op WHERE CAST(op.username AS TEXT) = CAST(users.username AS TEXT) AND CAST(op.mode AS TEXT) = ? LIMIT 1) AS online_rating, "
+                "(SELECT op.calib2_games FROM online_profiles op WHERE CAST(op.username AS TEXT) = CAST(users.username AS TEXT) AND CAST(op.mode AS TEXT) = ? LIMIT 1) AS online_calib2_games, "
+                "CAST(EXISTS (SELECT 1 FROM online_profiles op WHERE CAST(op.username AS TEXT) = CAST(users.username AS TEXT) AND CAST(op.mode AS TEXT) = ?) AS INTEGER) AS online_profile_present "
                 "FROM users WHERE CAST(username AS TEXT) IN (?, ?)",
-                (white_user, black_user)).fetchall()
+                (_state_online_mode, _state_online_mode,
+                 _state_online_mode, white_user, black_user)).fetchall()
             _by_user = {_as_text(r['username']): r for r in _id_rows}
             # Beta 327: reuso so com 0/1 linha por conta — com gemeo
             # (2+ linhas do mesmo username) o mapa fica com a ultima e
@@ -4712,10 +5129,12 @@ def game_state(game_id):
                 white_display_name = _as_text(_w['display_name']) or white_user
                 white_banner = _as_text(_w['active_banner'])
                 white_frame = _as_text(_w['active_frame'])
+                white_piece_skin = _as_text(_w['active_piece_skin'])
             if _b:
                 black_display_name = _as_text(_b['display_name']) or black_user
                 black_banner = _as_text(_b['active_banner'])
                 black_frame = _as_text(_b['active_frame'])
+                black_piece_skin = _as_text(_b['active_piece_skin'])
             opponent_row = _by_user.get(opponent_name)
             opponent_country = _as_text(opponent_row['country_code']) if opponent_row else ''  # Beta 93 (conf. 5x)
             # Beta 307 (fase 2, so do adversario): sentinela '0' =
@@ -4804,6 +5223,7 @@ def game_state(game_id):
             conn, game_type, classic_mode, bot_number, bot_rating, white_user, black_user, current_user,
             pre_user=_pre_user, pre_opp_user=_pre_opp_user,
             pre_profile=_pre_profile, pre_opp_profile=_pre_opp_profile,
+            online_mode=online_class_mode(time_initial, time_increment) if game_type == 'pvp' and not classic_mode else '',
         )
         if status == 'active':  # Beta 118/121: futuro/lixo nao congela
             _repaired = _repair_future_last_move(conn, gid, raw_last_move_time)
@@ -4816,7 +5236,8 @@ def game_state(game_id):
                 rated, classic_mode, classic_bot_number, bot_rating):
             display_ratings = describe_ratings(
                 conn, game_type, classic_mode, bot_number, bot_rating,
-                white_user, black_user, current_user)
+                white_user, black_user, current_user,
+                online_mode=online_class_mode(time_initial, time_increment) if game_type == 'pvp' and not classic_mode else '')
         if auto_abort_idle_game(conn, game_id, history, turn, raw_last_move_time, status, fen, clock_row=row):  # Beta 315: linha ja lida no topo do poll
             status = 'aborted'
             winner = 'aborted'
@@ -4829,8 +5250,27 @@ def game_state(game_id):
         # caminho antigo) nunca liquidava no poll — sem relógio, a partida
         # ficava ativa para sempre numa posição acabada. Liquida aqui com a
         # mesma guarda dos demais fins, uma única vez.
+        # Ciclo 16 (latencia): o poll reconstruia o tabuleiro 3x
+        # (auto-abort, terminal, relogio/claimable). Auto-abort so
+        # constroi com candidato; aqui, o tabuleiro terminal de
+        # origem ESTRITA fica guardado com a foto de FEN+UCIs p/
+        # reuso na secao de relogio/claimable se nada mudou no
+        # meio (resgate do bot/releitura fresh trocam FEN/historico
+        # e o reuso cai p/ o caminho atual). Fallback divergente
+        # (counters/fen) NUNCA reusa: draw_claimable de linha
+        # legada segue exatamente como antes.
+        _poll_board = None
+        _poll_board_fen = None
+        _poll_board_ucis = None
         if status == 'active':
-            _terminal_board = _safe_board(fen, history)
+            _terminal_board, _terminal_origin = _safe_board_origin(
+                fen, history)
+            if _terminal_origin == 'strict':
+                _poll_board = _terminal_board
+                _poll_board_fen = fen
+                _poll_board_ucis = tuple(
+                    item.get('uci') if isinstance(item, dict) else None
+                    for item in history)
             if _terminal_board is not None and _terminal_board.is_game_over():
                 _t_over, _t_status, _t_winner, _t_reason = check_fide_end_conditions(_terminal_board)
                 if _t_over:
@@ -5100,7 +5540,17 @@ def game_state(game_id):
         b_time = float(black_time)
         # Tabuleiro reconstruído no máximo uma vez por consulta: o polling online
         # chama /state a cada 800 ms e reconstruir o histórico duas vezes pesava.
-        state_board = None
+        # Ciclo 16: reusa o estrito da checagem terminal somente se
+        # FEN + sequencia de UCIs seguem identicos aos da foto
+        # (resgate do bot aplicado, releitura fresh de terminal/
+        # resgate/timeout ou qualquer troca invalida e o caminho
+        # atual reconstrói). Sem relogio, o claimable abaixo reusa
+        # o mesmo state_board em vez de reconstruir a 3a vez.
+        state_board = _poll_board if (
+            _poll_board is not None and fen == _poll_board_fen
+            and tuple(item.get('uci') if isinstance(item, dict)
+                      else None for item in history)
+            == _poll_board_ucis) else None
 
         if status == 'active' and time_initial > 0 and last_move_time:
             elapsed = max(0.0, now - _epoch_seconds(last_move_time, now))  # Beta 80; BLOB decodificado
@@ -5108,10 +5558,11 @@ def game_state(game_id):
             # levantava ValueError e derrubava toda a consulta (500 a cada poll).
             # Cai para o tabuleiro do FEN; o caminho de empate reivindicável
             # continua tentando o histórico com a própria proteção.
-            try:
-                state_board = board_from_game_state(fen, history)
-            except ValueError:
-                state_board = None
+            if state_board is None:
+                try:
+                    state_board = board_from_game_state(fen, history)
+                except ValueError:
+                    state_board = None
             # Beta 72: FEN corrompido não derruba o poll; sem tabuleiro,
             # só os relógios são exibidos (sem liquidar timeout).
             if state_board is not None:
@@ -5203,7 +5654,8 @@ def game_state(game_id):
         # (Dentro do `with get_db()`; fora dele a conexão já fechou.)
         if initial_status == 'active' and status != 'active':
             display_ratings = describe_ratings(
-                conn, game_type, classic_mode, bot_number, bot_rating, white_user, black_user, current_user)
+                conn, game_type, classic_mode, bot_number, bot_rating, white_user, black_user, current_user,
+                online_mode=online_class_mode(time_initial, time_increment) if game_type == 'pvp' and not classic_mode else '')
             draw_offered_by = None  # Beta 103 (300#8)
             takeback_requested_by = None  # Beta 103 (300#8)
     player_color = 'white' if current_user and white_user == current_user else ('black' if current_user and black_user == current_user else 'spectator')
@@ -5255,8 +5707,13 @@ def game_state(game_id):
             if opponent_avatar else ''
     _avatar_unchanged = bool(_avatar_hash) and \
         (request.args.get('avatar_hash') or '') == _avatar_hash
+    # Ciclo 2: 1a entrega desta posicao ao participante (entrega
+    # verificada p/ o credito de lag; poll repetido nao renova).
+    if status == 'active' and current_user in (white_user, black_user):
+        _record_state_served(gid, current_user, len(history))
     return jsonify({
         "game_id": gid,
+        "server_time": time.time(),  # Ciclo 1: guarda anti-estado-velho do JS
         "white_user": white_user or 'Aguardando...',
         "black_user": black_user or 'Aguardando...',
         # Beta 294: exibicao sempre com nome atual + capa dos dois
@@ -5267,6 +5724,8 @@ def game_state(game_id):
         "black_banner": black_banner,
         "white_frame": white_frame,
         "black_frame": black_frame,
+        "white_piece_skin": white_piece_skin,
+        "black_piece_skin": black_piece_skin,
         "opponent_display_name": opponent_display_name,
         "opponent_banner": opponent_banner,
         "opponent_frame": opponent_frame,
@@ -5378,10 +5837,11 @@ def game_move(game_id):
         def _lag_used(column):
             # Beta 168 (300#51): lag_credit_* garantidas pela migracao de
             # core/db.py e selecionadas em _GAME_ROW_COLUMNS.
-            used = _safe_float(row[column], _lag_budget)
+            _pool_cap = _lag_budget + GAME_LAG_ALLOWANCE_SECONDS
+            used = _safe_float(row[column], _pool_cap)
             if used != used or used < 0:
-                return _lag_budget  # corrompido: orcamento esgotado
-            return min(_lag_budget, used)
+                return _pool_cap  # corrompido: pool esgotado
+            return min(_pool_cap, used)
 
         lag_credit_white = _lag_used('lag_credit_white')
         lag_credit_black = _lag_used('lag_credit_black')
@@ -5455,15 +5915,25 @@ def game_move(game_id):
             # nos UPDATEs guardados do lance abaixo.
             _server_elapsed = max(0.0, now - _epoch_seconds(last_move_time, now))
             _lag_used_now = lag_credit_white if turn == 'w' else lag_credit_black
+            _verified = _verified_delivery(
+                gid, username, len(history),
+                _epoch_seconds(last_move_time, 0) or None,
+                time_initial, data.get('anim_delay_ms', 0))
             elapsed = apply_lag_compensation(
                 _server_elapsed, data.get('client_elapsed_ms'),
-                budget_remaining=_lag_budget - _lag_used_now,
+                budget_remaining=(_lag_budget + GAME_LAG_ALLOWANCE_SECONDS
+                                  - _lag_used_now),
                 is_premove=bool(data.get('is_premove')),
-                anim_delay_ms=data.get('anim_delay_ms', 0))
+                anim_delay_ms=data.get('anim_delay_ms', 0),
+                verified_delivery=_verified)
+            # So o credito alem do gratis verificado consome o pool
+            # (inclui o excedente de poll atrasado/animacao declarada).
+            _unverified = max(0.0, (_server_elapsed - elapsed)
+                              - (_verified or 0.0))
             if turn == 'w':
-                lag_credit_white = _lag_used_now + (_server_elapsed - elapsed)
+                lag_credit_white = _lag_used_now + _unverified
             else:
-                lag_credit_black = _lag_used_now + (_server_elapsed - elapsed)
+                lag_credit_black = _lag_used_now + _unverified
             # Beta 162 (300#39): bandeira do lado da vez num caminho só
             # (sem selo e earned PvP 0, como sempre foi nesta rota).
             if turn == 'w':
@@ -5508,8 +5978,14 @@ def game_move(game_id):
             return jsonify({"error": "Formato de lance UCI inválido."}), 400
 
         if not board.is_legal(move_obj):
+            # Ciclo 3 (P6): ilegal nao consome a entrega verificada
+            # (peek acima); o retry com o lance certo mantem o credito.
             return jsonify({"error": "Lance ilegal segundo as regras da FIDE."}), 400
 
+        # Lance legal: agora sim consome a entrega desta posicao. Se a
+        # gravacao nao casar (corrida), os retornos restauram a entrada.
+        _verified_entry = _consume_verified_delivery(
+            gid, username, len(history))
         san = board.san(move_obj)
         board.push(move_obj)
         history.append({"uci": move_uci, "san": san, "turn": turn, "white_time": round(w_time, GAME_HISTORY_CLOCK_DECIMALS), "black_time": round(b_time, GAME_HISTORY_CLOCK_DECIMALS)})
@@ -5582,6 +6058,7 @@ def game_move(game_id):
                       player_last_move_time, lag_credit_white, lag_credit_black,
                       game_id, orig_last_move_time))
                 if claimed_player.rowcount < 1:
+                    _restore_verified_delivery(gid, username, _verified_entry)
                     fresh = conn.execute(f"SELECT {_GAME_ROW_COLUMNS} FROM games WHERE CAST(id AS TEXT) = ?", (game_id,)).fetchone()
                     if fresh:
                         return _fresh_state_response(fresh)
@@ -5731,6 +6208,7 @@ def game_move(game_id):
             if claimed_final.rowcount < 1:
                 fresh = conn.execute(f"SELECT {_GAME_ROW_COLUMNS} FROM games WHERE CAST(id AS TEXT) = ?", (game_id,)).fetchone()
                 if fresh:
+                    _restore_verified_delivery(gid, username, _verified_entry)
                     return jsonify(_move_payload_from_row(fresh, time_initial))
 
             tc_mode = categorize_time_control(time_initial, time_increment)
@@ -5774,6 +6252,7 @@ def game_move(game_id):
             if claimed_move.rowcount < 1:
                 fresh = conn.execute(f"SELECT {_GAME_ROW_COLUMNS} FROM games WHERE CAST(id AS TEXT) = ?", (game_id,)).fetchone()
                 if fresh:
+                    _restore_verified_delivery(gid, username, _verified_entry)
                     return jsonify(_move_payload_from_row(fresh, time_initial))
             if game_type != 'bot':
                 # PvP: mover limpa oferta/pedido antigos (sem pensamento
@@ -6723,7 +7202,9 @@ def game_analysis(game_id):
     # transação de escrita do banco fica aberta durante o cálculo.
     # Beta 107 (300#59): espera com prazo — sem vaga em 50 s, 503 para
     # tentar de novo em vez de travar até o gunicorn matar a requisição.
+    _lock_wait_started = time.monotonic()
     lock = _acquire_analysis_lock(game_id)
+    _lock_waited = time.monotonic() - _lock_wait_started
     if lock is None:
         return jsonify({"error": "A análise desta partida já está em andamento. Tente de novo em instantes."}), 503
     semaphore_acquired = False
@@ -6737,6 +7218,11 @@ def game_analysis(game_id):
             payload = _cached_analysis(conn, game_id, len(moves_uci), moves_uci)
         if payload is not None:
             return jsonify({"success": True, "cached": True, "analysis": payload})
+        # Ciclo 2: esperou >=12 s na trava e nao ha cache: nao computar
+        # agora (espera + orcamento estouraria o timeout do worker);
+        # 503 tratavel e o retry pega cache ou parede cheia.
+        if _lock_waited >= 12.0:
+            return _analysis_busy_response()
         # Beta 137 (500#363): teto global não-bloqueante — sem vaga,
         # 503 + Retry-After imediato (a trava da partida é liberada
         # no finally, então a próxima tentativa não fica presa).
@@ -6931,14 +7417,19 @@ def game_chat_send(game_id):
     if not username:
         return jsonify({"error": "Entre na sua conta para usar o chat."}), 401
     data = _json_dict(request.get_json(silent=True))  # Beta 95: corpo não-objeto não é 500
-    if not isinstance(data.get('message'), str):
+    _sticker_req = 'sticker' in data
+    if _sticker_req and data.get('message'):
+        return jsonify({"error": "Adesivo inválido."}), 400
+    if not _sticker_req and not isinstance(data.get('message'), str):
         return jsonify({"error": "Mensagem inválida."}), 400
     message = _text_field(data.get('message'))  # Beta 99: surrogate não vira 500 no INSERT
     # Beta 121: zero-width/bidi nao sao mensagem (passavam como texto
     # invisivel); remove antes de conferir se sobrou algo.
     message = _strip_unsafe_chat_chars(message)  # Beta 138 (500#147)
     message = re.sub(r'[\x00-\x1f\x7f\s]+', ' ', message).strip()  # sem caracteres de controle nem espaços repetidos
-    if not message:
+    if is_reserved_sticker_text(message):
+        return jsonify({"error": "Mensagem inválida."}), 400
+    if not message and not _sticker_req:
         return jsonify({"error": "Escreva uma mensagem."}), 400
     if len(message) > CHAT_MAX_LENGTH:
         return jsonify({"error": f"A mensagem deve ter no máximo {CHAT_MAX_LENGTH} caracteres."}), 400
@@ -6956,6 +7447,10 @@ def game_chat_send(game_id):
         # o literal 'finished' da Beta 130, que bloqueava o gg.
         if _as_text(game['status']) != 'active' and _as_text(game['status']) not in (FINISHED_STATUSES - {'aborted'}):
             return jsonify({"error": "O chat só aceita mensagens durante a partida."}), 400
+        if _sticker_req:
+            message, _sticker_err = resolve_sticker(conn, username, data)
+            if _sticker_err:
+                return jsonify({"error": _sticker_err[0]}), _sticker_err[1]
         # Beta 313 (latencia): o teto de mensagens era conferido num
         # COUNT separado e o INSERT vinha depois — 2 round-trips no
         # caminho de sucesso de cada mensagem. Agora o INSERT guarda

@@ -1,3 +1,9 @@
+try:
+    from _versao import APP_VERSION, BETA, ASSET_V, SW_V
+except ImportError:
+    import os as _os, sys as _sys
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__))))
+    from _versao import APP_VERSION, BETA, ASSET_V, SW_V
 """Beta 279 (i18n): fatia 40 dos +4 idiomas -- guarda por
 chave no mapa da bandeira do perfil (copy).
 
@@ -41,65 +47,65 @@ DATABASE_PATH=<descartavel> python3 tests/test_beta282_i18n.py
 """
 
 
-import os
-import re
-import sys
+import os 
+import re 
+import sys 
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-errors = []
-
-
-def check(cond, label):
-    print(('ok   ' if cond else 'FALHA'), label)
-    if cond:
-        return
-    errors.append(label)
+ROOT =os .path .dirname (os .path .dirname (os .path .abspath (__file__ )))
+errors =[]
 
 
-def read(*parts):
-    with open(os.path.join(ROOT, *parts), encoding='utf-8') as fh:
-        return fh.read()
+def check (cond ,label ):
+    print (('ok   'if cond else 'FALHA'),label )
+    if cond :
+        return 
+    errors .append (label )
 
 
-def main():
-    tpl = read('templates', 'index.html', 'index.html')
+def read (*parts ):
+    with open (os .path .join (ROOT ,*parts ),encoding ='utf-8')as fh :
+        return fh .read ()
 
-    check("'0.9.0-beta.343'" in read('core', 'config.py'),
-          'APP_VERSION beta.296')
-    check('capybara-beta-shell-v343' in read('static', 'sw.js'),
-          'SW shell-v296')
-    check('?v=beta343' in tpl, 'assets ?v=beta343 no template')
-    check('beta278' not in tpl, 'sem resto de beta278 no template')
+
+def main ():
+    tpl =read ('templates','index.html','index.html')
+
+    check (f"'{APP_VERSION}'"in read ('core','config.py'),
+    'APP_VERSION beta.296')
+    check (f'capybara-beta-shell-{SW_V}'in read ('static','sw.js'),
+    'SW shell-v296')
+    check (f'?v={ASSET_V}'in tpl ,f'assets ?v={ASSET_V} no template')
+    check ('beta278'not in tpl ,'sem resto de beta278 no template')
     # Fatia 40: mescla por chave do mapa da bandeira do perfil.
-    check('const messages = Object.assign({}, copy.pt, copy[currentLanguage]);' in tpl,
-          'copy mesclado por chave sobre o pt (nunca undefined)')
-    check('const messages = copy[currentLanguage] || copy.pt;' not in tpl,
-          'guarda so-do-mapa-inteiro removida')
+    check ('const messages = Object.assign({}, copy.pt, copy[currentLanguage]);'in tpl ,
+    'copy mesclado por chave sobre o pt (nunca undefined)')
+    check ('const messages = copy[currentLanguage] || copy.pt;'not in tpl ,
+    'guarda so-do-mapa-inteiro removida')
     # Os 11 idiomas tem as 5 chaves hoje (sem mudanca visual).
-    bloco = tpl[tpl.index('const copy = {'):tpl.index('const messages = Object.assign')]
-    for lang in ('pt', 'en', 'es', 'fr', 'ru', 'de', 'hi', 'zh', 'uk', 'tr', 'ar'):
-        m = re.search(r'\b%s:\s*\{' % lang, bloco)
-        check(m is not None, 'copy tem idioma %s' % lang)
-        if m:
-            seg = bloco[m.end():m.end() + 1200]
-            for chave in ('label:', 'refresh:', 'linked:', 'unlinked:', 'note:'):
-                check(chave in seg, 'copy[%s] tem chave %s' % (lang, chave))
-    # Fatia 39 segue provada (selos em fr + fallback en).
-    check("if (currentLanguage === 'fr') return description;" not in tpl,
-          'retorno antecipado do fr removido (nao mostra mais PT cru)')
-    check('const names = namesByLang[currentLanguage] || namesByLang.en;' in tpl,
-          'fallback en para idioma futuro sem mapa de selos')
-    check('\ufffd' not in tpl, 'sem U+FFFD no template')
-    regra_toast = ('body.beta-focus #connection-toast { bottom: '
-                   'calc(150px + env(safe-area-inset-bottom, 0px)); }')
-    check(tpl.count(regra_toast) == 1,
-          'regra CSS do toast em modo foco preservada (1x)')
-    if errors:
-        print('\nBeta 279 (i18n fatia 40): %d FALHA(s)' % len(errors))
-        return 1
-    print('\nBeta 279 (i18n fatia 40): tudo verde.')
-    return 0
+    bloco =tpl [tpl .index ('const copy = {'):tpl .index ('const messages = Object.assign')]
+    for lang in ('pt','en','es','fr','ru','de','hi','zh','uk','tr','ar'):
+        m =re .search (r'\b%s:\s*\{'%lang ,bloco )
+        check (m is not None ,'copy tem idioma %s'%lang )
+        if m :
+            seg =bloco [m .end ():m .end ()+1200 ]
+            for chave in ('label:','refresh:','linked:','unlinked:','note:'):
+                check (chave in seg ,'copy[%s] tem chave %s'%(lang ,chave ))
+                # Fatia 39 segue provada (selos em fr + fallback en).
+    check ("if (currentLanguage === 'fr') return description;"not in tpl ,
+    'retorno antecipado do fr removido (nao mostra mais PT cru)')
+    check ('const names = namesByLang[currentLanguage] || namesByLang.en;'in tpl ,
+    'fallback en para idioma futuro sem mapa de selos')
+    check ('\ufffd'not in tpl ,'sem U+FFFD no template')
+    regra_toast =('body.beta-focus #connection-toast { bottom: '
+    'calc(150px + env(safe-area-inset-bottom, 0px)); }')
+    check (tpl .count (regra_toast )==1 ,
+    'regra CSS do toast em modo foco preservada (1x)')
+    if errors :
+        print ('\nBeta 279 (i18n fatia 40): %d FALHA(s)'%len (errors ))
+        return 1 
+    print ('\nBeta 279 (i18n fatia 40): tudo verde.')
+    return 0 
 
 
-if __name__ == '__main__':
-    sys.exit(main())
+if __name__ =='__main__':
+    sys .exit (main ())

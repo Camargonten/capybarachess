@@ -86,8 +86,17 @@ def read(*parts):
 
 
 social_src = read('blueprints', 'social.py')
-check('(SELECT COUNT(*) FROM users WHERE rating IS NOT NULL) AS total_players' in social_src,
-      'total como subconsulta escalar na SELECT do ranking')
+# Ciclo 7: rating efetivo calculado 1x na CTE eff materializada,
+# total por COUNT(*) OVER () no top100, corte antes do detalhe.
+check('COUNT(*) OVER () AS total_players' in social_src
+      and "WITH eff AS MATERIALIZED (" in social_src
+      and 'WHERE rating IS NOT NULL' in social_src
+      and 'LIMIT {ONLINE_RANKING_LIMIT}' in social_src
+      # Ciclo 7: COALESCE multilinha na CTE (mesma subquery escalar).
+      and "COALESCE((SELECT op.rating FROM online_profiles op" in social_src
+      and "AND CAST(op.mode AS TEXT) = '{mode}')," in social_src
+      and "u.rating) AS rating" in social_src,
+      'total do modo por COUNT(*) OVER () na CTE eff do ranking')
 check("conn.execute(\"SELECT COUNT(*) AS n FROM users WHERE rating IS NOT NULL\")" not in social_src,
       'COUNT separado removido do ranking_online')
 

@@ -51,8 +51,8 @@ check(tpl.count('text-[11px]') == 0,
 for trecho in (
         '<div class="text-xs font-bold text-slate-400 break-words">'
         '${escapeHtml(label)}</div>',
-        "'<span class=\"text-slate-400 text-xs\">' + escapeHtml("
-        "localizeStaticPhrase('Nenhum desafio aberto no momento.'))",
+        '<span class="beta-empty beta-empty--inline">'
+        '<img src="/static/empty/empty_tabuleiro.svg?v=beta344"',  # Ciclo 6 vazio ilustrado
         '<span class="text-slate-400 text-xs">${escapeHtml(ct(\'noWar\'))}</span>',
         '<div class="flex flex-wrap gap-1.5 text-xs">',
         '<span class="text-xs font-bold text-amber-300">'
@@ -84,8 +84,8 @@ for trecho in (
 
 # Seguranca intacta: nenhum escapeHtml/innerHTML a mais ou a menos
 # (contagens da Beta 159), sem texto novo para traduzir.
-check(tpl.count('escapeHtml(') == 300, 'escapeHtml intacto (300, Beta 298: sino do desafio)')
-check(tpl.count('innerHTML') == 86, 'innerHTML auditado (86, Beta 298: faixa do link)')
+check(tpl.count('escapeHtml(') == 325, 'escapeHtml intacto (325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
+check(tpl.count('innerHTML') == 99, 'innerHTML auditado (99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
 
 scripts = re.findall(r'<script>(.*?)</script>', tpl, re.S)
 big = max(scripts, key=len)

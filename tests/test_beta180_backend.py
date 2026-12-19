@@ -67,7 +67,7 @@ def read(*parts):
 social_src = read('blueprints', 'social.py')
 # nome -> (valor, ocorrencias no fonte: definicao + usos)
 ESPERADAS = {
-    'CLUB_CONTRIBUTION_DONATED_COINS_PER_POINT': (100, 2),
+    'CLUB_CONTRIBUTION_DONATED_COINS_PER_POINT': (100, 5),  # Ciclo 4: +1 helper contribution; Ciclo 12: +1 pagina de membros (section=members)
     'CLUB_ACTIVITY_LOOKBACK_DAYS': (6, 3),
     'CLUB_MISSION_CHECKINS_GOAL': (5, 3),
     'CLUB_MISSION_MESSAGES_GOAL': (20, 3),
@@ -117,7 +117,7 @@ check(social_src.count("_safe_int(r['rating'], 400)") == 1,  # Beta 294 pesquisa
       'payload extra sem rating 400 literal no saneamento')
 # Definicao + usos anteriores + os 2 usos novos do payload + a
 # mencao no comentario do bloco da Beta 180.
-check(social_src.count('CLUB_RATING_FALLBACK') == 21,
+check(social_src.count('CLUB_RATING_FALLBACK') == 26,  # Ciclo 5: records de clube
       'CLUB_RATING_FALLBACK reusada no payload extra (re-travado Beta 324: subquery escalar do rating)')
 
 # AST normalizado identico ao original da Beta 179: constantes do
@@ -180,8 +180,14 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(social_src) ==
-      '485bff140b91680e9ce8ed17a2fd5c23843bb03b0942fa81b18bd0f9592ba2bd',  # Beta 310: polls fundidos (re-travado; antes Beta 306)
-      'AST normalizado identico ao da Beta 292 (re-travado Beta 314: /friends lista+detalhes fundidos) (re-travado Beta 318: /friends lista+detalhes fundidos) (re-travado Beta 323: /clubs/list EXISTS fundido) (re-travado Beta 328: /friends amigos+pendentes fundidos) (re-travado: tempo so desafio) (re-travado; antes Beta 179 (hash travado)')
+      # re-travado ciclo 7: ranking fundido/busca magra; ciclo 3: hash anterior ja vencido na Beta 339 (features 296-339 + ciclos 1-3: lag/rating/skin/stickers/recuperacao/clubes/detalhe enxuto); nao e prova de refatoracao neutra desde a Beta 295.
+# re-travado ciclo 16 back: chat da guerra filtra bloqueado (viewer em _club_war_payload/patch, social.py)
+# re-travado ciclo 15 back: busca jogadores/clubes truncada em 40, DM assinatura opt-in (social.py)
+# re-travado ciclo 14 back: offset clamp helper unico, bloqueio limpa revanche/esconde pedido de entrada (social.py)
+# re-travado ciclo 13 back: bloqueio entrada/chat clube, defer/section utilities/management, visitante sem war_points, modal/fusoes perfil, id_name, offset clamp, enquete VS (social.py)
+# re-travado ciclo 12 back: bloqueio desafio/convite/presente, perfil UNION+opt-in, clube slim/secoes/torneios 1 varredura/member_stats JOIN, enquete homoglifa, tag SUP (social.py)
+      'a5d65f582e1d26c9c2d36968780448bdc6fdf3d2556164516661d97da4daec09',  # re-travado mescla Beta 344 (admin_api/banimento 342/cache beta344); re-travado ciclo 11 back: esqueleto de clube (candidatos+gravacao), reservados de equipe, Cf fora dos chats, helper Cf unico em core/security (social.py)  # Ciclo 8/9/10 idem
+      'AST normalizado identico ao da Beta 292 (re-travado Beta 314: /friends lista+detalhes fundidos) (re-travado Beta 318: /friends lista+detalhes fundidos) (re-travado Beta 323: /clubs/list EXISTS fundido) (re-travado Beta 328: /friends amigos+pendentes fundidos) (re-travado: tempo so desafio) (re-travado ciclo 4: social do ciclo 4; hash travado)')
 _backup = '/tmp/social-beta179-original.py'
 if os.path.exists(_backup):
     with open(_backup, encoding='utf-8') as f:

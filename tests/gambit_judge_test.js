@@ -37,7 +37,7 @@ const cases = [
   // cp ausente (NaN) nunca aceita.
   ['brancas: entrega mate (mate 0, cp +)', W, { mate: 1 }, { mate: 0, cp: 10000 }, true],
   ['brancas: leva mate (mate 0, cp -)', W, { cp: 50 }, { mate: 0, cp: -10000 }, false],
-  ['brancas: cp ausente nao aceita', W, { cp: 50 }, { cp: null, mate: null }, false],
+  ['brancas: cp ausente nao aceita (null=indisponivel, Ciclo 6)', W, { cp: 50 }, { cp: null, mate: null }, null],
 ];
 
 (async () => {
@@ -52,7 +52,7 @@ const cases = [
   }
   queue = [null, { cp: 0, mate: null }];
   const unavailable = await new Promise(resolve => sandbox.judge(W, 'e2e4', resolve));
-  const ok = unavailable.accepted === false;
+  const ok = unavailable.accepted === null;  // Ciclo 6: indisponivel != recusado
   if (!ok) failures += 1;
   console.log((ok ? 'ok   ' : 'FALHA ') + 'motor indisponível nunca aceita o lance');
   if (failures) { console.error(`${failures} falha(s)`); process.exit(1); }

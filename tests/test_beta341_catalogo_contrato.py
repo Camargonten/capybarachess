@@ -255,13 +255,13 @@ def test_presente_painel(panel):
         check('painel: dono envia item novo (aceito, 201)',
               r.status_code == 201 and len(calls) == 1
               and calls[0][2]['item_id'] == 'skin_carnaval')
-        r = enviar('admin', 'admin1', 'skin_carnaval')
+        r = enviar('admin', 'chefe1', 'skin_carnaval')
         check('painel: admin recusado no item duplo, sem chamar o jogo',
               r.status_code == 403 and len(calls) == 1)
         r = enviar('support', 'sup1', 'skin_carnaval')
         check('painel: suporte recusado no item novo',
               r.status_code == 403 and len(calls) == 1)
-        r = enviar('admin', 'admin1', 'frame_oak')
+        r = enviar('admin', 'chefe1', 'frame_oak')
         check('painel: admin segue enviando camarcoin puro (regressao)',
               r.status_code == 201 and len(calls) == 2)
     finally:
@@ -275,7 +275,7 @@ def test_presente_jogo():
     conn.execute("INSERT INTO users (username,password,coins) "
                  "VALUES ('alvo','x',100)")
     conn.commit()
-    for nome, cargo in (('admin1', 'admin'), ('sup1', 'support')):
+    for nome, cargo in (('chefe1', 'admin'), ('sup1', 'support')):
         r = signed(c, 'POST', '/admin-api/team', body={
             'username': nome, 'role': cargo,
             'password': 'senha-forte-123',
@@ -291,20 +291,20 @@ def test_presente_jogo():
 
     r = presente('Gabriel', 'owner', 'skin_carnaval')
     check('jogo: dono envia item novo (201)', r.status_code == 201)
-    r = presente('admin1', 'admin', 'skin_carnaval')
+    r = presente('chefe1', 'admin', 'skin_carnaval')
     check('jogo: admin recusado no item duplo (403)',
           r.status_code == 403)
     r = presente('sup1', 'support', 'skin_carnaval')
     check('jogo: suporte recusado no item novo (403)',
           r.status_code == 403)
-    r = presente('admin1', 'admin', 'frame_oak')
+    r = presente('chefe1', 'admin', 'frame_oak')
     check('jogo: admin segue enviando camarcoin puro (regressao)',
           r.status_code == 201)
     gravados = conn.execute(
         "SELECT item_id, sent_by FROM player_gifts ORDER BY id").fetchall()
     check('jogo: so os presentes aceitos foram gravados',
           gravados == [('skin_carnaval', 'Gabriel'),
-                       ('frame_oak', 'admin1')])
+                       ('frame_oak', 'chefe1')])
 
 
 def run():

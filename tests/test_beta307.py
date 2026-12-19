@@ -143,21 +143,20 @@ check(r.status_code == 200 and body.get('avatar') == AV_ME
       and body.get('avatar_unchanged') is False, '/auth/me frio: foto integral com hash')
 check(stored_hash('me307') == H_ME, '/auth/me frio: reparo gravou o hash')
 
-# 2) /auth/me quente: sem blob. Beta 312: 7 SQL (o COUNT de
-#    conquistas virou subconsulta escalar na SELECT dos selos;
-#    era 8 nas Betas 306-311).
+# 2) /auth/me quente: sem blob. Ciclo 4: 5 SQL (is_admin da linha
+#    ja lida + marcas password/google numa consulta IN; era 7).
 r, n_sql, queries = counted(lambda: me.get(f'/auth/me?avatar_hash={H_ME}'))
 body = r.get_json()
 check(body.get('avatar') == '' and body.get('avatar_unchanged') is True
       and body.get('avatar_hash') == H_ME, '/auth/me quente: inalterado omitido')
 check(no_blob(queries), '/auth/me quente: nenhuma leitura de blob')
-check(n_sql == 7, f'/auth/me quente: 7 SQL desde a Beta 312 (veio {n_sql})')
+check(n_sql == 5, f'/auth/me quente: 5 SQL desde o Ciclo 4 (veio {n_sql})')
 
 # 3) /auth/me sem parametro depois do reparo: integral de novo, +1 SQL
 #    (fase 2 pelo id, sem reparo porque o hash ja bate).
 r, n_sql, queries = counted(lambda: me.get('/auth/me'))
-check(r.get_json().get('avatar') == AV_ME and n_sql == 8,
-      f'/auth/me sem parametro: integral com fase 2 (SQL veio {n_sql}, esperado 8)')
+check(r.get_json().get('avatar') == AV_ME and n_sql == 6,
+      f'/auth/me sem parametro: integral com fase 2 (SQL veio {n_sql}, esperado 6)')
 
 # 4) hash gravado lixo + cliente manda 'lixo': nunca omite (guarda hex16).
 with get_db() as conn:
@@ -177,8 +176,8 @@ body = r.get_json()
 check(body.get('avatar') == AV_ME2 and body.get('avatar_hash') == H_ME2
       and body.get('avatar_unchanged') is False, '/auth/me foto trocada: nova integral p/ hash velho')
 r, n_sql, queries = counted(lambda: me.get(f'/auth/me?avatar_hash={H_ME2}'))
-check(r.get_json().get('avatar_unchanged') is True and no_blob(queries) and n_sql == 7,
-      '/auth/me foto trocada quente: omitido sem blob (7 SQL desde a Beta 312)')
+check(r.get_json().get('avatar_unchanged') is True and no_blob(queries) and n_sql == 5,
+      '/auth/me foto trocada quente: omitido sem blob (5 SQL desde o Ciclo 4)')
 
 # 6) sem foto: frio repara p/ sentinela '0'; quente resolve sem blob.
 r = none_c.get('/auth/me')

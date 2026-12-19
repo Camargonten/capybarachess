@@ -118,14 +118,19 @@ check(m['gambit'] == 2, f"gambit distinct = 2 ({m['gambit']})")
 check(m['games'] == 3, f"games sem o corrompido = 3 ({m['games']})")
 check(m['wins'] == 2, f"wins = 2 ({m['wins']})")
 check(m['checkmates'] == 1, f"checkmates = 1 ({m['checkmates']})")
-check(sql_n == 5, f'diploma_metrics = 5 SQL (era 15 na 302, 10 apos a fusao da 302; Beta 303 fundiu as 6 contagens restantes) ({sql_n})')
+# Ciclo 4: 3 exato — ABC/Kids viraram subqueries escalares
+# COUNT(DISTINCT) na leitura agrupada; rating/classic no agregado.
+check(sql_n == 3, f'diploma_metrics = 3 SQL (Ciclo 4: subqueries escalares) ({sql_n})')
 study_reads = [q for q in queries if 'FROM study_solved' in q]
 check(len(study_reads) == 1,
-      f'study_solved lido 1x (era 4x) ({len(study_reads)})')
-game_reads = [q for q in queries
-              if q.startswith('SELECT COUNT(*) AS games')]
-check(len(game_reads) == 1 and 'SUM(CASE' in game_reads[0],
-      'games lido 1x com SUM(CASE) (era 3 COUNTs)')
+      f'study_solved lido 1x (Ciclo 4, era 2x) ({len(study_reads)})')
+# Ciclo 15: o agregado SUM(CASE) virou 3 contagens com teto na
+# meta (LIMIT 200/50/25) na MESMA consulta — payload identico
+# (provado em test_ciclo15_back), historia nao e mais varrida.
+game_reads = [q for q in queries if 'capped_games' in q]
+check(len(game_reads) == 1
+      and all(f'LIMIT {n}' in game_reads[0] for n in (200, 50, 25)),
+      'games lido 1x com teto na meta (Ciclo 15, era SUM(CASE)')
 
 # --- endpoint: /achievements segue respondendo com os diplomas ---
 r = ana.get('/achievements')

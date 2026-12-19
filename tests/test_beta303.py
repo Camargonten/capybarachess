@@ -124,7 +124,8 @@ check(m['analyses'] == 1, f"analyses so da propria partida = 1 ({m['analyses']})
 check(m['seals'] == 2, f"seals distintos = 2 ({m['seals']})")
 check(m['daily_claimed'] == 1,
       f"daily_claimed (texto podre fora) = 1 ({m['daily_claimed']})")
-check(sql_n == 5, f'diploma_metrics = 5 SQL (era 10) ({sql_n})')
+# Ciclo 4: 3 exato (subqueries escalares ABC/Kids/rating).
+check(sql_n == 3, f'diploma_metrics = 3 SQL (Ciclo 4) ({sql_n})')
 union_reads = [q for q in queries if 'UNION ALL' in q]
 check(len(union_reads) == 1,
       f'contagens fundidas em 1 UNION ALL (era 6) ({len(union_reads)})')
@@ -142,7 +143,7 @@ check(all(m0.get(k) == 0 for k in
           ('friends', 'club', 'club_messages', 'analyses', 'seals',
            'daily_claimed', 'games', 'wins', 'checkmates')),
       f"sem dados = zeros ({ {k: m0.get(k) for k in ('friends', 'seals', 'daily_claimed')} })")
-check(sql0 == 5, f'sem dados tambem 5 SQL ({sql0})')
+check(sql0 == 3, f'sem dados tambem 3 SQL ({sql0})')
 
 # --- endpoint: /achievements segue respondendo com os diplomas ---
 r = ana.get('/achievements')

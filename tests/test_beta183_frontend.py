@@ -155,11 +155,12 @@ def regras_com(texto, seletor_exato, ctx):
 
 # --- 1. Fatoracao ----------------------------------------------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 617, '617 regras (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 714, '714 regras (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40 molduras/sticker-guerra -gemea; Ciclo 5: grade/selects/disabled) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 total_decls = sum(len(decls(r[2])) for _nome, texto in fontes
                   for r in parse(texto))
-check(total_decls == 1651,  # Beta 298: game-screen/pos-jogo  # Beta 297: rolagem rank  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
-      '1651 declaracoes textuais (Beta 298) (achou %d)' % total_decls)
+check(total_decls == 1834,  # Ciclo 9: +2 declaracoes moldura Sakura; Ciclo 8: +2 Junina
+        # Beta 298: game-screen/pos-jogo  # Beta 297: rolagem rank  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
+      '1834 declaracoes (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +5 c/ token faixa; Ciclo 6: -14 c/ max-h-40 borda/outline molduras fora +overlay; Ciclo 5: +z-ban/grade/botoes/selects/disabled -clip) textuais (Beta 298) (achou %d)' % total_decls)
 COMUM = ('#study-board, #gambit-board, #study-arrow, #gambit-arrow, '
          '.board-arrow-svg')
 regras = regras_com(css, COMUM, ())
@@ -202,8 +203,9 @@ for _nome, texto in fontes:
         for s in split_sel(sel):
             for p, _v in decls(body):
                 chaves.add((c, s, p))
-check(len(chaves) == 2100,  # Beta 290
-      'mapa vencedor com 2100 entradas (Beta 297: rolagem rank) (Beta 295: ranks) (achou %d)' % len(chaves))
+check(len(chaves) == 2334,  # Ciclo 9: +2 entradas moldura Sakura; Ciclo 8: +2 Junina
+        # Ciclo 4  # Beta 290
+      'mapa vencedor com 2334 entradas (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +5 c/ token; Ciclo 6: -13 c/ max-h-40; Ciclo 5) (Beta 297: rolagem rank) (Beta 295: ranks) (achou %d)' % len(chaves))
 # O resto dos tabuleiros e gemeo da regra de botoes (declaracao
 # unica touch-action): a dupla fica pinnada aqui e nas Betas
 # 175 a 182, que seguem travando o conjunto completo de gemeas.

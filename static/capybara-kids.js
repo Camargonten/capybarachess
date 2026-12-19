@@ -150,6 +150,10 @@
   var root = null;
   var state = null;        // fase atual {lessonId, pieceAt, sweets:Set, foes:Set, selected, moves}
   var progress = null;     // salvo por conta
+  var progressOwner = '';  // Ciclo 7: dono (minusculas) do progresso em memoria
+  var progressDiskExisted = false;
+  var progressDeletedOwner = '';  // chave apagada (logout outra aba): nao ressuscita
+  var sessionMismatchFor = '';  // Ciclo 7: 409 trava o sync desta conta
   var audioCtx = null;
 
   function bridge() {
@@ -164,25 +168,159 @@
   function storageKey() {
     var b = bridge();
     var user = (b && b.username) || 'local';
+    // Ciclo 6 (P1-1): chave em minusculas, igual Estudos; a forma
+    // crua antiga migra em loadProgress sem perder o progresso.
+    return 'capybara-kids-v1:' + String(user).toLowerCase();
+  }
+  function legacyStorageKey() {
+    var b = bridge();
+    var user = (b && b.username) || 'local';
     return 'capybara-kids-v1:' + user;
   }
   function loadProgress() {
     progress = { stars: {}, done: {}, sound: true, memoryDone: false };
+    // Ciclo 7: progresso em memoria tem dono; listener online/sync
+    // da conta anterior nao posta na conta nova (troca sem reload).
+    var bridgeNow = bridge();
+    progressOwner = String((bridgeNow && bridgeNow.username) || 'local').toLowerCase();
+    progressDiskExisted = false;
+    progressDeletedOwner = '';
+    if (typeof sessionMismatchFor === 'undefined') sessionMismatchFor = '';
     try {
-      var raw = window.localStorage && window.localStorage.getItem(storageKey());
-      if (raw) {
+      if (!window.localStorage) return;
+      // Ciclo 6 (P1-1): funde a chave antiga (caixa crua) na nova
+      // (minusculas) e apaga a antiga -- dono nao perde progresso.
+      var keys = [storageKey()];
+      if (legacyStorageKey() !== keys[0]) keys.push(legacyStorageKey());
+      var migrated = false;
+      keys.forEach(function (key) {
+        var raw = window.localStorage.getItem(key);
+        if (!raw) return;
+        progressDiskExisted = true;
         var parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === 'object') {
-          if (parsed.stars && typeof parsed.stars === 'object') progress.stars = parsed.stars;
-          if (parsed.done && typeof parsed.done === 'object') progress.done = parsed.done;
-          progress.sound = parsed.sound !== false;
-          progress.memoryDone = parsed.memoryDone === true;
+        if (!parsed || typeof parsed !== 'object') return;
+        if (parsed.done && typeof parsed.done === 'object') {
+          Object.keys(parsed.done).forEach(function (id) {
+            if (parsed.done[id]) progress.done[id] = true;
+          });
+        }
+        if (parsed.stars && typeof parsed.stars === 'object') {
+          Object.keys(parsed.stars).forEach(function (id) {
+            var stars = Number(parsed.stars[id]) || 0;
+            if (stars > (progress.stars[id] || 0)) progress.stars[id] = stars;
+          });
+        }
+        if (parsed.sound === false) progress.sound = false;
+        if (parsed.memoryDone === true) progress.memoryDone = true;
+        if (key !== keys[0]) migrated = true;
+      });
+      if (migrated) {
+        try {
+          window.localStorage.setItem(keys[0], JSON.stringify(progress));
+          window.localStorage.removeItem(legacyStorageKey());
+        } catch (e) {
+          // Ciclo 8: quota avisa e a chave antiga fica (sem perda).
+          if (isQuotaError(e)) noteStudyNotice('quota');
         }
       }
     } catch (e) { /* aparelho sem storage: progresso só na memória */ }
   }
-  function saveProgress() {
-    try { if (window.localStorage) window.localStorage.setItem(storageKey(), JSON.stringify(progress)); } catch (e) { /* ignora */ }
+  // Ciclo 7 (multi-aba): reler-e-fundir antes de gravar -- uniao de
+  // fases, maximo de estrelas, OR da memoria; som do disco vence,
+  // exceto quando a gravacao e o proprio toggle (soundToggle).
+  function mergeDiskProgress(disk, soundToggle) {
+    if (!progress || !disk || typeof disk !== 'object') return false;
+    var changed = false;
+    if (disk.done && typeof disk.done === 'object') {
+      Object.keys(disk.done).forEach(function (id) {
+        if (disk.done[id] && !progress.done[id]) { progress.done[id] = true; changed = true; }
+      });
+    }
+    if (disk.stars && typeof disk.stars === 'object') {
+      Object.keys(disk.stars).forEach(function (id) {
+        var stars = Number(disk.stars[id]) || 0;
+        if (stars > (progress.stars[id] || 0)) { progress.stars[id] = stars; changed = true; }
+      });
+    }
+    if (disk.memoryDone === true && !progress.memoryDone) {
+      progress.memoryDone = true; changed = true;
+    }
+    if (!soundToggle && typeof disk.sound === 'boolean' && disk.sound !== progress.sound) {
+      progress.sound = disk.sound; changed = true;
+    }
+    return changed;
+  }
+  function readDiskProgress() {
+    try {
+      if (!window.localStorage) return null;
+      var raw = window.localStorage.getItem(storageKey());
+      return raw === null ? null : JSON.parse(raw);
+    } catch (e) { return null; }
+  }
+  function ownerMatchesBridge() {
+    var b = bridge();
+    var user = String((b && b.username) || 'local').toLowerCase();
+    return !!progress && progressOwner === user;
+  }
+  function noteSessionMismatch(user) {
+    sessionMismatchFor = String(user || '').toLowerCase();
+    var b = bridge();
+    if (b && typeof b.onSessionMismatch === 'function') {
+      try { b.onSessionMismatch(); } catch (e) { /* aviso opcional */ }
+    }
+  }
+  // Ciclo 8: ponte unica de avisos (quota/auth) e de sync
+  // concluido (badge/diploma); template deduplica 1x/sessao.
+  var noteStudyNotice = function (kind) {
+    var b = bridge();
+    if (b && typeof b.onStudyNotice === 'function') {
+      try { b.onStudyNotice(kind); } catch (e) { /* aviso opcional */ }
+    }
+  };
+  var noteStudySynced = function (info) {
+    var b = bridge();
+    if (b && typeof b.onStudySynced === 'function') {
+      try { b.onStudySynced(info); } catch (e) { /* badge opcional */ }
+    }
+  };
+  var isQuotaError = function (e) {
+    return !!e && (e.name === 'QuotaExceededError' ||
+      e.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      e.code === 22 || e.code === 1014);
+  };
+  function saveProgress(soundToggle) {
+    if (!progress || !ownerMatchesBridge()) return;  // Ciclo 7: dono divergiu
+    var disk = readDiskProgress();
+    if (disk === null) {
+      if (progressDiskExisted || progressDeletedOwner === progressOwner) {
+        progressDeletedOwner = progressOwner;
+        return;  // apagado no logout: nao ressuscita
+      }
+    } else {
+      progressDiskExisted = true;
+      if (progressDeletedOwner === progressOwner) progressDeletedOwner = '';
+      mergeDiskProgress(disk, !!soundToggle);
+    }
+    try {
+      if (window.localStorage) {
+        window.localStorage.setItem(storageKey(), JSON.stringify(progress));
+        progressDiskExisted = true;
+      }
+    } catch (e) {
+      if (isQuotaError(e)) noteStudyNotice('quota');  // Ciclo 8
+    }
+    syncProgressToServer();
+  }
+  function convergeFromDisk() {
+    if (!progress || !ownerMatchesBridge()) return;
+    var disk = readDiskProgress();
+    if (disk === null) {
+      if (progressDiskExisted) progressDeletedOwner = progressOwner;
+      return;
+    }
+    progressDiskExisted = true;
+    if (progressDeletedOwner === progressOwner) progressDeletedOwner = '';
+    if (mergeDiskProgress(disk, false) && !state) renderMap();
     syncProgressToServer();
   }
   // Beta 289 (fila Kids/ABC): progresso tambem na conta (rota
@@ -191,6 +329,19 @@
   // Convidado/sem conta nao sincroniza; falha de rede e silenciosa
   // (o proximo save/open tenta de novo). So envia quando o conteudo
   // muda, para o liga/desliga do som nao gastar requisicao.
+  // Ciclo 6 (P1-3): fetch de sync/pull com timeout -- rede
+  // pendurada nao trava o sync pela sessao inteira.
+  function fetchWithTimeout(url, options) {
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var opts = options || {};
+    if (controller) opts.signal = controller.signal;
+    var timer = setTimeout(function () {
+      if (controller) { try { controller.abort(); } catch (e) {} }
+    }, 12000);
+    return window.fetch(url, opts).then(function (r) {
+      clearTimeout(timer); return r;
+    }, function (e) { clearTimeout(timer); throw e; });
+  }
   var lastSyncedKey = '';
   function syncPayload() {
     var done = Object.keys(progress.done).filter(function (id) { return progress.done[id]; });
@@ -202,15 +353,54 @@
       var b = bridge();
       var user = b && b.username;
       if (!user || String(user).toLowerCase() === 'guest' || !window.fetch) return;
+      if (!ownerMatchesBridge()) return;  // Ciclo 7: memoria de outra conta
+      if (sessionMismatchFor === String(user).toLowerCase()) return;
       var payload = syncPayload();
+      payload.username = user;  // Ciclo 7: declara o dono da tela
       var key = user + ':' + JSON.stringify(payload);
       if (key === lastSyncedKey) return;
       lastSyncedKey = key;
-      window.fetch('/studies/learning-progress', {
+      fetchWithTimeout('/studies/learning-progress', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
-      }).then(function (r) { if (!r.ok) lastSyncedKey = ''; })
-        .catch(function () { lastSyncedKey = ''; });
+      }).then(function (r) {
+        if (r.status === 409) {
+          return r.json().catch(function () { return null; }).then(function (data) {
+            if (data && data.code === 'session_owner_mismatch') noteSessionMismatch(user);
+            if (lastSyncedKey === key) lastSyncedKey = '';  // sem ack
+          });
+        }
+        if (r.status === 401) noteStudyNotice('auth');  // Ciclo 8
+        // Ciclo 6 (P1-2): ack tardio so limpa a propria chave.
+        if (!r.ok) { if (lastSyncedKey === key) lastSyncedKey = ''; return null; }
+        // Ciclo 8: badge/diploma na hora apos POST ok com mudanca.
+        var nowBridge = bridge();
+        if (nowBridge && nowBridge.username === user) {
+          noteStudySynced({ acked: payload.kids.done.length,
+                            newly_completed: [], complete: true });
+        }
+        return r.json().catch(function () { return null; });
+      }).then(function (data) {
+        // Ciclo 7: resposta traz o fundido do servidor (outra aba/
+        // aparelho) -- funde sem repostar o que ja veio dele.
+        if (!data || !data.kids || !ownerMatchesBridge()) return;
+        var now = bridge();
+        if (!now || now.username !== user) return;
+        var serverDisk = { done: {}, stars: data.kids.stars || {},
+                           memoryDone: false, sound: progress.sound };
+        (data.kids.done || []).forEach(function (id) {
+          if (id === 'memory') serverDisk.memoryDone = true;
+          else serverDisk.done[id] = true;
+        });
+        if (mergeDiskProgress(serverDisk, true)) {
+          try { if (window.localStorage) window.localStorage.setItem(storageKey(), JSON.stringify(progress)); } catch (e) { if (isQuotaError(e)) noteStudyNotice('quota'); }
+          if (!state) renderMap();
+        }
+        var mergedPayload = syncPayload(); mergedPayload.username = user;
+        lastSyncedKey = user + ':' + JSON.stringify(mergedPayload);
+      }).catch(function () {
+        if (lastSyncedKey === key) lastSyncedKey = '';
+      });
     } catch (e) { /* opcional */ }
   }
   function loadProgressFromServer() {
@@ -218,10 +408,31 @@
       var b = bridge();
       var user = b && b.username;
       if (!user || String(user).toLowerCase() === 'guest' || !window.fetch) return;
-      window.fetch('/studies/learning-progress')
-        .then(function (r) { return r.ok ? r.json() : null; })
+      if (typeof ownerMatchesBridge === 'function' && !ownerMatchesBridge()) return;
+      if (typeof sessionMismatchFor !== 'undefined' &&
+          sessionMismatchFor === String(user).toLowerCase()) return;
+      // Ciclo 8: dono so na query (header nao-ASCII quebra fetch).
+      fetchWithTimeout('/studies/learning-progress?username=' + encodeURIComponent(user))
+        .then(function (r) {
+          if (r.status === 401) { noteStudyNotice('auth'); return null; }
+          if (r.status === 409) {
+            return r.json().catch(function () { return null; }).then(function (data) {
+              if (data && data.code === 'session_owner_mismatch' &&
+                  typeof noteSessionMismatch === 'function') noteSessionMismatch(user);
+              return null;  // nao funde nem posta
+            });
+          }
+          return r.ok ? r.json() : null;
+        })
         .then(function (data) {
+          // Ciclo 6 (P1-2): resposta da conta anterior nao funde
+          // nem posta na conta atual (troca sem reload).
+          var now = bridge();
+          if (!now || now.username !== user) return;
           if (!data || !data.kids || !progress) return;
+          if (typeof mergeDiskProgress === 'function') {
+            mergeDiskProgress(readDiskProgress(), false);  // Ciclo 7: disco antes de gravar
+          }
           var changed = false;
           (data.kids.done || []).forEach(function (id) {
             if (id === 'memory') {
@@ -233,13 +444,26 @@
             if (stars > (progress.stars[id] || 0)) { progress.stars[id] = stars; changed = true; }
           });
           if (changed) {
-            try { if (window.localStorage) window.localStorage.setItem(storageKey(), JSON.stringify(progress)); } catch (e) {}
+            try { if (window.localStorage) window.localStorage.setItem(storageKey(), JSON.stringify(progress)); } catch (e) { if (isQuotaError(e)) noteStudyNotice('quota'); }
             if (!state) renderMap();
           }
+          noteStudySynced({ acked: 0, newly_completed: [], pull: true });
           syncProgressToServer();
         }).catch(function () { /* offline: vale o aparelho */ });
     } catch (e) { /* opcional */ }
   }
+  // Ciclo 6 (P2-4): rede voltou com a tela aberta -> drena o
+  // acumulado (GET funde e reposta), igual Estudos.
+  try {
+    window.addEventListener('online', function () {
+      if (progress && ownerMatchesBridge()) loadProgressFromServer();
+    });
+    // Ciclo 7 (multi-aba): outra aba gravou/apagou; voltar p/ aba idem.
+    window.addEventListener('storage', function (event) {
+      if (event && progress && event.key === storageKey()) convergeFromDisk();
+    });
+    window.addEventListener('pageshow', function () { convergeFromDisk(); });
+  } catch (e) { /* opcional */ }
   function unlocked(index) {
     if (index <= 0) return true;
     return !!progress.done[LESSONS[index - 1].id];
@@ -251,7 +475,7 @@
 
   // --- Guia: Camargo de boina (Beta 290; antes era a capivara) ---
   function guideSvg() {
-    return '<img class="kids-guide-svg" src="/static/camargo-guide.svg?v=beta343" alt="" draggable="false">';
+    return '<img class="kids-guide-svg" src="/static/camargo-guide.svg?v=beta344" alt="" draggable="false">';
   }
   function candySvg() {
     return '<svg class="kids-candy" viewBox="0 0 48 48" aria-hidden="true">' +
@@ -525,7 +749,7 @@
         else if (k === state.kingKey) content = pieceImg('bK');
         else if (state.sweets[k]) content = candySvg();
         else if (state.foes[k]) content = pieceImg('bP');
-        var label = 'abcdefg'[f] + (r + 1);
+        var label = 'abcdefgh'[f] + (r + 1);  // Ciclo 4: coluna h tinha rotulo 'undefined8'
         squares += '<button type="button" class="' + cls + '" data-f="' + f + '" data-r="' + r + '" aria-label="' + label + '">' + content + '</button>';
       }
     }
@@ -533,7 +757,7 @@
     if (state.mode === 'free') {
       picker = '<p class="kids-pick-label">' + L.choosePiece + '</p><div class="kids-picker">' +
         ['wP', 'wN', 'wB', 'wR', 'wQ', 'wK'].map(function (code) {
-          return '<button type="button" class="kids-pick' + (state.freePiece === code ? ' on' : '') + '" data-piece="' + code + '" aria-label="' + L.pieceNames[code.charAt(1).toLowerCase()] + '">' + pieceImg(code) + '</button>';
+          return '<button type="button" class="kids-pick' + (state.freePiece === code ? ' on' : '') + '" data-piece="' + code + '" aria-pressed="' + (state.freePiece === code) + '" aria-label="' + L.pieceNames[code.charAt(1).toLowerCase()] + '">' + pieceImg(code) + '</button>';
         }).join('') + '</div>';
     }
     var footer = '';
@@ -557,7 +781,7 @@
       '<button type="button" class="kids-big-btn small" data-action="sound">' + (progress.sound ? L.soundOn : L.soundOff) + '</button></div>' +
       guideBubble('<strong>' + info.name + '</strong><br>' + info.story + '<br><em>' + info.task + '</em>') +
       picker +
-      '<div class="kids-board" role="grid" aria-label="' + L.boardLabel + '">' + squares + '</div>' +
+      '<div class="kids-board" role="group" aria-label="' + L.boardLabel + '">' + squares + '</div>' +
       '<p class="kids-status" data-role="status" role="status" aria-live="polite">' + (state.selected ? L.tapDest : L.tapPiece) + '</p>' +
       '<div class="kids-confetti" aria-hidden="true"></div>' + footer;
     // aria-pressed do botão de som via atributo (sem literal duplicado
@@ -682,7 +906,7 @@
     var info = L.lessons[state.lesson.id] || L.lessons.free;
     if (action === 'listen') { speak(info.story + ' ' + info.task); }
     else if (action === 'sound') {
-      progress.sound = !progress.sound; saveProgress();
+      progress.sound = !progress.sound; saveProgress(true);  // Ciclo 7: toggle vence o som do disco
       if (!progress.sound) stopSpeech();  // Beta 290: toggle coerente
       renderBoard();
     } else if (action === 'again') { startLesson(state.lesson.id); }
@@ -800,6 +1024,16 @@
     loadProgressFromServer();  // Beta 289: funde o progresso da conta
   }
   function pause() { stopSpeech(); }  // Beta 290
+  // Ciclo 7: logout/exclusao/troca zera a memoria (online nao vaza).
+  function reset() {
+    stopSpeech();
+    sessionMismatchFor = '';  // Ciclo 8: A->B->A volta a sincronizar
+    progress = null;
+    progressOwner = '';
+    progressDiskExisted = false;
+    state = null;
+    lastSyncedKey = '';
+  }
   function refreshLanguage() {
     if (!root) return;
     loadProgress();
@@ -809,5 +1043,5 @@
     else if (state) renderBoard(); else renderMap();
   }
 
-  window.CapybaraKids = { open: open, pause: pause, refreshLanguage: refreshLanguage };
+  window.CapybaraKids = { open: open, pause: pause, reset: reset, refreshLanguage: refreshLanguage };
 })();

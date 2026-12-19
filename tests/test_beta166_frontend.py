@@ -75,8 +75,8 @@ check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
 
 # --- Contagem e allowlist dos restantes ----------------------------
-check(css_nc.count('!important') == 20,
-      'important no beta.css: 67 -> 20')
+check(css_nc.count('!important') == 21,
+      'important no beta.css: 67 -> 21 (re-travado ciclo 3)')
 check(re.sub(r'/\*.*?\*/', '', custom, flags=re.S)
       .count('!important') == 0, 'custom.css sem important')
 
@@ -123,9 +123,10 @@ esperados = Counter({
     ('#board .threat-square', 'box-shadow'): 1,
     ('.guide-target-highlight', 'outline'): 1,
     ('.guide-target-highlight', 'box-shadow'): 1,
+    ('#bot-speech.hidden', 'display'): 1,  # re-travado ciclo 3: 21o important provado
 })
 check(restantes == esperados,
-      'restantes so os 20 provados %s'
+      'restantes so os 21 provados %s'
       % (sorted((restantes - esperados).elements()),))
 
 # --- Removidas seguem declaradas, sem important ---------------------
@@ -194,9 +195,10 @@ check('#board .selected-square, #replay-board .selected-square {'
       in inline
       and 'box-shadow: inset 0 0 0 4px #fbbf24 !important;'
       in inline, 'inline selected-square important (sombras ficam)')
-check(fontes_js.count('style.opacity') == 4
+# Ciclo 4 (b) exato: opacity 6 = guia 2 + drag 3 + textarea 1.
+check(fontes_js.count('style.opacity') == 6
       and fontes_js.count('style.zIndex') == 3,
-      'JS escreve opacity/zIndex inline (img/dragging ficam)')
+      'JS escreve opacity/zIndex inline (guia/drag/textarea)')
 # Ordem do par max-width: landscape antes do max-767px.
 check(css_nc.index('max-width: min(96vw, 72dvh) !important')
       < css_nc.index('max-width: 100vw !important')
@@ -221,9 +223,11 @@ for id_ in ('menu-accessibility', 'menu-support', 'menu-settings',
           'sem style inline conflitante: #' + id_)
 # JS nao escreve as propriedades removidas via style.* generico novo:
 # display so no fallback de skin (previousElementSibling).
-check(fontes_js.count('style.display') == 2
-      and fontes_js.count("previousElementSibling.style.display")
-      == 2, 'style.display so no fallback de skin')
+# Ciclo 4 (b) exato: display 4 = 2 fallback de skin + 2 modal de banimento.
+check(fontes_js.count('style.display') == 4
+      and fontes_js.count("previousElementSibling.style.display") == 2
+      and fontes_js.count('modal.style.display') == 2,
+      'style.display so no fallback de skin + modal de banimento')
 for prop in ('touchAction', 'gridTemplateColumns', 'alignItems',
              'flexWrap', 'justifyContent', 'minHeight',  # Beta 292: maxHeight so no picker
              'fontSize', 'overflow'):
@@ -231,8 +235,8 @@ for prop in ('touchAction', 'gridTemplateColumns', 'alignItems',
           'JS nao escreve style.' + prop)
 
 # Seguranca intacta: nenhum JS/template alterado nesta frente.
-check(tpl.count('escapeHtml(') == 300, 'escapeHtml intacto (300, Beta 298: sino do desafio)')
-check(tpl.count('innerHTML') == 86, 'innerHTML auditado (86, Beta 298: faixa do link)')
+check(tpl.count('escapeHtml(') == 325, 'escapeHtml intacto (325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
+check(tpl.count('innerHTML') == 99, 'innerHTML auditado (99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
 
 print()
 if errors:

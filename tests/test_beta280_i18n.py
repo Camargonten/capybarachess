@@ -1,3 +1,9 @@
+try:
+    from _versao import APP_VERSION, BETA, ASSET_V, SW_V
+except ImportError:
+    import os as _os, sys as _sys
+    _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__))))
+    from _versao import APP_VERSION, BETA, ASSET_V, SW_V
 """Beta 280 (i18n): fatia 41 dos +4 idiomas -- guarda do
 sub-mapa nas falas dos bots (botSpeak).
 
@@ -39,79 +45,79 @@ DATABASE_PATH=<descartavel> python3 tests/test_beta282_i18n.py
 """
 
 
-import os
-import re
-import sys
+import os 
+import re 
+import sys 
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-errors = []
-
-
-def check(cond, label):
-    print(('ok   ' if cond else 'FALHA'), label)
-    if cond:
-        return
-    errors.append(label)
+ROOT =os .path .dirname (os .path .dirname (os .path .abspath (__file__ )))
+errors =[]
 
 
-def read(*parts):
-    with open(os.path.join(ROOT, *parts), encoding='utf-8') as fh:
-        return fh.read()
+def check (cond ,label ):
+    print (('ok   'if cond else 'FALHA'),label )
+    if cond :
+        return 
+    errors .append (label )
 
 
-def main():
-    tpl = read('templates', 'index.html', 'index.html')
+def read (*parts ):
+    with open (os .path .join (ROOT ,*parts ),encoding ='utf-8')as fh :
+        return fh .read ()
 
-    check("'0.9.0-beta.343'" in read('core', 'config.py'),
-          'APP_VERSION beta.296')
-    check('capybara-beta-shell-v343' in read('static', 'sw.js'),
-          'SW shell-v296')
-    check('?v=beta343' in tpl, 'assets ?v=beta343 no template')
-    check('beta279' not in tpl, 'sem resto de beta279 no template')
+
+def main ():
+    tpl =read ('templates','index.html','index.html')
+
+    check (f"'{APP_VERSION}'"in read ('core','config.py'),
+    'APP_VERSION beta.296')
+    check (f'capybara-beta-shell-{SW_V}'in read ('static','sw.js'),
+    'SW shell-v296')
+    check (f'?v={ASSET_V}'in tpl ,f'assets ?v={ASSET_V} no template')
+    check ('beta279'not in tpl ,'sem resto de beta279 no template')
     # Fatia 41: botSpeak guarda o sub-mapa inteiro.
-    check("personality?.start?.[currentLanguage] || personality?.start?.en || ''" in tpl,
-          'start com ?. e fallback vazio')
-    check("personality?.catch?.[currentLanguage] || personality?.catch?.en || ''" in tpl,
-          'catch com ?. e fallback vazio')
-    check("botEventLines.thinking?.en || ''" in tpl,
-          'thinking com ?. e fallback vazio')
-    check('personality.start[currentLanguage]' not in tpl,
-          'acesso start sem guarda removido')
-    check('personality.catch[currentLanguage]' not in tpl,
-          'acesso catch sem guarda removido')
-    check('botEventLines.thinking.en' not in tpl,
-          'acesso thinking sem guarda removido')
+    check ("personality?.start?.[currentLanguage] || personality?.start?.en || ''"in tpl ,
+    'start com ?. e fallback vazio')
+    check ("personality?.catch?.[currentLanguage] || personality?.catch?.en || ''"in tpl ,
+    'catch com ?. e fallback vazio')
+    check ("botEventLines.thinking?.en || ''"in tpl ,
+    'thinking com ?. e fallback vazio')
+    check ('personality.start[currentLanguage]'not in tpl ,
+    'acesso start sem guarda removido')
+    check ('personality.catch[currentLanguage]'not in tpl ,
+    'acesso catch sem guarda removido')
+    check ('botEventLines.thinking.en'not in tpl ,
+    'acesso thinking sem guarda removido')
     # Os 12 bots tem start+catch nos 11 idiomas hoje.
-    bloco = tpl[tpl.index('const botPersonalities = {'):tpl.index('const botEventLines = {')]
-    bots = re.findall(r'^\s+\d+:\s*\{ start:', bloco, re.M)
-    check(len(bots) == 12, '12 bots com start (achou %d)' % len(bots))
-    for m in re.finditer(r'^\s+(\d+):\s*\{ start:(.*)$', bloco, re.M):
-        num, linha = m.group(1), m.group(2)
-        for lang in ('pt', 'en', 'es', 'fr', 'ru', 'de', 'hi', 'zh', 'uk', 'tr', 'ar'):
-            check(linha.count(lang + ':') >= 2,
-                  'bot %s tem %s em start+catch' % (num, lang))
-    # Os 5 eventos tem os 11 idiomas hoje.
-    bloco_ev = tpl[tpl.index('const botEventLines = {'):tpl.index('function botPersonality')]
-    for ev in ('hurt', 'thinking', 'win', 'lose', 'draw'):
-        m = re.search(r'\b%s:\s*\{(.*)$' % ev, bloco_ev, re.M)
-        check(m is not None, 'evento %s existe' % ev)
-        if m:
-            for lang in ('pt', 'en', 'es', 'fr', 'ru', 'de', 'hi', 'zh', 'uk', 'tr', 'ar'):
-                check(lang + ':' in m.group(1), 'evento %s tem %s' % (ev, lang))
-    # Fatia 40 segue provada (bandeira do perfil por chave).
-    check('const messages = Object.assign({}, copy.pt, copy[currentLanguage]);' in tpl,
-          'copy mesclado por chave sobre o pt (fatia 40)')
-    check('\ufffd' not in tpl, 'sem U+FFFD no template')
-    regra_toast = ('body.beta-focus #connection-toast { bottom: '
-                   'calc(150px + env(safe-area-inset-bottom, 0px)); }')
-    check(tpl.count(regra_toast) == 1,
-          'regra CSS do toast em modo foco preservada (1x)')
-    if errors:
-        print('\nBeta 280 (i18n fatia 41): %d FALHA(s)' % len(errors))
-        return 1
-    print('\nBeta 280 (i18n fatia 41): tudo verde.')
-    return 0
+    bloco =tpl [tpl .index ('const botPersonalities = {'):tpl .index ('const botEventLines = {')]
+    bots =re .findall (r'^\s+\d+:\s*\{ start:',bloco ,re .M )
+    check (len (bots )==12 ,'12 bots com start (achou %d)'%len (bots ))
+    for m in re .finditer (r'^\s+(\d+):\s*\{ start:(.*)$',bloco ,re .M ):
+        num ,linha =m .group (1 ),m .group (2 )
+        for lang in ('pt','en','es','fr','ru','de','hi','zh','uk','tr','ar'):
+            check (linha .count (lang +':')>=2 ,
+            'bot %s tem %s em start+catch'%(num ,lang ))
+            # Os 5 eventos tem os 11 idiomas hoje.
+    bloco_ev =tpl [tpl .index ('const botEventLines = {'):tpl .index ('function botPersonality')]
+    for ev in ('hurt','thinking','win','lose','draw'):
+        m =re .search (r'\b%s:\s*\{(.*)$'%ev ,bloco_ev ,re .M )
+        check (m is not None ,'evento %s existe'%ev )
+        if m :
+            for lang in ('pt','en','es','fr','ru','de','hi','zh','uk','tr','ar'):
+                check (lang +':'in m .group (1 ),'evento %s tem %s'%(ev ,lang ))
+                # Fatia 40 segue provada (bandeira do perfil por chave).
+    check ('const messages = Object.assign({}, copy.pt, copy[currentLanguage]);'in tpl ,
+    'copy mesclado por chave sobre o pt (fatia 40)')
+    check ('\ufffd'not in tpl ,'sem U+FFFD no template')
+    regra_toast =('body.beta-focus #connection-toast { bottom: '
+    'calc(150px + env(safe-area-inset-bottom, 0px)); }')
+    check (tpl .count (regra_toast )==1 ,
+    'regra CSS do toast em modo foco preservada (1x)')
+    if errors :
+        print ('\nBeta 280 (i18n fatia 41): %d FALHA(s)'%len (errors ))
+        return 1 
+    print ('\nBeta 280 (i18n fatia 41): tudo verde.')
+    return 0 
 
 
-if __name__ == '__main__':
-    sys.exit(main())
+if __name__ =='__main__':
+    sys .exit (main ())

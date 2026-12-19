@@ -1,33 +1,47 @@
 /* Service worker: shell offline versionado por beta.
    HTML guardado vai sem token CSRF; API nunca entra no cache.
-   Subiu a beta? CACHE_NAME e ?v= dos assets sobem juntos. */
-const CACHE_NAME = 'capybara-beta-shell-v343';
+   Subiu a beta? CACHE_NAME e ?v= dos assets sobem juntos.
+   Beta 344: mescla dos ciclos 1-16 (que usavam sufixos de
+   ciclo c4..c15 sobre a beta anterior, sem subir a versao)
+   com a linha 343; todas as refs normalizadas para
+   ?v=beta344, sem sufixo, e CACHE_NAME ...-v344. */
+const CACHE_NAME = 'capybara-beta-shell-v344';
 /* Beta 140 (500#500): install exige manifest + os 3 assets
    versionados; o resto (icones, pecas, skins) e opcional e nao
    derruba a instalacao se um arquivo faltar. */
 const REQUIRED_SHELL = [
   '/static/manifest.webmanifest',
-  '/static/capybara-custom.css?v=beta343',
-  '/static/capybara-beta.css?v=beta343',
-  '/static/capybara-beta.js?v=beta343',
-  '/static/capybara-tailwind.css?v=beta343'  // Beta 293 (item 5)
+  '/static/capybara-custom.css?v=beta344',
+  '/static/capybara-beta.css?v=beta344',
+  '/static/capybara-beta.js?v=beta344',
+  '/static/capybara-tailwind.css?v=beta344'  // Beta 293 (item 5)
 ];
 const APP_SHELL = [
   ...REQUIRED_SHELL,
-  '/static/capybara-icon.svg',
-  '/static/camargo-guide.svg?v=beta343',  // Beta 290: guia Camargo no shell
+  '/static/capybara-icon.svg?v=beta344',
+  '/static/capybara-icon-small.svg?v=beta344',
+  '/static/pentacoin.svg',  // Ciclo 2: adesivo penta
+  '/static/camargo-guide.svg?v=beta344',  // Beta 290: guia Camargo no shell
+  // Ciclo 7 (arte): busto do Camargo, avatares tocados e capas
+  // rook/king/grandmaster no precache opcional.
+  '/static/camargo-bust.svg?v=beta344',
+  ...['capivara_king','emperor','governor','pirate','sailor',
+      'rafachess','camargo','bot_generic','gm_legend','erick','pedro']
+    .map(id => `/static/avatars/${id}.svg?v=beta344`),
+  ...['banner_rook','banner_king','banner_grandmaster']
+    .map(id => `/static/banners/${id}.svg?v=beta344`),
   // Beta 289 (fila Kids/ABC + 500#500): assets de ensino no precache
   // opcional -- Kids/ABC abrem offline na primeira visita, sem pesar
   // no install obrigatorio (falha de um nao derruba o shell).
-  '/static/capybara-learning.css?v=beta343',
-  '/static/capybara-kids.js?v=beta343',
-  '/static/capybara-abc.js?v=beta343',
+  '/static/capybara-learning.css?v=beta344',
+  '/static/capybara-kids.js?v=beta344',
+  '/static/capybara-abc.js?v=beta344',
   // Beta 295 (item 4): precache de i18n so do ingles (reserva).
   // Os 11 arquivos somavam ~1 MB na instalacao e anulavam o
   // carregamento por idioma da Beta 293. O idioma ativo entra via
   // mensagem da pagina (cache-i18n, abaixo) e os demais no cache
   // de runtime quando usados; ja baixado, troca offline funciona.
-  '/static/i18n/en.js?v=beta343',
+  '/static/i18n/en.js?v=beta344',
   // Beta 134 (500#472): puzzles/gambitos/estudos fora do shell — o
   // login nao baixa ~805 KB; entram no cache de runtime (/static/)
   // na primeira abertura de Estudos.
@@ -36,8 +50,50 @@ const APP_SHELL = [
   ...['wK','wQ','wR','wB','wN','wP','bK','bQ','bR','bB','bN','bP']
     .map(piece => `/static/pieces/${piece}.svg`),
   // Beta 295: previa premium offline
-  ...['emerald','ice','sunset','wood','candy','neon','pixel','gold','capy','meme','galaxy','magma','prism','penta_aurora','penta_nebula','penta_solar','penta_ocean','penta_ember','penta_frost','penta_prism','penta_void','penta_bloom','penta_storm']
-    .flatMap(skin => [`/static/skins/${skin}/wN.svg`, `/static/skins/${skin}/bQ.svg`])
+  ...['emerald','ice','sunset','wood','candy','neon','pixel','gold','capy','meme','galaxy','magma','prism','penta_aurora','penta_nebula','penta_solar','penta_ocean','penta_ember','penta_frost','penta_prism','penta_void','penta_bloom','penta_storm','rio','pantanal','cafe','carnaval','junina','sakura']
+    .flatMap(skin => [`/static/skins/${skin}/wN.svg?v=beta344`, `/static/skins/${skin}/bQ.svg?v=beta344`]),
+  // Ciclo 5 (arte): adesivos proprios + capas novas no precache
+  // opcional, versionados (cache novo; falha nao derruba o shell).
+  ...['capivara','camargo','cavalo','dama','peao','torre','penta']
+    .map(id => `/static/stickers/${id}.svg?v=beta344`),
+  // Ciclo 9 (arte): adesivo rei refeito.
+  ...['rei'].map(id => `/static/stickers/${id}.svg?v=beta344`),
+  ...['banner_caramelo','banner_oceano','banner_estacoes',
+      // Ciclo 6 (arte): capas refeitas/reenquadradas
+      'banner_mate','banner_pawn','banner_lava','banner_penta_aurora',
+      'banner_penta_ember','banner_penta_bloom','banner_penta_nebula',
+      'banner_penta_frost','banner_penta_ocean','banner_penta_prism',
+      'banner_penta_solar','banner_penta_storm','banner_penta_void',
+      // Ciclo 8 (arte): capa junina nova (as 13 antigas fora do
+      // precache seguem decisao pendente, nao entram aqui).
+      // Ciclo 9 (arte): capa sakura nova entra igual.
+      'banner_junina', 'banner_sakura']
+    .map(id => `/static/banners/${id}.svg?v=beta344`),
+  '/static/frames/frame_junina.svg?v=beta344',  // Ciclo 8 (arte)
+  // Ciclo 9 (arte): molduras refeitas + sakura nova.
+  ...['frame_bronze','frame_steel','frame_rio',
+      'frame_cafe','frame_sakura']
+    .map(id => `/static/frames/${id}.svg?v=beta344`),
+  // Ciclo 10 (arte): molduras penta refeitas.
+  ...['frame_penta_aurora','frame_penta_ember','frame_penta_prism',
+      'frame_penta_void','frame_penta_bloom','frame_penta_storm']
+    .map(id => `/static/frames/${id}.svg?v=beta344`),
+  // Ciclo 11 (arte): molduras penta restantes refeitas.
+  ...['frame_penta_nebula','frame_penta_ocean','frame_penta_frost',
+      'frame_penta_solar']
+    .map(id => `/static/frames/${id}.svg?v=beta344`),
+  // Ciclo 12 (arte): molduras classicas refeitas (motivo fora
+  // do rosto; marble legivel no claro). Minerais/vazios abaixo
+  // seguem c9/c6.
+  ...['frame_oak','frame_royal','frame_ruby','frame_emerald',
+      'frame_sapphire','frame_obsidian','frame_crown',
+      'frame_pantanal','frame_carnaval','frame_marble']
+    .map(id => `/static/frames/${id}.svg?v=beta344`),
+  ...['super_brilhante','brilhante','excelente','melhor','bom','ok',
+      'imprecisao','erro','gafe','capivara','livro']
+    .map(id => `/static/minerals/mineral_${id}.svg?v=beta344`),
+  ...['procurando','dormindo','tabuleiro','caixa','amigos']
+    .map(id => `/static/empty/empty_${id}.svg?v=beta344`)
 ];
 /* Beta 140 (500#500): teto do cache de runtime. Sem teto, cada
    skin/peca/avatar baixado ficava para sempre no aparelho. A poda
@@ -56,6 +112,10 @@ async function pruneRuntimeCache(cache) {
     // Beta 295 (item 4): idioma ja baixado nao sai na poda, senao a
     // troca offline quebra depois de baixar muita skin/peca.
     if (/^\/static\/i18n\/[a-z]{2}\.js$/.test(url.pathname)) continue;
+    // Ciclo 6: Estudos ja baixados nao saem na poda (offline nao
+    // quebra em silencio depois de baixar muita skin/avatar).
+    if (['/static/capybara-studies.js', '/static/capybara-puzzles.js',
+         '/static/capybara-gambits.js'].includes(url.pathname)) continue;
     if (await cache.delete(request)) excess -= 1;
   }
 }
@@ -102,7 +162,7 @@ self.addEventListener('message', event => {
   const data = event.data || {};
   if (data.type !== 'cache-i18n' || !I18N_LANGS.includes(data.lang)) return;
   const beta = (CACHE_NAME.match(/-v(\d+)$/) || [])[1];
-  const url = `/static/i18n/${data.lang}.js?v=beta${beta}`;
+  const url = `/static/i18n/${data.lang}.js?v=beta${beta}`;  // Mescla 344: cache uniforme beta344, igual a pagina/precache
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => cache.add(url))
@@ -137,14 +197,30 @@ self.addEventListener('fetch', event => {
       await cache.put('/', copy);
     }).catch(() => {});
     event.waitUntil(caching);
-    event.respondWith(
-      fetched
-        // Beta 140 (500#500): fallback offline so na raiz. Link de
-        // desafio/area logada offline nao vira a home disfarcada.
-        .catch(async () => url.pathname === '/'
-          ? ((await caches.match('/')) || Response.error())
-          : Response.error())
-    );
+    // Ciclo 2: navegacao da raiz com timeout de 3 s p/ o shell em cache
+    // (servidor acordando/rede pendurada nao deixa tela branca). O fetch
+    // nao e abortado: acorda o servidor e atualiza o shell p/ a proxima.
+    const fallback = async () => url.pathname === '/'
+      ? ((await caches.match('/')) || Response.error())
+      : Response.error();
+    if (url.pathname === '/') {
+      const timed = new Promise(resolve => {
+        let done = false;
+        const timer = setTimeout(async () => {
+          if (done) return;
+          const shell = await caches.match('/');
+          if (shell && !done) { done = true; resolve(shell); }
+        }, 3000);
+        fetched.then(response => {
+          if (!done) { done = true; clearTimeout(timer); resolve(response); }
+        }).catch(async () => {
+          if (!done) { done = true; clearTimeout(timer); resolve(await fallback()); }
+        });
+      });
+      event.respondWith(timed);
+    } else {
+      event.respondWith(fetched.catch(fallback));
+    }
     return;
   }
 
@@ -163,7 +239,13 @@ self.addEventListener('fetch', event => {
         // baixava de novo em segundo plano a cada abertura). Versao
         // velha/sem versao segue stale-while-revalidate abaixo.
         const currentBeta = (CACHE_NAME.match(/-v(\d+)$/) || [])[1];
-        if (cached && currentBeta && url.searchParams.get('v') === `beta${currentBeta}`) {
+        // Ciclo 4: asset alterado sem subir a beta usava sufixo de ciclo no ?v=;
+        // o sufixo de ciclo e a mesma versao p/ o hit sem rede (o
+        // precache novo ja trouxe o arquivo fresco na instalacao).
+        const assetVersion = url.searchParams.get('v') || '';
+        const isCurrentAsset = currentBeta
+          && new RegExp(`^beta${currentBeta}(c\\d+)?$`).test(assetVersion);
+        if (cached && isCurrentAsset) {
           finishBackground();
           return cached;
         }

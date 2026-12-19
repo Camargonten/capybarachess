@@ -2026,7 +2026,7 @@ def admin_api_resend_gift(gift_id: int):
         if revoked:
             conn.rollback()
             return revoked
-        gift = conn.execute("SELECT * FROM player_gifts WHERE id = ?", (gift_id,)).fetchone()
+        gift = conn.execute("SELECT id, recipient, gift_type, item_id, amount, status, expires_at FROM player_gifts WHERE id = ?", (gift_id,)).fetchone()
         if not gift:
             conn.rollback()
             return jsonify({'error': 'Presente não encontrado.'}), 404
@@ -2039,7 +2039,7 @@ def admin_api_resend_gift(gift_id: int):
                 "UPDATE player_gifts SET status = 'expired' WHERE id = ? "
                 "AND CAST(status AS TEXT) = 'pending'", (gift_id,))
             gift = conn.execute(
-                "SELECT * FROM player_gifts WHERE id = ?",
+                "SELECT id, recipient, gift_type, item_id, amount, status, expires_at FROM player_gifts WHERE id = ?",
                 (gift_id,)).fetchone()
         if str(gift['status'] or '').strip() != 'expired':
             conn.rollback()
@@ -2122,7 +2122,7 @@ def admin_api_cancel_gift(gift_id: int):
         if revoked:
             conn.rollback()
             return revoked
-        gift = conn.execute("SELECT * FROM player_gifts WHERE id = ?", (gift_id,)).fetchone()
+        gift = conn.execute("SELECT id, recipient, gift_type, item_id, amount, status, expires_at FROM player_gifts WHERE id = ?", (gift_id,)).fetchone()
         if not gift or str(gift['status'] or '').strip() != 'pending':
             conn.rollback()
             return jsonify({'error': 'Presente não está mais pendente.'}), 409

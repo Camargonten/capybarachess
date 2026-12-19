@@ -163,19 +163,19 @@ check((extra.get('weekly_report') or {}).get('messages') == 3,
       'relatorio semanal: 3 mensagens')
 check((extra.get('weekly_report') or {}).get('checkins') == 2,
       'relatorio semanal: 2 check-ins')
-check(n_sql == 35, f'membro quente: 35 SQL (veio {n_sql})')
+check(n_sql == 28, f'membro quente: 28 SQL (veio {n_sql})')  # Ciclo 4: cache identidades+fusões
 
-# 2) visitante: contagens zeradas no payload (Beta 138), 1 leitura fundida
+# 2) visitante: contagens zeradas no payload (Beta 138) sem calcular (Ciclo 13)
 visit = client('visit320t')
 r, n_sql, queries, _conn = counted(lambda: visit.get(f'/clubs/{cid}'))
 extra_v = (r.get_json(silent=True) or {}).get('extra') or {}
 check(r.status_code == 200, 'visitante: 200')
-check(sum(1 for q in queries if FUSED in q) == 1,
-      'visitante: UNION ALL fundida 1x')
+check(sum(1 for q in queries if FUSED in q) == 0,
+      'visitante: sem UNION ALL fundida (Ciclo 13 pula contagem zerada)')
 check((extra_v.get('weekly_report') or {}).get('messages') == 0
       and (extra_v.get('weekly_report') or {}).get('checkins') == 0,
       'visitante: relatorio zerado (Beta 138)')
-check(n_sql == 21, f'visitante: 21 SQL (veio {n_sql})')
+check(n_sql == 12, f'visitante: 12 SQL (veio {n_sql})')  # Ciclo 13: sem war_points/contagens zeradas  # Ciclo 4: cache identidades+fusões
 
 # 3) anônimo: 401 sem tocar o banco
 anon = app.test_client()
@@ -191,7 +191,7 @@ check(r.status_code == 200, 'clube vazio: 200')
 check((extra_e.get('weekly_report') or {}).get('messages') == 0
       and (extra_e.get('weekly_report') or {}).get('checkins') == 0,
       'clube vazio: semana 0/0')
-check(n_sql == 34, f'clube vazio: 34 SQL (veio {n_sql})')
+check(n_sql == 28, f'clube vazio: 28 SQL (veio {n_sql})')  # Ciclo 4
 
 # 5) chat50: 50 mensagens no total desbloqueia a conquista (total_n)
 cid50 = make_club(lider, 'Clube Chat50 320', 'lider320t')

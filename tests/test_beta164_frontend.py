@@ -195,7 +195,8 @@ for i, (ctx, sel, body) in enumerate(rules):
             else:
                 continue
             break
-check(anuladas == [('#beta-bottom-nav button', 'font-size')],
+check(anuladas == [('#beta-bottom-nav button', 'font-size'),
+                   ('#in-game-controls button', 'min-height')],  # Ciclo 5: override mesmo valor 44px
       'anuladas restantes: so a pinada pela Beta 161 %s' % (anuladas[:4],))
 
 # --- 2. Translate das skins: 36 regras -> 8, mapa identico ----------
@@ -231,8 +232,8 @@ check('.board-piece[data-piece="P"], .board-piece[data-piece="p"] '
       'translate base fica (zero da meme anula ele, nao e no-op)')
 
 # Seguranca intacta: nenhum JS/template alterado nesta frente.
-check(tpl.count('escapeHtml(') == 300, 'escapeHtml intacto (300, Beta 298: sino do desafio)')
-check(tpl.count('innerHTML') == 86, 'innerHTML auditado (86, Beta 298: faixa do link)')
+check(tpl.count('escapeHtml(') == 325, 'escapeHtml intacto (325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
+check(tpl.count('innerHTML') == 99, 'innerHTML auditado (99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
 
 # Integracao Beta 164 (300#11): consentimento de outro ritmo na tela,
 # desligado por padrao e enviado no join; frase nos 7 idiomas.

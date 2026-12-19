@@ -64,7 +64,7 @@ ESPERADAS = {
     'CLUB_WAR_RESPOND_RATE_LIMIT': (10, 2),
     'CLUB_WAR_CANCEL_RATE_LIMIT': (10, 2),
     'CLUB_WAR_MESSAGE_RATE_LIMIT': (30, 2),
-    'CLUB_WAR_DURATION_DEFAULT_HOURS': (24, 4),
+    'CLUB_WAR_DURATION_DEFAULT_HOURS': (24, 5),
     'CLUB_WAR_DURATION_MAX_HOURS': (168, 3),
     'CLUB_WAR_PENDING_TTL_HOURS': (48, 2),
     'CLUB_WAR_PENDING_FUTURE_TOLERANCE_MINUTES': (5, 2),
@@ -76,15 +76,15 @@ ESPERADAS = {
     'CLUB_WAR_WINNER_XP': (50, 2),
     'CLUB_WAR_DRAW_XP': (30, 2),
     'CLUB_WAR_LOSER_XP': (20, 2),
-    'CLUB_WAR_WIN_POINTS': (1.0, 5),
-    'CLUB_WAR_DRAW_POINTS': (0.5, 7),
+    'CLUB_WAR_WIN_POINTS': (1.0, 9),  # Ciclo 4: +2 contribution; Ciclo 12: +2 pagina de membros (section=members)
+    'CLUB_WAR_DRAW_POINTS': (0.5, 11),  # Ciclo 4: +2 contribution; Ciclo 12: +2 pagina de membros (section=members)
     'CLUB_WAR_PLAYER_GAME_CAP': (10, 3),
     'CLUB_WAR_MIN_PLIES': (10, 2),
     'CLUB_WAR_RESIGN_MIN_PLIES': (20, 2),
     'CLUB_WAR_MEMBER_STATS_LIMIT': (10, 2),
     'CLUB_WAR_MESSAGES_LIMIT': (30, 2),
     'CLUB_WAR_HISTORY_LIMIT': (12, 2),
-    'CLUB_WAR_HISTORY_PAYLOAD_LIMIT': (8, 2),
+    'CLUB_WAR_HISTORY_PAYLOAD_LIMIT': (8, 3),
     'CLUB_WAR_MESSAGE_MAX_CHARS': (400, 2),
 }
 for nome, (valor, usos) in ESPERADAS.items():

@@ -26,7 +26,9 @@ jobs:
         image: postgres:16
         env:
           POSTGRES_USER: capybara
-          POSTGRES_PASSWORD: capybara
+          # Ciclo 9 P1: mesma senha da DATABASE_URL do passo PG
+          # abaixo — divergentes, a bateria nem autenticava.
+          POSTGRES_PASSWORD: capybara-ci-only
           POSTGRES_DB: capybara_test
         ports:
           - 5432:5432
@@ -148,7 +150,31 @@ jobs:
           SECRET_KEY: ci-only-secret
           DATABASE_URL: postgresql://capybara:capybara-ci-only@localhost:5432/capybara_test
         run: |
-          for suite in tests/test_persistence.py tests/test_beta54_audit.py tests/test_beta58_audit.py tests/smoke_api.py; do
+          # Ciclo 9: test_ciclo8_back (Bermuda CAST) e
+          # test_ciclo9_back (esqueleto/fold, aceite de clube,
+          # is_member) entram na bateria — conjunto exato travado
+          # em tests/test_beta283_pg_ci.py (BATERIA).
+          # Ciclo 10: test_ciclo10_back (NUL, data impossivel,
+          # cura de missoes, ordem NULL, clamp int4) idem.
+          # Ciclo 11: test_ciclo11_back (esqueleto de clube, admin
+          # hibrido, fila x bloqueio, reservados, Cf/fold/404) idem.
+          # Ciclo 12: test_ciclo12_back (bloqueio desafio/convite/
+          # presente, perfil/clube UNION+secoes, overview missoes
+          # hibrido) idem.
+          # Ciclo 13: test_ciclo13_back (bloqueio entrada/chat
+          # clube, overview inventario sem JOIN, defer/section,
+          # modal) idem — 10 suites.
+          # Ciclo 14: test_ciclo14_back (offset/invisivel/bio/
+          # bloqueio pendentes, overview agg por bucket) idem
+          # — 11 suites.
+          # Ciclo 15: test_ciclo15_back (diploma com teto na
+          # meta, indices de clube, busca truncada, home ETag,
+          # DM assinatura) idem — 12 suites.
+          # Ciclo 16: test_ciclo16_back (state 1 reconstrucao,
+          # indices desafios/convites, immutable so 200/ciclo
+          # atual, invisivel mongol, plural reservado, bloqueio
+          # guerra, diploma CTE) idem — 13 suites.
+          for suite in tests/test_persistence.py tests/test_beta54_audit.py tests/test_beta58_audit.py tests/smoke_api.py tests/test_ciclo8_back.py tests/test_ciclo9_back.py tests/test_ciclo10_back.py tests/test_ciclo11_back.py tests/test_ciclo12_back.py tests/test_ciclo13_back.py tests/test_ciclo14_back.py tests/test_ciclo15_back.py tests/test_ciclo16_back.py; do
             name="$(basename "$suite" .py)"
             echo "== $name (PostgreSQL) =="
             python3 - <<'PYEOF'

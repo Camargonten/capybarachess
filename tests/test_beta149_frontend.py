@@ -187,6 +187,12 @@ class El {
   replaceChildren() { this.children = []; }
   addEventListener(type, fn) { this.listeners[type] = fn; }
 }
+// Ciclo 6: vazio ilustrado fora do bloco extraido (helper do template).
+function emptyStateNode(icon, text, rawText) {
+  const el = new El('div');
+  el.textContent = rawText ? text : localizeStaticPhrase(text);
+  return el;
+}
 const els = {};
 for (const id of ['toggle-direct-challenges-opt-out',
     'direct-challenges-opt-out-status', 'muted-users-summary',

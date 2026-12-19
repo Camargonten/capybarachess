@@ -1,0 +1,9 @@
+<!-- Capybara Chess: adesivo original (Ciclo 5). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="96" height="96" role="img" aria-label="Adesivo torre escudo"><path d="M48 3q14 0 24 8t15 20q6 12 5 24t-8 23q-7 11-19 15t-25 4q-13-1-22-9T6 66q-5-12-4-24T9 19Q17 8 30 5t18-2z" fill="#fff"/><circle cx="48" cy="48" r="39" fill="#fecaca"/>
+<path d="M24 16h13v10h22V16h13v24H24z" fill="#fff7ed" stroke="#7f1d1d" stroke-width="3.5" stroke-linejoin="round"/>
+<path d="M32 40h32l4 32H28z" fill="#fff7ed" stroke="#7f1d1d" stroke-width="3.5" stroke-linejoin="round"/>
+<rect x="22" y="72" width="52" height="11" rx="5" fill="#b91c1c" stroke="#7f1d1d" stroke-width="3.5"/>
+<path d="M36 48l8 5M60 48l-8 5" stroke="#7f1d1d" stroke-width="3.6" stroke-linecap="round"/>
+<circle cx="41" cy="56" r="3.2" fill="#7f1d1d"/><circle cx="55" cy="56" r="3.2" fill="#7f1d1d"/>
+<path d="M48 58q16 3 16 16 0 13-16 19-16-6-16-19 0-13 16-16z" fill="#2563eb" stroke="#facc15" stroke-width="4" stroke-linejoin="round"/>
+<path d="M48 63v25M36 72h24" stroke="#facc15" stroke-width="4"/></svg>

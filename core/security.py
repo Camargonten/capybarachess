@@ -554,6 +554,7 @@ class LoginThrottle:
             # senao o sprayer reseta o proprio teto logando na conta dele.
 
 login_throttle = LoginThrottle()
+recovery_throttle = LoginThrottle()  # Ciclo 2: separado do login
 
 def same_origin_guard():
     if request.method in {'GET', 'HEAD', 'OPTIONS'}:
@@ -585,6 +586,7 @@ def same_origin_guard():
 # o decorador central cobre todas sem cada rota precisar lembrar.
 _IP_BUCKET_SENSITIVE_ENDPOINTS = frozenset({
     'auth.change_password', 'auth.logout_all', 'auth.logout',
+    'auth.generate_recovery_code', 'auth.revoke_recovery_code',
     'user.reset_account', 'user.delete_account',
     'google_login', 'google_callback',
 })
@@ -655,7 +657,7 @@ def csrf_guard():
     # Beta 129 (500#31): logout isento — aba velha com token anterior a
     # restauracao remember nao conseguia sair (403). O same-origin
     # roda antes; logout_all/senha continuam exigindo token.
-    if request.endpoint in {'auth.login', 'auth.register', 'auth.logout', 'google_login', 'google_callback', 'csp_report'}:  # Beta 141 (500#48): relatorio CSP nao carrega token
+    if request.endpoint in {'auth.login', 'auth.register', 'auth.logout', 'auth.recovery_reset', 'google_login', 'google_callback', 'csp_report'}:  # Beta 141; Ciclo 2 reset publico
         return None
     if not session.get('username'):
         return None
@@ -678,6 +680,12 @@ _STATIC_GZIP_CACHE = {}
 _STATIC_GZIP_CACHE_LOCK = Lock()
 _STATIC_GZIP_CACHE_MAX = 64
 _STATIC_GZIP_EXTENSIONS = ('.js', '.css', '.svg')
+# Ciclo 16: maior sufixo beta<versao>cN ja emitido por alguma
+# classe de asset. Sobe junto do bump de cache de ciclo (ver
+# apply_security_headers); sufixo acima dele e futuro/forjado.
+# Mescla Beta 344: nenhum beta344cN emitido ainda -- teto resetado
+# p/ 0 (senao beta344c1..c15 ganhariam immutable antes de existir).
+_STATIC_CACHE_MAX_CYCLE = 0
 
 
 def _gzip_static_body(path, response, body):
@@ -761,9 +769,33 @@ def apply_security_headers(response):
         # cache curto para uma troca de arquivo não ficar presa 7 dias.
         # Beta 140: immutable so com ?v=beta<versao atual> — ?v= qualquer
         # (beta velha/forjada) nao congela o arquivo por 7 dias.
+        # Ciclo 15: o sufixo de ciclo beta339cN (assets tocados sem
+        # subir a beta) e a mesma versao — o SW ja trata assim
+        # (regex ^beta<versao>(c\d+)?$ em static/sw.js) e o servidor
+        # discordava, caindo p/ max-age=3600 e rebaixando o boot de
+        # hora em hora. Mesma regex aqui, nada alem dela: versao
+        # velha/forjada/sem ?v= segue no cache curto.
+        # Ciclo 16 (adversarial P3): immutable so em 200 de verdade
+        # e so ate o ciclo atual — erro/redirect/206/304 com
+        # ?v=beta339cN ganhava 7 dias sem revalidar (asset
+        # inexistente redireciona p/ '/' com immutable; pre-pedido
+        # envenenava a URL do cN futuro em cache compartilhado) e
+        # c16+/c999/c0 (nunca emitidos; maior emitido hoje e c15)
+        # tambem. Quem subir o sufixo de uma classe de asset p/
+        # cN novo sobe _STATIC_CACHE_MAX_CYCLE junto na mesma
+        # entrega, senao o asset novo fica no cache curto
+        # (fail-safe, nunca o contrario). Na Beta 344 o teto e 0:
+        # nenhum sufixo de ciclo emitido ainda.
         _beta = re.search(r'beta\.(\d+)', APP_VERSION or '')
-        _asset_version = f'beta{_beta.group(1)}' if _beta else None
-        if _asset_version and request.args.get('v') == _asset_version:
+        _versioned = re.fullmatch(
+            rf'beta{_beta.group(1)}(?:c(\d+))?',
+            request.args.get('v') or '') if _beta else None
+        _cycle = _versioned.group(1) if _versioned else None
+        if response.status_code == 200 and _versioned and (
+                _cycle is None or (
+                    len(_cycle) <= 2
+                    and _cycle == str(int(_cycle))
+                    and 1 <= int(_cycle) <= _STATIC_CACHE_MAX_CYCLE)):
             response.headers['Cache-Control'] = 'public, max-age=604800, immutable'
         else:
             response.headers['Cache-Control'] = 'public, max-age=3600'
@@ -913,19 +945,33 @@ _CONFUSABLE_MAP = {
 }
 
 # Nomes reservados na forma de esqueleto (mesma lista do cadastro/perfil).
+# Ciclo 11 (adversarial P2): nomes de equipe — num app em portugues
+# com criancas, "suporte"/"moderador" e o nome que o golpista quer.
+# Contas ja criadas com esses nomes nao sao tocadas (a regra so vale
+# p/ cadastro/troca/clube novo; reenviar o nome atual segue passando
+# onde a rota ja isenta reenvio).
 RESERVED_NAME_SKELETONS = frozenset({
     'admin', 'administrador', 'sistema', 'system', 'capybara',
     'conta excluída',
-    # Integracao final 4a rodada: esqueletos de equipe da outra
-    # frente (ciclos 11-16) que afetam o admin -- funcionario novo
-    # nao nasce 'suporte'/'moderador'/etc. (admin_api usa
-    # is_reserved_name) e jogador nao se cadastra com esses nicks.
-    # Regra de composto/leet/digito/plural da outra frente NAO veio:
-    # e reconciliacao do jogo, nao do painel. Conta antiga intacta.
+    # Esqueletos de equipe (ciclos 11-16; integracao final 4a
+    # rodada): funcionario novo nao nasce 'suporte'/'moderador'/
+    # etc. (admin_api usa is_reserved_name) e jogador nao se
+    # cadastra com esses nicks. Conta antiga intacta.
     'suporte', 'moderador', 'moderacao', 'moderação', 'mod',
-    'staff', 'equipe', 'oficial', 'ajuda', 'capivara', 'capivarao',
-    'capivarão',
+    'staff', 'equipe', 'oficial', 'ajuda', 'capivara',
+    'capivarao', 'capivarão',
 })
+# Ciclo 11: em nome composto (display/clube), token forte de equipe
+# em qualquer posicao tambem e imitacao ("Suporte Oficial",
+# "Capivara Oficial", "Moderacao Capybara"); token fraco so vale
+# sozinho ou colado na marca ("Equipe Capybara"), p/ nao barrar
+# "Equipe do Bairro"/"Ajuda no Xadrez".
+RESERVED_NAME_TOKENS = frozenset({
+    'admin', 'administrador', 'suporte', 'moderador', 'moderacao',
+    'moderação', 'staff', 'oficial',
+})
+RESERVED_BRAND_TOKENS = frozenset({'capybara', 'capivara'})
+RESERVED_BRAND_COMPANIONS = frozenset({'equipe', 'ajuda', 'mod'})
 # Prefixos reservados (bot do sistema e convidado gerado pelo servidor).
 RESERVED_NAME_PREFIXES = ('bot:', 'convidado_')
 
@@ -950,6 +996,125 @@ def confusable_skeleton(text) -> str:
     return ' '.join(unicodedata.normalize('NFC', mapped).split())
 
 
+def username_fold(text) -> str:
+    """Ciclo 9 (latencia): NFC+casefold do username, definicao unica.
+
+    E a forma gravada em users.username_fold (indice) e a sonda do
+    canonical/login: acento preservado, caixa dobrada com casefold
+    de verdade ('ß'->'ss', 'İ'->'i̇'), forma decomposta igual a
+    composta. Nao-texto vira '' (quem grava passa _as_text antes,
+    entao BLOB decodifica igual a varredura antiga)."""
+    if not isinstance(text, str):
+        return ''
+    return unicodedata.normalize('NFC', text).casefold()
+
+
+# Ciclo 12 (adversarial P3): variantes de imitacao do reservado —
+# leet (sup0rte/m0derador), digito no fim (suporte1/capybara1/MOD1),
+# colado camelCase ou minusculo (EquipeOficial/equipeoficial) e
+# pontilhado (s.u.p.o.r.t.e). So na comparacao de reservado: o
+# esqueleto de colisao NAO muda (ana1 e ana seguem contas distintas)
+# e "suportefan"/"suportefan11"/"Equipe do Bairro"/"moderno11"
+# seguem livres (fan nao e palavra do vocabulario reservado e
+# token fraco sozinho em composto continua livre).
+_RESERVED_LEET = str.maketrans({
+    '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't'})
+_RESERVED_GLUED_VOCAB = frozenset(
+    RESERVED_NAME_TOKENS | RESERVED_BRAND_TOKENS
+    | RESERVED_BRAND_COMPANIONS | {'capivarao'})
+# Ciclo 16 (adversarial P3): plural portugues do reservado passava
+# ('Moderadores'/'Suportes'/'Oficiais'/'Equipe Capybaras' -> 200 no
+# display e no cadastro) — a mesma imitacao do singular ja barrado.
+# Mapa explicito p/ a segmentacao colada (equipesoficial,
+# moderadoresoficiais); as variantes de token singularizam pela
+# regra geral abaixo. So na comparacao de reservado: conta antiga
+# nao e tocada e reenvio do nome atual segue isento onde a rota ja
+# isenta (display/tag/apelido); 'Equipes do Bairro'/'suportefan'/
+# 'moderno' seguem livres (token fraco sozinho nao barra).
+_RESERVED_PLURAL_TO_SINGULAR = {
+    'admins': 'admin', 'administradores': 'administrador',
+    'suportes': 'suporte', 'moderadores': 'moderador',
+    'moderacoes': 'moderacao', 'staffs': 'staff',
+    'oficiais': 'oficial', 'equipes': 'equipe', 'ajudas': 'ajuda',
+    'mods': 'mod', 'capybaras': 'capybara',
+    'capivaras': 'capivara', 'capivaroes': 'capivarao',
+    'sistemas': 'sistema', 'systems': 'system',
+}
+
+
+def _reserved_unaccent(text):
+    # Ciclo 13 (adversarial P3): acento latino nao descaracteriza
+    # o reservado ('suporte' com acento le-se Suporte). So nesta
+    # comparacao: o esqueleto de colisao segue preservando acento
+    # ('mariae' x 'mariae' com acento distintos).
+    return ''.join(ch for ch in unicodedata.normalize('NFKD', text)
+                   if unicodedata.category(ch) != 'Mn')
+
+
+def _reserved_singular_variants(token):
+    """Ciclo 16: singulares plausiveis de um token no plural
+    portugues (moderadores->moderador, suportes->suporte,
+    oficiais->oficial, moderacoes->moderacao, equipes->equipe).
+    Candidatos a mais nao barram nada sozinhos: so casam se o
+    singular for palavra reservada/marca/acompanhante."""
+    out = {token}
+    if len(token) > 4 and token.endswith('oes'):
+        out.add(token[:-3] + 'ao')
+    if len(token) > 4 and token.endswith('ais'):
+        out.add(token[:-3] + 'al')
+    if len(token) > 4 and token.endswith('es'):
+        out.add(token[:-2])
+    if len(token) > 3 and token.endswith('s'):
+        out.add(token[:-1])
+    return out
+
+
+def _reserved_token_variants(token):
+    """Formas comparaveis de um token: ele mesmo, sem digitos do
+    fim, com leet dobrado, singular do plural (ciclo 16) e sem
+    acento (combinacoes)."""
+    stripped = token.rstrip('0123456789')
+    base = {token, stripped, token.translate(_RESERVED_LEET),
+            stripped.translate(_RESERVED_LEET)}
+    # Singular tambem da forma sem acento: o plural com til
+    # vira 'moderacoes' -> 'moderacao' pela regra oes->ao.
+    base |= {singular for form in list(base)
+             + [_reserved_unaccent(form) for form in list(base)]
+             for singular in _reserved_singular_variants(form)}
+    return (base | {_reserved_unaccent(v) for v in base}) - {''}
+
+
+def _reserved_glued(token):
+    """Token colado que segmenta INTEIRO em palavras reservadas
+    (equipeoficial = equipe+oficial), com a mesma regra do
+    composto com separador: palavra forte em qualquer parte, ou
+    marca + acompanhante. Segmentacao parcial nao vale —
+    suportefan nao segmenta (fan fora do vocabulario)."""
+    # Programacao dinamica curta: token de nome tem teto pequeno.
+    # Ciclo 16: plural dentro do colado segmenta e normaliza p/ o
+    # singular (equipesoficial = equipes+oficial).
+    reachable = {0: [()]}
+    for start in range(len(token)):
+        for words in reachable.get(start, []):
+            for word in _RESERVED_GLUED_VOCAB | frozenset(
+                    _RESERVED_PLURAL_TO_SINGULAR):
+                if token.startswith(word, start):
+                    reachable.setdefault(
+                        start + len(word), []).append(
+                        words + (_RESERVED_PLURAL_TO_SINGULAR.get(
+                            word, word),))
+    for words in reachable.get(len(token), []):
+        if len(words) < 2:
+            continue
+        word_set = set(words)
+        if word_set & RESERVED_NAME_TOKENS:
+            return True
+        if word_set & RESERVED_BRAND_TOKENS and \
+                word_set & RESERVED_BRAND_COMPANIONS:
+            return True
+    return False
+
+
 def is_reserved_name(name, extra_names=()) -> bool:
     """Beta 137 (300#152): nome reservado numa regra só.
 
@@ -966,7 +1131,97 @@ def is_reserved_name(name, extra_names=()) -> bool:
     if skeleton in RESERVED_NAME_SKELETONS or \
             skeleton.startswith(RESERVED_NAME_PREFIXES):
         return True
-    return skeleton in {confusable_skeleton(extra) for extra in extra_names}
+    extra_skeletons = {confusable_skeleton(extra)
+                       for extra in extra_names}
+    if skeleton in extra_skeletons:
+        return True
+    # Ciclo 13: nome inteiro com acento ('mod'/'equipe' acentuados,
+    # 'capivarao' com til) casa o reservado sem acento.
+    if _reserved_unaccent(skeleton) in {
+            _reserved_unaccent(s)
+            for s in RESERVED_NAME_SKELETONS | extra_skeletons}:
+        return True
+    # Ciclo 12: quebra camelCase no texto cru ANTES do casefold do
+    # esqueleto ("EquipeOficial" -> equipe + oficial); o resto da
+    # tokenizacao segue sobre o esqueleto de cada pedaco.
+    raw = unicodedata.normalize('NFKC', name) if isinstance(
+        name, str) else ''
+    camel = ''.join(
+        (' ' + ch) if ch.isupper() and prev.islower() else ch
+        for prev, ch in zip(' ' + raw, raw))
+    pieces = [confusable_skeleton(piece) for piece in camel.split()]
+    # Ciclo 11: composto com token de equipe/marca (ver constantes).
+    # Token = trecho alfanumerico do esqueleto ("suporte_oficial" e
+    # "suporte-oficial" tambem); "suportefan" segue livre.
+    tokens = []
+    for piece in pieces or [skeleton]:
+        tokens.extend(
+            ''.join(ch if ch.isalnum() else ' '
+                    for ch in piece).split())
+    # Ciclo 16: nome inteiro composto no plural ('Contas
+    # Excluidas') casa o esqueleto reservado de varias palavras
+    # ('conta excluida') singularizando token a token.
+    if 1 < len(tokens) <= 4:
+        _joined = {()}
+        for token in tokens:
+            _cands = {_reserved_unaccent(singular)
+                      for form in (token, _reserved_unaccent(token))
+                      for singular in _reserved_singular_variants(form)}
+            _joined = {combo + (cand,) for combo in _joined
+                       for cand in _cands}
+        if {' '.join(combo) for combo in _joined} & {
+                _reserved_unaccent(s)
+                for s in RESERVED_NAME_SKELETONS | extra_skeletons}:
+            return True
+    # Ciclo 12: letras soltas seguidas soletram a palavra
+    # ("s.u.p.o.r.t.e", "m o d") — junta a sequencia como token
+    # extra, sem tirar os tokens originais da comparacao.
+    compact = ''.join(tokens)
+    run = []
+    for token in tokens + ['']:
+        if len(token) == 1:
+            run.append(token)
+        else:
+            if len(run) > 1:
+                tokens.append(''.join(run))
+            run = []
+    variants = set()
+    for token in tokens:
+        variants |= _reserved_token_variants(token)
+    # Compacto sem separadores: soletrado/pontilhado inteiro
+    # ("m o d", "s.u.p.o.r.t.e1") e colado de composto.
+    compact_variants = _reserved_token_variants(compact)
+    # Nome inteiro numa variante (suporte1, capybara1, sup0rte e
+    # extra do chamador com digito/leet, ex.: tag SUP1).
+    if compact_variants & (RESERVED_NAME_SKELETONS | extra_skeletons):
+        return True
+    if variants & RESERVED_NAME_TOKENS:
+        return True
+    if variants & RESERVED_BRAND_TOKENS and \
+            variants & RESERVED_BRAND_COMPANIONS:
+        return True
+    # Colado minusculo/camel ja quebrado acima: segmentacao
+    # inteira de qualquer token (e das variantes leet/digito).
+    return any(_reserved_glued(variant)
+               for variant in variants | compact_variants)
+
+
+# Ciclo 14 (adversarial P3): invisiveis FORA de Cf clonavam
+# display/apelido e duplicavam opcao de enquete (o esqueleto
+# confusavel mantem o caractere, entao o clone nao colidia com o
+# original): U+034F combining grapheme joiner (Mn), fillers
+# Hangul U+115F/U+1160/U+3164/U+FFA0 (Lo), U+2800 braille em
+# branco (So) e U+17B4/U+17B5 vogais inerentes Khmer (Mn).
+# Lista unica p/ nome e mensagem; U+180E ja e Cf, segue na
+# categoria. Reenvio de valor atual legado segue isento onde a
+# rota ja isenta (apelido/titulo/tag/settings).
+# Ciclo 16 (adversarial P3): seletores de variacao mongóis
+# U+180B/180C/180D/180F (Mn, invisiveis) faltavam na lista —
+# 'Beto Rei' + U+180B clonava o display sem colidir no
+# esqueleto. Mesma lista unica: nome e mensagem.
+_INVISIBLE_NON_CF = frozenset((
+    0x034F, 0x115F, 0x1160, 0x17B4, 0x17B5, 0x180B, 0x180C,
+    0x180D, 0x180F, 0x2800, 0x3164, 0xFFA0))
 
 
 def name_has_unsafe_chars(text) -> bool:
@@ -977,14 +1232,20 @@ def name_has_unsafe_chars(text) -> bool:
     selectors (U+FE00–FE0F e U+E0100–E01EF, que mudam o glifo sem
     mudar o texto) e excesso de marcas combinantes (zalgo: mais de
     3 seguidas ou mais de 6 no nome inteiro; acento legítimo usa
-    no máximo 2 por letra)."""
+    no máximo 2 por letra). Ciclo 14: tambem os invisiveis nao-Cf
+    de _INVISIBLE_NON_CF e controle Cc inteiro (quebra de linha/
+    controle em apelido, titulo e tag — display/bio/nome de clube
+    ja barravam ord < 32 na rota; aqui a regra fica unica p/ todo
+    nome de uma linha)."""
     if not isinstance(text, str):
         return True
     combining_run = 0
     combining_total = 0
     for ch in text:
         code = ord(ch)
-        if unicodedata.category(ch) == 'Cf':
+        if unicodedata.category(ch) in ('Cf', 'Cc'):
+            return True
+        if code in _INVISIBLE_NON_CF:
             return True
         if 0xFE00 <= code <= 0xFE0F or 0xE0100 <= code <= 0xE01EF:
             return True
@@ -995,6 +1256,40 @@ def name_has_unsafe_chars(text) -> bool:
                 return True
         else:
             combining_run = 0
+    return False
+
+
+def message_has_unsafe_chars(text) -> bool:
+    """Bidi/invisivel (Cf) em texto exibido a terceiros (Beta 131).
+
+    Equivalente ao name_has_unsafe_chars, mas p/ texto longo:
+    variation selector de emoji (U+FE0F) e acento combinante
+    legitimo passam, e o ZWJ (U+200D) de emoji composto
+    (familia/profissao) tambem, so entre caracteres visiveis.
+    O resto da categoria Cf (bidi, zero-width, soft hyphen,
+    word joiner, marca arabe) e recusado. Ciclo 11: definicao
+    unica aqui (antes so no social.py) p/ presente, textos de
+    clube e bug-report usarem a mesma regra dos chats."""
+    if not isinstance(text, str):
+        return True
+    # Ciclo 10 (P0 PG): NUL (Cc, nao Cf) passava e o PostgreSQL
+    # recusava a string no INSERT (500).
+    if '\x00' in text:
+        return True
+    for i, ch in enumerate(text):
+        if ch == '\u200d':
+            if 0 < i < len(text) - 1 and not text[i - 1].isspace() \
+                    and not text[i + 1].isspace():
+                continue
+            return True
+        if unicodedata.category(ch) == 'Cf':
+            return True
+        # Ciclo 14: mesma lista de invisiveis nao-Cf do nome
+        # (antes so U+034F/U+180E aqui; U+180E e Cf, acima).
+        # Cc segue fora: quebra de linha/tab em texto longo e
+        # legitima (chat multilinha), so NUL e recusado acima.
+        if ord(ch) in _INVISIBLE_NON_CF:
+            return True
     return False
 
 

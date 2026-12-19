@@ -66,6 +66,16 @@ for rel in BACKEND:
     for num, line in enumerate(
             open(os.path.join(ROOT, rel), encoding='utf-8'), 1):
         code = line.split('#', 1)[0]
+        # Ciclo 4: linha previa do /state pode nao trazer a coluna do
+        # perfil da classe (legado/pos-liquidacao) — checagem necessaria,
+        # nao coluna garantida pelo schema. So este sitio, por nome.
+        if "'online_profile_present' in row.keys()" in code:
+            continue
+        # Ciclo 13: falso positivo — _keys e a tupla de chaves da
+        # parte do extra (defer/section), nao row.keys() de linha
+        # do banco. So este sitio, por nome (precedente ciclo 4).
+        if 'for key in _keys if key in _extra' in code:
+            continue
         if COL_CHECK.search(code):
             col_checks.append(f'{rel}:{num}')
         if SELECT_STAR.search(code):

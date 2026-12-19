@@ -718,9 +718,47 @@ def settle_bermuda_pvp_rating(conn, game_id, classic_mode, white_user, black_use
 RATING_PRE_NOT_READ = object()
 
 
+def online_class_mode(time_initial, time_increment=0) -> str:
+    """Ciclo 2: classe online do ritmo, espelhando a liquidacao
+    (custom -> blitz, como settle_pvp_ratings). Fila/cabecalho e
+    liquidacao leem a MESMA classe."""
+    def _num(value):
+        if isinstance(value, bool):
+            return 0
+        try:
+            return max(0, int(float(value)))
+        except (TypeError, ValueError, OverflowError):
+            return 0
+    total = _num(time_initial) + 40 * _num(time_increment)
+    if total < 180:
+        return 'bullet'
+    if total < 600:
+        return 'blitz'
+    if total <= 1800:
+        return 'rapid'
+    return 'blitz'
+
+
+def online_profile_rating(conn, username, mode, mirror_rating,
+                          mirror_calib2=0):
+    """Rating/calib da classe; sem perfil, o espelho (fallback = seed
+    que a liquidacao usaria). Nao escreve em caminho quente."""
+    if mode not in ('bullet', 'blitz', 'rapid'):
+        return mirror_rating, mirror_calib2
+    row = conn.execute(
+        "SELECT rating, calib2_games FROM online_profiles "
+        "WHERE CAST(username AS TEXT) = ? AND CAST(mode AS TEXT) = ?",
+        (_as_text(username), mode)).fetchone()
+    if not row:
+        return mirror_rating, mirror_calib2
+    return (_safe_int(row['rating'], mirror_rating) or mirror_rating,
+            max(0, _safe_int(row['calib2_games'], 0)))
+
+
 def describe_ratings(conn, game_type, classic_mode, bot_number, bot_rating, white_user, black_user, current_user,
                      pre_user=RATING_PRE_NOT_READ, pre_opp_user=RATING_PRE_NOT_READ,
-                     pre_profile=RATING_PRE_NOT_READ, pre_opp_profile=RATING_PRE_NOT_READ):
+                     pre_profile=RATING_PRE_NOT_READ, pre_opp_profile=RATING_PRE_NOT_READ,
+                     online_mode=''):
     """Ratings que o cabeçalho da partida deve mostrar para quem está jogando."""
     if current_user not in (white_user, black_user):
         return {}
@@ -780,9 +818,50 @@ def describe_ratings(conn, game_type, classic_mode, bot_number, bot_rating, whit
     # dispensa o SELECT separado; sem ela, o SELECT legado de sempre.
     opp_row = (pre_opp_user if pre_opp_user is not RATING_PRE_NOT_READ
                else conn.execute("SELECT rating FROM users WHERE CAST(username AS TEXT) = ?", (opponent,)).fetchone()) if opponent else None
+    opp_rating = ((max(MIN_RATING, min(MAX_RATING, _safe_int(opp_row['rating'], INITIAL_RATING) or INITIAL_RATING))) if opp_row else None)
+    # Ciclo 2: cabecalho PvP mostra o rating DA CLASSE da partida
+    # (antes: espelho da ultima classe jogada). Sem perfil da classe,
+    # fallback = espelho (seed da liquidacao).
+    # Ciclo 4: se as linhas previas ja trazem o perfil da classe
+    # (subqueries escalares da leitura do cabecalho no /state),
+    # nenhum SQL novo; sem a coluna (pos-liquidacao, gemea, conta
+    # ausente) vale a consulta de sempre, 1 SQL p/ os dois lados.
+    if online_mode in ('bullet', 'blitz', 'rapid'):
+        def _preloaded(row):
+            return (row is not None
+                    and 'online_profile_present' in row.keys())
+        if _preloaded(user) and (opp_row is not None
+                                 and _preloaded(opp_row)
+                                 or not opponent):
+            _prof = {}
+            if _safe_int(user['online_profile_present'], 0):
+                _prof[current_user] = {
+                    'rating': user['online_rating'],
+                    'calib2_games': user['online_calib2_games']}
+            if opponent and _safe_int(
+                    opp_row['online_profile_present'], 0):
+                _prof[opponent] = {
+                    'rating': opp_row['online_rating'],
+                    'calib2_games': opp_row['online_calib2_games']}
+        else:
+            _prof = {}
+            for _r in conn.execute(
+                    "SELECT username, rating, calib2_games FROM online_profiles "
+                    "WHERE CAST(username AS TEXT) IN (?, ?) AND CAST(mode AS TEXT) = ?",
+                    (current_user, opponent, online_mode)).fetchall():
+                _prof.setdefault(_as_text(_r['username']), _r)
+        if current_user in _prof:
+            my_rating = max(MIN_RATING, min(MAX_RATING,
+                _safe_int(_prof[current_user]['rating'], my_rating) or my_rating))
+            calibrating = max(0, _safe_int(
+                _prof[current_user]['calib2_games'], 0)) < CALIB2_GAMES
+        if opponent in _prof:
+            opp_rating = max(MIN_RATING, min(MAX_RATING,
+                _safe_int(_prof[opponent]['rating'], opp_rating or INITIAL_RATING)
+                or (opp_rating or INITIAL_RATING)))
     return {
-        "kind": "online", "mode": "", "my_rating": my_rating,
-        "opp_rating": ((max(MIN_RATING, min(MAX_RATING, _safe_int(opp_row['rating'], INITIAL_RATING) or INITIAL_RATING))) if opp_row else None),
+        "kind": "online", "mode": online_mode if online_mode in ('bullet', 'blitz', 'rapid') else "",
+        "my_rating": my_rating, "opp_rating": opp_rating,
         "calibrating": calibrating,
     }
 
@@ -794,7 +873,11 @@ def get_rating_summary(conn, game_id, username, prefer_kind=None):
     # recente primeiro (e kind como desempate).
     rows = conn.execute(
         "SELECT kind, mode, old_rating, new_rating, delta, phase, step, total FROM game_rating_results "
-        "WHERE CAST(game_id AS TEXT) = ? AND CAST(username AS TEXT) = ? ORDER BY created_at DESC, kind ASC",
+        # Ciclo 10: (created_at IS NULL) ASC = NULL por ultimo no
+        # DESC, como no SQLite; sem o termo o PG escolhia o resumo
+        # sem data como o mais recente.
+        "WHERE CAST(game_id AS TEXT) = ? AND CAST(username AS TEXT) = ? "
+        "ORDER BY (created_at IS NULL) ASC, created_at DESC, kind ASC",
         (_as_text(game_id), _as_text(username))  # Beta 116: registro em BLOB aparece no resumo
     ).fetchall()
     if not rows:

@@ -196,6 +196,12 @@ class El {
   replaceChildren() { this.children = []; }
   addEventListener(type, fn) { this.listeners[type] = fn; }
 }
+// Ciclo 6: vazio ilustrado fora do bloco extraido (helper do template).
+function emptyStateNode(icon, text, rawText) {
+  const el = new El('div');
+  el.textContent = rawText ? text : localizeStaticPhrase(text);
+  return el;
+}
 const els = {};
 for (const id of ['toggle-presence-invisible', 'presence-invisible-status',
     'account-sessions-list', 'account-sessions-status',
@@ -221,6 +227,9 @@ const confirmCalls = [];
 function uiConfirm(msg, opts) { confirmCalls.push([msg, opts]); return confirmImpl(msg, opts); }
 const cleared = [];
 function clearUserLocalData(u) { cleared.push(u); }
+function clearAccountCaches() {}  // Ciclo 7: DM/cache entre contas
+function publishAuthPing() {}  // Ciclo 7: ping entre abas
+function resetLearningModules() {}  // Ciclo 7: reset Estudos/Kids/ABC
 let reloads = 0;
 const location = { reload() { reloads++; } };
 let fetchImpl = async () => { throw new Error('fetch nao programado'); };

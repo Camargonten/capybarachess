@@ -125,7 +125,8 @@ r, sql_n, queries = counted(lambda: ana.get('/missions'))
 j = r.get_json() or {}
 by_id = missions_by_id(j)
 check(r.status_code == 200, 'missoes abrem p/ conta nova')
-check(sql_n <= 30, f'/missions 1a carga: {sql_n} SQL (Beta 300: 42)')
+# Ciclo 7: claim_all_summary soma diplomas (+2 SQL medidos).
+check(sql_n <= 31, f'/missions 1a carga: {sql_n} SQL (Beta 300: 42; ciclo 7: resumo +2)')
 check(len(per_row_selects(queries)) == 0,
       f'SELECT por missao rating_peak: {len(per_row_selects(queries))} (300: 16)')
 check(len(batched_selects(queries)) == 1,
@@ -141,9 +142,9 @@ check(all(by_id[m]['progress'] == 400 and by_id[m]['completed'] == 0
 
 # quente: sem escrita nenhuma (peek sincronizado)
 r, sql_n, queries = counted(lambda: ana.get('/missions'))
-check(r.status_code == 200 and sql_n <= 8
+check(r.status_code == 200 and sql_n <= 10  # Ciclo 7: resumo +2 SQL
       and not mission_updates(queries) and not award_inserts(queries),
-      f'carga quente sem escrita: {sql_n} SQL (Beta 300: 6)')
+      f'carga quente sem escrita: {sql_n} SQL (Beta 300: 6; ciclo 7: resumo +2)')
 
 # --- 2. falta outra missao, rating_peak ja sincronizado: so reler ---
 with get_db() as conn:
@@ -167,7 +168,7 @@ with get_db() as conn:
 r, sql_n, queries = counted(lambda: bia.get('/missions'))
 by_id = missions_by_id(r.get_json() or {})
 check(r.status_code == 200, 'missoes abrem com rating alto')
-check(sql_n <= 46, f'/missions rating 2100: {sql_n} SQL (Beta 300: 58)')
+check(sql_n <= 47, f'/missions rating 2100: {sql_n} SQL (Beta 300: 58; ciclo 7: resumo +2)')
 check(len(per_row_selects(queries)) == 0 and len(batched_selects(queries)) == 1,
       'rating alto: leitura em lote unica')
 check(all(by_id[m]['completed'] == 1 and by_id[m]['progress'] == by_id[m]['target']

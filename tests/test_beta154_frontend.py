@@ -51,8 +51,10 @@ regra_toast = ('body.beta-focus #connection-toast { bottom: '
                'calc(150px + env(safe-area-inset-bottom, 0px)); }')
 check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
-# Guia do tutorial Camargo (Beta 152) intacto.
-check('tutorial-camargo' in tpl and 'Beta 152' in tpl,
+# Guia Camargo (Beta 152) no #guide-tour; tela morta removida Ciclo 4.
+check('id="guide-tour"' in tpl and 'class="camargo-guide-svg"' in tpl
+      and 'id="tutorial-screen"' not in tpl
+      and 'tutorial-camargo' not in tpl,
       'guia Camargo do tutorial presente')
 
 # --- 1. Metadados 10px -> 12px ------------------------------------------
@@ -61,7 +63,7 @@ esperados = [
     '${escapeHtml(details || gameRecord.status)}</span>',
     'bg-amber-600/60 text-amber-200 font-bold shrink-0">'
     "${escapeHtml(localizeStaticPhrase('Você'))}",
-    'bg-red-600 font-bold shrink-0">${escapeHtml(player.seal)}',
+    'bg-red-600 font-bold text-white shrink-0">${escapeHtml(player.seal)}',  # Ciclo 4: contraste
     '<span class="text-xs text-slate-400">'
     '${escapeHtml(player.formatted_id)}',
     '<span class="block text-xs text-slate-400">Elo FIDE</span>',

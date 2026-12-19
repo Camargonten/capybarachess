@@ -38,17 +38,17 @@
   };
 
   var GAMBIT_TEXT = {
-    pt: { daily: 'Puzzle do dia', dailySub: 'Um desafio novo todo dia', reviewed: 'Exercício revisado: não conta no progresso.', alternative: 'Outro lance forte! O motor confirma que ele também é bom.', checking: 'Verificando com o motor...', title: 'Estudos de gambitos', subtitle: '10 gambitos · lição com o Camargo · 50 exercícios de cada', back: 'Gambitos', previous: 'Anterior', next: 'Próximo', repeat: 'Repetir agora', exercises: 'Exercícios', lesson: 'Ver lição', variants: 'Variantes e subvariantes', findMove: 'Encontre o lance', repeatPrompt: 'Sua vez: repita a ordem ensinada', watch: 'Olha só como se joga. Toque em Próximo.', lessonDone: 'Você repetiu certinho! Agora os exercícios.', exerciseDone: 'Exercício resolvido!', of: 'de', exercise: 'Exercício', withWhite: 'com as brancas', withBlack: 'com as pretas', move: 'Lance' },
-    en: { daily: 'Puzzle of the day', dailySub: 'A new challenge every day', reviewed: 'Reviewed exercise: it does not count toward progress.', alternative: 'Another strong move! The engine confirms it is also good.', checking: 'Checking with the engine...', title: 'Gambit studies', subtitle: '10 gambits · lesson with Camargo · 50 exercises each', back: 'Gambits', previous: 'Previous', next: 'Next', repeat: 'Repeat now', exercises: 'Exercises', lesson: 'View lesson', variants: 'Variants and sub-variants', findMove: 'Find the move', repeatPrompt: 'Your turn: repeat the order you learned', watch: 'Watch how it is played. Tap Next.', lessonDone: 'You repeated it perfectly! Now the exercises.', exerciseDone: 'Exercise solved!', of: 'of', exercise: 'Exercise', withWhite: 'with White', withBlack: 'with Black', move: 'Move' },
-    es: { daily: 'Puzzle del día', dailySub: 'Un desafío nuevo cada día', reviewed: 'Ejercicio repasado: no cuenta para el progreso.', alternative: '¡Otra jugada fuerte! El motor confirma que también es buena.', checking: 'Verificando con el motor...', title: 'Estudios de gambitos', subtitle: '10 gambitos · lección con Camargo · 50 ejercicios de cada uno', back: 'Gambitos', previous: 'Anterior', next: 'Siguiente', repeat: 'Repetir ahora', exercises: 'Ejercicios', lesson: 'Ver lección', variants: 'Variantes y subvariantes', findMove: 'Encuentra la jugada', repeatPrompt: 'Tu turno: repite el orden enseñado', watch: 'Mira cómo se juega. Toca Siguiente.', lessonDone: '¡Lo repetiste perfecto! Ahora los ejercicios.', exerciseDone: '¡Ejercicio resuelto!', of: 'de', exercise: 'Ejercicio', withWhite: 'con blancas', withBlack: 'con negras', move: 'Jugada' },
-    fr: { daily: 'Puzzle du jour', dailySub: 'Un nouveau défi chaque jour', reviewed: 'Exercice revu : ne compte pas dans la progression.', alternative: 'Un autre bon coup ! Le moteur confirme qu’il est fort aussi.', checking: 'Vérification avec le moteur...', title: 'Études de gambits', subtitle: '10 gambits · leçon avec Camargo · 50 exercices chacun', back: 'Gambits', previous: 'Précédent', next: 'Suivant', repeat: 'Répéter', exercises: 'Exercices', lesson: 'Voir la leçon', variants: 'Variantes et sous-variantes', findMove: 'Trouve le coup', repeatPrompt: 'À toi : répète l’ordre appris', watch: 'Regarde comment ça se joue. Touche Suivant.', lessonDone: 'Parfaitement répété ! Place aux exercices.', exerciseDone: 'Exercice résolu !', of: 'sur', exercise: 'Exercice', withWhite: 'avec les blancs', withBlack: 'avec les noirs', move: 'Coup' },
-    ru: { daily: 'Задача дня', dailySub: 'Новый вызов каждый день', reviewed: 'Упражнение повторено: в прогресс не засчитывается.', alternative: 'Другой сильный ход! Движок подтверждает, что он тоже хорош.', checking: 'Проверяю движком...', title: 'Изучение гамбитов', subtitle: '10 гамбитов · урок с Камарго · по 50 упражнений', back: 'Гамбиты', previous: 'Назад', next: 'Далее', repeat: 'Повторить', exercises: 'Упражнения', lesson: 'Урок', variants: 'Варианты и подварианты', findMove: 'Найдите ход', repeatPrompt: 'Ваш ход: повторите изученный порядок', watch: 'Смотрите, как это играется. Нажмите Далее.', lessonDone: 'Отлично повторили! Теперь упражнения.', exerciseDone: 'Упражнение решено!', of: 'из', exercise: 'Упражнение', withWhite: 'белыми', withBlack: 'чёрными', move: 'Ход' },
-    de: { daily: 'Puzzle des Tages', dailySub: 'Jeden Tag eine neue Herausforderung', reviewed: 'Übung wiederholt: zählt nicht zum Fortschritt.', alternative: 'Ein anderer starker Zug! Die Engine bestätigt, dass er ebenfalls gut ist.', checking: 'Prüfe mit der Engine...', title: 'Gambit-Studien', subtitle: '10 Gambits · Lektion mit Camargo · je 50 Übungen', back: 'Gambits', previous: 'Zurück', next: 'Weiter', repeat: 'Jetzt wiederholen', exercises: 'Übungen', lesson: 'Lektion ansehen', variants: 'Varianten und Untervarianten', findMove: 'Finde den Zug', repeatPrompt: 'Du bist dran: wiederhole die gelernte Reihenfolge', watch: 'Schau zu, wie es gespielt wird. Tippe auf Weiter.', lessonDone: 'Perfekt wiederholt! Jetzt die Übungen.', exerciseDone: 'Übung gelöst!', of: 'von', exercise: 'Übung', withWhite: 'mit Weiß', withBlack: 'mit Schwarz', move: 'Zug' },
-    hi: { daily: 'आज का पज़ल', dailySub: 'हर दिन एक नई चुनौती', reviewed: 'अभ्यास दोहराया गया: प्रगति में नहीं गिना जाएगा।', alternative: 'एक और मज़बूत चाल! इंजन पुष्टि करता है कि यह भी अच्छी है।', checking: 'इंजन से जाँच हो रही है...', title: 'गैम्बिट अध्ययन', subtitle: '10 गैम्बिट · कामार्गो के साथ पाठ · हर एक के 50 अभ्यास', back: 'गैम्बिट', previous: 'पिछला', next: 'अगला', repeat: 'अभी दोहराओ', exercises: 'अभ्यास', lesson: 'पाठ देखें', variants: 'वेरिएंट और उप-वेरिएंट', findMove: 'चाल खोजो', repeatPrompt: 'तुम्हारी बारी: सीखा क्रम दोहराओ', watch: 'देखो कैसे खेला जाता है। अगला दबाओ।', lessonDone: 'बिल्कुल सही दोहराया! अब अभ्यास।', exerciseDone: 'अभ्यास हल हो गया!', of: 'में से', exercise: 'अभ्यास', withWhite: 'सफ़ेद से', withBlack: 'काले से', move: 'चाल' },
-    zh: { daily: '每日一题', dailySub: '每天一个新挑战', reviewed: '复习练习：不计入进度。', alternative: '另一个强招！引擎确认它也不错。', checking: '正在用引擎检查...', title: '弃兵学习', subtitle: '10 个弃兵 · Camargo 的课程 · 每个 50 个练习', back: '弃兵', previous: '上一个', next: '下一个', repeat: '立即重复', exercises: '练习', lesson: '查看课程', variants: '变化与子变化', findMove: '找出这一步', repeatPrompt: '轮到你：重复学到的次序', watch: '看它怎么下。点下一个。', lessonDone: '重复得完全正确！现在做练习。', exerciseDone: '练习完成！', of: '共', exercise: '练习', withWhite: '执白', withBlack: '执黑', move: '着法' },
-    uk: { daily: 'Задача дня', dailySub: 'Щодня новий виклик', reviewed: 'Повторна вправа: у прогрес не зараховується.', alternative: 'Інший сильний хід! Движок підтверджує, що він теж добрий.', checking: 'Перевіряю движком...', title: 'Вивчення гамбітів', subtitle: '10 гамбітів · урок із Камарго · по 50 вправ', back: 'Гамбіти', previous: 'Назад', next: 'Далі', repeat: 'Повторити зараз', exercises: 'Вправи', lesson: 'Переглянути урок', variants: 'Варіанти та підваріанти', findMove: 'Знайдіть хід', repeatPrompt: 'Ваш хід: повторіть вивчений порядок', watch: 'Дивіться, як це грається. Натисніть «Далі».', lessonDone: 'Повторили ідеально! Тепер вправи.', exerciseDone: 'Вправу розв’язано!', of: 'з', exercise: 'Вправа', withWhite: 'білими', withBlack: 'чорними', move: 'Хід' },
-    tr: { daily: 'Günün sorusu', dailySub: 'Her gün yeni bir meydan okuma', reviewed: 'Gözden geçirme alıştırması: ilerlemeye sayılmaz.', alternative: 'Güçlü başka bir hamle! Motor da iyi olduğunu onaylıyor.', checking: 'Motorla kontrol ediliyor...', title: 'Gambit çalışmaları', subtitle: '10 gambit · Camargo ile ders · her birinde 50 alıştırma', back: 'Gambitler', previous: 'Önceki', next: 'Sonraki', repeat: 'Şimdi tekrarla', exercises: 'Alıştırmalar', lesson: 'Dersi gör', variants: 'Varyantlar ve alt varyantlar', findMove: 'Hamleyi bul', repeatPrompt: 'Sıra sende: öğrendiğin sırayı tekrarla', watch: 'Nasıl oynandığına bak. Sonrakine dokun.', lessonDone: 'Tam doğru tekrarladın! Şimdi alıştırmalar.', exerciseDone: 'Alıştırma çözüldü!', of: 'içinden', exercise: 'Alıştırma', withWhite: 'beyazla', withBlack: 'siyahla', move: 'Hamle' },
-    ar: { daily: 'مشكلة اليوم', dailySub: 'تحدٍّ جديد كل يوم', reviewed: 'تمرين مراجعة: لا يُحسب في التقدم.', alternative: 'نقلة قوية أخرى! يؤكد المحرك أنها جيدة أيضًا.', checking: 'يتم التحقق بالمحرك...', title: 'دراسات الغامبت', subtitle: '10 غامبت · درس مع كامارغو · 50 تمرينًا لكلٍّ منها', back: 'الغامبت', previous: 'السابق', next: 'التالي', repeat: 'كرّر الآن', exercises: 'التمارين', lesson: 'عرض الدرس', variants: 'التفرعات والتفرعات الفرعية', findMove: 'ابحث عن النقلة', repeatPrompt: 'دورك: كرّر الترتيب الذي تعلمته', watch: 'شاهد كيف تُلعب. اضغط التالي.', lessonDone: 'كرّرتها بإتقان! الآن التمارين.', exerciseDone: 'تم حل التمرين!', of: 'من', exercise: 'التمرين', withWhite: 'بالأبيض', withBlack: 'بالأسود', move: 'نقلة' },
+    pt: { daily: 'Puzzle do dia', dailySub: 'Um desafio novo todo dia', reviewed: 'Exercício revisado: não conta no progresso.', alternative: 'Outro lance forte! O motor confirma que ele também é bom.', checking: 'Verificando com o motor...', offlineJudge: 'Sem conexão para conferir esse lance. Tente o lance da lição ou volte com internet.', title: 'Estudos de gambitos', subtitle: '10 gambitos · lição com o Camargo · 50 exercícios de cada', back: 'Gambitos', previous: 'Anterior', next: 'Próximo', repeat: 'Repetir agora', exercises: 'Exercícios', lesson: 'Ver lição', variants: 'Variantes e subvariantes', findMove: 'Encontre o lance', repeatPrompt: 'Sua vez: repita a ordem ensinada', watch: 'Olha só como se joga. Toque em Próximo.', lessonDone: 'Você repetiu certinho! Agora os exercícios.', exerciseDone: 'Exercício resolvido!', of: 'de', exercise: 'Exercício', withWhite: 'com as brancas', withBlack: 'com as pretas', move: 'Lance' },
+    en: { daily: 'Puzzle of the day', dailySub: 'A new challenge every day', reviewed: 'Reviewed exercise: it does not count toward progress.', alternative: 'Another strong move! The engine confirms it is also good.', checking: 'Checking with the engine...', offlineJudge: 'No connection to check this move. Try the lesson move or come back online.', title: 'Gambit studies', subtitle: '10 gambits · lesson with Camargo · 50 exercises each', back: 'Gambits', previous: 'Previous', next: 'Next', repeat: 'Repeat now', exercises: 'Exercises', lesson: 'View lesson', variants: 'Variants and sub-variants', findMove: 'Find the move', repeatPrompt: 'Your turn: repeat the order you learned', watch: 'Watch how it is played. Tap Next.', lessonDone: 'You repeated it perfectly! Now the exercises.', exerciseDone: 'Exercise solved!', of: 'of', exercise: 'Exercise', withWhite: 'with White', withBlack: 'with Black', move: 'Move' },
+    es: { daily: 'Puzzle del día', dailySub: 'Un desafío nuevo cada día', reviewed: 'Ejercicio repasado: no cuenta para el progreso.', alternative: '¡Otra jugada fuerte! El motor confirma que también es buena.', checking: 'Verificando con el motor...', offlineJudge: 'Sin conexión para revisar esta jugada. Prueba la jugada de la lección o vuelve con internet.', title: 'Estudios de gambitos', subtitle: '10 gambitos · lección con Camargo · 50 ejercicios de cada uno', back: 'Gambitos', previous: 'Anterior', next: 'Siguiente', repeat: 'Repetir ahora', exercises: 'Ejercicios', lesson: 'Ver lección', variants: 'Variantes y subvariantes', findMove: 'Encuentra la jugada', repeatPrompt: 'Tu turno: repite el orden enseñado', watch: 'Mira cómo se juega. Toca Siguiente.', lessonDone: '¡Lo repetiste perfecto! Ahora los ejercicios.', exerciseDone: '¡Ejercicio resuelto!', of: 'de', exercise: 'Ejercicio', withWhite: 'con blancas', withBlack: 'con negras', move: 'Jugada' },
+    fr: { daily: 'Puzzle du jour', dailySub: 'Un nouveau défi chaque jour', reviewed: 'Exercice revu : ne compte pas dans la progression.', alternative: 'Un autre bon coup ! Le moteur confirme qu’il est fort aussi.', checking: 'Vérification avec le moteur...', offlineJudge: 'Pas de connexion pour vérifier ce coup. Essaie le coup de la leçon ou reviens en ligne.', title: 'Études de gambits', subtitle: '10 gambits · leçon avec Camargo · 50 exercices chacun', back: 'Gambits', previous: 'Précédent', next: 'Suivant', repeat: 'Répéter', exercises: 'Exercices', lesson: 'Voir la leçon', variants: 'Variantes et sous-variantes', findMove: 'Trouve le coup', repeatPrompt: 'À toi : répète l’ordre appris', watch: 'Regarde comment ça se joue. Touche Suivant.', lessonDone: 'Parfaitement répété ! Place aux exercices.', exerciseDone: 'Exercice résolu !', of: 'sur', exercise: 'Exercice', withWhite: 'avec les blancs', withBlack: 'avec les noirs', move: 'Coup' },
+    ru: { daily: 'Задача дня', dailySub: 'Новый вызов каждый день', reviewed: 'Упражнение повторено: в прогресс не засчитывается.', alternative: 'Другой сильный ход! Движок подтверждает, что он тоже хорош.', checking: 'Проверяю движком...', offlineJudge: 'Нет соединения, чтобы проверить этот ход. Попробуйте ход из урока или вернитесь с интернетом.', title: 'Изучение гамбитов', subtitle: '10 гамбитов · урок с Камарго · по 50 упражнений', back: 'Гамбиты', previous: 'Назад', next: 'Далее', repeat: 'Повторить', exercises: 'Упражнения', lesson: 'Урок', variants: 'Варианты и подварианты', findMove: 'Найдите ход', repeatPrompt: 'Ваш ход: повторите изученный порядок', watch: 'Смотрите, как это играется. Нажмите Далее.', lessonDone: 'Отлично повторили! Теперь упражнения.', exerciseDone: 'Упражнение решено!', of: 'из', exercise: 'Упражнение', withWhite: 'белыми', withBlack: 'чёрными', move: 'Ход' },
+    de: { daily: 'Puzzle des Tages', dailySub: 'Jeden Tag eine neue Herausforderung', reviewed: 'Übung wiederholt: zählt nicht zum Fortschritt.', alternative: 'Ein anderer starker Zug! Die Engine bestätigt, dass er ebenfalls gut ist.', checking: 'Prüfe mit der Engine...', offlineJudge: 'Keine Verbindung, um diesen Zug zu prüfen. Versuche den Lektionszug oder komm mit Internet zurück.', title: 'Gambit-Studien', subtitle: '10 Gambits · Lektion mit Camargo · je 50 Übungen', back: 'Gambits', previous: 'Zurück', next: 'Weiter', repeat: 'Jetzt wiederholen', exercises: 'Übungen', lesson: 'Lektion ansehen', variants: 'Varianten und Untervarianten', findMove: 'Finde den Zug', repeatPrompt: 'Du bist dran: wiederhole die gelernte Reihenfolge', watch: 'Schau zu, wie es gespielt wird. Tippe auf Weiter.', lessonDone: 'Perfekt wiederholt! Jetzt die Übungen.', exerciseDone: 'Übung gelöst!', of: 'von', exercise: 'Übung', withWhite: 'mit Weiß', withBlack: 'mit Schwarz', move: 'Zug' },
+    hi: { daily: 'आज का पज़ल', dailySub: 'हर दिन एक नई चुनौती', reviewed: 'अभ्यास दोहराया गया: प्रगति में नहीं गिना जाएगा।', alternative: 'एक और मज़बूत चाल! इंजन पुष्टि करता है कि यह भी अच्छी है।', checking: 'इंजन से जाँच हो रही है...', offlineJudge: 'इस चाल को जाँचने के लिए कनेक्शन नहीं है। पाठ वाली चाल आज़माओ या इंटरनेट के साथ वापस आओ।', title: 'गैम्बिट अध्ययन', subtitle: '10 गैम्बिट · कामार्गो के साथ पाठ · हर एक के 50 अभ्यास', back: 'गैम्बिट', previous: 'पिछला', next: 'अगला', repeat: 'अभी दोहराओ', exercises: 'अभ्यास', lesson: 'पाठ देखें', variants: 'वेरिएंट और उप-वेरिएंट', findMove: 'चाल खोजो', repeatPrompt: 'तुम्हारी बारी: सीखा क्रम दोहराओ', watch: 'देखो कैसे खेला जाता है। अगला दबाओ।', lessonDone: 'बिल्कुल सही दोहराया! अब अभ्यास।', exerciseDone: 'अभ्यास हल हो गया!', of: 'में से', exercise: 'अभ्यास', withWhite: 'सफ़ेद से', withBlack: 'काले से', move: 'चाल' },
+    zh: { daily: '每日一题', dailySub: '每天一个新挑战', reviewed: '复习练习：不计入进度。', alternative: '另一个强招！引擎确认它也不错。', checking: '正在用引擎检查...', offlineJudge: '没有网络，无法检查这一步。请试课程中的走法，或联网后再来。', title: '弃兵学习', subtitle: '10 个弃兵 · Camargo 的课程 · 每个 50 个练习', back: '弃兵', previous: '上一个', next: '下一个', repeat: '立即重复', exercises: '练习', lesson: '查看课程', variants: '变化与子变化', findMove: '找出这一步', repeatPrompt: '轮到你：重复学到的次序', watch: '看它怎么下。点下一个。', lessonDone: '重复得完全正确！现在做练习。', exerciseDone: '练习完成！', of: '共', exercise: '练习', withWhite: '执白', withBlack: '执黑', move: '着法' },
+    uk: { daily: 'Задача дня', dailySub: 'Щодня новий виклик', reviewed: 'Повторна вправа: у прогрес не зараховується.', alternative: 'Інший сильний хід! Движок підтверджує, що він теж добрий.', checking: 'Перевіряю движком...', offlineJudge: 'Немає з’єднання, щоб перевірити цей хід. Спробуйте хід з уроку або поверніться з інтернетом.', title: 'Вивчення гамбітів', subtitle: '10 гамбітів · урок із Камарго · по 50 вправ', back: 'Гамбіти', previous: 'Назад', next: 'Далі', repeat: 'Повторити зараз', exercises: 'Вправи', lesson: 'Переглянути урок', variants: 'Варіанти та підваріанти', findMove: 'Знайдіть хід', repeatPrompt: 'Ваш хід: повторіть вивчений порядок', watch: 'Дивіться, як це грається. Натисніть «Далі».', lessonDone: 'Повторили ідеально! Тепер вправи.', exerciseDone: 'Вправу розв’язано!', of: 'з', exercise: 'Вправа', withWhite: 'білими', withBlack: 'чорними', move: 'Хід' },
+    tr: { daily: 'Günün sorusu', dailySub: 'Her gün yeni bir meydan okuma', reviewed: 'Gözden geçirme alıştırması: ilerlemeye sayılmaz.', alternative: 'Güçlü başka bir hamle! Motor da iyi olduğunu onaylıyor.', checking: 'Motorla kontrol ediliyor...', offlineJudge: 'Bu hamleyi kontrol etmek için bağlantı yok. Ders hamlesini dene veya internetle geri dön.', title: 'Gambit çalışmaları', subtitle: '10 gambit · Camargo ile ders · her birinde 50 alıştırma', back: 'Gambitler', previous: 'Önceki', next: 'Sonraki', repeat: 'Şimdi tekrarla', exercises: 'Alıştırmalar', lesson: 'Dersi gör', variants: 'Varyantlar ve alt varyantlar', findMove: 'Hamleyi bul', repeatPrompt: 'Sıra sende: öğrendiğin sırayı tekrarla', watch: 'Nasıl oynandığına bak. Sonrakine dokun.', lessonDone: 'Tam doğru tekrarladın! Şimdi alıştırmalar.', exerciseDone: 'Alıştırma çözüldü!', of: 'içinden', exercise: 'Alıştırma', withWhite: 'beyazla', withBlack: 'siyahla', move: 'Hamle' },
+    ar: { daily: 'مشكلة اليوم', dailySub: 'تحدٍّ جديد كل يوم', reviewed: 'تمرين مراجعة: لا يُحسب في التقدم.', alternative: 'نقلة قوية أخرى! يؤكد المحرك أنها جيدة أيضًا.', checking: 'يتم التحقق بالمحرك...', offlineJudge: 'لا يوجد اتصال للتحقق من هذه النقلة. جرّب نقلة الدرس أو عد مع الإنترنت.', title: 'دراسات الغامبت', subtitle: '10 غامبت · درس مع كامارغو · 50 تمرينًا لكلٍّ منها', back: 'الغامبت', previous: 'السابق', next: 'التالي', repeat: 'كرّر الآن', exercises: 'التمارين', lesson: 'عرض الدرس', variants: 'التفرعات والتفرعات الفرعية', findMove: 'ابحث عن النقلة', repeatPrompt: 'دورك: كرّر الترتيب الذي تعلمته', watch: 'شاهد كيف تُلعب. اضغط التالي.', lessonDone: 'كرّرتها بإتقان! الآن التمارين.', exerciseDone: 'تم حل التمرين!', of: 'من', exercise: 'التمرين', withWhite: 'بالأبيض', withBlack: 'بالأسود', move: 'نقلة' },
   };
 
   // Beta 142 (300#290): seletor de promocao dos Estudos nos 7 idiomas.
@@ -69,6 +69,10 @@
 
   var state = null;
   var stateKey = '';
+  var stateOwner = '';  // Ciclo 7: dono (minusculas) do estado em memoria
+  var stateDiskExisted = false;  // chave existia ao carregar/gravar
+  var stateDeletedOwner = '';  // chave apagada em outra aba (logout): nao ressuscita
+  var sessionMismatchFor = '';  // Ciclo 7: 409 session_owner_mismatch trava o sync desta conta
   var currentTheme = 'attack';
   var currentPuzzle = null;
   var dailyOverrideId = null;  // Beta 97: puzzle do dia sem apagar o 'continuar' do tema
@@ -183,52 +187,203 @@
     var attempts = Number(value);
     return Number.isFinite(attempts) && attempts > 0 ? Math.min(Math.floor(attempts), 86400) : 0;
   }
+  function sanitizeState(raw) {
+    var value = raw;
+    if (!value || typeof value !== 'object' || Array.isArray(value)) value = {};
+    ['indexByTheme', 'solved', 'revealed', 'elapsedById', 'attemptsById',
+     'gambitIndexById', 'gambitSolved', 'gambitLessonDone', 'gambitRevealed'].forEach(function (field) {
+      var fieldValue = value[field];
+      value[field] = (fieldValue && typeof fieldValue === 'object' && !Array.isArray(fieldValue)) ? fieldValue : {};
+    });
+    ['indexByTheme', 'gambitIndexById'].forEach(function (field) {
+      Object.keys(value[field]).forEach(function (key) {
+        value[field][key] = safeIndex(value[field][key]);
+      });
+    });
+    Object.keys(value.elapsedById).forEach(function (key) {
+      var seconds = safeSeconds(value.elapsedById[key]);
+      if (seconds > 0) value.elapsedById[key] = seconds; else delete value.elapsedById[key];
+    });
+    Object.keys(value.attemptsById).forEach(function (key) {
+      var attempts = safeAttempts(value.attemptsById[key]);
+      if (attempts > 0) value.attemptsById[key] = attempts; else delete value.attemptsById[key];
+    });
+    return value;
+  }
+  function readDiskState() {
+    try {
+      var raw = localStorage.getItem(stateKey);
+      if (raw === null) return null;
+      return sanitizeState(JSON.parse(raw || '{}'));
+    } catch (e) { return null; }
+  }
+  // Ciclo 7 (multi-aba): funde o disco na memoria sem perder progresso
+  // de nenhuma aba. Uniao de resolvidos; resolvido vence revelado;
+  // tentativas no maximo; tempo: resolvido guarda o menor positivo
+  // (preserva o fast), senao o maior. Indice/tema: disco vence, exceto
+  // navegacao explicita desta aba (navigation=true). Ids do disco NAO
+  // entram no confirmed: podem estar nao-sincronizados na outra aba.
+  function mergeDiskState(disk, navigation) {
+    if (!state || !disk) return false;
+    var changed = false;
+    ['solved', 'gambitSolved', 'gambitLessonDone'].forEach(function (field) {
+      Object.keys(disk[field]).forEach(function (id) {
+        if (disk[field][id] && !state[field][id]) { state[field][id] = true; changed = true; }
+      });
+    });
+    [['revealed', 'solved'], ['gambitRevealed', 'gambitSolved']].forEach(function (pair) {
+      Object.keys(disk[pair[0]]).forEach(function (id) {
+        if (disk[pair[0]][id] && !state[pair[0]][id] && !state[pair[1]][id]) {
+          state[pair[0]][id] = true; changed = true;
+        }
+      });
+      Object.keys(state[pair[0]]).forEach(function (id) {
+        if (state[pair[1]][id]) { delete state[pair[0]][id]; changed = true; }
+      });
+    });
+    Object.keys(disk.attemptsById).forEach(function (id) {
+      var attempts = safeAttempts(disk.attemptsById[id]);
+      if (attempts > safeAttempts(state.attemptsById[id])) {
+        state.attemptsById[id] = attempts; changed = true;
+      }
+    });
+    Object.keys(disk.elapsedById).forEach(function (id) {
+      var diskSeconds = safeSeconds(disk.elapsedById[id]);
+      var memSeconds = safeSeconds(state.elapsedById[id]);
+      if (!diskSeconds) return;
+      var merged = state.solved[id]
+        ? (memSeconds ? Math.min(memSeconds, diskSeconds) : diskSeconds)
+        : Math.max(memSeconds, diskSeconds);
+      if (merged !== memSeconds) { state.elapsedById[id] = merged; changed = true; }
+    });
+    if (!navigation) {
+      ['indexByTheme', 'gambitIndexById'].forEach(function (field) {
+        Object.keys(disk[field]).forEach(function (key) {
+          if (state[field][key] !== disk[field][key]) {
+            state[field][key] = disk[field][key]; changed = true;
+          }
+        });
+      });
+      if (THEMES.indexOf(disk.theme) >= 0 && disk.theme !== currentTheme) {
+        currentTheme = disk.theme; changed = true;
+      }
+    }
+    return changed;
+  }
   function loadState() {
     var username = String(appState().username || 'guest').toLowerCase();
     var key = 'capybara-studies-v1:' + username;
     if (state && stateKey === key) return state;
     stateKey = key;
-    try { state = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) { state = {}; }
-    // Beta 113 (300#284): JSON válido de tipo errado (null, [], "x", 42) ou
-    // campos de tipo errado quebravam os Estudos na abertura. Só objeto
-    // simples entra; cada mapa precisa ser objeto simples também.
-    if (!state || typeof state !== 'object' || Array.isArray(state)) state = {};
-    ['indexByTheme', 'solved', 'revealed', 'elapsedById', 'attemptsById',
-     'gambitIndexById', 'gambitSolved', 'gambitLessonDone', 'gambitRevealed'].forEach(function (field) {
-      var value = state[field];
-      state[field] = (value && typeof value === 'object' && !Array.isArray(value)) ? value : {};
-    });
-    // Índices corrompidos não podem virar NaN e quebrar a abertura.
-    ['indexByTheme', 'gambitIndexById'].forEach(function (field) {
-      Object.keys(state[field]).forEach(function (key) {
-        state[field][key] = safeIndex(state[field][key]);
-      });
-    });
-    // Beta 120: tempo/tentativas corrompidos (NaN, texto, negativo,
-    // infinito ou absurdo) são saneados ou descartados na carga; sem
-    // isso o relógio mostrava NaN:NaN e o tempo negativo contava rápido.
-    Object.keys(state.elapsedById).forEach(function (key) {
-      var seconds = safeSeconds(state.elapsedById[key]);
-      if (seconds > 0) state.elapsedById[key] = seconds; else delete state.elapsedById[key];
-    });
-    Object.keys(state.attemptsById).forEach(function (key) {
-      var attempts = safeAttempts(state.attemptsById[key]);
-      if (attempts > 0) state.attemptsById[key] = attempts; else delete state.attemptsById[key];
-    });
+    stateOwner = username;
+    if (stateDeletedOwner && stateDeletedOwner !== username) stateDeletedOwner = '';
+    var disk = readDiskState();
+    stateDiskExisted = disk !== null;
+    state = sanitizeState(disk || {});
     lastSavedJson = '';  // força a próxima gravação após (re)carregar
     currentTheme = THEMES.indexOf(state.theme) >= 0 ? state.theme : 'attack';
     return state;
   }
   var lastSavedJson = '';
-  function saveState() {
-    if (!state) return;
+  function saveState(navigation) {
+    if (!state || !stateKey) return;
+    // Ciclo 7: aba velha nao grava por cima de outra conta nem
+    // ressuscita chave apagada no logout/exclusao (outra aba ou esta,
+    // com timer rodando: pauseTimer chama saveState apos limpar).
+    var currentOwner = String(appState().username || 'guest').toLowerCase();
+    if (currentOwner !== stateOwner) return;
+    var disk = readDiskState();
+    if (disk === null) {
+      if (stateDiskExisted || stateDeletedOwner === stateOwner) {
+        stateDeletedOwner = stateOwner;
+        return;
+      }
+    } else {
+      stateDiskExisted = true;
+      if (stateDeletedOwner === stateOwner) stateDeletedOwner = '';
+      mergeDiskState(disk, !!navigation);
+    }
     state.theme = currentTheme;
-    // Beta 113 (300#284): não regrava o estado inteiro quando nada mudou
-    // (timers chamavam saveState à toa e gastavam escrita no celular).
     var json;
     try { json = JSON.stringify(state); } catch (e) { return; }
     if (json === lastSavedJson) return;
-    try { localStorage.setItem(stateKey, json); lastSavedJson = json; } catch (e) { /* sem storage */ }
+    try {
+      localStorage.setItem(stateKey, json);
+      lastSavedJson = json;
+      stateDiskExisted = true;
+    } catch (e) {
+      // Ciclo 8: quota cheia avisa 1x (progresso fica na memoria
+      // e no sync; nada local e apagado).
+      if (isQuotaError(e)) noteStudyNotice('quota');
+    }
+  }
+  // Ciclo 7: outra aba gravou/apagou a nossa chave, ou a aba voltou
+  // (pageshow/visivel): converge sem interromper puzzle/gambito.
+  function convergeFromDisk() {
+    if (!state || !stateKey) return;
+    var currentOwner = String(appState().username || 'guest').toLowerCase();
+    if (currentOwner !== stateOwner) return;
+    var disk = readDiskState();
+    if (disk === null) {
+      if (stateDiskExisted) stateDeletedOwner = stateOwner;
+      return;
+    }
+    stateDiskExisted = true;
+    if (stateDeletedOwner === stateOwner) stateDeletedOwner = '';
+    if (!mergeDiskState(disk, false)) return;
+    lastSavedJson = '';
+    var menuView = $('study-menu-view');
+    if (menuView && !menuView.classList.contains('hidden')) showMenu();
+    else renderThemes();
+    if (currentPuzzle) {
+      var progressEl = $('study-progress');
+      if (progressEl) progressEl.textContent = solvedCount(currentTheme) + '/' + puzzlesFor(currentTheme).length + ' \u2713';
+    }
+    syncStudyProgress(false);
+  }
+  function noteSessionMismatch(username) {
+    sessionMismatchFor = String(username || '').toLowerCase();
+    clearTimeout(syncTimer);
+    var bridge = appState();
+    if (bridge && typeof bridge.onSessionMismatch === 'function') {
+      try { bridge.onSessionMismatch(); } catch (e) { /* aviso opcional */ }
+    }
+  }
+  // Ciclo 8: ponte unica de avisos (quota/auth/limite) e de sync
+  // concluido (badge/diploma). O template deduplica 1x por sessao
+  // por conta e tipo; aqui nada local e apagado em nenhum erro.
+  var noteStudyNotice = function (kind) {
+    var bridge = appState();
+    if (bridge && typeof bridge.onStudyNotice === 'function') {
+      try { bridge.onStudyNotice(kind); } catch (e) { /* aviso opcional */ }
+    }
+  };
+  var noteStudySynced = function (info) {
+    var bridge = appState();
+    if (bridge && typeof bridge.onStudySynced === 'function') {
+      try { bridge.onStudySynced(info); } catch (e) { /* badge opcional */ }
+    }
+  };
+  var isQuotaError = function (e) {
+    return !!e && (e.name === 'QuotaExceededError' ||
+      e.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+      e.code === 22 || e.code === 1014);
+  };
+  var retryAfterMs = function (response) {
+    try {
+      var raw = response && response.headers && response.headers.get
+        ? response.headers.get('Retry-After') : null;
+      if (!raw) return 0;
+      var seconds = Number(raw);
+      var ms = Number.isFinite(seconds) ? seconds * 1000
+        : Date.parse(raw) - Date.now();
+      if (!Number.isFinite(ms) || ms <= 0) return 0;
+      return Math.min(65000, Math.max(250, ms));
+    } catch (e) { return 0; }
+  };
+  function isSessionMismatch(response, data) {
+    return response && response.status === 409 && data &&
+      data.code === 'session_owner_mismatch';
   }
   function formatTime(seconds) {
     seconds = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;  // Beta 120: nunca NaN:NaN
@@ -288,53 +443,333 @@
     if (value !== lastTimerText) { lastTimerText = value; el.textContent = value; }
   }
   var syncTimer = null;
-  var lastSyncKey = '';
+  // Ciclo 2: sync so do DELTA. Confirmado = ids que o servidor ja tem
+  // (semeado pelo GET, em memoria por conta; nunca persistido, p/ nao
+  // suprimir reenvio apos logout/recadastro). Sem semente, nao posta:
+  // progresso local segue salvo e drena quando a rede voltar.
+  var confirmed = { user: '', solved: {}, gambit: {}, fast: {} };
+  var seededForUser = '';
+  var pullInFlight = null;
+  var pullInFlightUser = '';
+  var lastPullFailAt = 0;
+  var lastPullFailUser = '';
+  var syncInFlight = false;
+  var syncInFlightUser = '';
+  var syncDirty = false;
+  var pullRetryTimer = null;
+  var seededAt = 0;  // Ciclo 8: timestamp da semeadura (TTL re-pull)
+  var syncRetryTimer = null;  // Ciclo 8: retry unico do dreno
+  var syncRetryUsed = false;
+  // Ciclo 6 (P1-3): fetch de sync/pull com timeout -- rede
+  // pendurada nao trava syncInFlight/pullInFlight pela sessao.
+  function fetchWithTimeout(url, options) {
+    var controller = typeof AbortController !== 'undefined'
+      ? new AbortController() : null;
+    var opts = options || {};
+    if (controller) opts.signal = controller.signal;
+    var timer = setTimeout(function () {
+      if (controller) { try { controller.abort(); } catch (e) {} }
+    }, 12000);
+    return fetch(url, opts).then(function (r) {
+      clearTimeout(timer); return r;
+    }, function (e) { clearTimeout(timer); throw e; });
+  }
+  function buildStudyBatches(solvedDelta, gambitDelta, fastDelta) {
+    // Lotes iguais aos de antes (100 solved + 50 gambitos + fast do
+    // lote; gambitos restantes em lotes de 100).
+    // Ciclo 3 (P7): fast orfao (solved ja confirmado, fast nao) em
+    // massa ia inteiro no 1o lote e o servidor recusava o lote todo
+    // (>300 ids novos / >150 fast novos por dia) para sempre,
+    // bloqueando solved/gambit atras dele. Agora: nenhum lote passa
+    // de 100 fast nem de 250 ids; orfao em massa (>100) vai DEPOIS
+    // de solved/gambit, fatiado em lotes de ate 100 fast (cada um
+    // abaixo do teto diario, drena dia a dia sem travar o resto).
+    // Orfao pequeno segue pegando carona nos lotes existentes, do
+    // ultimo para o primeiro p/ nao segurar a frente da fila.
+    var batches = [];
+    var gambitQueue = gambitDelta.slice();
+    var fastSet = {};
+    fastDelta.forEach(function (id) { fastSet[id] = true; });
+    var solvedSet = {};
+    solvedDelta.forEach(function (id) { solvedSet[id] = true; });
+    var orphanFast = fastDelta.filter(function (id) { return !solvedSet[id]; });
+    for (var i = 0; i < solvedDelta.length; i += 100) {
+      var slice = solvedDelta.slice(i, i + 100);
+      batches.push({ solved_ids: slice,
+                     gambit_ids: gambitQueue.splice(0, 50),
+                     fast_ids: slice.filter(function (id) {
+                       return fastSet[id];
+                     }) });
+    }
+    while (gambitQueue.length) {
+      batches.push({ solved_ids: [], gambit_ids: gambitQueue.splice(0, 100),
+                     fast_ids: [] });
+    }
+    if (orphanFast.length && orphanFast.length <= 100) {
+      for (var b = batches.length - 1; b >= 0 && orphanFast.length; b--) {
+        var batch = batches[b];
+        var room = Math.min(
+          100 - batch.fast_ids.length,
+          250 - batch.solved_ids.length - batch.gambit_ids.length -
+            batch.fast_ids.length);
+        if (room > 0) {
+          batch.fast_ids = batch.fast_ids.concat(orphanFast.splice(0, room));
+        }
+      }
+    }
+    while (orphanFast.length) {
+      batches.push({ solved_ids: [], gambit_ids: [],
+                     fast_ids: orphanFast.splice(0, 100) });
+    }
+    return batches;
+  }
   function syncStudyProgress(force) {
     loadState();
     var username = String(appState().username || '');
     if (!username || username.toLowerCase() === 'guest') return;
-    var solvedIds = Object.keys(state.solved || {}).filter(function (id) { return state.solved[id]; });
-    var gambitIds = Object.keys(state.gambitSolved || {}).filter(function (id) { return state.gambitSolved[id]; });
-    // Problemas resolvidos em até 15 segundos: missões contra o tempo.
-    var fastIds = solvedIds.filter(function (id) { return Number(state.elapsedById[id] || 999) <= 15; });
-    var key = username.toLowerCase() + ':' + solvedIds.length + ':' + gambitIds.length + ':' + solvedIds.slice(-3).join(',') + ':' + gambitIds.slice(-3).join(',');
-    if (!force && key === lastSyncKey) return;
-    lastSyncKey = key;
+    if (sessionMismatchFor === username.toLowerCase()) return;  // Ciclo 7: 409 trava
+    // Ciclo 8: gatilho novo (abrir/resolver/online) rearma o retry
+    // unico e cancela o agendado -- o dreno roda ja, sem esperar.
+    syncRetryUsed = false;
+    if (typeof syncRetryTimer !== 'undefined' && syncRetryTimer) {
+      clearTimeout(syncRetryTimer);
+      syncRetryTimer = null;
+    }
     clearTimeout(syncTimer);
-    syncTimer = setTimeout(function () {
-      // Beta 125: o servidor aceita no maximo 300 IDs novos por pedido
-      // (solved + ':fast' contam separados). Quem acumulava progresso
-      // offline mandava tudo de uma vez, tomava 400 e nunca mais
-      // sincronizava. Agora vai em lotes sequenciais de 100 resolvidos
-      // (fast do lote junto); gambitos vao no primeiro lote.
-      var batches = [];
-      for (var i = 0; i < solvedIds.length; i += 100) {
-        var slice = solvedIds.slice(i, i + 100);
-        batches.push({
-          solved_ids: slice,
-          gambit_ids: batches.length ? [] : gambitIds,
-          fast_ids: fastIds.filter(function (id) { return slice.indexOf(id) !== -1; })
+    syncTimer = setTimeout(function () { runStudySync(username); },
+                           force ? 0 : 350);
+  }
+  function runStudySync(username) {
+    // Ciclo 3 (P8): sync agendado p/ a conta anterior nao roda na
+    // conta atual (troca sem reload); quem esta logado agenda o seu.
+    if (String(appState().username || '') !== username) return;
+    if (sessionMismatchFor === username.toLowerCase()) return;  // Ciclo 7
+    if (syncInFlight) { syncDirty = true; return; }
+    if (seededForUser !== username || confirmed.user !== username) {
+      // Sem semente: tenta semear e so entao sincroniza o delta.
+      pullStudyProgress().then(function (seeded) {
+        if (seeded && String(appState().username || '') === username) {
+          runStudySync(username);
+        }
+      });
+      return;
+    }
+    loadState();
+    var solvedDelta = Object.keys(state.solved || {}).filter(function (id) {
+      return state.solved[id] && !confirmed.solved[id];
+    });
+    var gambitDelta = Object.keys(state.gambitSolved || {}).filter(function (id) {
+      return state.gambitSolved[id] && !confirmed.gambit[id];
+    });
+    var fastDelta = Object.keys(state.solved || {}).filter(function (id) {
+      return state.solved[id] && !confirmed.fast[id] &&
+        Number(state.elapsedById[id] || 999) <= 15;
+    });
+    var batches = buildStudyBatches(solvedDelta, gambitDelta, fastDelta);
+    if (!batches.length) return;  // delta vazio = nenhum POST
+    // Ciclo 3 (P8): o ack so marca o confirmed DESTA conta/geracao.
+    // Troca de conta sem reload troca o objeto confirmed na semeadura;
+    // ack atrasado da conta anterior nao pode marcar o da nova.
+    var syncConfirmed = confirmed;
+    syncInFlight = true;
+    syncInFlightUser = username;
+    syncDirty = false;
+    // Ciclo 8: resultado classificado da cadeia (ack, diplomas
+    // novos, tipo da falha) p/ aviso, badge e retry unico.
+    var result = { ok: true, acked: 0, newly: [], limited: false,
+                   failKind: '', retryAfterMs: 0 };
+    function ackBatch(batch, data) {
+      if (confirmed !== syncConfirmed ||
+          confirmed.user !== username ||
+          String(appState().username || '') !== username) {
+        return false;  // ack de outra conta/geracao: nao marca nada
+      }
+      // Ack por lote: so o confirmado entra; falha nao marca nada.
+      batch.solved_ids.forEach(function (id) { confirmed.solved[id] = true; });
+      batch.gambit_ids.forEach(function (id) { confirmed.gambit[id] = true; });
+      batch.fast_ids.forEach(function (id) { confirmed.fast[id] = true; });
+      result.acked += batch.solved_ids.length + batch.gambit_ids.length +
+        batch.fast_ids.length;
+      if (data && Array.isArray(data.newly_completed)) {
+        data.newly_completed.forEach(function (id) {
+          if (result.newly.indexOf(id) === -1) result.newly.push(id);
         });
       }
-      if (!batches.length) batches.push({ solved_ids: [], gambit_ids: gambitIds, fast_ids: [] });
-      var chain = Promise.resolve(true);
-      batches.forEach(function (batch) {
-        chain = chain.then(function (okSoFar) {
-          if (!okSoFar) return false;
-          return fetch('/studies/progress', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(batch)
-          }).then(function (response) { return response.ok; })
-            .catch(function () { return false; });
+      return true;
+    }
+    function postBatch(batch) {
+      // Ciclo 7: declara o dono da tela; sessao de outra conta
+      // (trocada em outra aba) responde 409 e nada e creditado.
+      var payload = { username: username, solved_ids: batch.solved_ids,
+                      gambit_ids: batch.gambit_ids, fast_ids: batch.fast_ids };
+      return fetchWithTimeout('/studies/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    }
+    function failWith(kind) {
+      result.ok = false;
+      result.failKind = kind;
+      return false;
+    }
+    function resliceBatch(batch, data) {
+      // Ciclo 8 (teto diario): re-fatia so este lote p/ caber no
+      // restante do dia e reposta 1x; o resto fica delta local e
+      // sobe depois. fast so vai se o solved entrou (ou ja estava
+      // confirmado, orfao) e dentro do fast_remaining.
+      // Ciclo 9 (P2): fast tambem conta no remaining total (o
+      // servidor conta ':fast' nos dois tetos) -- a fatia antiga
+      // somava solved+gambit+fast > remaining e nada entrava no
+      // dia. Agora o par solved+fast reserva 2 vagas do remaining
+      // e 1 do fast_remaining primeiro; depois solved restantes,
+      // gambit e fast orfao com a sobra. Total <= remaining e
+      // fast <= fast_remaining sempre.
+      result.limited = true;
+      noteStudyNotice('limit');
+      var remaining = Math.max(0, Math.floor(Number(data.remaining) || 0));
+      var fastRemaining = Math.max(0,
+        Math.floor(Number(data.fast_remaining) || 0));
+      var fastSet = {};
+      batch.fast_ids.forEach(function (id) { fastSet[id] = true; });
+      var batchSolvedSet = {};
+      batch.solved_ids.forEach(function (id) {
+        batchSolvedSet[id] = true;
+      });
+      var paired = batch.solved_ids.filter(function (id) {
+        return fastSet[id];
+      });
+      var pairCount = Math.min(paired.length, fastRemaining,
+        Math.floor(remaining / 2));
+      var solvedSet = {};
+      var fastChosen = {};
+      paired.slice(0, pairCount).forEach(function (id) {
+        solvedSet[id] = true;
+        fastChosen[id] = true;
+      });
+      var budget = remaining - pairCount * 2;
+      batch.solved_ids.forEach(function (id) {
+        if (budget > 0 && !solvedSet[id]) {
+          solvedSet[id] = true;
+          budget -= 1;
+        }
+      });
+      var gambit = batch.gambit_ids.slice(0, budget);
+      budget -= gambit.length;
+      var orphanBudget = Math.min(budget, fastRemaining - pairCount);
+      batch.fast_ids.forEach(function (id) {
+        if (orphanBudget > 0 && !fastChosen[id] &&
+            !batchSolvedSet[id] && confirmed.solved[id]) {
+          fastChosen[id] = true;
+          orphanBudget -= 1;
+        }
+      });
+      // Ordem original do lote nas duas listas.
+      var solved = batch.solved_ids.filter(function (id) {
+        return solvedSet[id];
+      });
+      var fast = batch.fast_ids.filter(function (id) {
+        return fastChosen[id];
+      });
+      if (!solved.length && !gambit.length && !fast.length) {
+        return Promise.resolve(failWith('limit'));
+      }
+      var sliced = { solved_ids: solved, gambit_ids: gambit, fast_ids: fast };
+      return postBatch(sliced).then(function (response) {
+        return handleResponse(sliced, response, true);
+      }, function () { return failWith('network'); });
+    }
+    function handleResponse(batch, response, isReslice) {
+      if (response.status === 409) {
+        return response.json().catch(function () { return null; })
+          .then(function (data) {
+            if (isSessionMismatch(response, data)) noteSessionMismatch(username);
+            return failWith('mismatch');  // sem ack: nao marca nada
+          });
+      }
+      if (response.status === 401) {
+        // Ciclo 8: sessao expirada avisa 1x; local intacto, sem
+        // ack e sem retry (novo login drena pelo gatilho normal).
+        noteStudyNotice('auth');
+        return Promise.resolve(failWith('auth'));
+      }
+      if (response.status === 429) {
+        result.retryAfterMs = retryAfterMs(response);
+        return Promise.resolve(failWith('rate'));
+      }
+      if (!response.ok) {
+        return response.json().catch(function () { return null; })
+          .then(function (data) {
+            if (data && data.code === 'study_daily_limit') {
+              if (!isReslice) return resliceBatch(batch, data);
+              result.limited = true;
+              noteStudyNotice('limit');
+              return failWith('limit');  // sem loop de re-fatia
+            }
+            return failWith(response.status >= 500 ? 'server' : 'bad');
+          });
+      }
+      return response.json().catch(function () { return null; })
+        .then(function (data) {
+          if (!ackBatch(batch, data)) return failWith('account');
+          // Re-fatia que entrou para a cadeia: o restante do dia
+          // acabou p/ este lote e o resto segue delta.
+          return !isReslice;
         });
+    }
+    var chain = Promise.resolve(true);
+    batches.forEach(function (batch) {
+      chain = chain.then(function (okSoFar) {
+        if (!okSoFar) return false;
+        if (String(appState().username || '') !== username) {
+          return failWith('account');
+        }
+        return postBatch(batch).then(function (response) {
+          return handleResponse(batch, response, false);
+        }, function () { return failWith('network'); });
       });
-      chain.then(function (ok) {
-        // Beta 95: HTTP 401/500 não é sucesso — sem limpar a chave, o
-        // progresso nunca era reenviado.
-        if (!ok) lastSyncKey = '';
-      });
-    }, force ? 0 : 350);
+    });
+    chain.then(function () {
+      syncInFlight = false;
+      syncInFlightUser = '';
+      var current = String(appState().username || '');
+      var sameUser = current === username;
+      // Ciclo 8: badge/diploma atualizam na hora (sem esperar o
+      // poll), com os diplomas que fecharam neste dreno.
+      if (sameUser && (result.acked > 0 || (result.ok && !result.limited))) {
+        noteStudySynced({ acked: result.acked,
+                          newly_completed: result.newly,
+                          complete: result.ok && !result.limited });
+      }
+      // Ciclo 8: 1 retry agendado em 429 (Retry-After, teto 65 s),
+      // rede ou 5xx; teto/401/409 fora do loop. Gatilho novo rearma.
+      var retryable = result.failKind === 'rate' ||
+        result.failKind === 'network' || result.failKind === 'server';
+      if (retryable && sameUser && !syncRetryUsed &&
+          sessionMismatchFor !== username.toLowerCase()) {
+        syncRetryUsed = true;
+        syncDirty = false;
+        var delay = result.failKind === 'rate' && result.retryAfterMs > 0
+          ? result.retryAfterMs : 20000;
+        syncRetryTimer = setTimeout(function () {
+          syncRetryTimer = null;
+          if (String(appState().username || '') === username &&
+              sessionMismatchFor !== username.toLowerCase()) {
+            runStudySync(username);
+          }
+        }, delay);
+        return;
+      }
+      if (!syncDirty) return;
+      syncDirty = false;
+      // Dirty da mesma conta so redrena se deu certo (sem loop de
+      // falha); conta nova que esperou o sync da anterior drena ja.
+      if (current && current.toLowerCase() !== 'guest' &&
+          sessionMismatchFor !== current.toLowerCase() &&
+          (result.ok || current !== username)) {
+        runStudySync(current);
+      }
+    });
   }
 
   function solvedCount(theme) {
@@ -442,7 +877,7 @@
     pauseTimer();
     currentTheme = theme;
     state.theme = theme;
-    saveState();
+    saveState(true);  // Ciclo 7: navegacao explicita vence o indice do disco
     $('study-menu-view').classList.add('hidden');
     $('study-gambits-view').classList.add('hidden');
     $('study-gambit-view').classList.add('hidden');
@@ -853,7 +1288,7 @@
     }
     state.indexByTheme[currentTheme] = firstUnsolvedIndex(
       list, state.indexByTheme[currentTheme], state.solved);  // Beta 295
-    saveState();
+    saveState(true);  // Ciclo 7: navegacao explicita
     renderPuzzle();
   }
 
@@ -1006,7 +1441,7 @@
       chip.textContent = variantName(variant);
       chip.addEventListener('click', function () {
         state.gambitIndexById[currentGambit.id] = safeIndex(variant.first_exercise);
-        saveState();
+        saveState(true);  // Ciclo 7: navegacao explicita
         startExercises();
       });
       wrap.appendChild(chip);
@@ -1159,7 +1594,7 @@
   // Próximo dos 50 exercícios do gambito (depois do último volta ao primeiro).
   function nextExercise() {
     state.gambitIndexById[currentGambit.id] = (safeIndex(state.gambitIndexById[currentGambit.id]) + 1) % exerciseTotal(currentGambit);
-    saveState();
+    saveState(true);  // Ciclo 7: navegacao explicita
     startExercises();
   }
   function gambitWrong() {
@@ -1224,6 +1659,13 @@
     $('gambit-status').textContent = gambitText().checking;
     judgeGambitAlternative(gambitGame.fen(), uci, function (verdict) {
       if (token !== exerciseToken || gambitMode !== 'exercise') return; // o aluno já trocou de exercício
+      if (verdict && verdict.accepted === null) {
+        // Ciclo 6 (P2-5): motor indisponivel (offline/erro) nao e
+        // lance errado -- mensagem honesta, sem shake de erro.
+        gambitBusy = false;
+        $('gambit-status').textContent = gambitText().offlineJudge;
+        return;
+      }
       if (!verdict || !verdict.accepted) {
         gambitBusy = false;
         $('gambit-status').textContent = '';
@@ -1295,14 +1737,15 @@
     if (!move) { callback({ accepted: false }); return; }
     var sign = fen.split(' ')[1] === 'w' ? 1 : -1; // avaliação do ponto de vista de quem joga o exercício
     analysePosition(fen, function (before) {
-      if (!before) { callback({ accepted: false }); return; }
+      // Ciclo 6 (P2-5): sem motor, accepted=null (nao e recusa).
+      if (!before) { callback({ accepted: null }); return; }
       analysePosition(after.fen(), function (next) {
-        if (!next) { callback({ accepted: false }); return; }
+        if (!next) { callback({ accepted: null }); return; }
         var bestForPlayer = sign * whiteScore(before);
         var afterForPlayer = sign * whiteScore(next);
         // Beta 125: avaliacao invalida (NaN) nunca aceita o lance.
         if (!isFinite(bestForPlayer) || !isFinite(afterForPlayer)) {
-          callback({ accepted: false }); return;
+          callback({ accepted: null }); return;
         }
         // Duas vitórias forçadas (mate a favor de quem joga) valem igual, mesmo com mate em mais lances.
         var bothWin = bestForPlayer >= MATE_FOR_PLAYER && afterForPlayer >= MATE_FOR_PLAYER;
@@ -1371,15 +1814,97 @@
 
   var pulledForUser = '';
   function pullStudyProgress() {
-    // Beta 136 (500#336): busca o progresso gravado no servidor e
-    // faz uniao com o local (outro aparelho nao comeca do zero;
-    // nada local e apagado). Uma vez por conta por carga.
+    // Beta 136: uniao com o local, 1x por conta por carga. Ciclo 2:
+    // tambem semeia o confirmado do sync delta e devolve Promise<bool>.
     var username = String(appState().username || '');
-    if (!username || username.toLowerCase() === 'guest' || pulledForUser === username) return;
+    if (!username || username.toLowerCase() === 'guest') {
+      return Promise.resolve(false);
+    }
+    if (sessionMismatchFor === username.toLowerCase()) {
+      return Promise.resolve(false);  // Ciclo 7: 409 trava o pull
+    }
+    var seeded = seededForUser === username && confirmed.user === username;
+    if (seeded) {
+      var seededAge = (typeof seededAt !== 'undefined' && seededAt)
+        ? Date.now() - seededAt : 0;
+      // Ciclo 8: re-pull com TTL ~120 s ao abrir (progresso de
+      // outro aparelho entra na sessao); com sync em voo pula
+      // esta abertura p/ nao brigar com o ack.
+      if (seededAge < 120000 || syncInFlight) return Promise.resolve(true);
+    }
+    if (pullInFlight) {
+      // Ciclo 3 (P8): pull em voo tem dono. Outra conta nao recebe a
+      // promise da anterior (ficava sem semente); espera ela acabar e
+      // puxa a sua.
+      if (pullInFlightUser === username) return pullInFlight;
+      return pullInFlight.then(function () { return pullStudyProgress(); });
+    }
+    if (lastPullFailUser === username &&
+        Date.now() - lastPullFailAt < 15000) {
+      if (seeded) return Promise.resolve(true);  // Ciclo 8: ja semeado
+      // Ciclo 6 (P2-4): retry unico quando o throttle vencer --
+      // o 'online' imediato nao fica sem dreno ate a proxima acao.
+      if (!pullRetryTimer) {
+        var waitMs = 15000 - (Date.now() - lastPullFailAt) + 50;
+        pullRetryTimer = setTimeout(function () {
+          pullRetryTimer = null;
+          if (String(appState().username || '') === username) {
+            syncStudyProgress(true);
+          }
+        }, waitMs);
+      }
+      return Promise.resolve(false);
+    }
+    if (pullRetryTimer) { clearTimeout(pullRetryTimer); pullRetryTimer = null; }
     pulledForUser = username;
-    fetch('/studies/progress').then(function (r) { return r.ok ? r.json() : null; })
+    pullInFlightUser = username;
+    // Ciclo 8: dono so na query -- header com nick acima de
+    // U+00FF (ex.: ł) quebra o fetch (ByteString) e o pull nem sai.
+    var pullPromise = fetchWithTimeout(
+        '/studies/progress?username=' + encodeURIComponent(username))
+      .then(function (r) {
+        if (r.status === 401) {
+          noteStudyNotice('auth');  // Ciclo 8: sessao expirada avisa
+          return null;
+        }
+        if (r.status === 409) {
+          return r.json().catch(function () { return null; })
+            .then(function (data) {
+              if (isSessionMismatch(r, data)) noteSessionMismatch(username);
+              return null;  // nao funde nem semeia confirmed
+            });
+        }
+        return r.ok ? r.json() : null;
+      })
       .then(function (data) {
-        if (!data) { pulledForUser = ''; return; }
+        if (pullInFlight === pullPromise) {
+          pullInFlight = null;
+          pullInFlightUser = '';
+        }
+        if (!data) {
+          pulledForUser = '';
+          lastPullFailAt = Date.now();
+          lastPullFailUser = username;
+          return false;
+        }
+        if (String(appState().username || '') !== username) return false;
+        // Ciclo 8: uniao no confirmed existente (re-pull nao troca
+        // o objeto: o ack em voo confere identidade e nao quebra).
+        if (confirmed.user !== username) {
+          confirmed = { user: username, solved: {}, gambit: {}, fast: {} };
+        }
+        (data.solved_ids || []).forEach(function (id) {
+          if (typeof id === 'string') confirmed.solved[id] = true;
+        });
+        (data.gambit_ids || []).forEach(function (id) {
+          if (typeof id === 'string') confirmed.gambit[id] = true;
+        });
+        (data.fast_ids || []).forEach(function (id) {
+          if (typeof id === 'string') confirmed.fast[id] = true;
+        });
+        seededForUser = username;
+        seededAt = Date.now();  // Ciclo 8: TTL do re-pull
+        noteStudySynced({ acked: 0, newly_completed: [], pull: true });
         loadState();
         var changed = false;
         (data.solved_ids || []).forEach(function (id) {
@@ -1391,11 +1916,35 @@
         (data.fast_ids || []).forEach(function (id) {
           if (typeof id === 'string' && !(Number(state.elapsedById[id]) > 0)) { state.elapsedById[id] = 15; changed = true; }
         });
-        if (changed) { saveState(); showMenu(); }
-      }).catch(function () { pulledForUser = ''; });
+        if (changed) {
+          saveState();
+          // Ciclo 6 (P2-6): novidade de outro aparelho nao arranca
+          // o jogador do puzzle/gambito -- menu so se ja estiver
+          // nele; senao contadores atualizam em silencio.
+          var menuView = $('study-menu-view');
+          if (menuView && !menuView.classList.contains('hidden')) {
+            showMenu();
+          } else {
+            renderThemes();
+          }
+        }
+        return true;
+      }).catch(function () {
+        if (pullInFlight === pullPromise) {
+          pullInFlight = null;
+          pullInFlightUser = '';
+        }
+        pulledForUser = '';
+        lastPullFailAt = Date.now();
+        lastPullFailUser = username;
+        return false;
+      });
+    pullInFlight = pullPromise;
+    return pullInFlight;
   }
   function open() {
     loadState();
+    convergeFromDisk();  // Ciclo 7: outra aba pode ter avancado
     pullStudyProgress();
     syncStudyProgress(false);
     if (!$('study-gambit-view').classList.contains('hidden') || !$('study-gambits-view').classList.contains('hidden')) {
@@ -1413,6 +1962,33 @@
     pauseTimer();
     pauseStudyTimers();  // Beta 126 (300#289)
   }
+  // Ciclo 7: logout/exclusao/troca zera a memoria ANTES de apagar as
+  // chaves -- timer/beforeunload nao ressuscita progresso da conta.
+  function reset() {
+    pauseStudyTimers();
+    stopStudyTimers();
+    timerStartedAt = null;
+    puzzleActive = false;
+    clearTimeout(syncTimer);
+    if (pullRetryTimer) { clearTimeout(pullRetryTimer); pullRetryTimer = null; }
+    if (syncRetryTimer) { clearTimeout(syncRetryTimer); syncRetryTimer = null; }
+    syncRetryUsed = false;
+    syncDirty = false;
+    // Ciclo 8: latch de mismatch limpa no reset -- A->B->A sem
+    // reload volta a sincronizar (sessao nova e a dona).
+    sessionMismatchFor = '';
+    seededAt = 0;
+    lastPullFailAt = 0;
+    lastPullFailUser = '';
+    state = null;
+    stateKey = '';
+    stateOwner = '';
+    stateDiskExisted = false;
+    confirmed = { user: '', solved: {}, gambit: {}, fast: {} };
+    seededForUser = '';
+    pulledForUser = '';
+    lastSavedJson = '';
+  }
 
   // Beta 134 (500#472): carregado sob demanda, depois do
   // DOMContentLoaded — sem isto os botoes de Estudos nasciam mortos.
@@ -1420,6 +1996,13 @@
   function initStudies() {
     if (studiesInitialized) return;
     studiesInitialized = true;
+    // Ciclo 2: rede voltou -> semeia (se preciso) e drena o delta offline.
+    window.addEventListener('online', function () { syncStudyProgress(true); });
+    // Ciclo 7 (multi-aba): outra aba gravou/apagou a nossa chave.
+    window.addEventListener('storage', function (event) {
+      if (event && stateKey && event.key === stateKey) convergeFromDisk();
+    });
+    window.addEventListener('pageshow', function () { convergeFromDisk(); });
     var board = $('study-board');
     if (board) { board.addEventListener('click', onBoardClick); board.addEventListener('keydown', onStudyKeyDown); }  // Beta 120
     var menu = $('study-menu-button');
@@ -1466,10 +2049,11 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initStudies);
   else initStudies();
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { pauseTimer(); pauseStudyTimers(); }  // Beta 126
+    if (document.hidden) { pauseTimer(); pauseStudyTimers(); return; }  // Beta 126
+    convergeFromDisk();  // Ciclo 7: voltou p/ aba, funde o disco
     // Beta 115: só retoma se o puzzle está na tela (antes voltava a
     // contar em Configurações/Amigos/partida ao reabrir a aba).
-    else if (puzzleActive && $('study-puzzle-view')
+    if (puzzleActive && $('study-puzzle-view')
              && !$('study-puzzle-view').classList.contains('hidden')
              && $('lobby-screen') && !$('lobby-screen').classList.contains('hidden')) { startTimer(); resumeStudyTimers(); }
     // Beta 126: aba volta com a licao de gambito na tela: retoma o timer.
@@ -1556,5 +2140,5 @@
       showMenu();
     }
   }
-  window.CapybaraStudies = { open: open, pause: pause, showMenu: showMenu, showGambits: showGambits, refreshLanguage: refreshLanguage };
+  window.CapybaraStudies = { open: open, pause: pause, reset: reset, showMenu: showMenu, showGambits: showGambits, refreshLanguage: refreshLanguage };
 })();

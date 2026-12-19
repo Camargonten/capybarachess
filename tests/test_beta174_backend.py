@@ -89,10 +89,11 @@ check(social_src.count('CLUB_ECONOMY_WRITE_RATE_LIMIT') == 4,
       'teto de escrita da economia em upgrade/check-in/meta + definicao')
 check(social_src.count('CLUB_ECONOMY_RATE_WINDOW_SECONDS') == 5,
       'janela de 60s nas 4 rotas da economia + definicao')
-check(social_src.count('CLUB_DEFAULT_MAX_MEMBERS') == 8,
-      'vagas padrao nos 7 saneamentos do dominio + definicao')
-check(social_src.count('CLUB_WEEKLY_GOAL_DEFAULT') == 4,
-      'meta padrao nos 3 saneamentos + definicao')
+# Ciclo 4 (b) exato: saneamentos novos de clubes.
+check(social_src.count('CLUB_DEFAULT_MAX_MEMBERS') == 10,
+      'vagas padrao nos 9 saneamentos do dominio + definicao')
+check(social_src.count('CLUB_WEEKLY_GOAL_DEFAULT') == 5,
+      'meta padrao nos 4 saneamentos + definicao')
 for literal in ("_safe_int(amount_text, 100), 100",
                 "stamp > now + 300", "now - stamp < 24 * 3600",
                 "_club_xp(conn, club_id, 5)",

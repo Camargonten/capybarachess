@@ -37,7 +37,13 @@ def totp(key):
 
 
 def csrf(s, base):
-    return re.search(r'name="csrf-token" content="([^"]+)"', s.get(base + '/').text).group(1)
+    # Mescla 344 (ciclo 15): meta do jogo vai vazia (HTML cacheado);
+    # token fresco vem no header X-CSRF-Token. Painel segue na meta.
+    r = s.get(base + '/')
+    token = r.headers.get('X-CSRF-Token')
+    if token:
+        return token
+    return re.search(r'name="csrf-token" content="([^"]+)"', r.text).group(1)
 
 
 def panel(user, password, code):

@@ -158,11 +158,9 @@ def regras_com(texto, seletor_exato):
 
 # --- 1. Fusoes: uma regra so, gemeo avulso fora ---------------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 620, '620 regras (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 714, '714 regras (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40; Ciclo 4: CSS morto do tutorial/setas fora, animate-fade-in dentro; era 686) nas 4 fontes (achou %d)' % total)
 for texto, sel in (
-        (css, '#replay-sheet, #replay-moves'),
-        (inlines[1], '.tutorial-camargo .camargo-guide-svg, '
-                     '.skin-mini-board img')):
+        (css, '#replay-sheet, #replay-moves'),):  # Ciclo 4: fusao do tutorial saiu com a tela morta
     check(len([r for r in regras_com(texto, sel) if r[0] == ()]) == 1,
           'fusao numa regra so: %s' % sel[:60])
 # Avulsos que sairam (o resto de cada um segue na sua regra).
@@ -177,9 +175,11 @@ check(len(regras_com(inlines[1], '.gift-stage')) == 1,
       '.gift-stage segue separado (z-index pinado Beta 167)')
 check([decls(r[2]) for r in regras_com(inlines[1],
                                         '.skin-mini-board img')]
-      == [[('position', 'relative'),
+      == [[('width', '100%'), ('height', '100%'),
+           ('display', 'block')],
+          [('position', 'relative'),
            ('z-index', 'var(--z-local)')]],
-      '.skin-mini-board img so com position/z-index')
+      '.skin-mini-board img: tamanho + position/z-index (sem tutorial)')
 check([decls(r[2]) for r in regras_com(css, '#replay-sheet')
        if ('scroll-padding-top', '76px') in decls(r[2])] == [[
           ('-webkit-overflow-scrolling', 'touch'),
@@ -213,9 +213,9 @@ for sel, prop, valor in (
         ('.skin-pair img', 'width', '92%'),
         ('.gift-stage', 'position', 'relative'),
         ('.gift-stage', 'z-index', 'var(--z-local)'),
-        ('.tutorial-camargo .camargo-guide-svg', 'width', '100%'),
+        ('.tutorial-camargo .camargo-guide-svg', 'width', None),
         ('.tutorial-camargo .camargo-guide-svg', 'display',
-         'block'),
+         None),  # Ciclo 4: seletor morto fora
         # Concorrente posterior de mesmo valor segue intacto.
         ('.camargo-guide-svg', 'overflow', 'visible')):
     check(vencedor(sel, prop) == valor,
@@ -241,16 +241,14 @@ PINADAS = {
         'input[type="text"], input[type="password"], '
         'input[type="search"], input[type="number"], '
         'input[type="range"], input:not([type])'],
-    ('inline2', RM): [
-        '.tutorial-badge.pop, .tutorial-copy.slide',
+    ('inline2', RM): [  # Ciclo 4: gemeas do tutorial removidas
         '.ui-toast, .ui-dialog-card',
         '.gift-box.shaking, .gift-box.opening .gift-lid, '
         '.gift-rays.on',
-        '.tutorial-progress span',
         '#blocked-users-summary::after',
         '#muted-users-summary::after'],
     ('inline2', ()): [
-        '.board-wrap', '#tutorial-screen',
+        '.board-wrap',
         '#blocked-users-summary::-webkit-details-marker, '
         '#muted-users-summary::-webkit-details-marker',
         '.menu-badge.hidden, .ui-dialog.hidden, '
@@ -296,6 +294,7 @@ PINADAS = {
         'body.beta-loser-white .board-piece, '
         'body.beta-loser-black .board-piece',
         '[class*="frame-frame_penta_"], [class*="piece-skin-penta-"] .board-piece, .penta-name-effect, .penta-aura',
+        '.animate-fade-in',  # Ciclo 4: regra nova, gemea animation:none
         ],  # Beta 294: premium reduced-motion
 }
 gemeas = defaultdict(list)
@@ -425,6 +424,7 @@ for nome, texto in fontes_audit:
             # Pseudo: fora de atributo/string.
             limpo = re.sub(r'\[[^\]]*\]', '', s)
             limpo = re.sub(r'"[^"]*"|\'[^\']*\'', '', limpo)
+            limpo = re.sub(r'\\.', '', limpo)  # re-travado ciclo 3: escape CSS (hover\:bg-...) nao e pseudo
             achados = list(re.finditer(r'(::?)([a-zA-Z-][\w-]*)',
                                        limpo))
             elementos = [m for m in achados

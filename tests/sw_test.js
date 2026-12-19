@@ -31,7 +31,7 @@ const cacheObj = {
     typeof req === 'string' ? req : req.url.replace('https://capy.example', '')),
 };
 const sandbox = {
-  URL, Headers, Response, Promise, console,
+  URL, Headers, Response, Promise, console, setTimeout, clearTimeout,
   fetch: (req) => fetchImpl(req),
   caches: {
     open: async () => cacheObj,
@@ -134,13 +134,23 @@ const tick = () => new Promise(r => setImmediate(r));
   // Beta 293 (item 6): + 11 arquivos i18n no precache opcional = 19.
   // Beta 295 (item 4): precache de i18n so o en = 9; os outros
   // idiomas entram por mensagem (ativo) ou runtime (usados).
+  // Ciclo 5: previa de skins versionada (27x2, emerald falhou = 52)
+  // + 8 adesivos + 3 capas novas = 72 versionados no install.
+  // Ciclo 6: +13 capas refeitas +24 molduras +11 minerais +5 vazios
+  // +2 icones versionados = 127.
+  // Ciclo 7: +busto Camargo +11 avatares +3 capas = 142
+  // (delta auditado, contagem exata).
+  // Ciclo 8 (arte): +capa junina +moldura junina +par de previa
+  // da skin junina (wN/bQ) = 146; teto de runtime segue 220.
+  // Ciclo 9 (arte): +capa sakura +moldura sakura +par de previa
+  // da skin sakura (wN/bQ) = 150; teto segue 220.
   check([...store.keys()].some(k => k.includes('manifest.webmanifest'))
-    && [...store.keys()].filter(k => k.includes('?v=beta')).length === 9
+    && [...store.keys()].filter(k => k.includes('?v=beta')).length === 150
     && [...store.keys()].some(k => k.includes('capybara-kids.js'))
     && [...store.keys()].some(k => k.includes('capybara-abc.js'))
     && [...store.keys()].some(k => k.includes('capybara-tailwind.css'))
     && [...store.keys()].some(k => k.includes('capybara-learning.css')),
-    'install guarda manifest + 9 assets versionados (ensino, guia, Tailwind e i18n/en)');
+    'install guarda manifest + 150 assets versionados (ensino, guia, Tailwind, i18n/en, skins, adesivos, capas, molduras, minerais, vazios)');
   failAddFor = 'capybara-beta.js';
   inst = { waitUntil(p) { this.waited = p; } };
   handlers.install(inst);
@@ -152,14 +162,14 @@ const tick = () => new Promise(r => setImmediate(r));
   // Beta 140: teto do cache de runtime poda antigos, preserva shell/raiz
   store.clear();
   store.set('/', new Response('shell'));
-  store.set('/static/capybara-beta.js?v=beta343', new Response('js'));
+  store.set('/static/capybara-beta.js?v=beta344', new Response('js'));  // Ciclo 7: shell atual
   for (let i = 0; i < 230; i++) store.set(`/static/skins/x/${i}.svg`, new Response('s'));
   fetchImpl = async () => new Response('novo', { status: 200 });
   ev = fetchEvent('https://capy.example/static/skins/x/novo.svg');
   await ev.responded;
   await tick(); await tick(); await tick();
   check(store.size <= 220, `cache de runtime podado p/ <=220 (ficou ${store.size})`);
-  check(store.has('/') && store.has('/static/capybara-beta.js?v=beta343'),
+  check(store.has('/') && store.has('/static/capybara-beta.js?v=beta344'),
     'poda preserva raiz e shell versionado');
   check(!store.has('/static/skins/x/0.svg'), 'poda apaga os mais antigos');
 
@@ -214,6 +224,16 @@ const tick = () => new Promise(r => setImmediate(r));
   const msgBad = { data: { type: 'cache-i18n', lang: '../../etc' }, waitUntil(p) { this.waited = p; } };
   handlers.message(msgBad);
   check(!msgBad.waited, 'cache-i18n recusa idioma fora da lista');
+
+  // Ciclo 2: raiz com rede pendurada responde o shell apos 3 s
+  // (timer real encurtado via espera de 3,2 s neste unico caso).
+  store.clear();
+  const shellResp = new Response('shell', { status: 200 });
+  store.set('/', shellResp);
+  fetchImpl = () => new Promise(() => {});  // nunca resolve
+  ev = fetchEvent('https://capy.example/', { mode: 'navigate' });
+  const timedResp = await ev.responded;
+  check(timedResp === shellResp, 'raiz pendurada cai no shell apos timeout');
 
   console.log(failures ? `\n${failures} falhas` : '\nTODOS OK');
   process.exit(failures ? 1 : 0);

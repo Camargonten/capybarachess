@@ -158,8 +158,12 @@ const cacheObj = {
   delete: async (req) => store.delete(
     typeof req === 'string' ? req : req.url.replace('https://capy.example', '')),
 };
+const timers = [];
 const sandbox = {
   URL, Headers, Response, Promise, console,
+  // Ciclo 4 (c): SW real tem timeout de 3 s na navegacao (Ciclo 2).
+  setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+  clearTimeout: () => {},
   fetch: (req) => fetchImpl(req),
   caches: {
     open: async () => cacheObj,
@@ -253,6 +257,21 @@ const tick = () => new Promise(r => setImmediate(r));
     throw new Error('fallback de rede nao funcionou');
   }
   await ev.waited;
+
+  // Timeout da navegacao: rede pendurada + shell em cache -> apos
+  // 3 s responde o shell (fetch segue atras, sem abortar).
+  matchThrows = false;
+  store.set('/', new Response('shell-cache', { status: 200 }));
+  fetchImpl = () => new Promise(() => {});
+  const timersAntes = timers.length;
+  ev = fetchEvent('https://capy.example/', { mode: 'navigate' });
+  const timerNav = timers.slice(timersAntes).find(t => t.ms === 3000);
+  if (!timerNav) throw new Error('timeout de 3 s da navegacao nao armado');
+  await timerNav.fn();
+  const respTimeout = await ev.responded;
+  if ((await respTimeout.text()) !== 'shell-cache') {
+    throw new Error('timeout nao respondeu o shell em cache');
+  }
   console.log('SW_OK');
 })().catch(err => { console.error(err); process.exit(1); });
 """

@@ -227,9 +227,10 @@ def run():
         (fmt(now + datetime.timedelta(days=10)), fmt(now)))
     conn.commit()
     import re
-    html = teto.get('/').get_data(as_text=True)
-    token = re.search(r'name="csrf-token" content="([^"]+)"', html)
-    headers = {'X-CSRF-Token': token.group(1)} if token else {}
+    # Mescla 344 (ciclo 15): token CSRF vem no header, meta vazia.
+    _home = teto.get('/')
+    token = _home.headers.get('X-CSRF-Token')
+    headers = {'X-CSRF-Token': token} if token else {}
     r = teto.post(f'/player-gifts/{cur.lastrowid}/claim', json={},
                   headers=headers)
     check('resgate no teto int4 = 409 sem 500', r.status_code == 409)

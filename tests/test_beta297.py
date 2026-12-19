@@ -195,10 +195,14 @@ perfil = tpl.split('function openPlayerProfile(encodedName) {')[1]
 check(perfil.index("showTranslated('player-profile-modal')")
       < perfil.index('fetch(`/players/'),
       'modal do perfil abre antes do fetch (toque nao parece morto)')
-check('onclick="openPlayerProfile(\'${inlineArg(friend)}\')" class="flex cursor-pointer' in tpl,
-      'linha inteira do amigo clicavel')
-check('event.stopPropagation(); openChat(' in tpl,
-      'Conversar nao abre o perfil junto')
+# Ciclo 4 (a11y): perfil e botao flex-1 de 44px; Conversar e irmao,
+# sem onclick duplicado na linha nem stopPropagation.
+check('onclick="openPlayerProfile(\'${inlineArg(friend)}\')"' in tpl
+      and 'class="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left"' in tpl,
+      'botao do amigo abre o perfil (44px, flex-1)')
+check('onclick="openChat(\'${inlineArg(friend)}\')"' in tpl
+      and 'event.stopPropagation(); openChat(' not in tpl,
+      'Conversar e botao irmao, nao abre o perfil junto')
 
 # --- Tempo personalizado legivel (print 00:25) -----------------
 for trecho in ('Tempo inicial:', 'Acréscimo por lance:',

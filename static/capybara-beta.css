@@ -37,6 +37,7 @@
   --z-replay-badge: 31;      /* selo do replay (style inline) */
   --z-picker-menu: 40;       /* menus de tempo/cor abertos */
   --z-replay-bars: 45;       /* barras fixas da revisao */
+  --z-session-banner: 50;    /* faixa sessao trocada (Ciclo 7) */
   --z-game-controls: 54;     /* controles fixos da partida/pos-jogo */
   --z-bottom-nav: 55;        /* navegacao inferior */
   --z-more-sheet: 56;        /* folha "mais" sobre a navegacao */
@@ -51,6 +52,7 @@
   --z-ui-toasts: 90;         /* pilha de avisos do app */
   --z-ui-dialog: 95;         /* dialogo do app sobre os avisos */
   --z-boot: 9999;            /* tela de carregamento inicial */
+  --z-ban-notice: 99999;     /* modal de banimento sobre tudo (Ciclo 5) */
   --z-return-menu: 3;        /* Voltar ao Menu grudado na barra (Beta 294) */
 }
 * { -webkit-tap-highlight-color: transparent; }
@@ -259,11 +261,68 @@ body.beta-focus #game-screen > .surface, body.beta-focus #beta-immersion { displ
   color: #1c211c; border-color: #f8d682;
   box-shadow: 0 6px 18px rgba(214,150,41,.35);
 }
+/* Ciclo 2: contraste do ambar generico (branco era 3,19:1) e estados
+   vazios com vida + barra de progresso das missoes. */
+button.bg-amber-600, #user-avatar-initial,
+#cfg-avatar-preview-wrap { color: #1c211c; }
+/* Ciclo 3: contraste >= 4,5:1 do branco sobre emerald/sky/orange.
+   Base 600 (3,5-4,1:1) vira o tom 700 (5,2-5,9:1); hover que clareava
+   p/ 500/600 agora escurece p/ 800 (7,3-7,7:1). Vale p/ botao e link. */
+button.bg-emerald-600, a.bg-emerald-600 { background-color: #047857; color: #fff; }
+button.bg-sky-600, a.bg-sky-600 { background-color: #0369a1; color: #fff; }
+button.bg-orange-600, a.bg-orange-600 { background-color: #c2410c; color: #fff; }
+button.hover\:bg-emerald-500:hover, button.hover\:bg-emerald-600:hover,
+a.hover\:bg-emerald-500:hover, a.hover\:bg-emerald-600:hover { background-color: #065f46; color: #fff; }
+button.hover\:bg-sky-500:hover, button.hover\:bg-sky-600:hover,
+a.hover\:bg-sky-500:hover, a.hover\:bg-sky-600:hover { background-color: #075985; color: #fff; }
+button.hover\:bg-orange-500:hover, button.hover\:bg-orange-600:hover,
+a.hover\:bg-orange-500:hover, a.hover\:bg-orange-600:hover { background-color: #9a3412; color: #fff; }
+/* Ciclo 4: mesma familia nos hovers que clareavam (branco 3,0-4,4:1);
+   hover escurece, branco >= 6,7:1. */
+button.hover\:bg-blue-500:hover,
+a.hover\:bg-blue-500:hover { background-color: #1d4ed8; color: #fff; }
+button.hover\:bg-rose-500:hover,
+a.hover\:bg-rose-500:hover { background-color: #9f1239; color: #fff; }
+button.hover\:bg-green-600:hover,
+a.hover\:bg-green-600:hover { background-color: #166534; color: #fff; }
+button.hover\:bg-red-600:hover,
+a.hover\:bg-red-600:hover { background-color: #991b1b; color: #fff; }
+/* Ciclo 4: animate-fade-in existia no markup sem regra nenhuma
+   (modais de promocao/desafio abriam secos); reusa o keyframe da
+   troca de tela, ja desligado por reduced-motion/interruptor. */
+.animate-fade-in { animation: capy-screen-in .18s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in { animation: none; }
+}
+/* Ciclo 3: painel de adesivos sempre em grade 4x2 com rolagem propria;
+   a regra mobile de Amigos (#friends-screen .grid, 1 coluna) colapsava
+   o painel e empurrava o campo de mensagem p/ fora da tela. */
+#friends-screen .grid[id^="sticker-panel-"],
+.grid[id^="sticker-panel-"] {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  max-height: 11.5rem; overflow-y: auto; overscroll-behavior: contain;
+}
+#notifications-panel:focus { outline: none; }
+#notifications-panel:focus-visible { outline: 3px solid var(--beta-accent, #f59e0b); outline-offset: 2px; }
+.beta-empty { display:flex; flex-direction:column; align-items:center; gap:6px;
+  text-align:center; padding:18px 12px; color:#94a3b8; font-size:.8rem; }
+.beta-empty img, .beta-empty svg { width:44px; height:44px; opacity:.85; }
+.beta-empty .beta-empty-action { min-height:44px; margin-top:4px; padding:0 16px;
+  border-radius:12px; background:#d97706; color:#1c211c; font-weight:800; font-size:.8rem; }
+.beta-empty--inline { flex-direction:row; text-align:left; padding:8px 4px; }
+.beta-empty--inline img, .beta-empty--inline svg { width:26px; height:26px; flex:none; }
+.beta-mission-bar { flex-basis:100%; height:6px; border-radius:999px;
+  background:#1e293b; overflow:hidden; }
+.beta-mission-bar > span { display:block; height:100%; width:100%;
+  border-radius:inherit; background:#f59e0b; transform-origin:left; }
+.beta-mission-bar--daily > span { background:#38bdf8; }
+.beta-mission-bar--done > span { background:#34d399; }
+
 .picker-chevron { opacity: .65; font-size: .8em; margin-left: .45em; }
-#language-trigger, #auth-language-trigger, #bot-picker, #color-picker, #time-picker {
+#language-trigger, #auth-language-trigger, #color-picker, #time-picker {
   display: inline-flex; align-items: center; justify-content: space-between; gap: .4rem;
 }
-#bot-picker, #color-picker, #time-picker, #auth-language-trigger { width: 100%; }
+#color-picker, #time-picker, #auth-language-trigger { width: 100%; }
 #btn-start-bot, #btn-start-game-flow {
   background: linear-gradient(180deg, #f2c14e, #cf8a1d);
   color: #1c211c; border-radius: 16px; font-weight: 800;
@@ -400,7 +459,7 @@ body.beta-focus #beta-exit-focus {
     animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 #missions-list > * {
-  content-visibility: auto; contain-intrinsic-size: auto 64px;
+  content-visibility: auto; contain-intrinsic-size: auto 88px;
   flex: none;
 }
 /* Beta 297 (print do Gabriel 23:57, rolagem do rank no celular):
@@ -657,11 +716,10 @@ body {
   padding-right: max(12px, env(safe-area-inset-right));
 }
 img, svg, video { max-width: 100%; }
-#auth-screen, #lobby-screen, #tutorial-screen, #friends-screen, #config-screen, #game-screen {
+#auth-screen, #lobby-screen, #friends-screen, #config-screen, #game-screen {
   width: 100%; margin-left: auto; margin-right: auto; min-width: 0;
 }
 #auth-screen { max-width: 448px; }
-#tutorial-screen { max-width: 512px; }
 #lobby-screen, #friends-screen, #config-screen { max-width: 1024px; }
 #game-screen { max-width: 1152px; }
 #lobby-screen > *, #friends-screen > *, #config-screen > *, #game-screen > * { min-width: 0; max-width: 100%; }
@@ -956,8 +1014,8 @@ body.beta-game-over #move-notation-wrap {
 .guide-actions { gap: 8px; margin-top: 14px; } /* Beta 182: comum com termos/cabecalho la em cima */
 .guide-actions button { min-height: 48px; border-radius: 12px; padding: 0 14px; font-weight: 800; }
 #guide-back { background: #334155; color: #fff; }
-#guide-skip { margin-left: auto; background: transparent; color: #94a3b8; font-size: .8rem; }
-#guide-next { min-width: 112px; background: #d97706; color: #fff; }
+#guide-skip { margin-left: auto; min-width: 112px; background: #334155; color: #e2e8f0; font-size: .85rem; }
+#guide-next { min-width: 112px; background: #d97706; color: #1c211c; }
 #guide-next:hover { background: #b45309; }
 @media (min-width: 768px) {
   #guide-panel { bottom: 24px; }
@@ -1243,19 +1301,19 @@ body.beta-loser-black .board-piece[data-piece="k"] {
    (body.beta-in-game) e respeita prefers-reduced-motion. */
 @keyframes penta-shine { 0% { filter: hue-rotate(0deg) brightness(1); } 50% { filter: hue-rotate(40deg) brightness(1.25); } 100% { filter: hue-rotate(0deg) brightness(1); } }
 @keyframes penta-pulse { 0%,100% { box-shadow: 0 0 6px 2px rgba(167,139,250,.55); } 50% { box-shadow: 0 0 16px 6px rgba(34,211,238,.75); } }
-[class*="frame-frame_penta_"] { border: 3px solid #a78bfa; animation: penta-shine 3s ease-in-out infinite, penta-pulse 2.4s ease-in-out infinite; }
+[class*="frame-frame_penta_"] { animation: penta-shine 3s ease-in-out infinite, penta-pulse 2.4s ease-in-out infinite; }
 /* Beta 295: cada moldura premium tem desenho proprio (estilo de
    borda + anel + sombra), nao so cor trocada. */
-.frame-frame_penta_aurora { border: 3px solid #34d399; outline: 3px dashed #22d3ee; outline-offset: 3px; box-shadow: 0 0 18px 4px rgba(52,211,153,.75), inset 0 0 12px rgba(34,211,238,.6); }
-.frame-frame_penta_nebula { border: 4px dotted #e879f9; outline: 2px solid #7c3aed; outline-offset: 4px; box-shadow: 0 0 20px 6px rgba(192,38,211,.65); }
-.frame-frame_penta_solar { border: 5px double #facc15; outline: 3px solid #b45309; outline-offset: 2px; box-shadow: 0 0 22px 7px rgba(245,158,11,.8); }
-.frame-frame_penta_ocean { border: 4px groove #38bdf8; outline: 3px wavy #0284c7; outline-offset: 3px; box-shadow: 0 0 16px 5px rgba(14,165,233,.7), inset 0 -8px 14px rgba(2,132,199,.55); }
-.frame-frame_penta_ember { border: 4px ridge #f97316; outline: 2px dashed #bae6fd; outline-offset: 4px; box-shadow: -8px 0 18px rgba(249,115,22,.85), 8px 0 18px rgba(125,211,252,.85); }
-.frame-frame_penta_frost { border: 3px solid #e0f2fe; outline: 4px dotted #38bdf8; outline-offset: 3px; box-shadow: 0 0 18px 6px rgba(186,230,253,.9); clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); }
-.frame-frame_penta_prism { border: 4px solid #e879f9; outline: 3px solid #facc15; outline-offset: 3px; box-shadow: 0 0 0 6px rgba(56,189,248,.55), 0 0 24px 8px rgba(232,121,249,.7); }
-.frame-frame_penta_void { border: 5px groove #4c1d95; outline: 2px solid #a78bfa; outline-offset: 5px; box-shadow: 0 0 26px 10px rgba(76,29,149,.9), inset 0 0 18px rgba(0,0,0,.8); }
-.frame-frame_penta_bloom { border: 4px dashed #22d3ee; outline: 3px dotted #f472b6; outline-offset: 4px; box-shadow: 0 0 16px 5px rgba(34,211,238,.65); }
-.frame-frame_penta_storm { border: 4px ridge #facc15; outline: 3px dashed #93c5fd; outline-offset: 3px; box-shadow: 0 0 20px 7px rgba(250,204,21,.75); }
+.frame-frame_penta_aurora { box-shadow: 0 0 18px 4px rgba(52,211,153,.75), inset 0 0 12px rgba(34,211,238,.6); }
+.frame-frame_penta_nebula { box-shadow: 0 0 20px 6px rgba(192,38,211,.65); }
+.frame-frame_penta_solar { box-shadow: 0 0 22px 7px rgba(245,158,11,.8); }
+.frame-frame_penta_ocean { box-shadow: 0 0 16px 5px rgba(14,165,233,.7), inset 0 -8px 14px rgba(2,132,199,.55); }
+.frame-frame_penta_ember { box-shadow: -8px 0 18px rgba(249,115,22,.85), 8px 0 18px rgba(125,211,252,.85); }
+.frame-frame_penta_frost { box-shadow: 0 0 18px 6px rgba(186,230,253,.9); }  /* Ciclo 5: sem clip-path cortando o avatar circular */
+.frame-frame_penta_prism { box-shadow: 0 0 0 6px rgba(56,189,248,.55), 0 0 24px 8px rgba(232,121,249,.7); }
+.frame-frame_penta_void { box-shadow: 0 0 26px 10px rgba(76,29,149,.9), inset 0 0 18px rgba(0,0,0,.8); }
+.frame-frame_penta_bloom { box-shadow: 0 0 16px 5px rgba(34,211,238,.65); }
+.frame-frame_penta_storm { box-shadow: 0 0 20px 7px rgba(250,204,21,.75); }
 [class*="piece-skin-penta-"] .board-piece, [class*="piece-skin-penta-"] img { animation: penta-shine 4s ease-in-out infinite; }
 .penta-name-effect { background: linear-gradient(90deg,#22d3ee,#a78bfa,#ec4899,#facc15,#22d3ee); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: penta-name-flow 3s linear infinite; }
 @keyframes penta-name-flow { to { background-position: 200% 0; } }
@@ -1265,6 +1323,50 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
   [class*="frame-frame_penta_"], [class*="piece-skin-penta-"] .board-piece,
   .penta-name-effect, .penta-aura { animation: none; }
 }
+/* Ciclo 6 (arte): moldura com motivo -- wrapper .frame-wrap +
+   overlay SVG (centro transparente, avatar livre). Borda/outline
+   antigos neutralizados p/ nao duplicar o anel; glow/animacao
+   penta seguem por cima. */
+.frame-wrap[class] { position: relative; overflow: visible;
+  border-color: transparent; }
+.frame-wrap::after { content: ""; position: absolute; inset: -7%;
+  pointer-events: none; z-index: var(--z-local-raised); }
+.frame-wrap > img { border-radius: 9999px; }
+.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta344') center / contain no-repeat; }
+/* Ciclo 8 (arte): Festa Junina — bandeirinhas, milho e fogueira. */
+.frame-frame_junina { box-shadow: 0 0 16px 5px rgba(245,158,11,.55); }
+.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta344') center / contain no-repeat; }
+/* Ciclo 9 (arte): Sakura — galho de cerejeira e ponte vermelha. */
+.frame-frame_sakura { box-shadow: 0 0 16px 5px rgba(244,114,182,.5); }
+.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta344') center / contain no-repeat; }
+
+/* Ciclo 6: painel de adesivos da guerra em overlay acima do
+   input (nao empurra o input no celular). */
+#sticker-panel-war { position: absolute; bottom: calc(100% + 0.5rem); }
+
 
 /* Beta 298: partida sem tela descendo sozinha — sem ancora de
    rolagem no game-screen e espaco p/ o tabuleiro rolar acima da
@@ -1471,3 +1573,37 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
   .diploma-scroll__rarity { font-size: 13px; }
   .diploma-btn { padding: 10px 12px; }
 }
+
+/* Ciclo 5 (prints): botoes da partida nao cortam no desktop —
+   grade de 2 colunas, texto quebra dentro do botao, alvo 44px.
+   No celular a barra fixa segue flex (regra max-767 acima). */
+@media (min-width: 768px) {
+  #in-game-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+#in-game-controls button {
+  min-height: 44px; min-width: 0; white-space: normal;
+  overflow-wrap: break-word; line-height: 1.2;
+}
+/* Ciclo 5: selects do filtro de Elo nao truncam atras do cartao
+   do tutorial nem estouram a coluna. */
+#ranked-matchmaking-filter select, #classic-matchmaking-filter select {
+  min-width: 0; max-width: 100%; text-overflow: ellipsis;
+}
+
+/* Ciclo 5: Coletar tudo apagado so quando desabilitado (classes
+   disabled: que o Tailwind gerado nao tinha). */
+.disabled\:bg-slate-700:disabled { background-color: #334155; }
+.disabled\:text-slate-400:disabled { color: #94a3b8; }
+
+/* Ciclo 6: caixa de mensagens da guerra (adesivo sm); classe
+   max-h-40 que o Tailwind gerado nao tinha. */
+.max-h-40 { max-height: 10rem; }
+
+/* Ciclo 7: miniatura de capa mostra o sujeito (vive a direita). */
+.object-right { object-position: right; }
+
+/* Ciclo 7: faixa de sessao trocada (multi-aba); classes que o
+   Tailwind gerado nao tinha (precedente max-h-40 do ciclo 6). */
+.top-3 { top: 0.75rem; }
+.z-50 { z-index: var(--z-session-banner); }
+.border-amber-500\/70 { border-color: rgba(245, 158, 11, 0.7); }

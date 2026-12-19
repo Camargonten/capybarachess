@@ -67,7 +67,9 @@ for trecho in (
 check('element.textContent = localizeStaticPhrase(message);' in tpl,
       'feedback do desafio traduz erro do servidor')
 # Lista ao vivo: vazio fala de partida, nao so de amigo.
-check("localizeStaticPhrase('Nenhuma partida ao vivo agora.')" in tpl
+# Ciclo 6: vazio ilustrado via emptyStateNode (frase localizada dentro)
+check("emptyStateNode(" in tpl
+      and "'Nenhuma partida ao vivo agora.'));" in tpl
       and "localizeStaticPhrase('Nenhum amigo está em partida agora.')"
       not in tpl,
       'vazio da lista ao vivo sem restringir a amigos')

@@ -161,7 +161,7 @@ check('inventory, calibrated, avatar' not in read('blueprints', 'auth.py'),
 check('REGRA DO RELOGIO' in html
       and 'clientElapsedMs === null' in html
       and 'client_elapsed_ms: clientElapsedMs' in html
-      and html.count('clientElapsedMs);  // Beta 93; Beta 144') == 2,
+      and html.count('clientElapsedMs, isPremove, animDelayMs);  // Beta 93; Beta 144') == 2,
       'elapsed congela na 1a tentativa e retry reusa o mesmo valor')
 # Nenhuma funcao de promocao/confirmacao reseta turnStartedAt.
 for fn in ('function confirmPromotionPiece', 'function stageMoveForConfirmation',

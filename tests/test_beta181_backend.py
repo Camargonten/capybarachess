@@ -68,14 +68,14 @@ def read(*parts):
 auth_src = read('blueprints', 'auth.py')
 # nome -> (valor, ocorrencias no fonte: definicao + usos)
 ESPERADAS = {
-    'AUTH_RATE_WINDOW_SECONDS': (60, 11),
-    'AUTH_REGISTER_RATE_LIMIT': (5, 2),
+    'AUTH_RATE_WINDOW_SECONDS': (60, 14),
+    'AUTH_REGISTER_RATE_LIMIT': (5, 3),
     'AUTH_LOGIN_RATE_LIMIT': (10, 2),
     'AUTH_ME_RATE_LIMIT': (120, 2),
     'AUTH_COUNTRY_DETECT_RATE_LIMIT': (10, 2),
     'AUTH_LOGOUT_RATE_LIMIT': (60, 2),
     'AUTH_CONFIG_RATE_LIMIT': (120, 2),
-    'AUTH_PASSWORD_CHANGE_RATE_LIMIT': (5, 2),
+    'AUTH_PASSWORD_CHANGE_RATE_LIMIT': (5, 4),
     'AUTH_LOGOUT_ALL_RATE_LIMIT': (30, 2),
     'AUTH_SESSIONS_LIST_RATE_LIMIT': (60, 2),
     'AUTH_SESSION_REVOKE_RATE_LIMIT': (20, 2),
@@ -185,8 +185,9 @@ def _hash_ast_normalizado(fonte):
 
 
 check(_hash_ast_normalizado(auth_src) ==
-      'c922c31160548e4ab14fd9ef13d44e8cbbdaf66466f9f7c7a3d640c80707c58e',
-      'AST normalizado re-travado na Beta 312 (total de conquistas como subconsulta escalar na SELECT dos selos; hash travado)')
+      # re-travado ciclo 3: hash anterior ja vencido na Beta 339 (features 296-339 + ciclos 1-3: lag/rating/skin/stickers/recuperacao/clubes/detalhe enxuto); nao e prova de refatoracao neutra desde a Beta 295.
+      'a99802eb7716d1e6da4ff9ccb524ab9c8815859763a787707343e55a02947d13',  # re-travado mescla Beta 344 (admin_api/banimento 342/cache beta344); Ciclo 8/9 idem + Ciclo 10 back (recovery por username_fold)
+      'AST normalizado re-travado no Ciclo 4 (/auth/me fundido; hash travado)')
 _backup = '/tmp/auth-beta180-original.py'
 if os.path.exists(_backup):
     with open(_backup, encoding='utf-8') as f:

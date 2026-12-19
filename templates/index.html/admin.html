@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{{ app_name }} — Painel Administrativo &amp; Telemetria</title>
-    <link rel="stylesheet" href="/static/admin.css?v=beta343">
+    <link rel="stylesheet" href="/static/admin.css?v=beta344">
 </head>
 <body>
 {% if access_denied %}
@@ -93,15 +93,15 @@
         </section>
 
         <nav class="tab-bar" role="tablist">
-            <button type="button" class="tab-btn active" data-tab="overview">Visão Geral &amp; Tempo Real</button>
-            <button type="button" class="tab-btn" data-tab="users">Usuários (Ativos &amp; Inativos)</button>
-            <button type="button" class="tab-btn" data-tab="finance">Financeiro &amp; Economia</button>
-            <button type="button" class="tab-btn" data-tab="bugs">Relatórios de Bugs &amp; Moderação</button>
-            <button type="button" class="tab-btn" data-tab="system">Sistema, Latência &amp; Segurança</button>
+            <button type="button" id="tab-btn-overview" class="tab-btn active" data-tab="overview" role="tab" aria-selected="true" aria-controls="tab-overview" tabindex="0">Visão Geral &amp; Tempo Real</button>
+            <button type="button" id="tab-btn-users" class="tab-btn" data-tab="users" role="tab" aria-selected="false" aria-controls="tab-users" tabindex="-1">Usuários (Ativos &amp; Inativos)</button>
+            <button type="button" id="tab-btn-finance" class="tab-btn" data-tab="finance" role="tab" aria-selected="false" aria-controls="tab-finance" tabindex="-1">Financeiro &amp; Economia</button>
+            <button type="button" id="tab-btn-bugs" class="tab-btn" data-tab="bugs" role="tab" aria-selected="false" aria-controls="tab-bugs" tabindex="-1">Relatórios de Bugs &amp; Moderação</button>
+            <button type="button" id="tab-btn-system" class="tab-btn" data-tab="system" role="tab" aria-selected="false" aria-controls="tab-system" tabindex="-1">Sistema, Latência &amp; Segurança</button>
         </nav>
 
         <!-- TAB 1: VISÃO GERAL -->
-        <section id="tab-overview" class="tab-panel active">
+        <section id="tab-overview" class="tab-panel active" role="tabpanel" aria-labelledby="tab-btn-overview">
             <div class="grid-2">
                 <article class="panel">
                     <header class="panel-head">
@@ -158,7 +158,7 @@
         </section>
 
         <!-- TAB 2: USUÁRIOS ATIVOS E INATIVOS -->
-        <section id="tab-users" class="tab-panel">
+        <section id="tab-users" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-users">
             <article class="panel">
                 <header class="panel-head wrap">
                     <div>
@@ -166,8 +166,8 @@
                         <p class="panel-desc">Acompanhe quem está conectado agora e exatamente há quanto tempo cada conta está sem acessar.</p>
                     </div>
                     <div class="toolbar">
-                        <input type="search" id="users-search" class="input-ctrl" placeholder="Buscar por nick ou nome...">
-                        <select id="users-filter" class="input-ctrl">
+                        <input type="search" id="users-search" class="input-ctrl" aria-label="Buscar usuário" placeholder="Buscar por nick ou nome...">
+                        <select id="users-filter" class="input-ctrl" aria-label="Filtrar usuários">
                             <option value="all">Todos os usuários</option>
                             <option value="online">Online agora (90s)</option>
                             <option value="inactive">Todos inativos</option>
@@ -176,7 +176,7 @@
                             <option value="inactive_30d">Inativos há +7 dias</option>
                             <option value="never">Nunca acessaram</option>
                         </select>
-                        <select id="users-sort" class="input-ctrl">
+                        <select id="users-sort" class="input-ctrl" aria-label="Ordenar usuários">
                             <option value="last_seen">Mais recentes primeiro</option>
                             <option value="inactivity">Maior tempo inativo</option>
                             <option value="rating">Maior Rating</option>
@@ -213,7 +213,7 @@
         </section>
 
         <!-- TAB 3: FINANCEIRO & ECONOMIA -->
-        <section id="tab-finance" class="tab-panel">
+        <section id="tab-finance" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-finance">
             <div class="kpi-grid compact" id="finance-kpis"></div>
             <div class="grid-2">
                 <article class="panel">
@@ -258,7 +258,7 @@
         </section>
 
         <!-- TAB 4: BUGS & MODERAÇÃO -->
-        <section id="tab-bugs" class="tab-panel">
+        <section id="tab-bugs" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-bugs">
             <article class="panel">
                 <header class="panel-head wrap">
                     <div>
@@ -266,15 +266,15 @@
                         <p class="panel-desc">Triagem, notas internas e encerramento de bugs reportados pelo app.</p>
                     </div>
                     <div class="toolbar">
-                        <input type="search" id="bugs-search" class="input-ctrl" placeholder="Buscar título, descrição ou usuário...">
-                        <select id="bugs-status-filter" class="input-ctrl">
+                        <input type="search" id="bugs-search" class="input-ctrl" aria-label="Buscar bug" placeholder="Buscar título, descrição ou usuário...">
+                        <select id="bugs-status-filter" class="input-ctrl" aria-label="Filtrar por status">
                             <option value="all">Todos os status</option>
                             <option value="open" selected>Abertos</option>
                             <option value="investigating">Em análise</option>
                             <option value="resolved">Resolvidos</option>
                             <option value="wontfix">Arquivados</option>
                         </select>
-                        <select id="bugs-severity-filter" class="input-ctrl">
+                        <select id="bugs-severity-filter" class="input-ctrl" aria-label="Filtrar por severidade">
                             <option value="all">Todas severidades</option>
                             <option value="critical">Crítica</option>
                             <option value="high">Alta</option>
@@ -315,7 +315,7 @@
         </section>
 
         <!-- TAB 5: SISTEMA & SEGURANÇA -->
-        <section id="tab-system" class="tab-panel">
+        <section id="tab-system" class="tab-panel" role="tabpanel" aria-labelledby="tab-btn-system">
             <div class="grid-2">
                 <article class="panel">
                     <header class="panel-head">
@@ -340,7 +340,7 @@
         <span id="adm-gen-time">Tempo de geração: --</span>
     </footer>
 
-    <script src="/static/admin.js?v=beta343"></script>
+    <script src="/static/admin.js?v=beta344"></script>
 {% endif %}
 </body>
 </html>

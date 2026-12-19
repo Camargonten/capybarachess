@@ -37,6 +37,12 @@ from _csrf_client import install as _install_csrf_client  # noqa: E402
 from core.constants import OFFICIAL_BOTS  # noqa: E402
 from core.db import get_db  # noqa: E402
 from core.security import limiter  # noqa: E402
+try:
+    from _versao import APP_VERSION, BETA, ASSET_V, SW_V
+except ImportError:
+    import os as _os, sys as _sys
+    _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+    from _versao import APP_VERSION, BETA, ASSET_V, SW_V
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 app = _install_csrf_client(xadrez.app)
@@ -300,13 +306,13 @@ check(rates_kids == rates_abc and langs_kids == langs_abc,
 check('direction: ltr' in learning_css,
       'Kids/ABC: tabuleiro LTR (arabe RTL nao espelha)')
 for asset in ('capybara-learning.css', 'capybara-kids.js', 'capybara-abc.js'):
-    check(f'/static/{asset}?v=beta343' in sw_js,
+    check(f'/static/{asset}?v={ASSET_V}' in sw_js,
           f'500: precache offline de {asset}')
 check("classic-player-entry')?.scrollIntoView" not in html
       and 'bar.scrollIntoView' not in html,
       'rolagem: ranking e proposta de empate nao rolam a tela sozinhos')
-check(html.count('scrollIntoView') == 6,  # Beta 321: +2 guardados do fim de partida/timeout (nearest, try/catch)
-      f"rolagem: restam 6 scrollIntoView, todos por acao do usuario "
+check(html.count('scrollIntoView') == 5,  # re-travado ciclo 3  # Beta 321: +2 guardados do fim de partida/timeout (nearest, try/catch)
+      f"rolagem: restam 5 scrollIntoView, todos por acao do usuario "
       f"({html.count('scrollIntoView')})")
 manifest = json.loads(read('static', 'manifest.webmanifest'))
 check(manifest.get('lang') == 'pt-BR' and manifest.get('dir') == 'ltr'

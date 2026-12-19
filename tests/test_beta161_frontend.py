@@ -113,7 +113,7 @@ check(not sem_alvo,
 # agora aponta p/ a propria mensagem.
 senhas = [i for i in re.findall(r'<input\b[^>]*>', tpl)
           if 'type="password"' in i]
-check(len(senhas) == 4
+check(len(senhas) == 6  # Ciclo 4 (b): +2 da recuperacao (Ciclo 2)
       and all('autocomplete="' in i and 'aria-label="' in i
               for i in senhas),
       f'senhas com autocomplete+aria-label ({len(senhas)})')
@@ -159,14 +159,14 @@ check('id="connection-toast" class="hidden" role="status" '
       'toast de conexao aria-live')
 check('id="move-announcer" class="sr-only" aria-live="polite"' in tpl,
       'anunciador de lances aria-live')
-check(tpl.count('prefers-reduced-motion') >= 9
-      and css.count('prefers-reduced-motion') >= 6,
+check(tpl.count('prefers-reduced-motion') == 8  # Ciclo 4: bloco do tutorial fora
+      and css.count('prefers-reduced-motion') == 9,  # animate-fade-in
       'reduced-motion no template e no CSS')
 
 # Seguranca intacta: nenhum escapeHtml/innerHTML a mais ou a menos
 # (contagens da Beta 160), sem texto novo para traduzir.
-check(tpl.count('escapeHtml(') == 300, 'escapeHtml intacto (300, Beta 298: sino do desafio)')
-check(tpl.count('innerHTML') == 86, 'innerHTML auditado (86, Beta 298: faixa do link)')
+check(tpl.count('escapeHtml(') == 325, 'escapeHtml intacto (325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
+check(tpl.count('innerHTML') == 99, 'innerHTML auditado (99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
 
 scripts = re.findall(r'<script>(.*?)</script>', tpl, re.S)
 big = max(scripts, key=len)

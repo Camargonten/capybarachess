@@ -73,7 +73,7 @@ check("aria-label=\"${escapeHtml(localizeStaticPhrase('Curtir'))}\""
 
 # --- Summaries: todos com alvo de 44px ---------------------------------
 summaries = re.findall(r'<summary[^>]*>', tpl)
-check(len(summaries) == 5, f'5 summaries no HTML ({len(summaries)})')
+check(len(summaries) == 6, f'6 summaries no HTML ({len(summaries)})')
 check(all('min-h-[44px]' in s for s in summaries),
       'todo summary com min-h-[44px]')
 for rotulo in ('Mais do clube', 'Gerenciar clube',

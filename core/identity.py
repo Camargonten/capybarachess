@@ -31,11 +31,22 @@ def _fallback(username):
             'active_frame': ''}
 
 
-def player_identities(conn, usernames):
+def player_identities(conn, usernames, cache=None):
     """Mapa username -> identidade atual, numa consulta em lote.
 
     Aceita qualquer iterável (com duplicatas/None/BLOB); devolve
     entrada para todo username de texto não-vazio pedido.
+
+    Ciclo 4: cache opcional POR REQUEST (dict criado pelo chamador
+    e repassado entre as secoes do detalhe do clube, que pedia os
+    mesmos nomes 14x). So os misses vao ao banco; quem foi
+    consultado e nao achado (bot/apagado) grava o fallback p/ nao
+    rebuscar; quem ficou fora do lote (alem de IDENTITY_BATCH_MAX)
+    NAO entra no cache — nome real alem do teto nao pode ficar
+    "apagado" pelo resto do request. Sem cache, o de sempre.
+    Cache entre requests nunca: nome/capa trocados nao ficam
+    velhos alem da abertura atual. Devolve dict novo (copia rasa
+    das entradas) p/ mutacao de uma secao nao vazar p/ outra.
     """
     wanted = []
     seen = set()
@@ -44,23 +55,38 @@ def player_identities(conn, usernames):
         if name and name not in seen:
             seen.add(name)
             wanted.append(name)
-    result = {name: _fallback(name) for name in wanted}
-    lookup = wanted[:IDENTITY_BATCH_MAX]
-    if not lookup:
-        return result
-    marks = sql_placeholders(len(lookup))
-    rows = conn.execute(
-        'SELECT username, display_name, active_banner, active_frame '
-        f'FROM users WHERE CAST(username AS TEXT) IN ({marks})',
-        lookup).fetchall()
-    for row in rows:
-        name = _as_text(row['username'])
-        if name in result:
-            result[name] = {
-                'display_name': _as_text(row['display_name']) or name,
-                'active_banner': _as_text(row['active_banner']),
-                'active_frame': _as_text(row['active_frame']),
-            }
+    if cache is None:
+        result = {name: _fallback(name) for name in wanted}
+        lookup = wanted[:IDENTITY_BATCH_MAX]
+    else:
+        result = {}
+        lookup = [name for name in wanted
+                  if name not in cache][:IDENTITY_BATCH_MAX]
+    if lookup:
+        marks = sql_placeholders(len(lookup))
+        rows = conn.execute(
+            'SELECT username, display_name, active_banner, active_frame '
+            f'FROM users WHERE CAST(username AS TEXT) IN ({marks})',
+            lookup).fetchall()
+        found = {}
+        _lookup_set = set(lookup)
+        for row in rows:
+            name = _as_text(row['username'])
+            if name in _lookup_set:
+                found[name] = {
+                    'display_name': _as_text(row['display_name']) or name,
+                    'active_banner': _as_text(row['active_banner']),
+                    'active_frame': _as_text(row['active_frame']),
+                }
+        if cache is None:
+            result.update(found)
+        else:
+            for name in lookup:
+                cache[name] = found.get(name) or _fallback(name)
+    if cache is not None:
+        for name in wanted:
+            entry = cache.get(name)
+            result[name] = dict(entry) if entry else _fallback(name)
     return result
 
 

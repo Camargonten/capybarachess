@@ -78,6 +78,9 @@ ns = {
     'GAME_LAG_SECONDS_PER_MINUTE': 60.0,
     'GAME_MS_PER_SECOND': 1000.0,
     'GAME_MOVE_CLIENT_ELAPSED_MAX_MS': 86400000,
+    'GAME_LAG_ALLOWANCE_SECONDS': 0.90,
+    'GAME_LAG_NET_ALLOWANCE_SECONDS': 0.35,
+    'GAME_ANIM_CREDIT_MAX_SECONDS': 0.275,
     '_safe_float': lambda v, d=0.0: float(v) if isinstance(v, (int, float)) else d,
     'parse_bounded_integer': lambda v, lo, hi: int(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= int(v) <= hi else None,
 }

@@ -113,10 +113,15 @@ def text_field(value) -> str:
     if not isinstance(value, str):
         return ''
     # Beta 96: surrogate solitario explodia depois no encode/jsonify.
-    return value.encode('utf-8', 'replace').decode('utf-8')
+    # Ciclo 10 (P0 PG): NUL sai junto — o PostgreSQL/psycopg2 recusa
+    # string com \x00 (ValueError, 500) e o SQLite gravava normal;
+    # tirar aqui (como o surrogate) iguala os dois bancos em toda
+    # rota que le texto do cliente por este helper.
+    return value.replace('\x00', '').encode(
+        'utf-8', 'replace').decode('utf-8')
 
 
-def gift_refund_amount(item_id, item_price, fee, catalog) -> int:
+def gift_refund_amount(item_id, item_price, fee, catalog, fee_cap=50) -> int:
     """Beta 115: estorno de presente clampado ao preço real do item.
 
     item_price/fee gravados corrompidos (1.000.000 ou negativo) eram
@@ -128,4 +133,28 @@ def gift_refund_amount(item_id, item_price, fee, catalog) -> int:
     if cap is None:
         cap = max(catalog.values(), default=0)
     price = max(0, min(safe_int(item_price, 0), cap))
-    return price + max(0, min(safe_int(fee, 0), 50))
+    return price + max(0, min(safe_int(fee, 0), max(0, safe_int(fee_cap, 50))))
+
+
+def gift_paid_with_pentacoins(item_id, item_price, fee,
+                              shop_items, pentacoin_items) -> bool:
+    """Ciclo 3 (P11): moeda em que o presente foi PAGO.
+
+    Item preco-duplo (colecao brasileira) esta nas duas tabelas e
+    gift_requests nao tem coluna de moeda: a moeda sai do preco+taxa
+    gravados no envio (precos das tabelas nunca coincidem — camar e
+    90x o penta — e a taxa e 1 penta x 50 camar). Sem isto, presente
+    pago em camarcoins estornava em pentacoin (farm) e vice-versa.
+    Item de uma tabela so: a moeda e a da tabela, como antes.
+    Preco que nao casa com nenhuma tabela (catalogo mudou/corrompido):
+    decide a taxa gravada."""
+    item = as_text(item_id)
+    in_penta = item in pentacoin_items
+    if not in_penta or item not in shop_items:
+        return in_penta
+    price = safe_int(item_price, -1)
+    if price == pentacoin_items[item]:
+        return True
+    if price == shop_items[item]:
+        return False
+    return safe_int(fee, 0) <= 1

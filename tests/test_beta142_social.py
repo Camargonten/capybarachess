@@ -22,9 +22,22 @@ from core.db import sql_placeholders
 check(sql_placeholders(0) == '' and sql_placeholders(1) == '?'
       and sql_placeholders(3) == '?,?,?', 'placeholders unicos (300#102)')
 social_src = read('blueprints', 'social.py')
-check(social_src.count('AS INTEGER), 0) + ? WHERE CAST(username AS TEXT)') == 1  # Beta 294: coluna dinamica coins/pentacoins, fonte unica
+# Ciclo 4 (c): o padrao contado 2x e estorno (helper) + credito de
+# presente aceito (respond_gift) — estreitar p/ dentro do helper e
+# nomear o aceite a parte; estorno segue fonte unica.
+# Ciclo 10: estorno e aceite com clamp int4 (forma CASE ... END);
+# a forma sem clamp sumiu do social (0) e a forma clampada conta 5
+# (estorno + aceite + xp/cofre/doado do clube).
+_refund_ini = social_src.index('def _refund_gift_to_sender')
+_refund_fim = social_src.index('\ndef ', _refund_ini)
+_refund_src = social_src[_refund_ini:_refund_fim]
+check(_refund_src.count('AS INTEGER), 0) + ? END ') == 1
+      and social_src.count('AS INTEGER), 0) + ? END ') == 5
+      and social_src.count(
+          'AS INTEGER), 0) + ? WHERE CAST(username AS TEXT)') == 0
+      and 'UPDATE users SET {col_name} = CASE WHEN COALESCE(CAST({col_name} AS INTEGER), 0) > 2147483647 - ?' in social_src
       and social_src.count('_refund_gift_to_sender(conn') >= 6,
-      'estorno de presente numa fonte so (300#94)')
+      'estorno de presente numa fonte so (300#94); aceite nomeado a parte')
 check("join(['?']" not in social_src and "join(['?']" not in read('blueprints', 'user.py'),
       'sem placeholders montados a mao (300#102)')
 
@@ -143,7 +156,8 @@ d2 = a.get(f"/clubs/{cid}?messages_limit=2&messages_before_id={d['messages_next_
 check([m['content'] for m in d2['messages']] == ['msg1', 'msg2'],
       'chat paginado: pagina anterior pelo cursor (500#270)')
 d = a.get(f'/clubs/{cid}?members_limit=0&messages_limit=lixo').get_json() or {}
-check(d.get('members_limit') == 500 and len(d.get('messages', [])) == 5,
+# Ciclo 13: eco members_limit fora do slim; padrao segue (500).
+check('members_limit' not in d and len(d.get('messages', [])) == 5,
       'paginacao invalida cai no padrao (500#270)')
 feed = (d.get('extra') or {}).get('feed') or []
 check(feed and all('detail' not in f for f in feed),

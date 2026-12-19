@@ -175,13 +175,17 @@ check(r.status_code == 200 and body.get('avatar') == AV_A and body.get('avatar_h
       and body.get('avatar_unchanged') is False, 'perfil frio: foto integral com hash gravado lixo')
 check(stored_hash('big306a') == H_A, 'perfil frio: hash gravado reparado')
 
-# 4) perfil quente (unico e mapa): sem blob, mesmos 9 SQL de antes.
+# 4) perfil quente (unico e mapa): sem blob; Ciclo 12: historico
+# em duas fases soma 1 SQL quando a pagina nao enche (fixture
+# pequena; perfil cheio para na fase A) — 9 -> 10. Ciclo 13:
+# amizade 3->1 + online fundido na leitura do jogador — 10 -> 8
+# exato medido nesta fixture.
 r, n_sql, queries = counted(lambda: me.get(f'/players/big306a?avatar_hash={H_A}'))
 body = r.get_json()
 check(body.get('avatar') == '' and body.get('avatar_unchanged') is True
       and body.get('avatar_hash') == H_A, 'perfil quente (unico): inalterado sem blob')
 check(no_blob(queries), 'perfil quente (unico): nenhuma leitura de blob')
-check(n_sql == 9, f'perfil quente: 9 SQL como antes (veio {n_sql})')
+check(n_sql == 8, f'perfil quente: 8 SQL Ciclo 13 fusoes (veio {n_sql})')
 r = me.get(f'/players/big306a?avatar_hashes=big306a:{H_A}')
 check(r.get_json().get('avatar_unchanged') is True, 'perfil quente (mapa): inalterado')
 
@@ -208,7 +212,7 @@ members = {e['username']: e for e in r.get_json()['members']}
 check(members['big306a']['avatar_unchanged'] is True and members['big306b']['avatar_unchanged'] is True,
       'clube quente: membros inalterados')
 check(no_blob(queries), 'clube quente: nenhuma leitura de blob')
-check(n_sql == 31, f'clube quente: 31 SQL (veio {n_sql})')  # Beta 320: check-ins da semana fundidos (-1; Beta 318 ja tinha -1)
+check(n_sql == 26, f'clube quente: 26 SQL (veio {n_sql})')  # Ciclo 4: cache de identidades+fusões
 
 # 7) sem opt-in: blob inline, sem campos de hash (como antes) nos 4.
 r = me.get('/users/search?query=big306')

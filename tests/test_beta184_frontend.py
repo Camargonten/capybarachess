@@ -132,12 +132,13 @@ def winner_map():
 
 
 winners = winner_map()
-check(len(winners) == 2119, 'mapa de vencedores com 2119 entradas (Beta 321: regras pos-partida/timeout) (Beta 297: rolagem rank) (Beta 294: pos-jogo sticky)')
+check(len(winners) == 2334,  # Ciclo 9: +2 entradas moldura Sakura; Ciclo 8: +2 Junina
+       'mapa de vencedores com 2334 entradas (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +5 c/ token; Ciclo 6: -13 c/ max-h-40; Ciclo 5) (Beta 321: regras pos-partida/timeout) (Beta 297: rolagem rank) (Beta 294: pos-jogo sticky)')
 hash_map = hashlib.sha256(json.dumps(
     {str(k): v for k, v in sorted(winners.items())},
     sort_keys=True).encode()).hexdigest()
-check(hash_map.startswith('fe5844fb'),  # Beta 297: rolagem rank  # Beta 321: regras pos-partida/timeout
-      'mapa de vencedores re-travado na Beta 298 (pos-jogo/game-screen)')
+check(hash_map.startswith('cf3f5b26f1145601d693a414b66d6f01bb22af9ef31bf6978d17ed6ec41c7e1d'),  # re-travado mescla Beta 344 (admin_api/banimento 342/cache beta344); Ciclo 6: mapa molduras  # Ciclo 4: mapa atual  # re-travado ciclo 3: hash completo do mapa atual  # (antes Beta 297: rolagem rank  # Beta 321: regras pos-partida/timeout
+      'mapa de vencedores re-travado no Ciclo 12 (URL c6/c9->c12 das 10 molduras classicas; contagens 714/1834/2334 intactas)')
 
 tablet = ('@media (min-width: 768px) and (max-width: 1023px)',)
 for sel in ('#game-screen > div:first-child', '#game-screen > .surface'):
@@ -158,8 +159,9 @@ for _name, text in fontes:
     for _ctx, _sel, body in parse(text):
         total_regras += 1
         total_decls += sum(1 for d in body.split(';') if ':' in d)
-check(total_regras == 620, '620 regras (Beta 321: folha/timeout) (Beta 298) (Beta 297: lista rola com a pagina no celular) nas 4 fontes (Beta 294)')  # Beta 185: -2 regras (fusoes modo foco/cabecalho)
-check(total_decls == 1669, '1669 declaracoes (Beta 321) (Beta 298) nas 4 fontes')
+check(total_regras == 714, '714 regras (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40; Ciclo 5: grade/selects/disabled) (Beta 321: folha/timeout) (Beta 298) (Beta 297: lista rola com a pagina no celular) nas 4 fontes (Beta 294)')  # Beta 185: -2 regras (fusoes modo foco/cabecalho)
+check(total_decls == 1834,  # Ciclo 9: +2 declaracoes moldura Sakura; Ciclo 8: +2 Junina
+       '1834 declaracoes (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +5 c/ token faixa; Ciclo 6: -14 c/ max-h-40 borda/outline molduras fora +overlay; Ciclo 5: +z-ban/grade/botoes/selects/disabled -clip) (Beta 321) (Beta 298) nas 4 fontes')
 
 # --- auditoria estrutural V: atributo que falha em silencio ------------
 VALID_ROLES = {
@@ -220,18 +222,18 @@ class _Coletor(HTMLParser):
 coletor = _Coletor()
 coletor.feed(tpl)
 
-check(len(coletor.imgs) == 27, '27 <img> no markup estatico (Beta 294: capa DM)')
+check(len(coletor.imgs) == 31, '31 <img> no markup estatico (Ciclo 6: +1 vazio ilustrado estatico)')
 check(all('alt' in img for img in coletor.imgs),
       'toda <img> com alt (zero violacao)')
-check(len(coletor.roles) == 109, '109 role= no markup estatico (Beta 295: coordenadas/stockfish/replay)')  # Beta 240: +8 role=option dos +4 idiomas
+check(len(coletor.roles) == 120, '120 role= no markup estatico (Ciclo 4: tablist/tabpanel/group)')  # Beta 240: +8 role=option dos +4 idiomas
 check(all(r in VALID_ROLES for r in coletor.roles),
       'todo role= no vocabulario ARIA')
-check(len(coletor.blank_rels) == 5, '5 links target=_blank')
+check(len(coletor.blank_rels) == 6, '6 links target=_blank (re-travado ciclo 3, todos noopener)')
 check(all('noopener' in rel.split() for rel in coletor.blank_rels),
       'todo target=_blank com rel=noopener')
 check(coletor.arias <= VALID_ARIA,
       f'atributos aria-* no vocabulario ({len(coletor.arias)} nomes)')
-check(len(coletor.tabindex) == 13, '13 tabindex no markup estatico (Beta 295)')
+check(len(coletor.tabindex) == 22, '22 tabindex no markup estatico (Ciclo 4: roving tabindex)')
 check(all(re.fullmatch(r'-?\d+', t) and int(t) <= 0
           for t in coletor.tabindex),
       'tabindex inteiro e nao positivo')

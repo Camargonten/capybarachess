@@ -65,10 +65,11 @@ for _dir in ('blueprints', 'core'):
 
 social_src = open(os.path.join(ROOT, 'blueprints', 'social.py'),
                   encoding='utf-8').read()
-for _const, _n in (('_CLUB_ROW_COLUMNS', 7), ('_CLUB_WAR_ROW_COLUMNS', 7),
-                   ('_CLUB_POLL_ROW_COLUMNS', 2),
-                   ('_CLUB_EVENT_ROW_COLUMNS', 1),
-                   ('_CLUB_TOURNAMENT_ROW_COLUMNS', 1),
+# Ciclo 4 (b) exato: sitios cresceram reusando as listas (bom).
+for _const, _n in (('_CLUB_ROW_COLUMNS', 8), ('_CLUB_WAR_ROW_COLUMNS', 8),
+                   ('_CLUB_POLL_ROW_COLUMNS', 3),
+                   ('_CLUB_EVENT_ROW_COLUMNS', 2),
+                   ('_CLUB_TOURNAMENT_ROW_COLUMNS', 2),
                    ('_CLUB_INVITE_ROW_COLUMNS', 1)):
     check(social_src.count('SELECT {%s} FROM' % _const) == _n,
           f'{_const} usado nos {_n} sitios (300#101)')

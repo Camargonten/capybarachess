@@ -43,12 +43,12 @@ check(len(html.encode('utf-8')) < 1400000,
       'HTML abaixo de 1,4 MB (era 2,21 MB): %d bytes' % len(html.encode('utf-8')))
 
 # contagens extraidas da 292: (page, additional, feature)
-ESPERADO = {
-    'pt': (0, 0, 0), 'en': (277, 81, 1132), 'es': (277, 81, 1132),
-    'fr': (277, 81, 1132), 'ru': (9, 348, 1132), 'de': (9, 348, 1132),
-    'hi': (9, 348, 1132), 'zh': (9, 1331, 18), 'uk': (9, 1331, 18),
-    'tr': (9, 1331, 18), 'ar': (9, 1331, 18),
-}  # Beta 298: frases de desafio/link
+ESPERADO = {  # re-travado ciclo 6: +4 additional; ciclo 5: +8 na additional (ciclo 4: 122+8+12+2 etc.)
+    'pt': (0, 0, 0), 'en': (317, 188, 1136), 'es': (317, 188, 1136),  # Ciclo 9: +3 additional Sakura; Ciclo 8: +3 page avisos Estudos, +3 additional Junina
+    'fr': (317, 188, 1136), 'ru': (20, 497, 1136), 'de': (20, 497, 1136),
+    'hi': (20, 497, 1136), 'zh': (22, 1598, 22), 'uk': (22, 1598, 22),
+    'tr': (22, 1598, 22), 'ar': (22, 1598, 22),
+}
 for lang, esperado in ESPERADO.items():
     texto = read('static', 'i18n', lang + '.js')
     dados = json.loads(

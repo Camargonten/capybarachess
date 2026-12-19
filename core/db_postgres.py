@@ -138,7 +138,36 @@ _COLLATE_NOCASE_ANY = re.compile(r"([\w.]+)\s+COLLATE\s+NOCASE", re.IGNORECASE)
 # ::timestamp do PostgreSQL (500 permanente e a cura IS NULL nunca rodava);
 # no SQLite julianday('lixo') é NULL. O CASE só converte o que parece data
 # ISO plausível e devolve NULL no resto, espelhando o SQLite.
-_SAFE_TS = "(CASE WHEN {c}::text ~ '^\\d{{4}}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])' THEN {c}::timestamp END)"
+# Ciclo 10 (P0 PG): a regex antiga so conferia o prefixo — data com cara
+# de ISO mas impossivel ('2026-02-31', '2026-01-01 25:00:00',
+# '2026-01-01lixo') passava e o ::timestamp levantava
+# DatetimeFieldOverflow/InvalidDatetimeFormat (500 permanente nas 38
+# rotas com datetime/julianday de coluna). Agora a regex e ancorada e
+# valida o calendario inteiro: ano 0001-9999 (0000 nao existe no PG),
+# dia por mes (31/30/28) e 29/02 so em ano bissexto (divisivel por 4,
+# seculo so se divisivel por 400), hora 00-23, min/seg 00-59, fracao e
+# fuso opcionais (deslocamento ate 15:59, teto do PG). Data impossivel
+# vira NULL como o lixo; no SQLite ela normalizaria (31/02 -> 03/03) —
+# divergencia so em data impossivel, sem 500 (decisao do ciclo 10).
+_SAFE_TS_YEAR = r"(\d{3}[1-9]|\d{2}[1-9]\d|\d[1-9]\d\d|[1-9]\d{3})"
+_SAFE_TS_LEAP = r"(0[48]|[2468][048]|[13579][26])"  # %4==0 e != 00
+# {0,1} em vez de ? de proposito: o SQL traduzido nao pode conter
+# '?' (invariante das suites do tradutor: ? vazado = placeholder
+# nao traduzido).
+_SAFE_TS_RE = (
+    r"^(" + _SAFE_TS_YEAR + r"-((0[13578]|1[02])-(0[1-9]|[12]\d|3[01])"
+    r"|(0[469]|11)-(0[1-9]|[12]\d|30)|02-(0[1-9]|1\d|2[0-8]))"
+    r"|(\d\d" + _SAFE_TS_LEAP + r"|" + _SAFE_TS_LEAP + r"00)-02-29)"
+    r"((T| +)([01]\d|2[0-3]):[0-5]\d(:[0-5]\d(\.\d+){0,1}){0,1}"
+    r"(Z|z|[+-](0\d|1[0-5]):[0-5]\d){0,1}){0,1} *$")
+_SAFE_TS_RE_PY = re.compile(_SAFE_TS_RE)
+
+
+def _safe_ts(column):
+    return ("(CASE WHEN %s::text ~ '%s' THEN %s::timestamp END)"
+            % (column, _SAFE_TS_RE, column))
+
+
 _TABLE_INFO = re.compile(r"^\s*PRAGMA\s+table_info\(\s*(\w+)\s*\)\s*;?\s*$", re.IGNORECASE)
 _SQLITE_MASTER = re.compile(
     r"^\s*SELECT\s+1\s+FROM\s+sqlite_master\s+WHERE\s+type\s*=\s*'table'\s+AND\s+name\s*=\s*'(\w+)'\s*;?\s*$",
@@ -242,6 +271,20 @@ def _julianday_now_offset_repl(match):
             f" {sign} {days!r})")
 
 
+def _julianday_literal_repl(match):
+    # Ciclo 10 (P0 PG): literal de data impossivel no SQL
+    # (julianday('2026-02-31')) virava timestamp '...' cru e o PG
+    # levantava na execucao; a mesma regex do cast seguro decide
+    # aqui, em Python: impossivel vira NULL, valido traduz igual.
+    if not _SAFE_TS_RE_PY.match(match.group(1)):
+        return "((NULL::double precision)%s)" % (
+            (" * " + match.group(2)) if match.group(2) else "")
+    return ("((EXTRACT(EPOCH FROM (timestamp '%s' AT TIME ZONE 'utc'))"
+            " / 86400.0 + 2440587.5)%s)" % (
+                match.group(1),
+                (" * " + match.group(2)) if match.group(2) else ""))
+
+
 def _outside_quotes(sql, transform):
     parts = _QUOTED.split(sql)
     return ''.join(part if index % 2 else transform(part) for index, part in enumerate(parts))
@@ -277,30 +320,31 @@ def translate_sql(sql: str) -> Translated:
             '+' if m.group(1) == '+' else '-', m.group(2), m.group(3), TS_FORMAT), text)
     text = _DATETIME_NOW.sub(TS_NOW, text)
     text = _JULIANDAY_MINUTES.sub(
-        lambda m: "(EXTRACT(EPOCH FROM (timezone('utc', now()) - (%s AT TIME ZONE 'utc'))) / 86400.0) * %s" % (_SAFE_TS.format(c=m.group(1)), m.group(2)), text)  # Beta 80: AT TIME ZONE 'utc'; Beta 100: cast seguro
+        lambda m: "(EXTRACT(EPOCH FROM (timezone('utc', now()) - (%s AT TIME ZONE 'utc'))) / 86400.0) * %s" % (_safe_ts(m.group(1)), m.group(2)), text)  # Beta 80: AT TIME ZONE 'utc'; Beta 100: cast seguro
     text = _JULIANDAY_NOW_OFFSET.sub(_julianday_now_offset_repl, text)  # Beta 188 (#213)
     text = _JULIANDAY_NOW_MULT.sub(
         lambda m: "((EXTRACT(EPOCH FROM timezone('utc', now())) / 86400.0 + 2440587.5) * %s)" % m.group(1), text)
     text = _JULIANDAY_NOW.sub(
         "(EXTRACT(EPOCH FROM timezone('utc', now())) / 86400.0 + 2440587.5)", text)
+    # Ciclo 10 (P0 PG): datetime(col, modificador) tambem pelo cast
+    # seguro — era o unico caminho sem CASE (so protegido pelo
+    # julianday da guarda, que tambem explodia na data impossivel).
     text = _DATETIME_COL.sub(
-        lambda m: "to_char(%s::timestamp %s interval '%s %s', %s)" % (
-            m.group(1), '+' if m.group(2) == '+' else '-', m.group(3), m.group(4), TS_FORMAT), text)
+        lambda m: "to_char(%s %s interval '%s %s', %s)" % (
+            _safe_ts(m.group(1)), '+' if m.group(2) == '+' else '-', m.group(3), m.group(4), TS_FORMAT), text)
     # Beta 188: datetime(operando) sem modificador, com CASE seguro
     # (corrompido vira NULL, como o datetime do SQLite).
     text = _DATETIME_BARE.sub(
-        lambda m: "to_char(%s, %s)" % (_SAFE_TS.format(c=m.group(1)), TS_FORMAT), text)
-    text = _JULIANDAY_LITERAL.sub(
-        lambda m: "((EXTRACT(EPOCH FROM (timestamp '%s' AT TIME ZONE 'utc')) / 86400.0 + 2440587.5)%s)" % (
-            m.group(1), (" * " + m.group(2)) if m.group(2) else ""), text)
+        lambda m: "to_char(%s, %s)" % (_safe_ts(m.group(1)), TS_FORMAT), text)
+    text = _JULIANDAY_LITERAL.sub(_julianday_literal_repl, text)
     text = _LIKE_LITERAL_NOCASE.sub(lambda m: "LOWER(%s) LIKE LOWER(%s) ESCAPE '\\'" % (m.group(1), m.group(2)), text)
     text = _LIKE_NOCASE.sub(lambda m: "LOWER(%s) LIKE LOWER(?) ESCAPE '\\'" % m.group(1), text)
     # Daqui em diante só código: literais mascarados (#219).
     text, _lit_prefix, _literals = _mask_sql_literals(text)
     text = _JULIANDAY_MULT.sub(
-        lambda m: "((EXTRACT(EPOCH FROM (%s AT TIME ZONE 'utc')) / 86400.0 + 2440587.5) * %s)" % (_SAFE_TS.format(c=m.group(1)), m.group(2)), text)  # Beta 80; Beta 100: cast seguro
+        lambda m: "((EXTRACT(EPOCH FROM (%s AT TIME ZONE 'utc')) / 86400.0 + 2440587.5) * %s)" % (_safe_ts(m.group(1)), m.group(2)), text)  # Beta 80; Beta 100: cast seguro
     text = _JULIANDAY_BARE.sub(
-        lambda m: "(EXTRACT(EPOCH FROM (%s AT TIME ZONE 'utc')) / 86400.0 + 2440587.5)" % _SAFE_TS.format(c=m.group(1)), text)  # Beta 80; Beta 100: cast seguro
+        lambda m: "(EXTRACT(EPOCH FROM (%s AT TIME ZONE 'utc')) / 86400.0 + 2440587.5)" % _safe_ts(m.group(1)), text)  # Beta 80; Beta 100: cast seguro
     text = re.sub(r"\bCURRENT_TIMESTAMP\b", TS_NOW, text, flags=re.IGNORECASE)
     text = _COLLATE_NOCASE_REV.sub(lambda m: "LOWER(?) = LOWER(%s)" % m.group(1), text)
     text = _COLLATE_NOCASE.sub(lambda m: "LOWER(%s) = LOWER(?)" % m.group(1), text)
@@ -310,6 +354,18 @@ def translate_sql(sql: str) -> Translated:
     # nunca sofre UPDATE — so INSERT/DELETE), preserva o desempate de
     # ORDER BY earned_at DESC, rowid DESC do /auth/me.
     text = re.sub(r"\browid\b", "ctid", text, flags=re.IGNORECASE)
+    # Ciclo 11 (latencia admin): CAST(col AS BLOB) fora de CREATE
+    # TABLE vazava cru e o PG recusava. AS BYTEA nao serve: o cast
+    # texto->bytea do PG usa a sintaxe de entrada do bytea e
+    # quebra justamente em texto nao-ASCII (provado no PG
+    # descartavel). convert_to(col::text, 'UTF8') da os mesmos
+    # bytes do blob do SQLite (LENGTH = bytes; e assim que a
+    # busca nao-ASCII do painel detecta linha suja). So a forma
+    # CAST(coluna AS BLOB): alias "AS blob" e literal 'AS BLOB'
+    # (mascarado acima) nao sao atingidos.
+    text = re.sub(r"CAST\s*\(\s*([\w.]+|\?)\s+AS\s+BLOB\s*\)",
+                  r"convert_to((\1)::text, 'UTF8')",
+                  text, flags=re.IGNORECASE)
     text = _SCALAR_MIN.sub(lambda m: "LEAST(%s, %s)" % (m.group(1), m.group(2)), text)
     text = _SCALAR_MAX.sub(lambda m: "GREATEST(%s, %s)" % (m.group(1), m.group(2)), text)
     text = text.rstrip().rstrip(';')

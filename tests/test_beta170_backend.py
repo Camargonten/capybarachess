@@ -91,7 +91,7 @@ for nome, valor in ESPERADAS.items():
           f'constante {nome} = {valor}')
 # Usos alem da definicao (contagem de ocorrencias do nome no modulo).
 USOS = {
-    'CLASSIC_BASE_BOT_COUNT': 11, 'CLASSIC_SEED_RATING': 12,
+    'CLASSIC_BASE_BOT_COUNT': 11, 'CLASSIC_SEED_RATING': 18,  # Ciclo 6: meta magro sem 1 uso; Ciclo 5: Bermuda paginado no SQL
     'CLASSIC_SIM_OPPONENT_WINDOW': 3, 'CLASSIC_MINUTES_PER_DAY': 3,
     'CLASSIC_MATCH_OFFSET_PARSE_LIMIT': 4,
     'CLASSIC_RATE_WINDOW_SECONDS': 4, 'CLASSIC_MATCH_RATE_LIMIT': 3,
@@ -285,6 +285,9 @@ try:
         ex("UPDATE classic_profiles SET last_simulation="
            "datetime('now', ?) WHERE username='alice170' AND mode='blitz'",
            (f'-{minutos} minutes',))
+        # Ciclo 4 (c): cache peek de 30 s (Beta 331) nao pode esconder a
+        # rodada que o teste acabou de vencer no banco.
+        user_mod._CLASSIC_SIM_PEEK_CACHE.clear()
         user_mod.simulate_classic_bots('alice170', 'blitz')
         check(capturadas == ([] if esperado is None else [esperado]),
               f'simulacao apos {minutos} min: {capturadas} (esperado {esperado})')

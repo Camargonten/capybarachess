@@ -237,17 +237,17 @@ def run():
 
     # Admin: teto diario de pentacoins/itens e cancelar presente do dono
     r, _, _ = signed(c, 'POST', '/admin-api/team',
-                     body={'username': 'admin1', 'role': 'admin',
+                     body={'username': 'chefe1', 'role': 'admin',
                            'password': 'senha-forte-123', 'daily_gift_limit': 25000})
     check('admin criado', r.status_code == 200)
     penta = {'gift_type': 'pentacoins', 'amount': 50, 'confirm_username': 'alvo',
              'message': 'oi', 'valid_days': 30}
-    codes = [signed(c, 'POST', '/admin-api/players/alvo/gifts', operator='admin1',
+    codes = [signed(c, 'POST', '/admin-api/players/alvo/gifts', operator='chefe1',
                     role='admin', body=penta)[0].status_code for _ in range(3)]
     check('teto diario de pentacoins', codes == [201, 201, 403])
     item = {'gift_type': 'item', 'amount': 1, 'item_id': 'frame_oak',
             'confirm_username': 'alvo', 'message': 'oi', 'valid_days': 30}
-    codes = [signed(c, 'POST', '/admin-api/players/alvo/gifts', operator='admin1',
+    codes = [signed(c, 'POST', '/admin-api/players/alvo/gifts', operator='chefe1',
                     role='admin', body=item)[0].status_code for _ in range(11)]
     check('teto diario de itens', codes[:10] == [201] * 10 and codes[10] == 403)
     big = {'gift_type': 'camarcoins', 'amount': 999999, 'confirm_username': 'alvo',
@@ -255,7 +255,7 @@ def run():
     r, _, _ = signed(c, 'POST', '/admin-api/players/alvo/gifts', body=big)
     big_id = r.get_json().get('gift_id')
     r, _, _ = signed(c, 'POST', f'/admin-api/gifts/{big_id}/cancel',
-                     operator='admin1', role='admin', body={})
+                     operator='chefe1', role='admin', body={})
     check('admin nao cancela presente grande do dono', r.status_code == 403)
 
     # Somente leitura: lista sim, detalhe nao
@@ -301,18 +301,18 @@ def run():
             "'oi','outro','expired','2020-01-01 00:00:00','2020-01-01 00:00:00')")
         old_ids.append(conn.execute("SELECT MAX(id) AS i FROM player_gifts").fetchone()['i'])
     conn.commit()
-    # admin1 ja usou 100 pentacoins hoje: nenhum reenvio passa
-    codes = [signed(c, 'POST', f'/admin-api/gifts/{i}/resend', operator='admin1',
+    # chefe1 ja usou 100 pentacoins hoje: nenhum reenvio passa
+    codes = [signed(c, 'POST', f'/admin-api/gifts/{i}/resend', operator='chefe1',
                     role='admin', body={})[0].status_code for i in old_ids]
     check('reenvio antigo nao fura teto diario', codes == [403, 403, 403])
 
     # Admin nao desfaz banimento permanente do dono
     conn.execute("UPDATE users SET is_banned=1, ban_expires_at='' WHERE username='alvo'")
     conn.commit()
-    r, _, _ = signed(c, 'POST', '/admin-api/players/alvo/unban', operator='admin1',
+    r, _, _ = signed(c, 'POST', '/admin-api/players/alvo/unban', operator='chefe1',
                      role='admin', body={'confirm_username': 'alvo'})
     check('admin nao desbane permanente', r.status_code == 403)
-    r, _, _ = signed(c, 'POST', '/admin-api/players/alvo/ban', operator='admin1',
+    r, _, _ = signed(c, 'POST', '/admin-api/players/alvo/ban', operator='chefe1',
                      role='admin',
                      body={'reason': 't', 'confirm_username': 'alvo', 'duration_hours': 24})
     check('admin nao re-bane por cima do permanente', r.status_code == 403)
@@ -389,9 +389,8 @@ def run():
     conn.commit()
     owned_id = conn.execute("SELECT MAX(id) AS i FROM player_gifts").fetchone()['i']
     import re as _re
-    html = c.get('/').get_data(as_text=True)
-    token = _re.search(r'name="csrf-token" content="([^"]+)"', html)
-    headers = {'X-CSRF-Token': token.group(1)} if token else {}
+    token = c.get('/').headers.get('X-CSRF-Token')  # mescla: header
+    headers = {'X-CSRF-Token': token} if token else {}
     r = c.post(f'/player-gifts/{owned_id}/claim', headers=headers)
     status = conn.execute("SELECT status FROM player_gifts WHERE id=?",
                           (owned_id,)).fetchone()[0]

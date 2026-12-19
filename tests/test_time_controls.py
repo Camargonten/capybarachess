@@ -187,11 +187,18 @@ check(data.get('status') == 'active' and 4.0 <= data.get('black_time', 0) <= 5.0
 fake_think[0] = 0.0
 finish(game_id, alice)
 
-# 9b) compensação de internet: o app informa o tempo real do lance e o servidor devolve a diferença (máx. 0,25 s na beta, anti-abuso)
+# 9b) compensação de internet (modelo Ciclo 2/3): entrega verificada
+# pelo /state rende gratis com teto de 0,675 s (metade da cadencia do
+# poll 0,80/2 + animacao maxima 0,275); alem dela, rede de ate 0,35 s
+# sai do pool unico (orcamento+folga, nao renasce). Credito maximo
+# neste cenario: 0,675 + 0,35 = 1,025 s. A montagem volta o relogio
+# apos o /state, o que infla a entrega medida ate o teto — em
+# producao served_at e real e o gratis e a espera honesta ate o poll.
 def charged_for(server_elapsed, client_elapsed_ms):
     """Quanto o relógio de quem moveu caiu (ritmo 3+0, sem incremento) para um lance que o servidor viu levar `server_elapsed` s."""
     game_id, white, black = new_game('180,0')
     set_clock(game_id, 180.0, server_elapsed)
+    white.get(f'/game/{game_id}/state')  # entrega verificada deterministica
     payload = {'move': 'e2e4'}
     if client_elapsed_ms is not None:
         payload['client_elapsed_ms'] = client_elapsed_ms
@@ -201,13 +208,13 @@ def charged_for(server_elapsed, client_elapsed_ms):
 
 
 check(abs(charged_for(1.5, None) - 1.5) < 0.1, 'sem informação do app o servidor cobra o tempo inteiro (1,5 s)')
-check(abs(charged_for(1.5, 200) - 1.25) < 0.1, 'premove com 0,2 s reais e 1,5 s de internet paga 1,25 s (devolve no máximo 0,25 s)')
-check(abs(charged_for(0.9, 100) - 0.65) < 0.1, 'internet de 0,8 s devolve só o teto de 0,25 s: paga 0,65 s')
+check(abs(charged_for(1.5, 200) - 0.475) < 0.1, '0,2 s reais e 1,5 s de servidor paga 0,475 s (credito 1,025 = 0,675 gratis + 0,35 do pool)')
+check(abs(charged_for(0.9, 100) - 0.1) < 0.1, 'gap de 0,8 s cabe no gratis+pool (0,675+0,125): paga os 0,1 s reais')
 # Beta 127 (500#105): declarar 0 ms em lance de 5 s e forja (fora da
 # janela de plausibilidade de 2 s) e nao concede credito nenhum; o
-# teto de 0,25 s segue valendo dentro da janela.
+# teto gratis+pool de 1,025 s segue valendo dentro da janela.
 check(abs(charged_for(5.0, 0) - 5.0) < 0.1, 'client_elapsed forjado nao concede credito (5 s cobra 5 s)')
-check(abs(charged_for(2.2, 1000) - 1.95) < 0.1, 'o credito nunca passa de 0,25 s por lance (2,2 s vira 1,95 s)')
+check(abs(charged_for(2.2, 1000) - 1.175) < 0.1, 'credito nunca passa de 1,025 s (0,675+0,35) neste cenario: 2,2 s vira 1,175 s')
 check(abs(charged_for(2.0, 2000) - 2.0) < 0.1, 'sem diferença entre servidor e app nada é devolvido')
 check(abs(charged_for(2.0, 'abc') - 2.0) < 0.1 and abs(charged_for(2.0, -5) - 2.0) < 0.1, 'valores inválidos do app são ignorados')
 

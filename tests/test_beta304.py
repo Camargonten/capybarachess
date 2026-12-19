@@ -153,8 +153,11 @@ inbox()
 j, sql_n, queries = counted(inbox)
 check(sql_n == 2, f'/notifications quente = 2 SQL (era 8) ({sql_n})')
 union_q = [q for q in queries if 'UNION ALL' in q]
-check(len(union_q) == 1 and union_q[0].count('UNION ALL') == 6,
-      f'7 listas em 1 UNION ALL de 6 ramos ({len(union_q)})')
+# Ciclo 4: presente da Administracao virou o 8o ramo (admin_gift)
+# do mesmo UNION — 7 UNION ALL, segue 2 SQL quentes no total.
+check(len(union_q) == 1 and union_q[0].count('UNION ALL') == 7
+      and "'admin_gift' AS kind" in union_q[0],
+      f'8 listas em 1 UNION ALL de 8 ramos ({len(union_q)})')
 check([n['sender'] for n in j.get('notifications', [])] == ['blob304', 'snd304', 'oth304'],
       f"amizades: ordem created DESC, BLOB dentro, expirada fora ({[n['sender'] for n in j.get('notifications', [])]})")
 check([r['requester'] for r in j.get('rematches', [])] == ['noname304', 'snd304']
@@ -184,8 +187,8 @@ def empty_inbox():
 j0, sql0, _q0 = counted(empty_inbox)
 check(all(j0.get(k) == [] for k in
           ('notifications', 'rematches', 'rematch_updates', 'club_games',
-           'club_challenges', 'direct_challenges', 'gifts')),
-      f"sem dados = 7 listas vazias ({ {k: j0.get(k) for k in ('notifications', 'gifts')} })")
+           'club_challenges', 'direct_challenges', 'gifts', 'admin_gifts')),
+      f"sem dados = 8 listas vazias ({ {k: j0.get(k) for k in ('notifications', 'gifts')} })")
 check(sql0 == 2, f'sem dados tambem 2 SQL ({sql0})')
 
 # --- sem sessao: 401 como antes ---

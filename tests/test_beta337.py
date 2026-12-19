@@ -39,6 +39,7 @@ os.environ.setdefault('SECRET_KEY', 'local-test-secret')
 import xadrez  # noqa: E402
 from _csrf_client import install as _install  # noqa: E402
 from core.config import APP_VERSION  # noqa: E402
+from _versao import APP_VERSION as _APP_VERSION_ESPERADA, SW_V  # re-travado ciclo 3: gate literal fica no test_beta344_gate
 from core.db import get_db  # noqa: E402
 from core.security import limiter  # noqa: E402
 
@@ -68,9 +69,9 @@ def read(*parts):
         return fh.read()
 
 
-check(APP_VERSION == '0.9.0-beta.343', 'APP_VERSION beta.341')
-check('capybara-beta-shell-v343' in read('static', 'sw.js'),
-      'service worker v339')
+check(APP_VERSION == _APP_VERSION_ESPERADA, 'APP_VERSION consistente com core/config.py')
+check(f'capybara-beta-shell-{SW_V}' in read('static', 'sw.js'),
+      'service worker na beta corrente')
 
 # --- login (import que faltava na 336) ---
 c_login = client('login337')
@@ -153,7 +154,7 @@ check(coins == 40 and claims == 1,
 # --- fixar/desfixar com limite 3 e 4 ---
 c3 = client('vitrine337')
 with get_db() as conn:
-    for i in range(20):
+    for i in range(21):  # Ciclo 4 (c): abc_full exige 21 capitulos (Ciclo 2)
         conn.execute(
             "INSERT INTO study_solved (username, puzzle_id, theme) "
             "VALUES (?, ?, 'abc')", ('vitrine337', f'abc:{i}'))

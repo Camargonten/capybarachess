@@ -171,7 +171,7 @@ def regras_com(texto, seletor_exato):
 
 # --- 1. Fatoracoes: comum numa regra so, resto na sua ---------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 620, '620 regras (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 714, '714 regras (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40 molduras/sticker-guerra -gemea; Ciclo 5: grade/selects/disabled) (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 for sel in ('.bot-card-name, .bot-card-rating',
             '.study-theme-card, .study-gambit-card',
             '#study-arrow, #gambit-arrow, .board-arrow-svg'):
@@ -255,16 +255,14 @@ PINADAS = {
         'input[type="text"], input[type="password"], '
         'input[type="search"], input[type="number"], '
         'input[type="range"], input:not([type])'],
-    ('inline2', RM): [
-        '.tutorial-badge.pop, .tutorial-copy.slide',
+    ('inline2', RM): [  # Ciclo 4: gemeas do tutorial removidas
         '.ui-toast, .ui-dialog-card',
         '.gift-box.shaking, .gift-box.opening .gift-lid, '
         '.gift-rays.on',
-        '.tutorial-progress span',
         '#blocked-users-summary::after',
         '#muted-users-summary::after'],
     ('inline2', ()): [
-        '.board-wrap', '#tutorial-screen',
+        '.board-wrap',
         '#blocked-users-summary::-webkit-details-marker, '
         '#muted-users-summary::-webkit-details-marker',
         '.menu-badge.hidden, .ui-dialog.hidden, '
@@ -310,6 +308,7 @@ PINADAS = {
         'body.beta-loser-white .board-piece, '
         'body.beta-loser-black .board-piece',
         '[class*="frame-frame_penta_"], [class*="piece-skin-penta-"] .board-piece, .penta-name-effect, .penta-aura',
+        '.animate-fade-in',  # Ciclo 4: regra nova, gemea animation:none
         ],  # Beta 294: premium reduced-motion
 }
 gemeas = defaultdict(list)
@@ -456,7 +455,8 @@ PROPS_STYLE = {
     'color', 'font-size', 'font-weight', 'text-align',
     'vertical-align', 'flex', 'flex-shrink', 'flex-grow',
     'aspect-ratio', 'filter', 'transform', 'overflow',
-    'object-fit', 'gap', 'cursor', 'box-shadow'}
+    'object-fit', 'gap', 'cursor', 'box-shadow', 'line-height',
+    'unicode-bidi'}  # ciclo 3: line-height; Ciclo 5: preco duplo RTL
 # style="" estatico do HTML; o dinamico de template JS
 # (com ${...}) nao e atributo e fica fora desta auditoria.
 attrs = [a for a in re.findall(r' style="([^"]*)"', tpl)
@@ -496,7 +496,7 @@ PROPS_JS = {
     'fontSize', 'fontWeight', 'padding', 'margin', 'overflow',
     'pointerEvents', 'cursor', 'filter', 'flex', 'gap',
     'textAlign', 'verticalAlign', 'objectFit', 'aspectRatio',
-    'cssText', 'direction'}  # Beta 240: tabuleiro LTR no RTL (setLanguage)
+    'cssText', 'direction', 'willChange', 'gridColumn'}  # Ciclo 8: retry Estudos ocupa a linha do grid  # re-travado ciclo 3: willChange e propriedade valida  # Beta 240: tabuleiro LTR no RTL (setLanguage)
 js_fontes = [('inline', '\n'.join(re.findall(
     r'<script(?![^>]*src)[^>]*>(.*?)</script>', tpl, re.S)))]
 for arq in ('capybara-beta.js', 'capybara-studies.js',

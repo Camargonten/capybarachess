@@ -128,8 +128,10 @@ check(entries['big305a']['avatar'] == '' and entries['big305a']['avatar_unchange
 check(entries['big305b']['avatar_unchanged'] is True, 'quente: big305b inalterado')
 check(not any('SELECT id, avatar FROM users' in q for q in queries),
       'quente: nenhuma leitura de blob (sem fase 2)')
-check(any('avatar_hash AS avatar_hash' in q for q in queries),
-      'quente: consulta principal le so o hash gravado')
+# Ciclo 7: no UNION do poll fundido a coluna virou avatar_value
+# (hash ou blob, conforme o opt-in); quente le so o hash.
+check(any('u.avatar_hash AS avatar_value' in q for q in queries),
+      'quente: consulta principal le so o hash gravado (avatar_value)')
 check(n_sql == 2, f'quente: 2 SQL (veio {n_sql})')  # Beta 316: total fundido na SELECT do ranking (era 3: auth hook + linhas + COUNT separado)
 
 # 3) sem opt-in: blob inline, sem campos de hash (como antes).

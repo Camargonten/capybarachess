@@ -187,7 +187,8 @@ with get_db() as conn:
         "SELECT bot_number, rating FROM classic_bots WHERE username='eve299' AND mode='blitz'")}
     conn.execute("UPDATE classic_profiles SET last_simulation=datetime('now','-1 day') "
                  "WHERE username='eve299' AND mode='blitz'")
-
+# Ciclo 4 (c): limpa o cache peek de 30 s (Beta 331) apos voltar o relogio.
+user_bp._CLASSIC_SIM_PEEK_CACHE.clear()
 r, sql_n, queries = counted(
     lambda: eve.get('/classic/ranking?username=eve299&language=pt&mode=blitz'))
 updates = [q for q in queries if q.lstrip().upper().startswith('UPDATE CLASSIC_BOTS')]
@@ -212,6 +213,7 @@ check('rating = CASE bot_number' in user_src and '_changed_bots' in user_src,
 with get_db() as conn:
     conn.execute("UPDATE classic_profiles SET last_simulation=datetime('now','-1 minute') "
                  "WHERE username='eve299' AND mode='blitz'")
+user_bp._CLASSIC_SIM_PEEK_CACHE.clear()
 r, sql_n, queries = counted(
     lambda: eve.get('/classic/ranking?username=eve299&language=pt&mode=blitz'))
 updates = [q for q in queries if 'UPDATE CLASSIC_BOTS' in q.upper()]
@@ -229,6 +231,7 @@ try:
                      "WHERE username='eve299' AND mode='blitz'")
         base5 = conn.execute("SELECT rating FROM classic_bots WHERE username='eve299' "
                              "AND mode='blitz' AND bot_number=5").fetchone()['rating']
+    user_bp._CLASSIC_SIM_PEEK_CACHE.clear()
     user_bp.simulate_classic_bots('eve299', 'blitz')
 finally:
     user_bp._simulate_bot_matches = original_sim

@@ -57,7 +57,7 @@ check("if (area !== 'ranks') clearInterval(window._rankTimer);" in html,
 check('if (document.hidden) return undefined;' in html,
       'ranking não consulta com a aba escondida')
 check(html.count('clearInterval(friendsGamesPollInterval)') >= 2
-      and html.count('friendsGamesPollInterval = setInterval(() => { loadFriendActiveGames().catch(() => {}); }, 15000);') == 2,  # Beta 85: poll sem rejeição sem tratamento
+      and html.count('friendsGamesPollInterval = setInterval(() => { if (!document.hidden) loadFriendActiveGames().catch(() => {}); }, 15000);') == 2,  # Beta 85 + guarda document.hidden
       'poll de jogos de amigos não empilha intervalos')
 check('challengeWaitInFlight' in html and 'document.hidden' in html,
       'espera de link de desafio não empilha consultas')
@@ -73,7 +73,9 @@ check('#post-game-controls' in beta_css and 'position: fixed' in beta_css.split(
 check('history_before_move_time' in game_py and "AND CAST(turn AS TEXT) = ? AND COALESCE(last_move_time, -1) = COALESCE(?, -1)" in game_py,  # Beta 114: turn em CAST
       'resgate do bot tem guarda anti lost-update')
 check('board = chess.Board(fen)' in game_py, 'resgate usa a posição atual, não o histórico inteiro')
-check('except ValueError:\n                state_board = None' in game_py,
+# Ciclo 16: reconstrucao do relogio virou condicional (reuso do
+# tabuleiro estrito do terminal) — mesmo except, um nivel dentro.
+check('except ValueError:\n                    state_board = None' in game_py,
       'consulta de estado não derruba com histórico divergente')
 ranked_status_fn = game_py.split('def ranked_queue_status')[1].split('def rematch_waiting_player')[0]
 check(ranked_status_fn.count("UPDATE ranked_queue SET heartbeat_at") == 1,

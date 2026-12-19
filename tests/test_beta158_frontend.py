@@ -60,25 +60,30 @@ for trecho in [
         '&query=${encodeURIComponent(query)}&${avatarHashesQuery()}',
         '/friends?username=${encodeURIComponent(userData.username)}'
         '&${avatarHashesQuery()}',
-        '/players/${encodeURIComponent(username)}?${avatarHashesQuery()}',
-        '/ranking/online?mode=${encodeURIComponent(selectedRankMode || \'blitz\')}&username=${encodeURIComponent(userData.username)}'
+        '/players/${encodeURIComponent(username)}?fields=modal&${avatarHashesQuery()}',  # Ciclo 13: modal projetado
+        '/ranking/online?mode=${encodeURIComponent(onlineMode)}&username=${encodeURIComponent(username)}'
         '&t=${Date.now()}&${avatarHashesQuery()}',
         'members_limit=${clubMembersLimit}'
-        '&messages_limit=${CLUB_MESSAGES_PAGE}&${avatarHashesQuery()}',
-        'messages_before_id=${safeId(cursor)}&${avatarHashesQuery()}',
+        '&messages_limit=${CLUB_MESSAGES_PAGE}'
+        '&defer=utilities,management&${avatarHashesQuery()}',  # Ciclo 13: paineis adiados
+        # Ciclo 12: mensagens anteriores pedem so a pagina
+        # (section=messages, sem avatar); o mapa de hashes foi
+        # p/ a pagina de membros (section=members).
+        'section=members&members_limit=${CLUB_MEMBERS_PAGE}'
+        '&members_offset=${shown}&${avatarHashesQuery()}',
         'resolveAvatarEntries(safeArray(data && data.users))',
         'resolveAvatarEntries(data && data.friend_details);',
         'data.avatar = resolveAvatarEntry(data);',
         'resolveAvatarEntries(safeArray(data.ranking))',
         'clearAvatarCopyCache();  // Beta 131',
-        'forgetAvatarCopy(userData.username); updateAvatarUI(); '
+        'forgetAvatarCopy(owner); updateAvatarUI(); '  # Ciclo 16: dono capturado
         "uiToast(localizeStaticPhrase('Foto removida.'), 'success');",
 ]:
     check(trecho in tpl, f'avatar_hashes cliente: {trecho[:52]}')
 check(tpl.count('resolveAvatarEntries(data.members);') == 2,
-      'membros do clube resolvidos nas 2 respostas')
+      'membros do clube resolvidos nas 2 respostas (detalhe + pagina Ciclo 12)')
 check(tpl.count('avatarHashesQuery()') == 7,
-      'avatarHashesQuery: definicao + 6 chamadas (5 listas, clube 2x)')
+      'avatarHashesQuery: definicao + 6 chamadas (Ciclo 13: historico do modal sem avatar)')
 
 # Helper sem localStorage e com tetos.
 start = tpl.index('const avatarCopyCache = new Map();')

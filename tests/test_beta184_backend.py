@@ -53,7 +53,7 @@ def read(*parts):
 # --- auditoria estatica: valores, usos, nenhum literal antigo ---------
 game_src = read('blueprints', 'game.py')
 ESPERADAS = {
-    'GAME_MS_PER_SECOND': (1000.0, 5),  # Beta 206 (300#100): definicao + 6 usos
+    'GAME_MS_PER_SECOND': (1000.0, 6),  # Beta 206 (300#100): definicao + 6 usos
     'GAME_LAG_SECONDS_PER_MINUTE': (60.0, 2),  # Beta 214 (300#100)
     'GAME_BOT_COINS_MIN_PLIES': (10, 2),  # Beta 215 (300#100)
     'GAME_FEN_COMPARE_FIELD_COUNT': (4, 5),  # Beta 207 (300#100): definicao + 4 usos
@@ -203,7 +203,8 @@ def _hash_normalizado():
 
 
 check(_hash_normalizado()
-      == '103c5018712a175c91ea4b17bbfc9e98e2de92ac6bf3025c22f94767055d212c',
+      # re-travado ciclo 6: back do ciclo 6 (guerra sticker/busca ranking/sino/Google/leave/Bermuda); ciclo 4: back do ciclo 4 (SQL fundido/clubes/auth/state); ciclo 3: hash anterior ja vencido na Beta 339 (features 296-339 + ciclos 1-3: lag/rating/skin/stickers/recuperacao/clubes/detalhe enxuto); nao e prova de refatoracao neutra desde a Beta 295.
+      == '733088c4fac3ec1265b841a45b5800d73a7bd55a804f40c7861a5dacb0f78b33',  # re-travado mescla Beta 344 (admin_api/banimento 342/cache beta344); re-travado ciclo 16 back: /state 1 reconstrucao (origem estrita reusada, auto-abort so candidato, game.py); ciclo 11: fila/revanche x bloqueio
       'AST normalizado identico ao da Beta 294 (re-travado: tempo so desafio) (re-travado; antes Beta 185 (hash repinnado)')
 
 # --- constantes no modulo real ------------------------------------------

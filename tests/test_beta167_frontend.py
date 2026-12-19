@@ -68,7 +68,8 @@ CAMADAS = {
     '--z-board-dragging': 8, '--z-start-actions': 15,
     '--z-analysis-arrows': 20, '--z-replay-arrow': 30,
     '--z-replay-badge': 31, '--z-picker-menu': 40,
-    '--z-replay-bars': 45, '--z-game-controls': 54,
+    '--z-replay-bars': 45, '--z-session-banner': 50,  # Ciclo 7 faixa
+    '--z-game-controls': 54,
     '--z-bottom-nav': 55, '--z-more-sheet': 56,
     '--z-connection-toast': 58, '--z-language-menu': 60,
     '--z-focus-exit': 70, '--z-notifications': 70, '--z-guide': 80,
@@ -76,6 +77,7 @@ CAMADAS = {
     '--z-guide-panel': 83, '--z-ui-toasts': 90, '--z-ui-dialog': 95,
     '--z-boot': 9999,
     '--z-return-menu': 3,  # Beta 294
+    '--z-ban-notice': 99999,  # Ciclo 5: modal de banimento (era literal no JS)
 }
 inline = ''.join(re.findall(r'<style[^>]*>(.*?)</style>', tpl, re.S))
 definicoes = re.findall(r'(--z-[a-z-]+)\s*:\s*(-?\d+)\s*;',
@@ -84,7 +86,7 @@ check(Counter(nome for nome, _ in definicoes)
       == Counter({nome: 1 for nome in CAMADAS}),
       'cada --z-* definida exatamente 1x nos CSS cobertos')
 check({nome: int(valor) for nome, valor in definicoes} == CAMADAS,
-      'valores das camadas iguais aos de antes (29 camadas, Beta 294)')
+      'valores das camadas iguais aos de antes (31 camadas, Ciclo 7 faixa)')
 check(all(nome in css for nome in CAMADAS),
       'definicoes todas no capybara-beta.css (lugar unico)')
 
@@ -97,7 +99,7 @@ for nome, fonte in (('capybara-beta.css', css),
     check(not literais, 'sem z-index literal em ' + nome)
 usos = re.findall(r'z-index\s*:\s*var\((--z-[a-z-]+)\)(\s*!important)?',
                   css + custom + tpl)
-check(len(usos) == 40, '40 usos tokenizados (Beta 298: faixa do link) (Beta 321: folha/timeout tokenizados)')  # Beta 186: setas fundidas (300#292)
+check(len(usos) == 43, '43 usos tokenizados (Ciclo 7: faixa; Ciclo 6: overlay moldura) (Beta 298: faixa do link) (Beta 321: folha/timeout tokenizados) (Ciclo 5: modal de banimento)')  # Beta 186: setas fundidas (300#292)
 check(all(nome in CAMADAS for nome, _ in usos),
       'todo uso aponta para camada definida')
 check(sum(1 for _, imp in usos if imp) == 1,
@@ -184,6 +186,8 @@ ESPERADO = [
     ('beta', '@media (min-width: 1024px) :: #btn-return-menu', 3, False),  # Beta 294
     ('beta', '@media (max-width: 1023px) :: #btn-return-menu', 3, False),  # Beta 294
     ('beta', '@media (max-width: 1023px) :: #timeout-back-bar:not(.hidden)', 54, False),  # Beta 321: saida do timeout fixa
+    ('beta', '.frame-wrap::after', 2, False),  # Ciclo 6 overlay
+    ('beta', '.z-50', 50, False),  # Ciclo 7 faixa sessao
     ('inline', '#boot-loading', 9999, False),
     ('inline', '#connection-toast', 58, False),
     ('inline', '#ui-toast-stack', 90, False),
@@ -198,7 +202,7 @@ ESPERADO = [
 obtido = mapa()
 check(obtido == ESPERADO,
       'mapa seletor->z-index resolvido identico ao de antes '
-      '(36 entradas, ordem e important incluidos)%s'
+      '(41 entradas, Ciclo 7: +faixa; Ciclo 6: +overlay)%s'
       % ('' if obtido == ESPERADO else
          ' difere: %r' % ([(a, b) for a, b in zip(obtido, ESPERADO)
                            if a != b],)))

@@ -1,0 +1,36 @@
+<!-- Capybara Chess: asset original (Ciclo 5). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" width="600" height="200" role="img" aria-label="Capa Cachorro Caramelo"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:creator>Capybara Chess</dc:creator><dc:rights>Capybara Chess - asset original do jogo</dc:rights></metadata><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7dd3fc"/><stop offset="0.65" stop-color="#bae6fd"/><stop offset="1" stop-color="#fef3c7"/></linearGradient><pattern id="ck" width="50" height="50" patternUnits="userSpaceOnUse"><rect width="25" height="25" fill="#fff" fill-opacity="0.05"/><rect x="25" y="25" width="25" height="25" fill="#fff" fill-opacity="0.05"/></pattern></defs><rect width="600" height="200" fill="url(#bg)"/><rect width="600" height="200" fill="url(#ck)"/>
+<circle cx="86" cy="46" r="27" fill="#fef08a"/><circle cx="86" cy="46" r="42" fill="#fef08a" opacity=".3"/>
+<g><rect x="8" y="84" width="74" height="66" fill="#f472b6"/><path d="M2 86l43-30 43 30z" fill="#9a3412"/><rect x="34" y="112" width="22" height="38" fill="#7c2d12"/><rect x="16" y="96" width="16" height="16" fill="#fef9c3"/>
+<rect x="88" y="96" width="66" height="54" fill="#38bdf8"/><path d="M82 98l39-26 39 26z" fill="#7c2d12"/><rect x="112" y="118" width="20" height="32" fill="#164e63"/><rect x="94" y="106" width="15" height="15" fill="#fef9c3"/>
+<rect x="160" y="88" width="70" height="62" fill="#facc15"/><path d="M154 90l41-28 41 28z" fill="#9a3412"/><rect x="184" y="114" width="22" height="36" fill="#713f12"/><rect x="168" y="100" width="15" height="15" fill="#fff7ed"/></g>
+<g><rect x="262" y="104" width="10" height="46" fill="#7c2d12"/><circle cx="267" cy="86" r="34" fill="#22c55e"/><circle cx="240" cy="100" r="22" fill="#16a34a"/><circle cx="294" cy="100" r="22" fill="#4ade80"/></g>
+<rect y="148" width="600" height="52" fill="#d6c7b2"/><path d="M0 148h600" stroke="#a8a29e" stroke-width="5"/>
+<g stroke="#a8a29e" stroke-width="3"><path d="M80 148v52M190 148v52M300 148v52M560 148v52"/></g>
+<g fill="#78716c" opacity=".55"><ellipse cx="120" cy="180" rx="9" ry="7"/><circle cx="108" cy="170" r="4"/><circle cx="118" cy="167" r="4"/><circle cx="128" cy="170" r="4"/>
+<ellipse cx="196" cy="190" rx="9" ry="7"/><circle cx="184" cy="180" r="4"/><circle cx="194" cy="177" r="4"/><circle cx="204" cy="180" r="4"/></g>
+<!-- peao ao lado -->
+<g fill="#fff7ed" stroke="#7c2d12" stroke-width="3" stroke-linejoin="round"><circle cx="338" cy="122" r="12"/><path d="M326 134h24l6 28h-36z"/><rect x="316" y="160" width="44" height="10" rx="4"/></g>
+<!-- cachorro caramelo sentado -->
+<path d="M528 168q44 4 40-30-2-20-24-24" fill="none" stroke="#b45309" stroke-width="15" stroke-linecap="round"/>
+<path d="M530 168q44 4 40-30" fill="none" stroke="#fde68a" stroke-width="6" stroke-linecap="round"/>
+<path d="M400 196q-6-58 30-78h64q36 20 30 78z" fill="#d97706" stroke="#7c2d12" stroke-width="5" stroke-linejoin="round"/>
+<path d="M436 196q0-52 26-66 26 14 26 66z" fill="#fef3c7"/>
+<path d="M424 142v44M500 142v44" stroke="#7c2d12" stroke-width="5" stroke-linecap="round"/>
+<g fill="#fef3c7" stroke="#7c2d12" stroke-width="4"><ellipse cx="420" cy="192" rx="20" ry="10"/><ellipse cx="504" cy="192" rx="20" ry="10"/></g>
+<path d="M414 196v-8M430 196v-8M494 196v-8M510 196v-8" stroke="#7c2d12" stroke-width="3" stroke-linecap="round"/>
+<path d="M408 44q-26 6-24 44 2 34 24 40 14-30 10-62-2-20-10-22z" fill="#92400e" stroke="#7c2d12" stroke-width="4.5" stroke-linejoin="round"/>
+<path d="M516 44q26 6 24 44-2 34-24 40-14-30-10-62 2-20 10-22z" fill="#92400e" stroke="#7c2d12" stroke-width="4.5" stroke-linejoin="round"/>
+<circle cx="462" cy="76" r="52" fill="#e8930c" stroke="#7c2d12" stroke-width="5"/>
+<path d="M462 26q10 22 0 40-10-18 0-40z" fill="#fef3c7" opacity=".85"/>
+<ellipse cx="462" cy="102" rx="30" ry="23" fill="#fef3c7"/>
+<ellipse cx="462" cy="90" rx="13" ry="9.5" fill="#292524"/><circle cx="457" cy="86" r="3.5" fill="#fff" opacity=".8"/>
+<path d="M462 99v8m0 0q-14 10-26 2m26-2q14 10 26 2" stroke="#7c2d12" stroke-width="4" fill="none" stroke-linecap="round"/>
+<path d="M448 112q14 8 28 0l-3 24q-11 8-22 0z" fill="#f472b6" stroke="#be185d" stroke-width="3.5" stroke-linejoin="round"/>
+<path d="M462 118v14" stroke="#be185d" stroke-width="3" stroke-linecap="round"/>
+<circle cx="434" cy="66" r="7" fill="#292524"/><circle cx="490" cy="66" r="7" fill="#292524"/>
+<circle cx="436.5" cy="63.5" r="2.4" fill="#fff"/><circle cx="492.5" cy="63.5" r="2.4" fill="#fff"/>
+<path d="M422 50q12-7 24-1M478 49q12-6 24 1" stroke="#7c2d12" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+<circle cx="420" cy="92" r="9" fill="#fb923c" opacity=".65"/><circle cx="504" cy="92" r="9" fill="#fb923c" opacity=".65"/>
+<path d="M420 128q42 18 84 0l-6 16q-36 13-72 0z" fill="#16a34a" stroke="#14532d" stroke-width="4" stroke-linejoin="round"/>
+<path d="M444 140h36l-18 14z" fill="#facc15" stroke="#a16207" stroke-width="3" stroke-linejoin="round"/><circle cx="462" cy="145" r="5" fill="#2563eb"/></svg>

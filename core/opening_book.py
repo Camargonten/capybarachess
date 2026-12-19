@@ -187,6 +187,18 @@ def is_book_position(board: chess.Board) -> bool:
     return book_info(board) is not None
 
 
+def warm_opening_book() -> bool:
+    """Ciclo 4: aquece o livro (carga unica) fora do orcamento da
+    analise. A 1a analise apos o deploy pagava a leitura/validacao
+    do banco dentro do relogio do orcamento e degradava (menos
+    buscas, accuracy diferente da 2a analise quente —
+    test_beta141). Carga unica nao e custo da partida: quem chama
+    aquece antes de abrir o relogio. Devolve se o livro carregou;
+    falha segue o cache negativo de _load (livro vazio, fallback)."""
+    _load()
+    return bool(_stats['loaded'])
+
+
 def opening_book_stats() -> dict:
     """Contadores do banco (para testes/documentação/diagnóstico)."""
     _load()

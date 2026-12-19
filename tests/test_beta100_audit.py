@@ -179,8 +179,13 @@ check(r.status_code == 200, f'líder apaga mensagem do vice ({r.status_code})')
 
 # --- 8) cadastro serializado + gêmea acentuada sequencial segue 409 ---
 asrc = read('blueprints', 'auth.py')
-reg_pos = asrc.index("with get_db() as conn:", asrc.index("def register"))
-check('BEGIN IMMEDIATE' in asrc[reg_pos:reg_pos + 400], 'register serializa varredura+insert (BEGIN IMMEDIATE)')
+# Mescla Beta 344: a rejeicao rapida (staff/nick) abre um get_db antes;
+# a trava que importa e a do bloco definitivo: BEGIN IMMEDIATE antes da
+# re-varredura e do INSERT, nessa ordem.
+reg_pos = asrc.index('conn.execute("BEGIN IMMEDIATE")', asrc.index("def register"))
+check(reg_pos < asrc.index('if _nick_taken(conn):', reg_pos)
+      < asrc.index('INSERT INTO users', reg_pos),
+      'register serializa varredura+insert (BEGIN IMMEDIATE)')
 limiter._requests.clear()
 r = app.test_client().post('/register', json={'username': 'José100', 'password': PASSWORD})
 check(r.status_code == 200, f'José100 cadastra ({r.status_code})')
@@ -197,7 +202,7 @@ heads = {}
 _busca = next(i for i, l in enumerate(lines) if 'const featurePhrases = {' in l)  # Beta 293: blocos em ordem no texto reconstruido
 for lang in ('en', 'es', 'fr', 'ru', 'de', 'hi'):
     # Beta 289 final (500#497): featurePhrases cresceu, janela maior
-    heads[lang] = next(i for i in range(_busca, fstart + 14000) if re.match(rf'\s*{lang}: \{{', lines[i])); _busca = heads[lang] + 1
+    heads[lang] = next(i for i in range(_busca, _busca + 14000) if re.match(rf'\s*{lang}: \{{', lines[i])); _busca = heads[lang] + 1  # Ciclo 4: janela a partir da busca (additional cresceu)
 order = ['en', 'es', 'fr', 'ru', 'de', 'hi']
 def block_keys(a, b):
     seen = {}
@@ -227,7 +232,8 @@ for flag in ('friendRequestBusy', 'giftRespondBusy', 'rematchRespondBusy', 'frie
              'createClubBusy', 'joinClubBusy', 'clubJoinReqBusy', 'clubChallengeBusy', 'clubInviteBusy'):
     check(flag in html, f'trava de duplo envio: {flag}')
 check("${localizeStaticPhrase('Adicionar')}" in html and "${escapeHtml(localizeStaticPhrase('Desafiar'))}" in html  # Beta 298: Desafiar na lista de Amigos
-      and "${localizeStaticPhrase('Nenhum usuário encontrado.')}" in html, 'busca de usuários traduzida')
+      and "emptyStateHtml('/static/empty/empty_procurando.svg?v=beta344', 'Nenhum usuário encontrado.'" in html
+      and 'escapeHtml(label)' in html, 'busca de usuários traduzida (emptyStateHtml localiza)')
 bjs = read('static', 'capybara-beta.js')
 check("L('Copie o resumo:')" in bjs and "L('Resumo copiado para compartilhar.')" in bjs, 'resumo do beta.js no idioma escolhido')
 

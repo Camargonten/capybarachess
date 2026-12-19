@@ -50,8 +50,10 @@ regra_toast = ('body.beta-focus #connection-toast { bottom: '
                'calc(150px + env(safe-area-inset-bottom, 0px)); }')
 check(tpl.count(regra_toast) == 1,
       'regra CSS do toast em modo foco preservada (1x)')
-# Guia do tutorial Camargo (Beta 152) intacto.
-check('tutorial-camargo' in tpl and 'Beta 152' in tpl,
+# Guia Camargo (Beta 152) no #guide-tour; tela morta removida Ciclo 4.
+check('id="guide-tour"' in tpl and 'class="camargo-guide-svg"' in tpl
+      and 'id="tutorial-screen"' not in tpl
+      and 'tutorial-camargo' not in tpl,
       'guia Camargo do tutorial presente')
 
 # --- 18 textos de 11px -> 12px fora da partida -------------------------
@@ -61,8 +63,10 @@ esperados = [
     '<span id="lbl-matchmake-range" class="text-right text-xs '
     'font-mono text-amber-300">',
     '<p id="ranked-rating-note" class="hidden text-xs text-slate-400">',
-    '<span class="text-slate-400 text-xs">'
-    'Nenhum desafio aberto no momento.</span>',
+    # Ciclo 6: vazio ilustrado .beta-empty (font-size .8rem = 12,8px)
+    '<span class="beta-empty beta-empty--inline">'
+    '<img src="/static/empty/empty_tabuleiro.svg?v=beta344" alt="" '
+    'loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>',
     '<p id="replay-subtitle" class="truncate text-xs text-slate-400">',
     '<div id="replay-moves" class="flex max-h-28 flex-wrap gap-1 '
     'overflow-y-auto text-xs">',

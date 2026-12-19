@@ -76,7 +76,8 @@ check('dmMessageTexts.get(mid)' in tpl and 'dmMessageTexts.clear()' in tpl,
       'texto do prompt vem do mapa (nada embutido no onclick) e limpa na troca')
 check('data.already_reported' in tpl, 'denuncia repetida avisa que ja denunciou')
 # Conteudo da mensagem nunca entra cru no HTML/onclick.
-check('${escapeHtml(message.content)}' in tpl, 'conteudo escapado na bolha')
+# Ciclo 4 (c): sticker e mapa fechado com token validado; resto escapado.
+check('${stickerHtml(message.content) || escapeHtml(message.content)}' in tpl, 'conteudo escapado na bolha (sticker fechado ou escape)')
 
 # --- Textos nos 7 idiomas (pt fonte + 6 traducoes) ---------------------
 check('loadI18nLanguage' in tpl, 'loader i18n presente (Beta 293)')

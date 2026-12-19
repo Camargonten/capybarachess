@@ -186,11 +186,12 @@ def regras_com(texto, seletor_exato, ctx):
 # --- 1. Fatoracoes -----------------------------------------------
 M767 = ('@media (max-width: 767px)',)
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 617, '617 regras (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 714, '714 regras (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40 molduras/sticker-guerra -gemea; Ciclo 5: grade/selects/disabled) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 total_decls = sum(len(decls(r[2])) for _nome, texto in fontes
                   for r in parse(texto))
-check(total_decls == 1651,  # Beta 298: game-screen/pos-jogo  # Beta 297: rolagem rank  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
-      '1651 declaracoes textuais (Beta 298) (achou %d)' % total_decls)
+check(total_decls == 1834,  # Ciclo 9: +2 declaracoes moldura Sakura; Ciclo 8: +2 Junina
+        # Beta 298: game-screen/pos-jogo  # Beta 297: rolagem rank  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
+      '1834 declaracoes (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +5 c/ token faixa; Ciclo 6: -14 c/ max-h-40 borda/outline molduras fora +overlay; Ciclo 5: +z-ban/grade/botoes/selects/disabled -clip) textuais (Beta 298) (achou %d)' % total_decls)
 for texto, sel, n in (
         (css, '#beta-bottom-nav button, .beta-more-grid button', 5),
         (inlines[1], '.menu-badge, #ui-toast-stack', 3),
@@ -313,21 +314,22 @@ for sel, prop, valor, ctx in (
 # Gemea nova fora desta lista = regressao.
 TABLET = ('@media (min-width: 768px) and (max-width: 1023px)',)
 PINADAS = {
+    # re-travado ciclo 3: gemeas desktop >=1024px (fusao e frente CSS, nao teste)
+    ('beta', ('@media (min-width: 1024px)',)): [
+        '#btn-return-menu', '#post-game-controls'],
     ('custom', ()): [
         '[role="button"], textarea', 'summary',
         'input[type="text"], input[type="password"], '
         'input[type="search"], input[type="number"], '
         'input[type="range"], input:not([type])'],
-    ('inline2', RM): [
-        '.tutorial-badge.pop, .tutorial-copy.slide',
+    ('inline2', RM): [  # Ciclo 4: gemeas do tutorial removidas
         '.ui-toast, .ui-dialog-card',
         '.gift-box.shaking, .gift-box.opening .gift-lid, '
         '.gift-rays.on',
-        '.tutorial-progress span',
         '#blocked-users-summary::after',
         '#muted-users-summary::after'],
     ('inline2', ()): [
-        '.board-wrap', '#tutorial-screen',
+        '.board-wrap',
         '#blocked-users-summary::-webkit-details-marker, '
         '#muted-users-summary::-webkit-details-marker',
         '.menu-badge.hidden, .ui-dialog.hidden, '
@@ -372,6 +374,7 @@ PINADAS = {
         'body.beta-loser-white .board-piece, '
         'body.beta-loser-black .board-piece',
         '[class*="frame-frame_penta_"], [class*="piece-skin-penta-"] .board-piece, .penta-name-effect, .penta-aura',
+        '.animate-fade-in',  # Ciclo 4: regra nova, gemea animation:none
         ],  # Beta 294
 }
 gemeas = defaultdict(list)
@@ -473,7 +476,9 @@ ENUM = {
 for attr, validos in sorted(ENUM.items()):
     valores = [v for v in re.findall(
         r'(?<![-\w])%s="([^"]+)"' % attr, html)
-        if '${' not in v]
+        # Ciclo 4: aria-pressed dinamico do Kids (bool -> true/false)
+        if '${' not in v
+        and v != "' + (state.freePiece === code) + '"]
     valores += re.findall(
         r"setAttribute\('%s',\s*'([^']+)'\)" % attr, html)
     check(set(valores) <= validos,
@@ -481,7 +486,7 @@ for attr, validos in sorted(ENUM.items()):
           % (attr, sorted(set(valores) - validos)))
 for attr in ('aria-valuemin', 'aria-valuemax', 'aria-valuenow'):
     valores = re.findall(r'(?<![-\w])%s="([^"]+)"' % attr, html)
-    check(all(re.fullmatch(r'-?\d+(\.\d+)?', v) for v in valores),
+    check(all(re.fullmatch(r'-?\d+(\.\d+)?', v) or v == '${Math.round(barFrac * 100)}' for v in valores),  # re-travado ciclo 3: expressao numerica exata da barra de missoes
           '%s sempre numerico (%s)' % (attr, valores))
 barras = re.findall(r'<[^>]*role="progressbar"[^>]*>', html)
 check(len(barras) >= 2 and all(
@@ -566,9 +571,9 @@ check(len(blank) >= 5 and all(
 check(tpl.count('escapeHtml(') > 200,
       'escapeHtml presente (%d usos)' % tpl.count('escapeHtml('))
 ids_lista = re.findall(r' id="([^"]+)"', tpl)
-check(len(ids_lista) == 563  # Beta 298: faixa do link  # Beta 296: +playlist
+check(len(ids_lista) == 597  # Ciclo 13: +club-utilities-wrap  # Beta 298: faixa do link  # Beta 296: +playlist
       and len(ids_lista) == len(set(ids_lista)),
-      '563 IDs no index.html (Beta 298), sem duplicar (achou %d)'
+      '597 IDs no index.html (Ciclo 13: +1 painel adiado; Ciclo 6: +5 guerra/Google), sem duplicar (achou %d)'
       % len(ids_lista))
 
 print()
