@@ -7,6 +7,7 @@ SQLite local; com ela, PostgreSQL (core/db_postgres.py).
 import os
 import secrets
 import shutil
+import unicodedata
 import warnings
 from dotenv import load_dotenv
 
@@ -53,7 +54,7 @@ except (TypeError, ValueError):
     warnings.warn('PORT inválido; usando a porta padrão 5000.', RuntimeWarning)
     PORT = 5000
 APP_NAME = 'Capybara Chess Beta'
-APP_VERSION = '0.9.0-beta.339'
+APP_VERSION = '0.9.0-beta.343'
 
 def _bounded_env_int(name, default, minimum, maximum):
     try:
@@ -86,6 +87,57 @@ TRUST_PROXY = _env_bool('TRUST_PROXY') or os.environ.get('RENDER', '').strip().l
 ALLOWED_HOSTS = frozenset(
     h.strip().lower() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip())
 
+def _normalized_secret(value):
+    # Sem acento/caixa/separador: exemplo publico disfarcado ou com
+    # prefixo/sufixo colado continua sendo o mesmo exemplo.
+    decomposed = unicodedata.normalize('NFKD', str(value or ''))
+    return ''.join(ch for ch in decomposed.upper()
+                   if ch.isalnum() and not unicodedata.combining(ch))
+
+
+# Exemplos publicos longos (README/.env.example dos dois lados):
+# contidos no valor, mesmo com prefixo/sufixo, nao valem como segredo.
+_PLACEHOLDER_SECRETS_NORMALIZED = {
+    _normalized_secret(item) for item in (
+        'mesmo-segredo-configurado-no-jogo', 'sua-senha-do-painel',
+        'troque-por-um-segredo-longo-e-aleatorio', 'troque-esta-senha',
+        'troque-por-uma-chave-aleatoria-longa',
+        'troque-por-outra-chave-aleatoria',
+        'defina-uma-senha-longa-so-sua', 'troque-por-uma-senha-longa',
+        'replace-with-a-random-secret', 'escolha-um-codigo-secreto',
+        'troque-por-um-codigo-secreto',
+    )
+}
+
+
+def _weak_production_secret(value) -> bool:
+    """Regua unica de chave de sessao em producao (principal e fallback).
+
+    Beta 129 (500#85): comprimento so nao basta — 'a'*32 ou frase
+    obvia assinava sessao previsivel. Integracao 1 (E3): o fallback
+    so conferia comprimento, entao 'a'*32 e o placeholder longo do
+    painel subiam em producao e cookie assinado com chave previsivel
+    voltava a ser forjavel durante a rotacao. Chave gerada
+    (Render/token_hex) passa folgado.
+    """
+    if not value or len(value) < 32 or len(set(value)) < 12:
+        return True
+    if any(word in value.lower() for word in (
+            'secret', 'segredo', 'changeme', 'password', 'senha',
+            'capybara', 'capivara', '123456', 'troque', 'replace',
+            'example', 'exemplo', 'placeholder')):
+        return True
+    normalized = _normalized_secret(value)
+    if any(item in normalized for item in _PLACEHOLDER_SECRETS_NORMALIZED):
+        return True
+    # Bloco repetido ('0123456789abcdef' x2): distinto alto, previsivel.
+    for period in range(1, 33):
+        if len(value) >= 2 * period and all(
+                value[i] == value[i % period] for i in range(len(value))):
+            return True
+    return False
+
+
 SECRET_KEY = os.environ.get('SECRET_KEY')
 if APP_ENV == 'production' and not SECRET_KEY:
     raise RuntimeError('FATAL: SECRET_KEY precisa ser configurada no ambiente de produção.')
@@ -93,12 +145,7 @@ if APP_ENV == 'production' and APP_DEBUG:
     raise RuntimeError('FATAL: APP_DEBUG não pode estar ligado em produção.')
 if APP_ENV == 'production' and SECRET_KEY and len(SECRET_KEY) < 32:
     raise RuntimeError('FATAL: SECRET_KEY de produção precisa ter pelo menos 32 caracteres.')
-# Beta 129 (500#85): comprimento so nao basta — 'a'*32 ou frase obvia
-# assinava sessao previsivel. Chave gerada (Render/token_hex) passa.
-if APP_ENV == 'production' and SECRET_KEY and (
-        len(set(SECRET_KEY)) < 12
-        or any(word in SECRET_KEY.lower() for word in
-               ('secret', 'changeme', 'password', 'capybara', 'capivara', '123456'))):
+if APP_ENV == 'production' and SECRET_KEY and _weak_production_secret(SECRET_KEY):
     raise RuntimeError('FATAL: SECRET_KEY de produção fraca/previsível; gere uma aleatória (openssl rand -hex 32).')
 SECRET_KEY = SECRET_KEY or secrets.token_hex(32)
 # Beta 136 (500#86): rotacao sem deslogar todo mundo. Runbook: a
@@ -112,6 +159,53 @@ SECRET_KEY_FALLBACKS = [
     if k.strip()][:3]
 if APP_ENV == 'production' and any(len(k) < 32 for k in SECRET_KEY_FALLBACKS):
     raise RuntimeError('FATAL: SECRET_KEY_FALLBACKS de producao precisa ter pelo menos 32 caracteres cada.')
+# Integracao 1 (E3): fallback passa pela MESMA regua da principal
+# (distintos/palavras fracas/placeholder/bloco repetido), nao so
+# comprimento: cookie antigo assinado com chave previsivel nao pode
+# voltar a ser forjavel so porque entrou na rotacao.
+if APP_ENV == 'production' and any(
+        _weak_production_secret(k) for k in SECRET_KEY_FALLBACKS):
+    raise RuntimeError('FATAL: SECRET_KEY_FALLBACKS de producao fraca/previsivel; use a chave antiga real gerada, nao exemplo nem repeticao.')
+
+# Integracao 1 (E4): ADM_PROMO_CODE/PROMO_CODE_* de exemplo com
+# prefixo/sufixo ('escolha-um-codigo-secreto-123') ativava o
+# unlock_all previsivel a partir do .env.example -- a conferencia em
+# core/constants.py era igualdade da forma normalizada. Sem mexer em
+# constants (frente do catalogo), a limpeza roda aqui: config e
+# importado antes de constants no app (xadrez.py/blueprints), entao
+# remover a variavel do ambiente impede a ativacao. Rotacao
+# previsivel removida cai no comportamento ja documentado de env
+# invalida (codigo atual segue valendo). O valor nunca vai ao aviso.
+_PROMO_PLACEHOLDERS_NORMALIZED = {
+    _normalized_secret(item) for item in (
+        'escolha-um-codigo-secreto', 'troque-por-um-codigo-secreto')}
+
+
+def predictable_promo_code(value) -> bool:
+    normalized = _normalized_secret(
+        str(value or '').strip().strip('\'"'))
+    if len(normalized) < 12:
+        return False  # curto ja e recusado em constants, com o aviso dele
+    if any(item in normalized or item.startswith(normalized)
+           for item in _PROMO_PLACEHOLDERS_NORMALIZED):
+        return True
+    for brand in ('CAPYBARA', 'CAPIVARA', 'XADREZ'):
+        if normalized.startswith(brand) and \
+                normalized[len(brand):].isdigit():
+            return True
+    return False
+
+
+for _promo_env_name in list(os.environ):
+    if _promo_env_name == 'ADM_PROMO_CODE' or \
+            _promo_env_name.startswith('PROMO_CODE_'):
+        if predictable_promo_code(os.environ.get(_promo_env_name)):
+            del os.environ[_promo_env_name]
+            warnings.warn(
+                f'{_promo_env_name} previsivel/de exemplo; codigo nao '
+                'ativado. Troque por um codigo secreto de verdade.',
+                RuntimeWarning)
+del _promo_env_name
 
 # Banco persistente (PostgreSQL: Neon, Supabase, Render Postgres...). Sem DATABASE_URL o app usa SQLite local.
 DATABASE_URL = os.environ.get('DATABASE_URL', '').strip()

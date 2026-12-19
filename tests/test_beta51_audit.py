@@ -79,9 +79,9 @@ for phrase in NEW_PHRASES_51:
           or f"setLocalizedText(actionBtn, '{phrase}')" in html, 'uso traduzido: ' + phrase[:45])  # Beta 116 (F5)
 
 # Versão 51 nos três lugares.
-check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v335' in read('static', 'sw.js'), 'service worker v63')
-check('?v=beta58' not in html and '?v=beta335' in html, 'assets na versão beta51')
+check("'0.9.0-beta.343'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v343' in read('static', 'sw.js'), 'service worker v63')
+check('?v=beta58' not in html and '?v=beta343' in html, 'assets na versão beta51')
 
 if errors:
     raise SystemExit(f'{len(errors)} falha(s): {errors}')

@@ -57,7 +57,7 @@ def main():
     from eval_benchmark import CASES, heuristic_candidate
 
     check(len(CASES) == 328, 'bateria com 328 casos')
-    check("'0.9.0-beta.335'" in read('core', 'config.py'),
+    check("'0.9.0-beta.343'" in read('core', 'config.py'),
           'APP_VERSION beta.296')
     check('PRECISION_VERSION = 88' in read('core', 'analysis.py'),
           'PRECISION_VERSION segue 87 (sem padrao novo)')

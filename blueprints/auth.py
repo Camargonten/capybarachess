@@ -165,6 +165,28 @@ def record_terms_acceptance(conn, username, via, refresh_outdated=False):
     return True
 
 
+def staff_reserved_names(conn) -> list:
+    """Nomes que jogador nenhum pode pegar (cadastro/Google/display).
+
+    Integracao 1 (frente B, B1/B2): o legado confia no nick da sessao
+    casando com o dono (ADMIN_OWNER_USER) ou com membro owner/admin de
+    admin_users, e support/readonly sao impersonaveis no chat/clube.
+    Reservar so ADMIN_USERS deixava estranho registrar o nick do dono
+    ou de funcionario recem-criado (que nao ganha conta de jogador) e
+    abrir o legado sem senha/2FA do painel. A lista sai do banco na
+    hora (todos os cargos, ativo ou nao: desativado pode voltar) e a
+    comparacao segue pelo esqueleto confusavel de is_reserved_name.
+    Roda na conexao/transacao do chamador, sem commit proprio.
+    """
+    owner = os.environ.get('ADMIN_OWNER_USER', '').strip() or 'Gabriel'
+    names = list(ADMIN_USERS) + [owner]
+    for row in conn.execute("SELECT username FROM admin_users"):
+        name = _as_text(row['username']).strip()
+        if name:
+            names.append(name)
+    return names
+
+
 def is_user_admin(username: str, conn=None) -> bool:
     # Beta 117 (300#160): fonte unica — payload e porta usam esta
     # funcao, sem segunda fonte divergente.
@@ -418,6 +440,9 @@ def register():
     skeleton = confusable_skeleton(username)
     # Beta 137 (300#152): regra única (reservados + prefixos +
     # ADMIN_USERS pelo esqueleto), sem copiar a lista aqui.
+    # Integracao 1 (B1/B2): dono + equipe (admin_users) tambem sao
+    # reservados; a conferencia que vale roda no banco abaixo (e de
+    # novo dentro da trava), esta e so a rejeicao rapida sem banco.
     if is_reserved_name(username, ADMIN_USERS):
         return jsonify({"error": "Este nome de usuário é reservado."}), 400
     # Beta 129 (500#7): nick em uso recusa ANTES de pagar o scrypt.
@@ -437,6 +462,10 @@ def register():
                 return True
         return False
     with get_db() as conn:
+        # Integracao 1 (B1/B2): nick do dono/funcionario nao cadastra,
+        # nem homoglifo dele; recusar ANTES de pagar o scrypt.
+        if is_reserved_name(username, staff_reserved_names(conn)):
+            return jsonify({"error": "Este nome de usuário é reservado."}), 400
         if _nick_taken(conn):
             return jsonify({"error": "Nome de usuário já está em uso."}), 409
     try:
@@ -453,6 +482,12 @@ def register():
             # existente e de display_name alheio — neste último só a
             # variante homóglifa: nick igual à grafia exata do display
             # name de outra conta segue permitido, como antes.
+            # Integracao 1 (B1): re-checa dono/equipe DENTRO da trava
+            # (a criacao de funcionario toma a mesma trava global):
+            # funcionario criado entre a rejeicao rapida e o insert
+            # nao deixa o nick nascer dos dois lados.
+            if is_reserved_name(username, staff_reserved_names(conn)):
+                return jsonify({"error": "Este nome de usuário é reservado."}), 400
             if _nick_taken(conn):
                 return jsonify({"error": "Nome de usuário já está em uso."}), 409
             cursor = conn.cursor()

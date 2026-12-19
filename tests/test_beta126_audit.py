@@ -27,8 +27,8 @@ def read(*parts):
 
 tpl = read('templates', 'index.html', 'index.html')
 studies_js = read('static', 'capybara-studies.js')
-check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v335' in read('static', 'sw.js') and '?v=beta335' in tpl,
+check("'0.9.0-beta.343'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v343' in read('static', 'sw.js') and '?v=beta343' in tpl,
       'SW/assets beta128')
 check('body.beta-focus #connection-toast' in tpl,
       'regra CSS do Gabriel preservada')
@@ -136,7 +136,7 @@ check(r.status_code == 200 and '[Black "b126_bia"]' in ok_pgn
 # 5. HTTP vivo.
 limiter._requests.clear()
 r = ana.get('/health')
-check(r.status_code == 200 and '0.9.0-beta.335' in r.get_data(as_text=True),
+check(r.status_code == 200 and '0.9.0-beta.343' in r.get_data(as_text=True),
       'health beta128')
 check(ana.get('/').status_code == 200, 'home 200')
 

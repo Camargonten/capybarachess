@@ -300,7 +300,7 @@ check(rates_kids == rates_abc and langs_kids == langs_abc,
 check('direction: ltr' in learning_css,
       'Kids/ABC: tabuleiro LTR (arabe RTL nao espelha)')
 for asset in ('capybara-learning.css', 'capybara-kids.js', 'capybara-abc.js'):
-    check(f'/static/{asset}?v=beta335' in sw_js,
+    check(f'/static/{asset}?v=beta343' in sw_js,
           f'500: precache offline de {asset}')
 check("classic-player-entry')?.scrollIntoView" not in html
       and 'bar.scrollIntoView' not in html,

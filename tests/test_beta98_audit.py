@@ -127,8 +127,8 @@ with get_db() as conn:
     check((nick or '')!='ape98','apelido nao gravado quando o titulo e invalido')
 
 # Versão beta100 em todo lugar
-check("'0.9.0-beta.335'" in read('core','config.py'),'APP_VERSION beta100')
-check('capybara-beta-shell-v335' in read('static','sw.js'),'SW v98')
-check('?v=beta335' in read('templates','index.html','index.html'),'assets beta100')
+check("'0.9.0-beta.343'" in read('core','config.py'),'APP_VERSION beta100')
+check('capybara-beta-shell-v343' in read('static','sw.js'),'SW v98')
+check('?v=beta343' in read('templates','index.html','index.html'),'assets beta100')
 if errors: print(f'\n{len(errors)} falha(s): {errors}'); sys.exit(1)
 print('\nBeta98 OK')

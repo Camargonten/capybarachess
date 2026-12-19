@@ -86,7 +86,7 @@ def read(*parts):
         return fh.read()
 
 
-check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.330')
+check("'0.9.0-beta.343'" in read('core', 'config.py'), 'APP_VERSION beta.330')
 
 social_src = read('blueprints', 'social.py')
 _f0 = social_src.index("def list_friends():")

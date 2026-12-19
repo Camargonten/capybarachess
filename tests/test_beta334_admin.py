@@ -23,7 +23,10 @@ def run():
     admin_src = (ROOT / 'blueprints' / 'admin.py').read_text(encoding='utf-8')
     for route in ("'/admin'", "'/admin/api/overview'", "'/admin/api/users'", "'/admin/api/bugs'", "'/bug-reports'"):
         assert route in admin_src, f'Rota {route} ausente em blueprints/admin.py'
-    assert admin_src.count('is_user_admin') >= 2, 'Verificacao de is_user_admin ausente'
+    # Beta 342: legado exige dono do ambiente ou membro ativo da equipe
+    # (is_admin solto nao abre mais); trava fica em _admin_access.
+    assert '_admin_access' in admin_src and 'admin_users' in admin_src, \
+        'Trava de equipe do legado ausente'
 
     # 2) Testa init_db() e tabela bug_reports em banco SQLite temporario
     fd, tmp_db = tempfile.mkstemp(suffix='.db')

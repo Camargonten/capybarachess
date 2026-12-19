@@ -13,7 +13,21 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-ADMIN_ROOT = ROOT.parent.parent / 'capybara-admin'
+def _painel_dir():
+    # CAPYBARA_ADMIN_DIR manda; senao layout entregue (painel/ ao lado
+    # de jogo/) ou pasta irma capybara-admin. Sem painel (checkout so
+    # do jogo no CI), a suite pula com motivo claro em vez de quebrar
+    # ou passar verde falso.
+    env = os.environ.get('CAPYBARA_ADMIN_DIR')
+    candidatos = [Path(env)] if env else [
+        ROOT.parents[1] / 'painel' / 'capybara-admin',
+        ROOT.parent / 'capybara-admin']
+    for cand in candidatos:
+        if (cand / 'app.py').is_file():
+            return cand
+    return None
+
+ADMIN_ROOT = _painel_dir()
 
 
 def _install_stubs():
@@ -133,7 +147,10 @@ def run():
             os.unlink(tmp_db)
 
     # 3) Testa TOTP RFC 6238 do projeto separado capybara-admin (se presente)
-    if ADMIN_ROOT.is_dir():
+    if ADMIN_ROOT is None:
+        print('SKIP painel: capybara-admin ausente neste checkout '
+              '(defina CAPYBARA_ADMIN_DIR); parte do painel nao conferida')
+    if ADMIN_ROOT is not None:
         assert (ADMIN_ROOT / 'app.py').is_file()
         assert (ADMIN_ROOT / 'static' / 'portal.js').is_file()
         admin_app_txt = (ADMIN_ROOT / 'app.py').read_text(encoding='utf-8')

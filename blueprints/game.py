@@ -21,7 +21,7 @@ import unicodedata
 import chess
 import chess.pgn
 from flask import Blueprint, after_this_request, jsonify, request, session
-from core.db import begin_scoped_transaction, get_db, get_db_connection, cleanup_ephemeral_sessions, lock_user_games_pair, insert_game, block_between  # Beta 289 (500#141): bloqueio social tambem no join por link  # Beta 166 (300#41/#95): INSERT de partida unico
+from core.db import begin_scoped_transaction, get_db, get_db_connection, cleanup_ephemeral_sessions, lock_user_games_pair, insert_game, block_between, resolve_user_ban_status  # Beta 289 (500#141): bloqueio social tambem no join por link  # Beta 166 (300#41/#95): INSERT de partida unico
 from core.security import (
     rate_limit, has_uci_format, has_valid_fen, parse_bounded_integer,
     google_account_is_linked, consume_global_budget,  # Beta 289 (500#204)
@@ -2707,6 +2707,17 @@ def game_join(game_id):
                                             (creator_user,)).fetchone())):
             return jsonify({"error": "Este desafio não é mais válido. Crie um novo link."}), 409
 
+        # Beta 342 (funcao banimento M1): criador banido nao ativa
+        # desafio, mesmo se o ban nao fechou o waiting (linha antiga
+        # ou corrida). Mesmo 409 generico, sem revelar o ban.
+        if status == 'waiting' and username != creator_user:
+            _creator_row = conn.execute(
+                "SELECT username, is_banned, ban_reason, ban_expires_at "
+                "FROM users WHERE CAST(username AS TEXT) = ?",
+                (creator_user,)).fetchone()
+            if _creator_row and resolve_user_ban_status(conn, _creator_row)[0]:
+                return jsonify({"error": "Este desafio não é mais válido. Crie um novo link."}), 409
+
         # Beta 129 (500#153): criador PvP tambem precisa existir com
         # Google vinculado no join (desvinculou/apagou/convidado legado
         # nao ativa partida online contra fantasma).
@@ -2908,6 +2919,9 @@ def _find_ranked_queue_candidate(conn, username, time_control,
           AND CAST(q.rating AS INTEGER) BETWEEN ? AND ?
           AND CAST(q.min_rating AS INTEGER) <= ? AND CAST(q.max_rating AS INTEGER) >= ?
            AND TRIM(COALESCE(CAST(u.google_sub AS TEXT), '')) != ''
+           AND (TRIM(CAST(u.is_banned AS TEXT)) != '1'
+                OR (julianday(CAST(u.ban_expires_at AS TEXT)) IS NOT NULL
+                    AND julianday(CAST(u.ban_expires_at AS TEXT)) <= julianday('now')))
            AND julianday(CAST(p.last_seen_at AS TEXT)) >= julianday('now', '-120 seconds')
            AND julianday(CAST(p.last_seen_at AS TEXT)) <= julianday('now', '+5 seconds')
           AND julianday(COALESCE(CAST(q.heartbeat_at AS TEXT), CAST(q.queued_at AS TEXT))) >= julianday('now', '-90 seconds')

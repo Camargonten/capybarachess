@@ -55,6 +55,14 @@ SERIAL_TABLES = {
     # Beta 72: mission_awards e game_chat também têm id AUTOINCREMENT e
     # faltavam — INSERT nelas não ganhava RETURNING id no PostgreSQL.
     'mission_awards', 'game_chat',
+    # Beta 341 ciclo 2 (P1): tabelas do painel/admin e de denuncia
+    # tambem nascem com id AUTOINCREMENT no db.py. Sem estar aqui desde
+    # o inicio, elas so entravam no conjunto quando o DDL do init_db
+    # era traduzido no mesmo processo: um processo que servisse INSERT
+    # sem traduzir o DDL antes (teste, script, worker futuro) gravava
+    # presente/banimento/bug SEM RETURNING id e devolvia id nulo.
+    'bug_reports', 'admin_audit_log', 'admin_users',
+    'player_bans', 'player_gifts', 'security_events', 'message_reports',
 }
 
 # O SQLite grava True como 1; o PostgreSQL recusaria boolean em coluna INTEGER.
@@ -594,6 +602,15 @@ def normalize_dsn(url: str) -> str:
     effective = query_host or host
     is_local = effective in ('', 'localhost', '127.0.0.1', '::1') or effective.startswith('/')
     if not is_local:
-        query['sslmode'] = ['require']
+        # Beta 341 ciclo 2 (P6): nunca REBAIXAR a verificacao de
+        # certificado que ja veio na URL. Antes verify-ca/verify-full
+        # viravam 'require' em silencio (TLS sem conferir o
+        # certificado). Ausente, 'disable', 'prefer' e afins continuam
+        # subindo para 'require' em host remoto; os demais parametros
+        # (ex.: sslrootcert) sao preservados como vieram.
+        sslmode_atual = (query.get('sslmode') or [''])[-1].strip().lower()
+        query['sslmode'] = [
+            sslmode_atual if sslmode_atual in ('verify-ca', 'verify-full')
+            else 'require']
         url = urlunsplit(parts._replace(query=urlencode(query, doseq=True)))
     return url

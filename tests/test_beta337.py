@@ -68,9 +68,9 @@ def read(*parts):
         return fh.read()
 
 
-check(APP_VERSION == '0.9.0-beta.337', 'APP_VERSION beta.337')
-check('capybara-beta-shell-v337' in read('static', 'sw.js'),
-      'service worker v337')
+check(APP_VERSION == '0.9.0-beta.343', 'APP_VERSION beta.341')
+check('capybara-beta-shell-v343' in read('static', 'sw.js'),
+      'service worker v339')
 
 # --- login (import que faltava na 336) ---
 c_login = client('login337')

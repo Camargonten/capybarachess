@@ -2,6 +2,7 @@
 promos. Mudou regra de produto? É aqui (e nos testes), não espalhado
 pelos blueprints.
 """
+import unicodedata
 import hashlib
 import logging
 import re
@@ -77,6 +78,29 @@ SHOP_ITEMS = {
     'banner_check': 700, 'banner_mate': 960, 'banner_knights': 1140, 'banner_grandmaster': 1350,
     'skin_emerald': 240, 'skin_ice': 320, 'skin_sunset': 500,
     'skin_wood': 280, 'skin_candy': 360, 'skin_neon': 600, 'skin_pixel': 650, 'skin_gold': 900,
+    # Ciclo 2 (contrato Beta 341): colecao brasileira de preco DUPLO --
+    # os mesmos 12 IDs tambem estao em PENTACOIN_ITEMS
+    # (core/pentacoin.py) na razao 90 camarcoins = 1 pentacoin.
+    # So IDs/precos aqui: arte (CSS da moldura, SVG da capa, pasta da
+    # skin), front e a escolha de moeda na compra sao reconciliacao
+    # pendente com a outra frente -- sem isso o item nao aparece na
+    # loja do nosso front. Presente do painel: como o ID consta como
+    # pentacoin, so o dono envia (admin/suporte recusados).
+    'frame_rio': 360, 'banner_rio': 450, 'skin_rio': 540,
+    'frame_pantanal': 540, 'banner_pantanal': 630, 'skin_pantanal': 720,
+    'frame_cafe': 720, 'banner_cafe': 810, 'skin_cafe': 900,
+    'frame_carnaval': 990, 'banner_carnaval': 1080, 'skin_carnaval': 1170,
+    # Integracao final 4a rodada (ciclo 16 da outra frente, catalogo
+    # final): capas so-camarcoin + Festa Junina e Sakura de preco
+    # DUPLO (tambem em PENTACOIN_ITEMS, razao 90:1; precos Sakura/
+    # Junina aguardando confirmacao do Gabriel). Arte/front seguem
+    # reconciliacao pendente, como a colecao brasileira: sem arte o
+    # item nao aparece na loja do nosso front, mas o presente do
+    # painel ja entrega o ID. Capas puras: admin pode enviar; duplos
+    # contam como pentacoin (so dono/co-dono).
+    'banner_caramelo': 720, 'banner_oceano': 540, 'banner_estacoes': 810,
+    'frame_junina': 450, 'banner_junina': 540, 'skin_junina': 630,
+    'frame_sakura': 810, 'banner_sakura': 900, 'skin_sakura': 990,
 }
 
 # Ritmos de jogo aceitos pelo servidor: "inicial,incremento" (segundos) -> (inicial, incremento).
@@ -274,6 +298,9 @@ def scarce_promo_storage_keys():
 # Código de liberação total (catálogo + 2000 moedas), de uso único. Vem só da variável de ambiente
 # ADM_PROMO_CODE (Render), nunca do código-fonte. Não concede privilégio de administrador.
 _ADM_PROMO_CODE = os.environ.get('ADM_PROMO_CODE', '').strip().lower()
+if len(_ADM_PROMO_CODE) >= 2 and _ADM_PROMO_CODE[0] == _ADM_PROMO_CODE[-1] \
+        and _ADM_PROMO_CODE[0] in '\'"':
+    _ADM_PROMO_CODE = _ADM_PROMO_CODE[1:-1].strip()  # colagem entre aspas
 if _ADM_PROMO_CODE and find_promo_code(_ADM_PROMO_CODE):
     # Beta 111 (#177): colisão com código público NÃO descarta o
     # unlock_all em silêncio nem o entrega a quem digitar o código
@@ -282,6 +309,14 @@ if _ADM_PROMO_CODE and find_promo_code(_ADM_PROMO_CODE):
     # conferida pelo hash (find_promo_code), sem texto puro no fonte.
     logger.error("ADM_PROMO_CODE colide com código promocional público; "
                  "unlock_all NÃO ativado. Troque o ADM_PROMO_CODE.")
+elif ''.join(
+        ch for ch in unicodedata.normalize('NFKD', _ADM_PROMO_CODE)
+        if ch.isalnum() and not unicodedata.combining(ch)) in (
+        'escolhaumcodigosecreto', 'troqueporumcodigosecreto'):
+    # Exemplo publico do .env.example descomentado sem trocar: o
+    # primeiro a resgatar levaria o unlock_all. Recusa com grito.
+    logger.error("ADM_PROMO_CODE esta com o valor de exemplo publico; "
+                 "unlock_all NAO ativado. Troque o ADM_PROMO_CODE.")
 elif _ADM_PROMO_CODE and len(_ADM_PROMO_CODE) < 16:
     # Beta 134 (500#82): codigo curto e adivinhavel (unlock_all de
     # uso unico nao pode depender de segredo de poucos caracteres).

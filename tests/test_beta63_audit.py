@@ -209,9 +209,9 @@ with get_db() as conn:
 check(created == 0, 'restore recusado não cria partida terminal')
 
 # --- I: versão beta63 em config, SW e assets -----------------------------
-check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta335' in read('static', 'sw.js'), 'precache do SW em beta64')
-check('?v=beta335' in html, 'assets ?v=beta335')
+check("'0.9.0-beta.343'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta343' in read('static', 'sw.js'), 'precache do SW em beta64')
+check('?v=beta343' in html, 'assets ?v=beta343')
 
 print()
 if errors:

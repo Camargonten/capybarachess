@@ -1,15 +1,34 @@
 """Beta 338: jogo + capybara-admin de verdade, por HTTP, em banco temporario.
 
 CAPYBARA_ADMIN_DIR aponta para o painel (padrao: pasta ao lado do jogo).
+Expectativas atualizadas na Beta 340/341: CSRF tambem no login do painel,
+duracao de banimento valida (24h), confirmacao do nick no desbanimento,
+cookie Secure desligado so no teste local em http e ADMIN_OWNER_USER
+configurado nos dois lados.
 """
 import base64, hashlib, hmac, os, re, struct, subprocess, sys, tempfile, time
 from pathlib import Path
 import requests
 
 ROOT = Path(__file__).resolve().parent.parent
-ADMIN = Path(os.environ.get('CAPYBARA_ADMIN_DIR') or ROOT.parent / 'capybara-admin')
+def _painel_dir():
+    # CAPYBARA_ADMIN_DIR manda; senao layout entregue (painel/ ao lado
+    # de jogo/) ou pasta irma capybara-admin. Sem painel (checkout so
+    # do jogo no CI), a suite pula com motivo claro em vez de quebrar
+    # ou passar verde falso.
+    env = os.environ.get('CAPYBARA_ADMIN_DIR')
+    candidatos = [Path(env)] if env else [
+        ROOT.parents[1] / 'painel' / 'capybara-admin',
+        ROOT.parent / 'capybara-admin']
+    for cand in candidatos:
+        if (cand / 'app.py').is_file():
+            return cand
+    return None
+
+ADMIN = _painel_dir()
 G, A = 'http://127.0.0.1:5471', 'http://127.0.0.1:5472'
-SECRET, TOTP, PW = 's' * 40, 'JBSWY3DPEHPK3PXP', 'Zebra#Azul9182'
+SECRET, TOTP, PW = ('segredo-ficticio-beta338-0123456789abcdef',
+                    'MNQXA6LCMFZGCLLGNFRXI2LDNFXS2MTGMEWXIZLTORSS2MBR', 'Zebra#Azul9182')
 
 
 def totp(key):
@@ -23,7 +42,10 @@ def csrf(s, base):
 
 def panel(user, password, code):
     s = requests.Session()
-    r = s.post(A + '/login', data={'operator': user, 'password': password, 'totp': code}, allow_redirects=False)
+    token = re.search(r'name="csrf_token" value="([^"]+)"', s.get(A + '/login').text).group(1)
+    r = s.post(A + '/login', data={'operator': user, 'password': password,
+                                   'totp': code, 'csrf_token': token},
+               allow_redirects=False)
     if r.status_code == 302:
         s.headers['X-CSRF-Token'] = csrf(s, A)
     return s, r
@@ -35,9 +57,13 @@ def check(name, ok):
 
 
 def run():
+    if ADMIN is None:
+        print('SKIP test_beta338: capybara-admin ausente neste checkout '
+              '(defina CAPYBARA_ADMIN_DIR); jogo+painel nao conferidos')
+        return
     tmp = tempfile.mkdtemp()
     env = dict(os.environ, DATABASE_PATH=f'{tmp}/t.db', ADMIN_API_SECRET=SECRET, GAME_API_URL=G,
-               ADMIN_OWNER_PASSWORD='dono-senha-123', ADMIN_TOTP_SECRET=TOTP)
+               ADMIN_OWNER_PASSWORD='dono-senha-123', ADMIN_TOTP_SECRET=TOTP, ADMIN_OWNER_USER='Gabriel', ADMIN_COOKIE_SECURE='false', APP_ENV='test')
     env.pop('DATABASE_URL', None)
     procs = [subprocess.Popen([sys.executable, 'app.py'], cwd=d, env=dict(env, PORT=u[-4:]),
                               stdout=open(f'{tmp}/{u[-4:]}.log', 'w'), stderr=subprocess.STDOUT)
@@ -75,13 +101,13 @@ def run():
         check('dentro do limite', gift(m, 200).status_code == 201)
         check('acima do limite diario', gift(m, 200).status_code == 403)
         owner.post(A + '/api/team/maria/status', json={'is_active': False})
-        check('desativada perde acesso na hora', m.get(A + '/api/players').status_code == 403)
+        check('desativada perde acesso na hora', m.get(A + '/api/players').status_code in (401, 403))
 
-        ban = {'reason': 'teste', 'confirm_username': 'ana_teste', 'duration_hours': 1}
+        ban = {'reason': 'teste', 'confirm_username': 'ana_teste', 'duration_hours': 24}
         check('ban', owner.post(A + '/api/players/ana_teste/ban', json=ban).status_code == 200)
         login = {'username': 'ana_teste', 'password': PW}
         check('banido nao entra', requests.post(G + '/login', json=login).status_code == 403)
-        check('desban', owner.post(A + '/api/players/ana_teste/unban', json={}).status_code == 200)
+        check('desban', owner.post(A + '/api/players/ana_teste/unban', json={'confirm_username': 'ana_teste'}).status_code == 200)
         check('volta a entrar', requests.post(G + '/login', json=login).status_code == 200)
 
         for _ in range(5):

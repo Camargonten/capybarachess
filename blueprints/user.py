@@ -32,9 +32,9 @@ from core.diplomas import DIPLOMAS, diplomas_payload  # Beta 294: diplomas/vitri
 from core.pentacoin import PENTACOIN_ITEMS, grant_pentacoins  # Beta 294: pentacoin
 from core.security import DUMMY_PASSWORD_HASH, check_password_limited, is_reserved_name, confusable_skeleton, google_sub_sane, name_has_unsafe_chars, promo_failures, rate_limit, parse_bounded_integer, verify_password  # Beta 136: dummy/promo lockout  # Beta 129 (500#5); Beta 120: esqueleto confusável
 from core.engine import elo_expected
-from blueprints.auth import is_user_admin
+from blueprints.auth import is_user_admin, staff_reserved_names  # Integracao 1 (B1/B2): dono/equipe reservados tambem no display
 from core.auth_sessions import end_session_response, next_auth_version, revoke_user_sessions  # Beta 121: next_auth_version saneado; Beta 134: reset/delete como logout; Beta 142 (500#65)
-from core.config import ADMIN_USERS, SECRET_KEY  # Beta 87 (C7): mesmos reservados do cadastro
+from core.config import ADMIN_USERS, SECRET_KEY, predictable_promo_code  # Beta 87 (C7): mesmos reservados do cadastro; Integracao 1 (E4): promo de exemplo nao resgata
 from core.sanitize import safe_int as _safe_int, as_text as _as_text, json_dict as _json_dict, text_field as _text_field, gift_refund_amount as _gift_refund_amount  # Beta 95: helpers únicos (antes copiados em 6 módulos); Beta 98: text_field
 
 def _utf8_ok(value) -> bool:
@@ -1215,7 +1215,11 @@ def update_profile_name():
     # continua válido.
     # Beta 137 (300#152): regra unica de nome reservado.
     skeleton_name = confusable_skeleton(display_name)
-    if is_reserved_name(display_name, ADMIN_USERS):
+    # Integracao 1 (B2): o proprio nick como display nao e impersonacao
+    # (conta do dono/funcionario ja existente); nome de OUTRA pessoa da
+    # equipe cai na conferencia do banco abaixo.
+    if skeleton_name != confusable_skeleton(username) and \
+            is_reserved_name(display_name, ADMIN_USERS):
         return jsonify({"error": "Esse nome não pode ser usado."}), 400
 
     with get_db() as conn:
@@ -1230,6 +1234,16 @@ def update_profile_name():
         # regra nova de colisão (nome legado segue como está).
         _current_display = unicodedata.normalize(
             'NFC', _as_text(user['display_name']) or username)
+        # Integracao 1 (B2): display igual ao dono ou a funcionario
+        # (qualquer cargo, inclusive support/readonly) impersona a
+        # equipe no chat/clube, mesmo sem conta de jogador com esse
+        # nick. Dentro da trava: funcionario criado no meio da troca
+        # tambem barra. Reenviar o display atual ou o proprio nick
+        # segue valendo (nome legado nao e punido retroativamente).
+        if display_name != _current_display and \
+                skeleton_name != confusable_skeleton(username) and \
+                is_reserved_name(display_name, staff_reserved_names(conn)):
+            return jsonify({"error": "Esse nome não pode ser usado."}), 400
         # Beta 87 (C7): nome igual ao username de outra conta é recusado.
         # Beta 99: COLLATE NOCASE só dobra ASCII; casefold em Python pega
         # 'MARIAÉ' vs conta 'mariaé' (impersonação visual).
@@ -1844,6 +1858,14 @@ def redeem_promo():
     # armazenamento (hash) que vai para promo_redemptions.
     _promo_found = find_promo_code(code)
     promo_config = _promo_found[1] if _promo_found else None
+    # Integracao 1 (E4): unlock_all de exemplo com prefixo/sufixo ou
+    # marca+digitos nunca resgata, mesmo se constants tiver sido
+    # importado antes da limpeza do ambiente em core/config.py.
+    # So o unlock_all: promo escassa legitima nao e afetada.
+    if promo_config and promo_config.get('type') == 'unlock_all' \
+            and predictable_promo_code(code):
+        promo_failures.record(_promo_key)
+        return jsonify({"error": "Código promocional inválido ou expirado."}), 400
     promo_storage = _promo_found[0] if _promo_found else code
     if not promo_config:
         promo_failures.record(_promo_key)

@@ -50,7 +50,7 @@ EXPOSE 10000
 
 # Beta 139: saude do container fora do Render tambem (docker inspect)
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','10000')+'/health',timeout=4)"
+    CMD python -c "import os,urllib.request; p=os.environ.get('PORT','10000'); p=p if p.isdigit() and 1<=int(p)<=65535 else '10000'; urllib.request.urlopen('http://127.0.0.1:'+p+'/health', timeout=4)"
 
 # Beta 135 (500#13/#14/#96): --max-requests alto (10000) — reciclar
 # o worker a cada 1500 requisicoes zerava rate-limit, throttle de
@@ -61,4 +61,6 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
 # throttle, semaforo scrypt) pelo numero de processos; p/ escalar
 # de verdade, mover esses limites p/ Redis antes. Limites de linha
 # e campos do request cortam header gigante/DoS de parsing.
-CMD ["sh", "-c", "exec gunicorn --workers 1 --threads 32 --keep-alive 5 --timeout 60 --max-requests 10000 --max-requests-jitter 500 --limit-request-line 4094 --limit-request-fields 100 --worker-tmp-dir /dev/shm --bind 0.0.0.0:${PORT:-10000} app:app"]
+# PORT conferida antes de montar o comando (igual ao painel): valor
+# com espaco/opcao nao vira argumento extra do gunicorn.
+CMD ["sh", "-c", "case \"${PORT:-10000}\" in ''|*[!0-9]*|??????*) PORT=10000;; *) PORT=${PORT:-10000};; esac; if [ \"$PORT\" -lt 1 ] || [ \"$PORT\" -gt 65535 ]; then PORT=10000; fi; exec gunicorn --workers 1 --threads 32 --keep-alive 5 --timeout 60 --max-requests 10000 --max-requests-jitter 500 --limit-request-line 4094 --limit-request-fields 100 --worker-tmp-dir /dev/shm --bind \"0.0.0.0:$PORT\" app:app"]

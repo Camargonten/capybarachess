@@ -1,0 +1,647 @@
+CAPYBARA — ARQUITETURA (JOGO + PAINEL)
+====================================
+
+Versões desta arquitetura:
+- Jogo:   Capybara Chess 0.9.0-beta.343
+- Painel: Capybara Admin Beta 344
+
+Este arquivo é igual nos dois projetos de propósito. Ele explica, em
+linguagem simples, como o jogo e o painel funcionam juntos.
+
+REGRA MAIS IMPORTANTE DESTA VERSÃO
+----------------------------------
+O jogo e o painel novos precisam subir JUNTOS, na mesma janela:
+Admin Beta 344 + Chess Beta 343 (deploy conjunto, seção 7).
+
+Nesta versão, o painel assina cada chamada para o jogo. A versão antiga
+de um lado não conversa com a versão nova do outro. Se só um lado for
+atualizado, o painel para de funcionar até o outro lado também subir.
+Se algo der errado, volte os dois juntos (ver seção 7).
+
+NUNCA escreva valores de segredo neste arquivo, no código, no GitHub,
+no chat ou em foto. Aqui só aparecem os NOMES das variáveis. Os valores
+ficam só no lugar onde cada sistema roda (Render / ambiente local).
+
+
+1) AS PEÇAS E QUEM MEXE EM QUÊ
+------------------------------
+
+Jogo (Capybara Chess)
+  É o site que os jogadores usam: contas, partidas, moedas, presentes,
+  banimentos. É ele quem guarda as regras e os dados de verdade.
+  Roda no Render.
+
+Painel (Capybara Admin)
+  É o sistema separado que o dono e a equipe usam para operar o jogo:
+  olhar jogadores, enviar presente, banir, cuidar da equipe.
+  O painel NÃO acessa o banco de dados. Nunca.
+  Ele só pede as coisas para o jogo, pela API interna (seção 2).
+  É portátil e roda com Docker, ou seja, pode rodar em outro lugar
+  sem depender do Render do jogo.
+
+Versões de Python (diferentes de propósito, registradas aqui)
+  - Painel: Python 3.12 (imagem python:3.12-slim do Dockerfile).
+  - Jogo:   Python 3.14 (Dockerfile, .python-version e CI).
+  O gunicorn, esse sim, é o MESMO nos dois lados (26.2.0, pinado
+  nos dois requirements e nos dois locks com hashes): mudar de um
+  lado só volta a divergir — mudar nos dois e regenerar os locks.
+  A conversa entre os dois é HTTP assinado (seção 2), então a
+  diferença não quebra a assinatura; ela só precisa estar registrada
+  para ninguém "alinhar" um lado sem testar o outro. Alinhar o
+  painel para 3.14 é decisão pendente do dono (seção 9).
+
+Banco de dados
+  Guarda os dados do jogo (jogadores, partidas, moedas, auditoria etc.).
+  - Em produção (no ar): PostgreSQL no Neon.
+  - Local (teste no computador): SQLite, um arquivo simples.
+  Só o jogo fala com o banco. O painel não tem acesso a ele.
+
+Render
+  É onde o jogo fica hospedado no ar. É lá que ficam configuradas as
+  variáveis de ambiente do jogo (seção 6).
+
+GitHub
+  Guarda o código dos dois projetos. Não guarda segredos: senha, chave
+  e string de conexão nunca vão para o GitHub.
+
+Quem mexe em quê
+  - Jogador: usa só o jogo. Não vê o painel.
+  - Equipe (admin, support, readonly): usa só o painel, cada um com o
+    seu cargo e limite (seção 3). Não mexe no banco nem no Render.
+  - Dono (owner): usa o painel com poder total e é quem cuida de
+    Render, GitHub, variáveis de ambiente e deploy.
+  - Painel: pede ações ao jogo pela API interna.
+  - Jogo: confere o pedido, executa (ou recusa) e registra na auditoria.
+
+
+2) COMO O PAINEL E O JOGO CONVERSAM
+-----------------------------------
+
+O caminho é sempre este:
+
+  Painel  ->  API interna do jogo (/admin-api/...)  ->  Banco
+
+O painel nunca pula o jogo e nunca fala direto com o banco. Quem decide
+se uma ação pode ou não pode é sempre o jogo.
+
+Chamada assinada (o que mudou nesta versão)
+  Cada chamada do painel para o jogo vai ASSINADA com HMAC-SHA256,
+  usando o segredo ADMIN_API_SECRET (pelo menos 32 caracteres).
+
+  Em linguagem simples: o painel usa o segredo para gerar uma
+  "assinatura" da chamada, e o jogo usa o mesmo segredo para conferir
+  se a assinatura bate. O segredo em si NÃO viaja na requisição —
+  só a assinatura viaja. Quem capturar a chamada no caminho não
+  descobre o segredo.
+
+  Para isso funcionar, o ADMIN_API_SECRET precisa ser o MESMO nos dois
+  lados. Se for diferente, o jogo recusa as chamadas do painel.
+
+  A assinatura vale por cerca de 60 segundos. Depois disso, o jogo
+  recusa a chamada. Isso impede que uma chamada capturada seja
+  reaproveitada depois (anti-replay: a mesma chamada não vale de novo).
+  Por isso os relógios dos servidores precisam estar certos (seção 9).
+
+Endereço do jogo errado não troca de destino (fail-closed)
+  Se GAME_API_URL estiver inválida ou for a URL de exemplo, o painel
+  NÃO cai para um endereço local em silêncio: as chamadas ao jogo
+  ficam desligadas (erro de configuração) até corrigir a variável e
+  reiniciar. Sem a variável, vale o jogo local de teste
+  (127.0.0.1:5000, só na mesma máquina). URL http fora de localhost
+  também é recusada, salvo liberação explícita só para rede privada
+  confiável (ADMIN_ALLOW_HTTP_GAME_API, seção 6).
+
+Valores de exemplo nunca valem como segredo
+  Os valores de exemplo dos arquivos .env.example e do README são
+  recusados dos dois lados, com a mesma rigidez: exemplo longo com
+  prefixo/sufixo colado (ou disfarçado com acento, caixa, separador
+  ou letra parecida) também é recusado, no painel e no jogo. Na
+  prática: gere sempre valor próprio, longo e aleatório, nos dois
+  lados.
+
+Nome e id não são cortados em silêncio
+  Nick de jogador/funcionário acima do limite, ou id de presente
+  fora do formato, é recusado pelo painel antes de chamar o jogo —
+  nada é truncado, porque truncar agiria sobre outra pessoa.
+
+Idempotência (repetir não duplica)
+  Se a mesma ação for enviada duas vezes — clique duplo, internet que
+  caiu e o painel tentou de novo — o jogo reconhece que é a mesma ação
+  e não executa duas vezes. Presente não cai em dobro, por exemplo.
+  A mesma chave com dados DIFERENTES responde 409 (não devolve o
+  sucesso antigo em silêncio): o jogo guarda o hash do payload junto
+  da resposta (coluna payload_hash, migração automática no boot).
+
+Paginação no servidor (listas grandes)
+  Jogadores, presentes, auditoria e caixa do jogador paginam no
+  servidor (?page=N&per_page=M, com has_next/total): a tela do painel
+  tem Anterior/Próxima nas três listas e filtro de auditoria por
+  jogador e por operador. Sem parâmetros, a resposta é a de antes
+  (200/150 primeiros), só com campos extras. Saldos grandes vêm
+  também em texto exato (campos *_str), porque número JSON perde
+  precisão no navegador acima de 2^53.
+
+Auditoria (tudo fica registrado)
+  Toda ação feita pelo painel cai na auditoria: quem fez, quando fez,
+  o que fez e em quem fez. Se um presente foi enviado ou alguém foi
+  banido, dá para saber depois quem foi o responsável.
+
+Sucesso tem status certo (contrato de status)
+  Cada rota da API interna tem um status de sucesso combinado, e o
+  painel só aceita como sucesso esse status junto com "ok" verdadeiro
+  na resposta. Criar presente responde 201 (criado); as demais ações
+  e consultas respondem 200. Resposta fora do combinado (201 onde
+  era 200, redirect, 200 sem "ok") vira erro no painel, nunca sucesso
+  falso: presente gravado não aparece como erro, e erro não aparece
+  como sucesso.
+
+Sessão de funcionário vinculada à credencial (cred_version)
+  Quando um funcionário entra no painel, a sessão dele fica vinculada
+  à versão da credencial dele naquele login (cred_version), e essa
+  versão vai dentro da assinatura de cada chamada em nome dele. Se o
+  dono resetar a senha ou o 2FA do funcionário, a versão muda no
+  banco e a sessão antiga cai na primeira chamada seguinte — sem
+  esperar a reconferência periódica de cargo. O dono do ambiente não
+  tem cred_version (a credencial dele fica fora do banco). A versão é
+  OBRIGATÓRIA para funcionário no jogo: chamada sem ela (painel
+  antigo) é recusada; só o dono do ambiente e o login seguem sem.
+
+
+3) CARGOS E LIMITES
+-------------------
+
+Existem 4 cargos no painel:
+
+owner (dono)
+  Pode tudo:
+  - Banir permanente e temporário.
+  - Enviar presente de qualquer valor permitido, incluindo item
+    pentacoin.
+  - Cuidar da equipe (criar, remover e mudar cargo de funcionário).
+  - O dono de verdade é o nome em ADMIN_OWNER_USER. Se ele criar um
+    funcionário com cargo owner, essa pessoa vira CO-DONO: envia e
+    reenvia item pentacoin/brasileiro, cancela qualquer presente,
+    vê a auditoria completa, até 1.000 pentacoins/dia e 50 itens/dia
+    — mas sem gerir a equipe e sem banir/desbanir permanente. A tela
+    avisa esses poderes ao conceder. Se item raro deve ser só do
+    dono de verdade, é decisão pendente do Gabriel (seção 9); hoje o
+    comportamento é este, documentado, sem mudança silenciosa.
+
+admin
+  - Banir só temporário, por: 24h, 72h, 168h (7 dias) ou 720h (30 dias).
+    Não pode banir permanente.
+  - Enviar presente de até 5.000 camarcoins ou até 50 pentacoins.
+  - Não pode enviar item pentacoin.
+  - Não mexe na equipe.
+
+support (suporte)
+  - Enviar presente de até 500 camarcoins.
+  - Não pode banir ninguém.
+
+readonly (só olhar)
+  - Só consulta: visão geral, lista de jogadores (com saldos) e lista
+    de presentes. Não vê detalhe do jogador, motivo/prazo de ban,
+    auditoria nem equipe. Não envia presente, não bane, não muda
+    nada. Quanto o readonly deve ver é decisão pendente (seção 9).
+
+Limites que valem para todos
+  - Presente vale 30 dias. Se o jogador não usar nesse prazo, expira.
+  - Existe um limite diário de camarcoins por funcionário (teto do
+    dia), com teto por cargo: support até 2.000/dia, admin até
+    25.000/dia, co-dono até 1.000.000/dia. Limite digitado acima do
+    cargo é recusado na criação e contido na soma do dia. O teto
+    vira à meia-noite UTC (21h em São Paulo) — decisão pendente se
+    deve virar no horário local (seção 9).
+    - Cancelar um presente NÃO devolve a cota: o que foi enviado conta
+      no teto do dia mesmo se for cancelado depois.
+    - Reenviar o mesmo presente que expirou não conta duas vezes, mas
+      o valor dele conta contra o teto do dia junto com os outros
+      presentes enviados naquele dia.
+  - Catálogo de presentes: 103 entradas no total
+    (49 entradas camarcoin + 54 entradas pentacoin) para 85 IDs
+    únicos, idêntico ao ciclo 16 da outra frente (o "catálogo 95"
+    de lá é o front dela: 85 IDs da loja + 10 itens de missão).
+    Os 18 IDs de preço duplo (coleção brasileira, Festa Junina e
+    Sakura: moldura, capa e skin de cada) existem nas duas moedas.
+    Como o presente não carrega moeda, item de preço duplo só
+    dono/co-dono envia, reenvia e cancela — e a tela do painel já
+    filtra isso por cargo (admin vê o item desabilitado; o dono vê
+    cada duplo nas duas moedas, mas é o mesmo item e o presente
+    não cobra moeda). Capas Cachorro Caramelo, Oceano e Quatro
+    Estações são só-camarcoin: admin pode enviar. Preços
+    Sakura/Junina aguardando confirmação do Gabriel.
+
+
+4) LOGIN E 2FA (DONO E FUNCIONÁRIO)
+-----------------------------------
+
+Todo mundo entra no painel com senha própria + 2FA (código temporário
+do aplicativo autenticador, padrão TOTP). Ninguém compartilha senha.
+
+Login do dono
+  - Usuário: o nome definido em ADMIN_OWNER_USER (seção 6).
+  - Senha: a definida em ADMIN_OWNER_PASSWORD, com MÍNIMO de 12
+    caracteres. Senha mais curta desliga o login do dono
+    (fail-closed): confira a senha atual ANTES do deploy e troque a
+    variável se for curta — sem informar o valor a ninguém.
+  - 2FA: código do autenticador, ligado ao ADMIN_TOTP_SECRET. O
+    código de tutorial público é recusado como placeholder, e código
+    já usado ou antigo fora de ordem não entra de novo.
+  Essas três coisas ficam configuradas no painel, fora do código.
+  Segredo fraco repetido (ex.: a mesma letra 32 vezes) também é
+  recusado nos dois lados, para ADMIN_API_SECRET e ADMIN_SECRET_KEY.
+
+Login do funcionário
+  - Cada funcionário tem a conta dele, criada pelo dono.
+  - Entra com a senha dele e o 2FA dele.
+  - O cargo dele (admin, support ou readonly) define o que ele pode
+    fazer depois de entrar (seção 3).
+
+Sessão do painel
+  - 15 minutos sem uso: a sessão cai e precisa entrar de novo.
+  - 8 horas é o teto: mesmo usando sem parar, depois de 8 horas
+    precisa entrar de novo.
+  - Trocar a senha ou o 2FA do dono derruba a sessão antiga dele
+    (a sessão guarda só a impressão HMAC da credencial).
+  - Reiniciar o painel derruba TODAS as sessões (época de boot na
+    assinatura do cookie): cookie de logout não ressuscita após
+    restart. Custo aceito: todo mundo reloga após restart/deploy.
+  - Funcionário desativado perde a sessão na chamada seguinte, sem
+    esperar a reconferência periódica.
+
+
+5) FLUXOS: PRESENTE, BANIMENTO E EQUIPE
+---------------------------------------
+
+Presente
+  1. O funcionário escolhe o jogador e o presente (moedas ou item do
+     catálogo), respeitando o limite do cargo dele.
+  2. O painel manda o pedido assinado para o jogo.
+  3. O jogo confere cargo, limite do cargo e teto diário. Se estiver
+     tudo certo, entrega o presente, registra na auditoria e responde
+     201 (status de criado; ver contrato de status na seção 2).
+  4. O presente vale 30 dias para o jogador usar. Se o jogador já
+     tem o item, o painel avisa ao enviar (o resgate recusaria).
+     Mensagem/motivo com cara de segredo (senha/token colado) é
+     recusado sem gravar: o jogador lê esse texto.
+  5. Se expirar sem uso, pode ser reenviado. Reenviar o mesmo presente
+     expirado não conta duas vezes, mas conta contra o teto do dia
+     junto com os outros presentes do dia.
+  6. Cancelar um presente não devolve a cota do dia de quem enviou.
+
+Banimento
+  1. Quem bane escolhe o jogador e o tempo:
+     - admin: só temporário (24h, 72h, 168h ou 720h);
+     - owner: temporário ou permanente.
+     - support e readonly não banem.
+  2. O painel manda o pedido assinado e o jogo aplica o banimento.
+  3. Se o jogador banido estava em partida, o adversário ganha o ponto
+     da partida. Desafio aguardando criado por ele é abortado e ele
+     sai da fila ranqueada; entrar em desafio de criador banido e
+     parear com banido na fila também são recusados.
+     Re-banir NÃO encurta ban vigente (vale o prazo maior) e nunca
+     ficam duas linhas ativas de ban; a auditoria guarda o antes
+     completo (prazo e motivo anteriores). Desbanir quem não está
+     banido responde ok sem poluir a auditoria.
+  4. O banimento fica registrado na auditoria, com quem baniu e por
+     quanto tempo.
+
+Equipe
+  1. Só o owner cuida da equipe. Admin, support e readonly não criam
+     nem mudam conta de funcionário.
+  2. O dono cria a conta do funcionário e define o cargo dele.
+  3. O funcionário entra com a senha própria dele e o 2FA dele.
+  4. Se a pessoa sair da equipe ou mudar de função, o dono remove a
+     conta ou muda o cargo. Toda mudança cai na auditoria.
+
+
+6) VARIÁVEIS DE AMBIENTE (SÓ NOMES, NUNCA VALORES)
+--------------------------------------------------
+
+Variável de ambiente é uma configuração que fica fora do código, no
+lugar onde o sistema roda. Segredo só existe como variável de ambiente.
+Nunca cole valor de segredo no código, no GitHub, no chat ou em foto.
+
+ATENÇÃO — arquivo .env: o jogo lê um arquivo .env local fora de
+produção; o PAINEL NÃO LÊ arquivo .env. No painel, copiar o
+.env.example para .env não configura nada: as variáveis precisam
+existir de verdade no ambiente (export no teste local, ou o painel
+de variáveis do host em produção). O .env.example do painel é só a
+lista de nomes com explicação. E mesmo assim, .env está bloqueado
+no .gitignore e no .dockerignore dos dois lados: segredo local
+nunca vai para o GitHub nem para a imagem.
+
+A lista abaixo é a lista completa das variáveis que o código lê
+hoje nos dois lados (conferida contra o código nesta versão).
+
+Jogo (configuradas no Render)
+  ADMIN_API_SECRET
+    Segredo compartilhado com o painel para assinar e conferir as
+    chamadas da API interna. Precisa ser igual ao do painel.
+  ADMIN_OWNER_USER
+    Nome de usuário do dono. O padrão é Gabriel, mas deve ser
+    configurado explicitamente, igual nos dois lados.
+  DATABASE_URL
+    Endereço de conexão com o banco (Neon em produção). É segredo.
+  SECRET_KEY
+    Chave interna do jogo (sessões e afins). É segredo, só do jogo.
+  COOKIE_SECURE
+    Cookie seguro do jogo. Ligado em produção (site com HTTPS);
+    desligado só em teste local (seção 8).
+  APP_ENV
+    Em que ambiente o jogo está rodando (produção ou teste local).
+  PORT
+    Porta onde o jogo escuta. Normalmente quem define é a hospedagem.
+  HOST
+    Endereço onde o jogo escuta no teste local (padrão 127.0.0.1).
+    Em produção quem manda é o servidor (gunicorn), não esta variável.
+
+  Outras variáveis do jogo (opcionais; só mexer sabendo o porquê):
+  - SECRET_KEY_FALLBACKS: chaves antigas aceitas na rotação da
+    SECRET_KEY (separadas por vírgula, no máximo 3). É segredo.
+  - SESSION_LIFETIME_DAYS / REMEMBER_LIFETIME_DAYS: vida do cookie
+    de sessão (padrão 30 dias) e do "lembrar de mim" revogável
+    (padrão 180 dias). São vidas separadas de propósito: não definir
+    a sessão em 180 achando que é o login longo.
+  - TRUST_PROXY: só ligar atrás de proxy confiável. No Render o
+    próprio Render já avisa (variável RENDER, definida pela
+    plataforma, não pelo dono).
+  - ALLOWED_HOSTS: lista opcional de nomes de host aceitos.
+  - REQUIRE_PERSISTENT_DB: exige banco persistente; sem ele o jogo
+    não sobe em produção com banco temporário.
+  - APP_DEBUG: modo de depuração. Nunca ligado em produção (o jogo
+    recusa subir assim).
+  - DATABASE_PATH: caminho do SQLite local. Com PostgreSQL
+    (DATABASE_URL) ele não é usado.
+  - DB_POOL_SIZE: tamanho do pool de conexões do PostgreSQL
+    (padrão 20).
+  - GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET: login com Google.
+    O segundo é segredo, só do jogo.
+  - ADMIN_USERS: lista opcional de contas com acesso de admin no
+    jogo (separadas por vírgula). Não é a equipe do painel.
+  - ADM_PROMO_CODE: código promocional especial. É segredo.
+  - PROMO_CODE_BONUS_CAPIVARA / PROMO_CODE_NATAL: rotação dos
+    códigos promocionais escassos. São segredos.
+  - STOCKFISH_PATH: caminho do motor de xadrez Stockfish.
+  - ENGINE_SLOTS / ENGINE_WARMUP: quantos motores em paralelo e
+    aquecimento do motor ao subir.
+  - CAPYBARA_ANALYSIS_TOTAL_BUDGET_SECONDS,
+    CAPYBARA_ANALYSIS_FIRST_PASS_SHARE,
+    CAPYBARA_ANALYSIS_FIRST_PASS_MULTIPV,
+    CAPYBARA_ANALYSIS_REFINEMENT_MULTIPV,
+    CAPYBARA_ANALYSIS_MAX_REFINEMENT_SECONDS: ajuste fino do tempo
+    e da profundidade da análise. Valor inválido cai no padrão.
+  - ANDROID_PACKAGE_NAME / ANDROID_SHA256_CERT_FINGERPRINTS:
+    identificação do app Android (links do app/site).
+  - CAPYBARA_PROJECT_ROOT: só o exemplo de hospedagem
+    deployment/pythonanywhere_wsgi.py lê esta (caminho do projeto
+    naquele host); o jogo em si não lê. Registrada aqui para a
+    lista continuar completa.
+
+Painel (configuradas onde o painel roda)
+  GAME_API_URL
+    Endereço do jogo que o painel vai chamar (a API interna dele).
+  ADMIN_API_SECRET
+    O mesmo segredo do jogo, para assinar as chamadas. Igual nos dois
+    lados, senão o painel não conversa com o jogo.
+  ADMIN_OWNER_USER
+    Nome de usuário do dono. Igual ao do jogo, configurado
+    explicitamente nos dois lados.
+  ADMIN_OWNER_PASSWORD
+    Senha de login do dono no painel. É segredo, só do painel.
+  ADMIN_TOTP_SECRET
+    Segredo do 2FA do dono no painel. É segredo, só do painel.
+  ADMIN_SECRET_KEY
+    Chave interna do painel (sessões e afins). É segredo, só do painel.
+    É diferente da SECRET_KEY do jogo; não reaproveite a mesma.
+  ADMIN_COOKIE_SECURE
+    Cookie seguro do painel. Ligado em produção (HTTPS); desligado só
+    em teste local (seção 8).
+  TRUST_PROXY
+    Só ligar quando o painel estiver atrás de um proxy confiável
+    que sobrescreve o IP de origem. Se não souber, deixe desligado.
+  ADMIN_ROLE_CHECK_SECONDS
+    De quanto em quanto tempo o painel reconfere no jogo o cargo e
+    o acesso do funcionário (padrão 60 segundos, mínimo 30, máximo
+    3600). Funcionário rebaixado/desativado perde a sessão nessa
+    reconferência.
+  PORT
+    Porta onde o painel escuta (padrão 5050). Normalmente quem
+    define é onde ele roda.
+  HOST
+    Endereço onde o painel escuta no teste local com
+    "python3 app.py" (padrão 127.0.0.1, só a própria máquina).
+    No Docker quem manda é o gunicorn (0.0.0.0 na PORT); esta
+    variável não muda o Docker. Ela não está no .env.example do
+    painel — está registrada aqui e no README.
+
+Só para teste local (NUNCA em produção)
+  ADMIN_ALLOW_NO_2FA
+    Permite entrar no painel local sem 2FA, para facilitar teste.
+    Em produção isso tem que estar desligado/absente, sempre.
+  ADMIN_ALLOW_HTTP_GAME_API
+    Permite o painel local chamar o jogo local sem HTTPS, para teste.
+    Em produção isso tem que estar desligado/absente, sempre.
+
+Resumo do que precisa bater nos dois lados:
+  - ADMIN_API_SECRET: igual no jogo e no painel.
+  - ADMIN_OWNER_USER: igual no jogo e no painel, configurado de forma
+    explícita (não confiar só no padrão).
+  Todo o resto é de cada lado separadamente.
+
+
+7) ORDEM DO DEPLOY CONJUNTO
+---------------------------
+
+Como a chamada agora é assinada, jogo e painel novos só conversam
+entre si. Versão antiga de um lado não fala com a versão nova do outro.
+Então o deploy é conjunto — Admin Beta 344 + Chess Beta 343, na mesma
+janela — nesta ordem:
+
+  1. Configurar as variáveis de ambiente dos dois lados (seção 6),
+     conferindo principalmente:
+     - ADMIN_API_SECRET igual nos dois lados;
+     - ADMIN_OWNER_USER igual nos dois lados, configurado explicitamente;
+     - variáveis só-de-teste-local (ADMIN_ALLOW_NO_2FA e
+       ADMIN_ALLOW_HTTP_GAME_API) desligadas/absentes em produção;
+     - cookie seguro ligado nos dois lados em produção;
+     - ADMIN_OWNER_PASSWORD com 12+ caracteres (senão o dono não
+       loga) e segredos longos E aleatórios (repetido é recusado).
+  2. Subir o jogo e o painel na mesma janela, um logo depois do outro.
+     Durante essa janela é esperado o painel falhar até os dois lados
+     estarem na versão nova. Isso não é erro: é a troca acontecendo.
+  3. Conferir o /health dos dois (jogo e painel) e confirmar a
+     versão nova nos dois: jogo 0.9.0-beta.343, painel Beta 344. Atenção ao que cada um prova:
+     - /health do JOGO testa o banco: se o banco não responde, ele
+       devolve erro (503). É vida + banco.
+     - /health do PAINEL é só vida do processo + versão: ele
+       responde "online" mesmo se o painel estiver mal configurado
+       (por exemplo, GAME_API_URL errada, com as chamadas ao jogo
+       desligadas). Ele NÃO é prova de prontidão. Quem prova que o
+       painel está pronto são os passos 4 e 5 (login e presente de
+       teste). Não pule esses passos confiando só no /health.
+  4. Testar o login no painel (dono, com senha + 2FA).
+  5. Enviar um presente de teste para uma conta de teste e confirmar
+     que chegou e que caiu na auditoria.
+  6. Só então considerar o deploy pronto.
+
+Renumeração e cache da tela do painel
+  Os arquivos da tela do painel (portal.css e portal.js) são
+  chamados com um "?v=" no endereço (hoje ?v=344 no painel e
+  ?v=beta343 no jogo, com CACHE_NAME do service worker junto) e o navegador
+  pode guardar esses arquivos por 1 hora. Sempre que a tela mudar
+  — e sempre que a versão for renumerada — esse "?v=" precisa
+  mudar junto, senão o navegador pode rodar a tela nova com o
+  arquivo velho guardado. Conferir isso faz parte do deploy.
+
+  Checklist da próxima renumeração (painel 345 + jogo 344, quando
+  o Gabriel mandar — ainda NÃO renumerado nesta entrega): trocar
+  juntos, nos dois projetos, (1) a versão que o /health responde
+  e as constantes de versão do código; (2) este arquivo
+  (ARQUITETURA.txt, cópias idênticas nos dois lados: topo, seção 7
+  e seção 10); (3) README do painel (seção nova no topo, sem
+  reescrever o histórico) e README do jogo; (4) o comentário de
+  versão dos dois .env.example e do render.yaml do jogo; (5) o
+  "?v=" da tela (?v=345 no painel, ?v=beta344 no jogo) e o
+  CACHE_NAME do service worker. Depois: empacotar pelos
+  scripts/package_beta.py dos dois lados e deploy conjunto.
+
+Se der erro:
+  Volte os DOIS lados juntos para a versão anterior. Não volte só um:
+  um lado antigo com o outro novo não conversa, e o painel continua
+  quebrado. Depois de voltar os dois, confira o /health dos dois de
+  novo e repita o login de teste no painel (o /health do painel
+  sozinho não prova que ele voltou a conversar com o jogo).
+
+
+8) COMO TESTAR LOCAL
+--------------------
+
+Teste local é no seu computador, com dados falsos, sem tocar produção.
+
+  1. Suba o jogo local (banco SQLite local, dados falsos de teste).
+  2. Suba o painel local apontando para o jogo local
+     (GAME_API_URL do painel = endereço do jogo local).
+     Lembre: o painel NÃO lê arquivo .env — defina as variáveis no
+     ambiente (export), como mostra o README do painel. O jogo,
+     fora de produção, lê o .env local dele.
+     Python do teste local: painel 3.12, jogo 3.14 (seção 1).
+  3. Use um ADMIN_API_SECRET de teste, igual nos dois lados locais.
+     Nunca use o segredo de produção no teste local.
+  4. Configure ADMIN_OWNER_USER igual nos dois lados locais também.
+  5. Cookie seguro desligado só no local:
+     COOKIE_SECURE (jogo) e ADMIN_COOKIE_SECURE (painel) em false
+     apenas no teste local, porque local roda sem HTTPS.
+     Em produção, os dois ficam ligados.
+  6. As variáveis ADMIN_ALLOW_NO_2FA e ADMIN_ALLOW_HTTP_GAME_API só
+     existem para esse teste local. Nunca ligue em produção.
+  7. Nunca aponte o teste local para o banco de produção (Neon) nem
+     use senha/segredo de produção localmente. Local é só dado falso.
+
+
+9) LIMITES CONHECIDOS E DECISÕES PENDENTES
+------------------------------------------
+
+Coisas sabidas desta versão, para não serem surpresa depois:
+
+1. Segredo de 2FA da equipe guardado em texto no banco
+   O segredo TOTP dos funcionários fica guardado em texto simples no
+   banco. Criptografar isso exige uma chave separada, guardada fora do
+   banco. É uma decisão pendente do dono: fazer ou não, e como guardar
+   essa chave.
+
+2. Painel legado /admin dentro do jogo
+   Existe um painel antigo dentro do próprio jogo, no caminho /admin.
+   Desde esta versão, só entra o dono do ambiente ou membro ATIVO da
+   equipe com cargo owner/admin, com login recente: conta só com
+   is_admin=1 fora da equipe NÃO abre mais o legado (quem tinha só
+   isso precisa ser cadastrado na equipe pelo painel). O painel
+   oficial continua sendo o painel separado. Decidir depois o que
+   fazer com o /admin antigo (manter, restringir ou remover).
+
+3. Quem tem o ADMIN_API_SECRET consegue assinar como painel
+   A assinatura prova que a chamada veio de quem conhece o segredo.
+   Ou seja: quem tiver o ADMIN_API_SECRET consegue se passar pelo
+   painel. Por isso: guardar bem esse segredo, nunca compartilhar, e
+   trocar (rotacionar) se houver suspeita de vazamento. Ao trocar,
+   mudar nos dois lados juntos, na mesma janela (seção 7).
+
+4. Rate limit em memória, por processo
+   O limite de chamadas (rate limit) fica na memória de cada processo.
+   Reiniciar o processo zera a contagem, e se um dia houver mais de um
+   processo rodando, cada um conta separado (o limite total fica maior
+   que o de um processo só).
+
+5. Dependências do painel: lock com hashes, imagem base e
+   ferramentas locais (feito); CI próprio segue pendente
+   O painel instala por requirements.lock.txt com hashes e a
+   imagem base está fixada por digest, igual ao jogo, e o gunicorn
+   é o mesmo nos dois lados (26.2.0). O painel tem agora o mínimo
+   local: scripts/package_beta.py (empacotador com as mesmas
+   travas do jogo), scripts/gerar-lock-painel.py (regenera o lock,
+   exige rede), scripts/check_lockfile.py (confere sem rede) e
+   scripts/ci-local.sh (sintaxe + lock + empacotador e, havendo
+   docker/podman, build + smoke do /health). Build real de
+   container ainda não foi provado neste ambiente (sem
+   docker/podman): rodar o ci-local numa máquina com runtime fecha
+   isso. Workflow de CI/Dependabot do painel segue decisão do dono.
+   No jogo, o Dependabot atualiza o requirements.txt mas NÃO
+   regenera o lock com hashes: PR dele só fecha depois de rodar
+   scripts/generate_lockfile_hashes.py e commitar o lock junto.
+
+6. /health do painel é vida, não prontidão
+   Como explicado na seção 7, o /health do painel responde mesmo
+   mal configurado. Se um dia quiserem alerta automático de
+   configuração errada, o caminho é um teste de prontidão separado
+   (sem derrubar o container por isso). Decisão pendente do dono.
+
+7. Decisões de regra pendentes do Gabriel (não mudadas em silêncio)
+   - Co-dono com item pentacoin/brasileiro (hoje pode; seção 3).
+   - Readonly vendo lista de jogadores/presentes (hoje vê; seção 3).
+   - Teto diário virando à meia-noite UTC (hoje vira; seção 3).
+   - Presente para jogador banido ou conta ADM (hoje aceita).
+   - Ban em partida liquida rating ou só registra vitória (hoje só
+     registra; partida contra bot também encerra como forfeit).
+   - Canal de apelação do banido (hoje não existe; o modal não
+     promete mais e-mail).
+   - Auditoria: login do dono, recusas e leituras não são auditados;
+     não há cadeia de integridade (hash encadeado) nem retenção/
+     exportação — por isso a tela chama só "Auditoria". Definir
+     retenção e se encadeia, antes de a tabela crescer.
+   - Saldos BIGINT completo: colunas de moeda seguem INTEGER (int4
+     no Neon); crédito que cruzaria 2.147.483.647 recusa 409 limpo.
+     Migrar exige junto todos os CAST de saldo do jogo.
+   - Busca de auditoria por trecho (substring) varre a tabela;
+     resolver de verdade é trigram no PostgreSQL ou busca exata.
+   - Recuperação de senha e clubes da outra frente: painel não vê
+     código de recuperação nem modera clube (decidir se precisa).
+   - Compra com dinheiro real segue DESLIGADA até o Gabriel
+     configurar o pagamento por último.
+
+8. Relógios dos servidores precisam estar certos
+   Como a assinatura vale só cerca de 60 segundos, se o relógio do
+   servidor do painel ou do jogo estiver errado, o jogo pode recusar
+   chamadas boas achando que expiraram. Manter os relógios certos
+   (horário automático) nos dois lados.
+
+
+10) RECONCILIAÇÃO COM A OUTRA FRENTE DO JOGO (edit/)
+---------------------------------------------------
+
+A outra frente (conta/login, latência, adesivos, coleção brasileira,
+skin do adversário, recuperação de senha, i18n) segue sobre a Beta
+339, sem a API interna nova. A mescla futura é SOBRE ESTA ÁRVORE
+(Admin Beta 344 + Chess Beta 343, API assinada intacta), trazendo os
+arquivos só dela e resolvendo os poucos conflitos trecho a trecho
+(constants, db, pentacoin, xadrez, admin legado). NUNCA copiar a
+pasta edit/ por cima desta árvore: isso apagaria a API assinada, a
+paginação e as correções desta rodada. Catálogo (103 entradas/85
+IDs, ciclo 16) já convergiu dos dois lados, incluindo capas
+Caramelo/Oceano/Estações e Festa Junina/Sakura de preço duplo;
+arte/front desses itens só existem lá — item presenteado antes da
+mescla entrega o ID sem arte na loja. Esqueletos de nome reservado
+de equipe também convergiram (a regra de composto/leet/plural da
+outra frente, não). Rotas novas de lá (código de recuperação do
+jogador, checkout de pacotes sempre 503) não afetam o painel.
+Numeração e cache (?v= + CACHE_NAME) sobem juntos na mescla,
+decididos pelo Gabriel.

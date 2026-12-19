@@ -34,7 +34,7 @@ from core.security import _ISO_REGIONS, PasswordHashBusy, apply_security_headers
 from core.bot_identity import classic_bot_country
 from core.engine import warm_engine_pool  # Beta 141 (500#355)
 from core.constants import CLASSIC_BONUS_BOTS, NEW_ACCOUNT_COINS, NEW_ACCOUNT_RATING, mark_new_account_welcome  # Beta 137 (300#153): conta nova numa fonte só
-from blueprints.auth import auth_bp, record_terms_acceptance  # Beta 163 (500#67): aceite tambem no Google
+from blueprints.auth import auth_bp, record_terms_acceptance, staff_reserved_names  # Beta 163 (500#67): aceite tambem no Google; Integracao 1 (B1): dono/equipe reservados no nick gerado
 from blueprints.game import game_bp
 from blueprints.social import social_bp
 from blueprints.user import user_bp
@@ -64,7 +64,7 @@ PUBLIC_ENDPOINTS = {
     "admin_api.admin_api_ban_player", "admin_api.admin_api_unban_player",
     "admin_api.admin_api_send_gift", "admin_api.admin_api_gifts_list",
     "admin_api.admin_api_cancel_gift", "admin_api.admin_api_resend_gift", "admin_api.admin_api_audit",
-    "admin_api.admin_api_team", "admin_api.admin_api_auth_verify", "admin_api.admin_api_team_status",
+    "admin_api.admin_api_team", "admin_api.admin_api_auth_verify", "admin_api.admin_api_auth_status", "admin_api.admin_api_team_status",
     "auth.register", "auth.login", "auth.logout", "auth.auth_me", "auth.auth_config",
     "google_login", "google_callback",
     "social.ranking_online", "social.ranking_search",  # Beta 294
@@ -98,9 +98,52 @@ OWNER_FIELDS = {
 # etc. devolviam HTML de erro p/ o cliente que espera JSON.
 # Beta 138 (300#144): /classic e /calibrate (endpoint removido)
 # tambem sao API — 404 JSON, nao redirect p/ a home.
+# Ciclo 2 (auditoria Beta 340/341): /admin-api e /player-gifts tambem
+# sao API — rota inexistente devolvia redirect HTML 302 p/ o painel,
+# que espera JSON; agora devolve 404 JSON como as demais APIs.
 API_PATH_PREFIXES = ("/api", "/game", "/clubs", "/auth", "/profile", "/missions",
                      "/ranking", "/purchase", "/players", "/friends", "/challenges",
-                     "/shop", "/account", "/classic", "/calibrate")
+                     "/shop", "/account", "/classic", "/calibrate",
+                     "/admin-api", "/player-gifts")
+
+# Ciclo 2 (auditoria Beta 340/341): teto de profundidade do JSON de
+# TODAS as rotas, igual ao da guarda da API interna (32). JSON
+# aninhado milhares de niveis estourava RecursionError no parser
+# global (500) antes de chegar a qualquer rota. Nenhum corpo
+# legitimo do jogo passa de poucos niveis; 32 e folgado.
+_MAX_JSON_DEPTH = 32
+
+
+def _json_body_too_deep(raw: bytes) -> bool:
+    """True se o corpo JSON aninha alem do teto, sem parsear nada.
+
+    Mede a profundidade nos bytes crus, ignorando chaves/colchetes
+    dentro de strings (texto legitimo com "{{{{" nao conta). Atalho:
+    a profundidade nunca passa do total de aberturas, entao corpo
+    com poucas aberturas nem precisa da varredura byte a byte —
+    corpo grande legitimo (avatar em data-URI) nao paga o custo.
+    """
+    if raw.count(b"{") + raw.count(b"[") <= _MAX_JSON_DEPTH:
+        return False
+    depth = 0
+    in_string = escaped = False
+    for byte in raw:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif byte == 0x5C:  # barra invertida
+                escaped = True
+            elif byte == 0x22:  # aspas
+                in_string = False
+        elif byte == 0x22:
+            in_string = True
+        elif byte in (0x7B, 0x5B):  # { [
+            depth += 1
+            if depth > _MAX_JSON_DEPTH:
+                return True
+        elif byte in (0x7D, 0x5D):  # } ]
+            depth = max(0, depth - 1)
+    return False
 
 oauth = OAuth()
 
@@ -168,6 +211,12 @@ def create_app():
                     limiter.retry_after(static_key, 900, 60) or 60)
                 return response, 429
         if request.endpoint != "csp_report" and request.is_json and request.content_length:  # Beta 141 (500#48): Reporting API manda lista, nao dict
+            # Ciclo 2: profundidade conferida nos bytes crus ANTES do
+            # parser — get_json de JSON profundo demais levantava
+            # RecursionError (500). get_data(cache=True) nao consome
+            # o corpo: o get_json abaixo reaproveita os mesmos bytes.
+            if _json_body_too_deep(request.get_data(cache=True) or b""):
+                return jsonify({"error": "O corpo da requisição deve ser um objeto JSON."}), 400
             parsed_json = request.get_json(silent=True)
             if not isinstance(parsed_json, dict):
                 return jsonify({"error": "O corpo da requisição deve ser um objeto JSON."}), 400
@@ -486,7 +535,7 @@ def create_app():
             return Response(status=204)
         try:
             payload = json.loads(raw.decode("utf-8", "replace")) if raw else None
-        except ValueError:
+        except (ValueError, RecursionError):  # Ciclo 2: relatorio profundo demais e descartado, nao vira 500
             payload = None
         reports = []
         if isinstance(payload, dict) and isinstance(payload.get("csp-report"), dict):
@@ -789,7 +838,13 @@ def create_app():
                     # prefixo reservado e o laço abaixo nunca terminaria.
                     base_username = f"Jogador_{base_username}"[:20]
                 username = base_username
-                while (len(username) < 3 or is_reserved_name(username, ADMIN_USERS)
+                # Integracao 1 (B1/B2): nick gerado tambem desvia do
+                # dono e de toda a equipe (admin_users), nao so de
+                # ADMIN_USERS -- conta Google nova com nome de
+                # funcionario abriria o legado/impersonaria a equipe.
+                # Ja estamos na trava global (BEGIN IMMEDIATE acima).
+                _staff_names = staff_reserved_names(conn)
+                while (len(username) < 3 or is_reserved_name(username, _staff_names)
                        or conn.execute("SELECT 1 FROM users WHERE LOWER(username) = LOWER(?)", (username,)).fetchone()):
                     username = f"{base_username[:14]}_{secrets.token_hex(2)}"
                 # Beta 135 (500#22): hash da conta nova sob o

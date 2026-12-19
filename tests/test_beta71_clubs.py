@@ -269,8 +269,8 @@ check('CLUB_ROLE_RANK' in social_src and 'club_war_games' in social_src,
       'cargos e placar de guerra no servidor')
 check('club-war-panel' in html and 'club-utilities-body' in html
       and 'club-management-body' in html, 'painéis de guerra/utilidades/gestão na tela')
-check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta335' in html and '?v=beta335' in read('static', 'sw.js'),
+check("'0.9.0-beta.343'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta343' in html and '?v=beta343' in read('static', 'sw.js'),
       'assets e precache em beta71')
 
 print()

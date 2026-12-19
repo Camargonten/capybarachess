@@ -117,10 +117,10 @@ ensure_at = join_src.index('ensure_bermuda_profiles(conn, username, CLASSIC_MODE
 check(ensure_at > creator_ret, 'join: perfis Bermuda só depois da validação (#13)')
 
 # --- 11) versão beta108 ---
-check("APP_VERSION = '0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta108')
+check("APP_VERSION = '0.9.0-beta.343'" in read('core', 'config.py'), 'APP_VERSION beta108')
 sw = read('static', 'sw.js'); tpl = read('templates', 'index.html', 'index.html')
-check('capybara-beta-shell-v335' in sw and '?v=beta335' in sw, 'SW v103 + precache beta108')
-check('?v=beta335' in tpl, 'template ?v=beta335')
+check('capybara-beta-shell-v343' in sw and '?v=beta343' in sw, 'SW v103 + precache beta108')
+check('?v=beta343' in tpl, 'template ?v=beta343')
 
 print()
 if errors:

@@ -150,8 +150,8 @@ check("UPDATE ranked_queue SET status = 'matched', game_id = ? WHERE CAST(userna
 check("claimed.rowcount < 1" in src, 'join confere o rowcount da reivindicação')  # Beta 121: gemeas >=1
 
 # --- 4) versão ----------------------------------------------------------------
-check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('capybara-beta-shell-v335' in read('static', 'sw.js'), 'service worker v63')
+check("'0.9.0-beta.343'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('capybara-beta-shell-v343' in read('static', 'sw.js'), 'service worker v63')
 
 print()
 if errors:

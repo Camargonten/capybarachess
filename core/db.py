@@ -623,9 +623,18 @@ def backfill_club_xp_ledger(conn) -> None:
             "SELECT 1 FROM schema_migrations WHERE version = ?",
             ("club_xp_ledger_v1",)).fetchone():
         return
-    for row in conn.execute(
-            "SELECT id, club_id, actor, kind, detail, created_at "
-            "FROM club_events").fetchall():
+    # Beta 341 (compat PostgreSQL): no boot cada statement roda isolado
+    # (_BootCursor) e uma falha volta como resultado vazio, nao excecao.
+    # Sem conferir `failed`, um SELECT que estourou timeout/lock no
+    # Neon gravava o marcador como se o retroativo tivesse rodado e ele
+    # nunca mais rodava. Falhou: nao marca, o proximo boot tenta de novo
+    # (as marcas ja gravadas sao idempotentes pela chave primaria).
+    _eventos = conn.execute(
+        "SELECT id, club_id, actor, kind, detail, created_at "
+        "FROM club_events").fetchall()
+    if getattr(conn, 'failed', False):
+        return
+    for row in _eventos:
         club_id = _club_id_sane(row['club_id'])
         kind = _ledger_text(row['kind'])
         if club_id is None or kind not in (
@@ -663,7 +672,12 @@ def backfill_club_xp_ledger(conn) -> None:
             club_xp_ledger_record(
                 conn, club_xp_ledger_key('upgrade-event', row['id']),
                 club_id, kind, day, 100, prune=False)
+        # Beta 341: INSERT isolado que falhou nao consome o marcador.
+        if getattr(conn, 'failed', False):
+            return
     _prune_club_xp_ledger(conn)
+    if getattr(conn, 'failed', False):
+        return
     conn.execute(
         "INSERT INTO schema_migrations (version) VALUES (?)",
         ("club_xp_ledger_v1",))
@@ -830,7 +844,15 @@ def _migrate_admin_users_env(conn) -> None:
                 "grave is_admin=1 na conta para conceder.", missing)
         return
     granted = 0
-    for row in conn.execute("SELECT username FROM users").fetchall():
+    # Beta 341 (compat PostgreSQL): statement de boot que falha volta
+    # vazio (_BootCursor), sem excecao. Sem conferir `failed`, um
+    # SELECT/UPDATE que estourou no Neon consumia o marcador com
+    # is_admin nao gravado e o admin perdia o acesso para sempre.
+    # Falhou: nao marca; o proximo boot repete (UPDATE idempotente).
+    _contas = conn.execute("SELECT username FROM users").fetchall()
+    if getattr(conn, 'failed', False):
+        return
+    for row in _contas:
         name = row['username']
         if isinstance(name, bytes):
             name = name.decode('utf-8', 'replace')
@@ -840,6 +862,8 @@ def _migrate_admin_users_env(conn) -> None:
             granted += conn.execute(
                 "UPDATE users SET is_admin = 1 "
                 "WHERE CAST(username AS TEXT) = ?", (name,)).rowcount
+            if getattr(conn, 'failed', False):
+                return
     conn.execute(
         "INSERT INTO schema_migrations (version) VALUES (?)",
         ("admin_users_env_to_flag_v1",))
@@ -866,6 +890,21 @@ class _BootCursor:
         self._cursor = cursor
         self._failed = False
         self._rows = []
+        # Beta 341: rowcount/lastrowid capturados ANTES do RELEASE.
+        # Depois dele o cursor cru reporta o RELEASE (rowcount -1 no
+        # SQLite e no psycopg2), nao o statement: a migracao
+        # ADMIN_USERS somava -1 por conta concedida no log.
+        self._rowcount = -1
+        self._lastrowid = None
+
+    @property
+    def failed(self):
+        """Beta 341: o ultimo statement isolado falhou e foi pulado.
+
+        Quem grava marcador de migracao (schema_migrations) confere
+        isto antes de marcar: resultado vazio por falha nao pode
+        passar por "nada a fazer" (ver _migrate_admin_users_env)."""
+        return self._failed
 
     def execute(self, sql, params=()):
         self._failed = False
@@ -882,9 +921,12 @@ class _BootCursor:
             # Bufferiza antes do RELEASE (ele invalida o cursor).
             if self._cursor.description:
                 self._rows = self._cursor.fetchall()
+            self._rowcount = self._cursor.rowcount
+            self._lastrowid = getattr(self._cursor, 'lastrowid', None)
         except Exception:
             self._cursor.execute("ROLLBACK TO SAVEPOINT beta296_stmt")
             self._failed = True
+            self._rowcount = 0
             logger.exception(
                 "Statement de boot pulado (schema divergente?): %s",
                 ' '.join(str(sql).split())[:160])
@@ -893,12 +935,16 @@ class _BootCursor:
 
     def executemany(self, sql, seq):
         self._failed = False
+        self._rows = []  # Beta 341: sem linha velha de SELECT anterior
         self._cursor.execute("SAVEPOINT beta296_stmt")
         try:
             self._cursor.executemany(sql, seq)
+            self._rowcount = self._cursor.rowcount
+            self._lastrowid = getattr(self._cursor, 'lastrowid', None)
         except Exception:
             self._cursor.execute("ROLLBACK TO SAVEPOINT beta296_stmt")
             self._failed = True
+            self._rowcount = 0
             logger.exception(
                 "Executemany de boot pulado: %s",
                 ' '.join(str(sql).split())[:160])
@@ -914,11 +960,11 @@ class _BootCursor:
 
     @property
     def rowcount(self):
-        return 0 if self._failed else self._cursor.rowcount
+        return 0 if self._failed else self._rowcount
 
     @property
     def lastrowid(self):
-        return getattr(self._cursor, 'lastrowid', None)
+        return self._lastrowid
 
 
 def _optional_boot_step(cursor, label, step) -> None:
@@ -929,13 +975,81 @@ def _optional_boot_step(cursor, label, step) -> None:
     levantar InFailedSqlTransaction e derruba o worker (foi o 503
     da Beta 295 em producao). Saneamento/retroativo opcional nunca
     derruba o boot: falha, desfaz so o passo, loga o erro original
-    e segue. No SQLite o savepoint tem a mesma semantica."""
-    # Cada statement ja roda isolado pelo _BootCursor; aqui so
-    # garante que erro de Python no passo nao derruba o boot.
+    e segue. No SQLite o savepoint tem a mesma semantica.
+
+    Beta 341 (compat PostgreSQL): o savepoint agora existe de
+    verdade. Antes era so try/except, mas nem todo passo usa o
+    _BootCursor: revoke_unearned_seals recebe a CONEXAO crua, entao
+    um erro dela no PostgreSQL (timeout, coluna divergente) abortava
+    a transacao de boot inteira e o proximo statement -- inclusive
+    o SAVEPOINT do _BootCursor, que roda fora do try dele --
+    levantava InFailedSqlTransaction e derrubava o worker em loop,
+    com rollback de todo o DDL/migracao daquele boot (inclusive as
+    tabelas do painel criadas minutos antes na mesma transacao).
+    O savepoint externo cobre os dois desenhos: statement via
+    _BootCursor ja se isola no savepoint interno dele, e o que roda
+    na conexao crua desfaz so ate aqui."""
+    cursor.execute("SAVEPOINT beta341_optional")
     try:
         step()
     except Exception:
+        cursor.execute("ROLLBACK TO SAVEPOINT beta341_optional")
         logger.exception("Passo opcional de boot pulado: %s", label)
+    cursor.execute("RELEASE SAVEPOINT beta341_optional")
+
+
+# Beta 341 (compat PostgreSQL): tabelas do painel/admin com id
+# SERIAL que recebem INSERT das rotas (presente, banimento,
+# auditoria, equipe, bug). Ver _resync_admin_serial_sequences.
+_ADMIN_SERIAL_TABLES = (
+    'bug_reports', 'admin_audit_log', 'admin_users',
+    'player_bans', 'player_gifts',
+)
+
+
+def _resync_admin_serial_sequences(cursor) -> None:
+    """Beta 341: sequencia SERIAL atras do MAX(id) em base existente.
+
+    No SQLite o AUTOINCREMENT deriva o proximo id da propria tabela;
+    no PostgreSQL quem manda e a sequencia separada. Base Neon com
+    dados importados/restaurados com id explicito (COPY, dump de
+    outro banco, migracao manual do SQLite) fica com a sequencia no
+    inicio: todo INSERT novo do painel (presente, banimento, membro
+    da equipe, bug, auditoria) bate em chave duplicada e volta 500
+    ate a sequencia alcancar o maior id na marra, um erro por
+    tentativa. Aqui, so no PostgreSQL e so para avancar: se a
+    sequencia ja esta na frente (uso normal), nada muda -- nunca
+    volta para tras, entao INSERT concorrente de outra instancia
+    durante o deploy nao ganha id repetido por causa do resync.
+    Tabela vazia ou sem sequencia (schema divergente) e pulada; cada
+    statement ja roda isolado pelo _BootCursor no boot."""
+    if not USING_POSTGRES:
+        return
+    for table in _ADMIN_SERIAL_TABLES:
+        # Nome de tabela vem da tupla fixa acima, nunca de entrada.
+        row = cursor.execute(
+            f"SELECT COALESCE(MAX(id), 0) AS max_id, "
+            f"pg_get_serial_sequence('{table}', 'id') AS seq "
+            f"FROM {table}").fetchone()
+        if not row or getattr(cursor, 'failed', False):
+            continue
+        max_id, seq = row['max_id'], row['seq']
+        if not seq or not max_id or int(max_id) < 1:
+            continue
+        # A sequencia e uma relacao consultavel; o nome vem do
+        # proprio PostgreSQL (pg_get_serial_sequence), mas so entra
+        # no SQL se tiver formato de identificador qualificado.
+        if not all(part.isidentifier() for part in str(seq).split('.')):
+            continue
+        state = cursor.execute(
+            f"SELECT last_value, is_called FROM {seq}").fetchone()
+        if not state or getattr(cursor, 'failed', False):
+            continue
+        if state['is_called'] and int(state['last_value']) >= int(max_id):
+            continue  # ja na frente: uso normal, nao mexe
+        cursor.execute(
+            "SELECT setval(CAST(? AS regclass), ?, true)",
+            (str(seq), int(max_id)))
 
 
 def init_db():
@@ -1830,15 +1944,55 @@ def init_db():
             )
         ''')
         cursor.execute("CREATE INDEX IF NOT EXISTS player_gifts_recip_status_idx ON player_gifts (CAST(recipient AS TEXT), CAST(status AS TEXT))")
+        # Beta 340: anti-replay do 2FA da equipe (ultimo passo TOTP aceito)
+        # e nonces das chamadas assinadas do painel. Sem guardar o ultimo
+        # passo, o mesmo codigo valia varias vezes dentro da janela de 90s;
+        # sem nonce, uma chamada capturada podia ser repetida.
+        cursor.execute("PRAGMA table_info(admin_users)")
+        admin_user_cols = {row['name'] for row in cursor.fetchall()}
+        if 'totp_last_counter' not in admin_user_cols:
+            cursor.execute("ALTER TABLE admin_users ADD COLUMN totp_last_counter INTEGER NOT NULL DEFAULT -1")
+        if 'cred_version' not in admin_user_cols:
+            # Trocar senha/2FA do funcionario derruba a sessao aberta dele.
+            cursor.execute("ALTER TABLE admin_users ADD COLUMN cred_version INTEGER NOT NULL DEFAULT 1")
+        cursor.execute("CREATE INDEX IF NOT EXISTS admin_audit_operator_idx ON admin_audit_log (CAST(operator_name AS TEXT), created_at)")
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS admin_api_nonces (
+                nonce TEXT PRIMARY KEY,
+                expires_at TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        ''')
+        cursor.execute("PRAGMA table_info(player_gifts)")
+        gift_cols = {row['name'] for row in cursor.fetchall()}
+        for col in ('resent_by', 'resent_at'):
+            if col not in gift_cols:
+                cursor.execute(f"ALTER TABLE player_gifts ADD COLUMN {col} TEXT DEFAULT ''")
+        cursor.execute("CREATE INDEX IF NOT EXISTS admin_api_nonces_expires_idx ON admin_api_nonces (CAST(expires_at AS TEXT))")
+        cursor.execute("CREATE INDEX IF NOT EXISTS player_gifts_sent_created_idx ON player_gifts (CAST(sent_by AS TEXT), CAST(created_at AS TEXT))")
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS admin_idempotency (
                 idempotency_key TEXT PRIMARY KEY,
                 endpoint TEXT NOT NULL,
                 response_json TEXT NOT NULL,
                 status_code INTEGER NOT NULL DEFAULT 200,
+                payload_hash TEXT DEFAULT '',
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
         ''')
+        # Beta 342: hash do payload da idempotencia (mesma chave com
+        # corpo diferente = 409). Coluna nova em base existente.
+        cursor.execute("PRAGMA table_info(admin_idempotency)")
+        idem_cols = {row['name'] for row in cursor.fetchall()}
+        if 'payload_hash' not in idem_cols:
+            cursor.execute("ALTER TABLE admin_idempotency ADD COLUMN payload_hash TEXT DEFAULT ''")
+        cursor.execute("CREATE INDEX IF NOT EXISTS admin_idempotency_created_idx ON admin_idempotency (CAST(created_at AS TEXT))")
+        # Beta 341 (compat PostgreSQL): base existente com dados
+        # importados pode estar com a sequencia SERIAL das tabelas
+        # do painel atras do MAX(id); sem isto o primeiro presente/
+        # banimento/membro/bug/auditoria pos-deploy bate em chave
+        # duplicada. So avanca sequencia atrasada, nunca volta.
+        _resync_admin_serial_sequences(cursor)
         # Beta 71: upgrade de clubes. Colunas novas entram por migração
         # idempotente (clubes antigos continuam válidos; o dono atual segue
         # líder) e as tabelas novas guardam guerras/utilidades sem tocar nas
@@ -2158,6 +2312,29 @@ def init_db():
             "ON auth_sessions (CAST(username AS TEXT), CAST(family_id AS TEXT))",
             "CREATE INDEX IF NOT EXISTS study_solved_user_theme_cast_idx "
             "ON study_solved (CAST(username AS TEXT), CAST(theme AS TEXT))",
+            # Beta 342 (frente C, paginacao/desempenho da API interna):
+            # expirar presentes e contar pendentes filtravam
+            # status+expires_at sem indice (SCAN nos 200 mil do
+            # historico a cada abertura do painel); auditoria do
+            # support filtrava operador e ordenava por id com sort
+            # extra; overview contava jogos/relatos/fila com CAST sem
+            # indice; players ordena por saldo/rating com CAST BIGINT.
+            "CREATE INDEX IF NOT EXISTS player_gifts_status_expires_cast_idx "
+            "ON player_gifts (CAST(status AS TEXT), CAST(expires_at AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS admin_audit_operator_id_cast_idx "
+            "ON admin_audit_log (CAST(operator_name AS TEXT), id DESC)",
+            "CREATE INDEX IF NOT EXISTS games_created_cast_idx "
+            "ON games (CAST(created_at AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS games_status_cast_idx "
+            "ON games (CAST(status AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS bug_reports_status_cast_idx "
+            "ON bug_reports (CAST(status AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS ranked_queue_heartbeat_cast_idx "
+            "ON ranked_queue (CAST(COALESCE(heartbeat_at, queued_at) AS TEXT))",
+            "CREATE INDEX IF NOT EXISTS users_coins_bigint_idx "
+            "ON users (CAST(coins AS BIGINT) DESC, id)",
+            "CREATE INDEX IF NOT EXISTS users_rating_bigint_idx "
+            "ON users (CAST(rating AS BIGINT) DESC, id)",
         ):
             cursor.execute("SAVEPOINT beta135_index")
             try:

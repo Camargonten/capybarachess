@@ -77,11 +77,16 @@ jobs:
           python -m pip install coverage==7.18.0 pytest==9.2.0
       # Beta 138 (500#92/#414, parcial): auditoria de vulnerabilidades
       # das dependencias pinadas + SBOM CycloneDX como artefato.
-      # CodeQL/gitleaks e pin de actions por SHA seguem abertos.
+      # Ciclo 2 (auditoria Beta 340/341): audita o LOCK (o que o
+      # Dockerfile instala em producao, com hashes), nao as diretas
+      # do requirements.txt — auditar as diretas resolvia transitivas
+      # frescas e o SBOM podia nao descrever a imagem publicada.
+      # pip-audit pinado como coverage/pytest (subir a mao, conferindo
+      # o release; o Dependabot nao enxerga pin dentro do workflow).
       - name: pip-audit + SBOM
         run: |
-          python -m pip install pip-audit
-          pip-audit -r requirements.txt \
+          python -m pip install pip-audit==2.9.0
+          pip-audit -r requirements.lock.txt \
             --format cyclonedx-json --output sbom.cdx.json
       - name: Upload SBOM
         if: always()

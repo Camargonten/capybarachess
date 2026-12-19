@@ -278,11 +278,11 @@ check(r.status_code == 409 and 'success' not in (r.get_json() or {}),
 abort_all('alice105'); abort_all('bob105')
 
 # --- 11) versão beta108 -------------------------------------------------------
-check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta335' in read('static', 'sw.js'), 'precache do SW em beta108')
+check("'0.9.0-beta.343'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta343' in read('static', 'sw.js'), 'precache do SW em beta108')
 html = read('templates', 'index.html', 'index.html')
-check('?v=beta335' in html, 'assets ?v=beta335')
-check('capybara-beta-shell-v335' in read('static', 'sw.js'), 'cache do SW v105')
+check('?v=beta343' in html, 'assets ?v=beta343')
+check('capybara-beta-shell-v343' in read('static', 'sw.js'), 'cache do SW v105')
 
 print()
 print('FALHAS:', errors if errors else 'nenhuma')

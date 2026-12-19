@@ -8,8 +8,11 @@ relógio.
 
 Obtenção: pacotes com dinheiro real ficam PRONTOS mas
 DESLIGADOS (monetização é última prioridade; ativa quando o
-Gabriel pedir, com servidor/domínio). Proposta documentada:
-R$4,90=5, R$9,90=12, R$19,90=28, R$39,90=65, R$79,90=150.
+Gabriel pedir, com servidor/domínio). Tabela do Ciclo 2
+(1 pentacoin = 100 camarcoins em R$, desconto até ~26%):
+R$4,90=5, R$9,90=11, R$19,90=24, R$39,90=52, R$79,90=110.
+Pacotes de camarcoins e a tela de preços são reconciliação
+pendente; compra segue desligada, nenhum caminho credita moeda.
 Fontes gratuitas raras, uma vez só, servidor autoridade:
 diploma lendário +2, primeiro selo Stockfish +3, primeiro
 selo Super Grande Mestre +2. Sem conversão de moeda comum
@@ -17,7 +20,7 @@ selo Super Grande Mestre +2. Sem conversão de moeda comum
 """
 
 PENTACOIN_PACKS_ENABLED = False  # desligado até o Gabriel pedir
-PENTACOIN_PACKS_BRL = {490: 5, 990: 12, 1990: 28, 3990: 65, 7990: 150}
+PENTACOIN_PACKS_BRL = {490: 5, 990: 11, 1990: 24, 3990: 52, 7990: 110}
 
 # item -> preço em pentacoin
 PENTACOIN_ITEMS = {
@@ -47,6 +50,23 @@ PENTACOIN_ITEMS = {
     # Beta 296: musica premium (precos na faixa 4-15P)
     'music_match_penta': 6,     # trilha do jogo durante a partida
     'playlist_penta': 10,       # playlist de arquivos do aparelho
+    # Ciclo 2 (contrato Beta 341): colecao brasileira de preco DUPLO --
+    # os mesmos 12 IDs tambem estao em SHOP_ITEMS
+    # (core/constants.py) na razao 90 camarcoins = 1 pentacoin.
+    # Estar aqui faz o presente do painel ser so do dono e o catalogo
+    # premium (ADM) incluir a colecao; arte/front/escolha de moeda na
+    # compra sao reconciliacao pendente com a outra frente.
+    'frame_rio': 4, 'banner_rio': 5, 'skin_rio': 6,
+    'frame_pantanal': 6, 'banner_pantanal': 7, 'skin_pantanal': 8,
+    'frame_cafe': 8, 'banner_cafe': 9, 'skin_cafe': 10,
+    'frame_carnaval': 11, 'banner_carnaval': 12, 'skin_carnaval': 13,
+    # Integracao final 4a rodada (ciclo 16 da outra frente): Festa
+    # Junina e Sakura de preco DUPLO -- mesmos IDs em SHOP_ITEMS
+    # (core/constants.py), razao 90:1. Precos aguardando
+    # confirmacao do Gabriel. Estar aqui faz o presente do painel
+    # ser so do dono/co-dono; arte/front sao reconciliacao pendente.
+    'frame_junina': 5, 'banner_junina': 6, 'skin_junina': 7,
+    'frame_sakura': 9, 'banner_sakura': 10, 'skin_sakura': 11,
 }
 
 # concessões gratuitas raras (uma vez por conta)

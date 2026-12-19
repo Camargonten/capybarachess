@@ -200,7 +200,7 @@ Implementado em `core/security.py` via `InMemoryRateLimiter` thread-safe com jan
 | 10 | CSRF | `same_origin_guard` (Origin e `Sec-Fetch-Site`) + cookie `SameSite=Lax`. |
 | 11 | Upload sem validação | Não há rota de upload de arquivo; o avatar é data-URI `png/jpeg/webp` validado, e o corpo é limitado a 2 MB. |
 | 12 | Informação em respostas | Erros genéricos em produção; `Server: Capybara`; sem stack trace. |
-| 13 | Dependências | `requirements.txt` com versões fixadas; `pip-audit` sem vulnerabilidades conhecidas (Authlib 1.9.1). Reexecute `pip-audit -r requirements.txt` periodicamente. |
+| 13 | Dependências | `requirements.txt` com versões fixadas e `requirements.lock.txt` com hashes (é o lock que o Dockerfile instala); `pip-audit` sem vulnerabilidades conhecidas (Authlib 1.9.1). Reexecute `pip-audit -r requirements.lock.txt` periodicamente — auditar o lock, não só as diretas. |
 | 14 | Tokens/sessões | Sessão assinada pelo Flask, `session.clear()` no login; o login não aceita token em URL. |
 | 15 | Rate limit | `rate_limit` por IP e rota. `ProxyFix` já está configurado para 1 proxy (`xadrez.py`); ajuste `x_for` se houver mais camadas. |
 | 16 | Arquivos sensíveis | `.gitignore` cobre `.env`, `*.db`, backups. |
@@ -217,7 +217,7 @@ Limites conhecidos: o limitador e o bloqueio de login são em memória (zerados 
 
 ## Memória e desempenho (Render grátis, 512 MB)
 - Cada Stockfish ocupa dezenas de MB: `ENGINE_SLOTS` (padrão 2, máximo 4) limita quantos rodam ao mesmo tempo e cada um usa 1 thread e 8 MB de hash.
-- O Gunicorn recicla o processo a cada ~1500 requisições (`--max-requests`), o limitador de requisições e o bloqueio de login apagam entradas antigas a cada minuto/5 minutos, e `MALLOC_ARENA_MAX=2` evita inchaço de memória por thread.
+- O Gunicorn recicla o processo a cada 10000 requisições (`--max-requests 10000 --max-requests-jitter 500`, Dockerfile/Procfile), o limitador de requisições e o bloqueio de login apagam entradas antigas a cada minuto/5 minutos, e `MALLOC_ARENA_MAX=2` evita inchaço de memória por thread.
 - O app em segundo plano pausa as consultas periódicas (`document.hidden`) para poupar o servidor.
 
 ## Persistência, Play Store e testes

@@ -1979,7 +1979,9 @@ def notifications():
         admin_gifts = conn.execute(
             "SELECT id, gift_type, item_id, amount, message, sent_by, expires_at "
             "FROM player_gifts WHERE CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending' "
-            "AND (CAST(expires_at AS TEXT) = '' OR CAST(expires_at AS TEXT) >= ?) ORDER BY id DESC LIMIT 20",
+            # Beta 342: 20 escondia presente antigo ate resgatar os
+            # novos (expirava igual); 100 alinha com a caixa paginada.
+            "AND (CAST(expires_at AS TEXT) = '' OR CAST(expires_at AS TEXT) >= ?) ORDER BY id DESC LIMIT 100",
             (username, datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M:%S')),
         ).fetchall()
         direct_challenges = _by_kind.get('direct', [])

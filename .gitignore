@@ -50,3 +50,23 @@ sbom.cdx.json
 .coverage.*
 htmlcov/
 coverage.xml
+
+# Integracao 3 (frente E/E1/E6): chave sem extensao, credencial,
+# .envrc, dump/backup e print de analise nunca vao ao repo
+.envrc
+id_rsa*
+id_ed25519*
+id_ecdsa*
+id_dsa*
+*credentials*
+token.txt
+*.crt
+*.sql
+*.dump
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+print*.png
+screenshot*
+captura*

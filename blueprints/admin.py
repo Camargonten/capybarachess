@@ -1,23 +1,37 @@
 """Blueprint administrativo e de telemetria em tempo real (Beta 334).
 
 Fornece painel separado (/admin) e endpoints de leitura/operacao restritos
-exclusivamente a contas com is_admin == 1 (via is_user_admin), alem do endpoint
+exclusivamente ao dono do ambiente ou membro ativo owner/admin da equipe,
+alem do endpoint
 autenticado POST /bug-reports para jogadores reportarem falhas diretamente.
+
+Beta 341 (auditoria do painel legado): o legado nao pode ser porta dos
+fundos do painel novo — membro da equipe (admin_users) desativado ou com
+cargo support/readonly nao ganha acesso total aqui so por ter is_admin=1
+na conta do jogo, e sessao restaurada pelo remember (sem login recente)
+nao abre telemetria nem altera bugs. Escrita de bug grava auditoria em
+admin_audit_log, como as acoes da API interna assinada.
+Beta 342 (funcao login/equipe L2): is_admin solto NAO abre mais o
+legado. So entra o dono do ambiente (ADMIN_OWNER_USER) ou membro ATIVO
+da equipe com cargo owner/admin, com login recente. Quem tinha so
+is_admin=1 perde o /admin ate ser cadastrado na equipe pelo painel.
 """
 from __future__ import annotations
 
 import datetime
 import json
+import os
+import re
 import time
 
 from flask import Blueprint, jsonify, render_template, request, session
 
-from blueprints.auth import is_user_admin
 from core.config import APP_NAME, APP_VERSION, USING_POSTGRES
-from core.constants import SHOP_ITEMS
-from core.db import get_db
+from core.constants import MISSION_DEFINITIONS, SHOP_ITEMS
+from core.db import get_db, presence_invisible_value
 from core.metrics import burst_snapshot
 from core.pentacoin import PENTACOIN_ITEMS
+from core.sanitize import as_text as _as_text, safe_int as _safe_int_base
 from core.security import get_csrf_token, rate_limit
 
 admin_bp = Blueprint('admin', __name__)
@@ -27,6 +41,26 @@ _ONLINE_WINDOW_SECONDS = 90
 _VALID_BUG_CATEGORIES = {'bug', 'clock', 'ui', 'network', 'economy', 'other'}
 _VALID_BUG_SEVERITIES = {'low', 'medium', 'high', 'critical'}
 _VALID_BUG_STATUSES = {'open', 'investigating', 'resolved', 'wontfix'}
+# Login recente (senha/Google/cadastro) de no maximo 12h: o remember-token
+# restaura sessao por dias sem provar identidade; telemetria completa e
+# escrita administrativa nao podem viver so dele (cookie roubado = painel
+# para sempre). 12h cobre o dia de trabalho sem quebrar o polling.
+_ADMIN_FRESH_AUTH_SECONDS = 12 * 3600
+# Cargos da equipe que podem usar o legado; support/readonly ficam no
+# painel novo, com os limites de la.
+_LEGACY_ALLOWED_ROLES = {'owner', 'admin'}
+# Controles/bidi em texto livre de bug: forjam leitura no painel e em log.
+_CONTROL_OR_BIDI_RE = re.compile(
+    r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u202a-\u202e\u2066-\u2069\ufeff]')
+# Segredo colado sem querer no relato (senha/token/hash) nao fica gravado
+# em claro para todo admin ler depois; so o valor apos a chave e apagado.
+_SECRET_VALUE_RE = re.compile(
+    r'(?i)\b(password|senha|token|secret|segredo|api[_-]?key|authorization)'
+    # Com ':'/'=' qualquer valor; so com espaco, valor longo (relato
+    # legitimo "password field broken" nao e mutilado).
+    r'(\s*[:=]\s*|\s+(?=[^\s,;]{12,}))([^\s,;]{4,})')
+_BEARER_RE = re.compile(r'(?i)\bbearer\s+[A-Za-z0-9._~+/=-]{8,}')
+_HASH_RE = re.compile(r'\b(?:scrypt|pbkdf2)(?::[^\s]+)+')
 
 
 def _utc_now() -> datetime.datetime:
@@ -38,9 +72,13 @@ def _iso_cutoff(seconds: int) -> str:
 
 
 def _parse_utc_ts(raw) -> datetime.datetime | None:
-    if not raw:
+    # BLOB de data decodifica; str(b'...') nunca parseava e a conta
+    # aparecia como "nunca acessou" mesmo ativa.
+    if isinstance(raw, (bytes, bytearray, memoryview)):
+        raw = bytes(raw).decode('utf-8', 'replace')
+    text = raw.strip() if isinstance(raw, str) else ''
+    if not text:
         return None
-    text = str(raw).strip()
     if not text:
         return None
     # Normaliza sufixos comuns de ISO/Postgres/SQLite
@@ -83,28 +121,135 @@ def _format_inactivity(seconds: int | None, is_online: bool) -> str:
 
 
 def _safe_int(val, default=0) -> int:
+    # Helper unico de core.sanitize: a copia local nao tratava
+    # OverflowError (limit=inf derrubava a lista com 500) nem teto de
+    # magnitude/BLOB numerico.
+    return _safe_int_base(val, default)
+
+
+def _is_admin_value(raw) -> bool:
+    """Mesma leitura saneada de is_user_admin para exibir/contar admins.
+
+    Antes a lista/contagem usava str(raw) == '1': admin gravado como
+    BLOB b'1' ou float 1.0 tinha acesso de verdade mas aparecia como
+    nao-admin (admin invisivel na propria telemetria).
+    """
+    if isinstance(raw, float):
+        return raw == 1.0
     try:
-        if val is None or isinstance(val, bool):
-            return default
-        return int(float(val))
-    except (TypeError, ValueError):
-        return default
+        return int(_as_text(raw).strip()) == 1 if isinstance(
+            raw, (bytes, bytearray, memoryview, str)) else int(raw) == 1
+    except (TypeError, ValueError, OverflowError):
+        return False
+
+
+def _clean_free_text(value: str, *, keep_newlines: bool = False) -> str:
+    """Remove controles/bidi e apaga valor de segredo colado no relato."""
+    text = _CONTROL_OR_BIDI_RE.sub('', value)
+    if not keep_newlines:
+        text = text.replace('\r', ' ').replace('\n', ' ')
+    text = _BEARER_RE.sub('Bearer [removido]', text)
+    text = _HASH_RE.sub('[hash removido]', text)
+    return _SECRET_VALUE_RE.sub(r'\1\2[removido]', text)
+
+
+def _strict_text(data: dict, field: str) -> str | None:
+    """Campo textual do cliente: ausente vira '', tipo errado vira None.
+
+    str(['a']) gravava "['a']" como titulo/nota (confusao de tipo);
+    quem chama traduz None para 400, sem interpretacao criativa.
+    """
+    value = data.get(field)
+    if value is None:
+        return ''
+    if not isinstance(value, str):
+        return None
+    return value.encode('utf-8', 'replace').decode('utf-8')
+
+
+def _owner_username() -> str:
+    # Mesmo dono da API interna (admin_api._owner_username).
+    return os.environ.get('ADMIN_OWNER_USER', '').strip() or 'Gabriel'
+
+
+def _admin_access(conn):
+    """(username, motivo_negacao). Motivo: '', 'anon', 'not_admin',
+    'team_blocked' ou 'stale_auth'.
+
+    Beta 342: so o dono do ambiente ou membro ativo owner/admin da
+    equipe (admin_users) entra; is_admin=1 fora da equipe nao e mais
+    porta paralela sem 2FA/cargo. Desativar/rebaixar no painel novo
+    revoga tambem o legado. Login recente (auth_time) continua
+    exigido: remember restaurado nao abre telemetria.
+    """
+    username = session.get('username')
+    if not isinstance(username, str) or not username:
+        return None, 'anon'
+    if username.casefold() == _owner_username().casefold():
+        # Integracao 1 (B9): membro-sombra com o nome do dono barra
+        # tambem o legado, igual a API interna (_authenticate):
+        # identidade ambigua nao entra por nenhuma das portas ate o
+        # dono remover/renomear a linha da equipe. Vale qualquer
+        # cargo/estado da sombra, como na API.
+        for row in conn.execute(
+                'SELECT username FROM admin_users').fetchall():
+            if _as_text(row['username']).casefold() == username.casefold():
+                return None, 'team_blocked'
+    else:
+        # Equipe e pequena; casefold em Python porque LOWER() do SQLite
+        # so dobra ASCII e o nick da equipe pode diferir na caixa.
+        member = None
+        for row in conn.execute(
+                'SELECT username, role, is_active FROM admin_users').fetchall():
+            if _as_text(row['username']).casefold() == username.casefold():
+                member = row
+                break
+        if member is None:
+            return None, 'not_admin'
+        role = _as_text(member['role']).strip().lower()
+        active_raw = member['is_active']
+        active_text = _as_text(active_raw).strip() if isinstance(
+            active_raw, (bytes, bytearray, memoryview, str)) \
+            else str(active_raw).strip()
+        if active_text != '1' or role not in _LEGACY_ALLOWED_ROLES:
+            return None, 'team_blocked'
+    auth_time = session.get('auth_time')
+    if isinstance(auth_time, bool) or not isinstance(auth_time, (int, float)) \
+            or not (0 <= time.time() - auth_time <= _ADMIN_FRESH_AUTH_SECONDS):
+        return None, 'stale_auth'
+    return username, ''
 
 
 def _require_admin_session(conn):
-    username = session.get('username')
-    if not username:
+    username, reason = _admin_access(conn)
+    if reason == 'anon':
         return None, (jsonify({'error': 'Entre na sua conta para continuar.'}), 401)
-    if not is_user_admin(username, conn):
+    if reason == 'stale_auth':
+        return None, (jsonify({
+            'error': 'Por segurança, entre novamente na sua conta para '
+                     'usar o painel administrativo.'}), 403)
+    if reason:
         return None, (jsonify({'error': 'Acesso restrito a administradores.'}), 403)
     return username, None
 
 
 @admin_bp.route('/admin', methods=['GET'])
+@rate_limit(max_requests=60, window_seconds=60)
 def admin_panel():
-    """Pagina separada do painel administrativo/telemetria (somente admin)."""
-    username = session.get('username')
-    if not username:
+    """Pagina separada do painel administrativo/telemetria.
+    Acesso: somente admin com login recente (ver _admin_access)."""
+    # Mesma porta das APIs: pagina negada nao entrega token CSRF nem
+    # confirma cargo; motivo so orienta o operador legitimo.
+    denied = {
+        'anon': (401, 'Entre com uma conta administrativa no jogo antes de abrir o painel.'),
+        'not_admin': (403, 'Esta conta não possui permissão de administrador.'),
+        'team_blocked': (403, 'Esta conta não possui permissão de administrador.'),
+        'stale_auth': (403, 'Por segurança, entre novamente na sua conta para usar o painel administrativo.'),
+    }
+    with get_db() as conn:
+        username, reason = _admin_access(conn)
+    if reason:
+        status, message = denied[reason]
         return render_template(
             'admin.html',
             app_name=APP_NAME,
@@ -112,19 +257,8 @@ def admin_panel():
             csrf_token='',
             admin_username='',
             access_denied=True,
-            denied_reason='Entre com uma conta administrativa no jogo antes de abrir o painel.',
-        ), 401
-    with get_db() as conn:
-        if not is_user_admin(username, conn):
-            return render_template(
-                'admin.html',
-                app_name=APP_NAME,
-                app_version=APP_VERSION,
-                csrf_token='',
-                admin_username=username,
-                access_denied=True,
-                denied_reason='Esta conta não possui permissão de administrador.',
-            ), 403
+            denied_reason=message,
+        ), status
     return render_template(
         'admin.html',
         app_name=APP_NAME,
@@ -139,7 +273,8 @@ def admin_panel():
 @admin_bp.route('/admin/api/overview', methods=['GET'])
 @rate_limit(max_requests=120, window_seconds=60)
 def admin_overview():
-    """Resumo consolidado em tempo real: usuarios, partidas, economia, bugs e saude."""
+    """Resumo consolidado em tempo real: usuarios, partidas, economia, bugs e saude.
+    Acesso: somente admin com login recente (ver _admin_access)."""
     t0 = time.monotonic()
     now = _utc_now()
     cutoff_online = _iso_cutoff(_ONLINE_WINDOW_SECONDS)
@@ -164,7 +299,7 @@ def admin_overview():
             """
             SELECT u.username, u.display_name, u.coins, u.pentacoins, u.rating,
                    u.inventory, u.last_login, u.google_sub, u.is_admin,
-                   u.presence_invisible, p.last_seen_at
+                   p.last_seen_at
             FROM users u
             LEFT JOIN user_presence p
               ON CAST(p.username AS TEXT) = CAST(u.username AS TEXT)
@@ -213,14 +348,14 @@ def admin_overview():
             total_pentacoins += penta
             if penta > 0:
                 users_with_pentacoins += 1
-            if row['google_sub']:
+            if _as_text(row['google_sub']):
                 google_linked_users += 1
-            if str(row['is_admin']).strip() == '1':
+            if _is_admin_value(row['is_admin']):
                 admin_users += 1
 
             wallets.append({
-                'username': str(row['username']),
-                'display_name': str(row['display_name'] or row['username']),
+                'username': _as_text(row['username']),
+                'display_name': _as_text(row['display_name']) or _as_text(row['username']),
                 'coins': coins,
                 'pentacoins': penta,
                 'rating': rating,
@@ -240,7 +375,7 @@ def admin_overview():
                 rating_buckets['1500+'] += 1
 
             try:
-                inv = json.loads(row['inventory'] or '[]')
+                inv = json.loads(_as_text(row['inventory']) or '[]')
                 if isinstance(inv, list):
                     seen_inv = set()
                     for item_id in inv:
@@ -305,14 +440,14 @@ def admin_overview():
         ).fetchall()
         live_games = [
             {
-                'id': str(r['id']),
-                'game_type': str(r['game_type'] or 'bot'),
-                'classic_mode': str(r['classic_mode'] or ''),
-                'white_user': str(r['white_user'] or '-'),
-                'black_user': str(r['black_user'] or '-'),
+                'id': _as_text(r['id']),
+                'game_type': _as_text(r['game_type']) or 'bot',
+                'classic_mode': _as_text(r['classic_mode']),
+                'white_user': _as_text(r['white_user']) or '-',
+                'black_user': _as_text(r['black_user']) or '-',
                 'time_control': f"{max(1, _safe_int(r['time_initial'], 180) // 60)}+{_safe_int(r['time_increment'], 0)}",
-                'status': str(r['status']),
-                'created_at': str(r['created_at'] or ''),
+                'status': _as_text(r['status']),
+                'created_at': _as_text(r['created_at']),
             }
             for r in live_rows
         ]
@@ -334,7 +469,7 @@ def admin_overview():
 
         aborts_24h = _safe_int(
             conn.execute(
-                "SELECT COUNT(*) AS c FROM game_aborts WHERE CAST(created_at AS TEXT) >= ?",
+                "SELECT COUNT(*) AS c FROM game_aborts WHERE CAST(aborted_at AS TEXT) >= ?",
                 (cutoff_24h,),
             ).fetchone()['c']
         )
@@ -363,7 +498,7 @@ def admin_overview():
             """,
             (cutoff_14d,),
         ).fetchall()
-        daily_map = {str(r['day']): (_safe_int(r['games_count']), _safe_int(r['pvp_count'])) for r in daily_rows if r['day']}
+        daily_map = {_as_text(r['day']): (_safe_int(r['games_count']), _safe_int(r['pvp_count'])) for r in daily_rows if r['day']}
         daily_series_14d = []
         for delta in range(13, -1, -1):
             day_str = (now - datetime.timedelta(days=delta)).strftime('%Y-%m-%d')
@@ -385,15 +520,21 @@ def admin_overview():
             LIMIT 8
             """
         ).fetchall()
-        mode_breakdown = [{'mode': str(r['mode_name']), 'count': _safe_int(r['cnt'])} for r in mode_rows]
+        mode_breakdown = [{'mode': _as_text(r['mode_name']), 'count': _safe_int(r['cnt'])} for r in mode_rows]
 
         # 3) Economia / Financeiro
         coins_from_games = _safe_int(
             conn.execute("SELECT COALESCE(SUM(amount), 0) AS s FROM game_coin_awards").fetchone()['s']
         )
-        coins_from_missions = _safe_int(
-            conn.execute("SELECT COALESCE(SUM(amount), 0) AS s FROM mission_awards").fetchone()['s']
-        )
+        # mission_awards nao guarda valor: soma recompensa da definicao
+        # atual por missao resgatada (SUM(amount) era coluna inexistente
+        # e derrubava o overview inteiro com 500).
+        _mission_rewards = {m.id: m.reward for m in MISSION_DEFINITIONS}
+        coins_from_missions = sum(
+            _mission_rewards.get(_safe_int(r['mission_id']), 0) * _safe_int(r['cnt'])
+            for r in conn.execute(
+                "SELECT mission_id, COUNT(*) AS cnt FROM mission_awards "
+                "GROUP BY mission_id").fetchall())
         pentacoins_granted = _safe_int(
             conn.execute("SELECT COALESCE(SUM(amount), 0) AS s FROM pentacoin_grants").fetchone()['s']
         )
@@ -425,13 +566,10 @@ def admin_overview():
             FROM bug_reports
             """
         ).fetchone()
-        msg_rep_row = conn.execute(
-            """
-            SELECT COUNT(*) AS total,
-                   SUM(CASE WHEN CAST(status AS TEXT) = 'pending' THEN 1 ELSE 0 END) AS pending_cnt
-            FROM message_reports
-            """
-        ).fetchone()
+        # message_reports nao tem coluna status (idem 500): denuncia
+        # registrada e pendente ate existir fluxo de resolucao.
+        msg_rep_total = _safe_int(conn.execute(
+            "SELECT COUNT(*) AS c FROM message_reports").fetchone()['c'])
 
         # 6) Seguranca & sessoes
         sec_rows = conn.execute(
@@ -516,8 +654,8 @@ def admin_overview():
             'bugs_investigating': _safe_int(bug_row['inv_cnt']),
             'bugs_resolved': _safe_int(bug_row['res_cnt']),
             'bugs_critical_open': _safe_int(bug_row['crit_cnt']),
-            'message_reports_total': _safe_int(msg_rep_row['total']),
-            'message_reports_pending': _safe_int(msg_rep_row['pending_cnt']),
+            'message_reports_total': msg_rep_total,
+            'message_reports_pending': msg_rep_total,
         },
         'system': {
             'app_name': APP_NAME,
@@ -529,7 +667,7 @@ def admin_overview():
             'online_cutoff_utc': cutoff_online,
             'burst': burst_snapshot(),
             'security_events_24h': [
-                {'event': str(r['ev']), 'count': _safe_int(r['cnt'])} for r in sec_rows
+                {'event': _as_text(r['ev']), 'count': _safe_int(r['cnt'])} for r in sec_rows
             ],
         },
     })
@@ -538,10 +676,12 @@ def admin_overview():
 @admin_bp.route('/admin/api/users', methods=['GET'])
 @rate_limit(max_requests=120, window_seconds=60)
 def admin_users_list():
-    """Lista detalhada de usuarios ativos e inativos com tempo exato de inatividade."""
+    """Lista detalhada de usuarios ativos e inativos com tempo exato de inatividade.
+    Acesso: somente admin com login recente (ver _admin_access)."""
     now = _utc_now()
     filter_mode = (request.args.get('filter') or 'all').strip().lower()
-    query_text = (request.args.get('q') or '').strip().lower()
+    # Busca limitada: q gigante so gastava CPU no lower()/comparacoes.
+    query_text = (request.args.get('q') or '').strip().lower()[:100]
     sort_by = (request.args.get('sort') or 'last_seen').strip().lower()
     limit = min(200, max(10, _safe_int(request.args.get('limit'), 100)))
 
@@ -571,12 +711,12 @@ def admin_users_list():
             GROUP BY player
             """
         ).fetchall()
-        games_by_user = {str(r['player']): _safe_int(r['cnt']) for r in game_counts_rows}
+        games_by_user = {_as_text(r['player']): _safe_int(r['cnt']) for r in game_counts_rows}
 
     users_out = []
     for row in rows:
-        uname = str(row['username'])
-        dname = str(row['display_name'] or uname)
+        uname = _as_text(row['username'])
+        dname = _as_text(row['display_name']) or uname
         if query_text and query_text not in uname.lower() and query_text not in dname.lower():
             continue
 
@@ -601,7 +741,8 @@ def admin_users_list():
             'username': uname,
             'display_name': dname,
             'online': is_online,
-            'invisible': str(row['presence_invisible'] or '0').strip() not in ('', '0', 'false'),
+            # Leitura unica de privacidade: 'False'/0.0/BLOB nao invertem.
+            'invisible': presence_invisible_value(row['presence_invisible']),
             'last_seen_at': last_dt.strftime('%Y-%m-%d %H:%M:%S UTC') if last_dt else '',
             'inactive_seconds': diff_sec,
             'inactive_label': _format_inactivity(diff_sec, is_online),
@@ -609,9 +750,9 @@ def admin_users_list():
             'coins': max(0, _safe_int(row['coins'], 0)),
             'pentacoins': max(0, _safe_int(row['pentacoins'], 0)),
             'games_played': games_by_user.get(uname, 0),
-            'google_linked': bool(row['google_sub']),
-            'is_admin': str(row['is_admin']).strip() == '1',
-            'country_code': str(row['country_code'] or ''),
+            'google_linked': bool(_as_text(row['google_sub'])),
+            'is_admin': _is_admin_value(row['is_admin']),
+            'country_code': _as_text(row['country_code']),
         })
 
     if sort_by == 'inactivity':
@@ -636,79 +777,106 @@ def admin_users_list():
 @admin_bp.route('/admin/api/bugs', methods=['GET'])
 @rate_limit(max_requests=120, window_seconds=60)
 def admin_bugs_list():
-    """Lista relatorios de bugs com filtros por status, severidade e busca."""
-    status_filter = (request.args.get('status') or 'all').strip().lower()
-    severity_filter = (request.args.get('severity') or 'all').strip().lower()
-    q_filter = (request.args.get('q') or '').strip().lower()
+    """Lista relatorios de bugs com filtros por status, severidade e busca.
+    Acesso: somente admin com login recente (ver _admin_access)."""
+    status_filter = (request.args.get('status') or 'all').strip().lower()[:20]
+    severity_filter = (request.args.get('severity') or 'all').strip().lower()[:20]
+    q_filter = (request.args.get('q') or '').strip().lower()[:100]
+
+    # Filtro no SQL ANTES do LIMIT: antes buscava os 200 mais novos e
+    # filtrava em Python — 200 relatos novos (spam de alts) escondiam
+    # um critico antigo de qualquer busca/filtro do painel.
+    clauses, params = [], []
+    if status_filter != 'all':
+        clauses.append(
+            "LOWER(COALESCE(NULLIF(CAST(status AS TEXT), ''), 'open')) = ?")
+        params.append(status_filter)
+    if severity_filter != 'all':
+        clauses.append(
+            "LOWER(COALESCE(NULLIF(CAST(severity AS TEXT), ''), 'medium')) = ?")
+        params.append(severity_filter)
+    if q_filter:
+        # LIKE com escape: %/_ da busca sao texto, nao curinga.
+        like = '%' + q_filter.replace('\\', '\\\\').replace(
+            '%', '\\%').replace('_', '\\_') + '%'
+        clauses.append(
+            "(LOWER(CAST(title AS TEXT)) LIKE ? ESCAPE '\\' "
+            "OR LOWER(CAST(description AS TEXT)) LIKE ? ESCAPE '\\' "
+            "OR LOWER(CAST(username AS TEXT)) LIKE ? ESCAPE '\\')")
+        params.extend([like, like, like])
+    where = (' WHERE ' + ' AND '.join(clauses)) if clauses else ''
 
     with get_db() as conn:
         _, err = _require_admin_session(conn)
         if err:
             return err
-
+        # user_agent fora da resposta: o painel nao exibe e e dado do
+        # aparelho do jogador sem necessidade operacional aqui.
         rows = conn.execute(
-            """
-            SELECT id, username, category, severity, title, description,
-                   page_context, app_version, user_agent, status,
-                   admin_notes, resolved_by, created_at, updated_at
-            FROM bug_reports
-            ORDER BY id DESC
-            LIMIT 200
-            """
+            "SELECT id, username, category, severity, title, description, "
+            "page_context, app_version, status, admin_notes, resolved_by, "
+            "created_at, updated_at FROM bug_reports" + where +
+            " ORDER BY id DESC LIMIT 200",
+            tuple(params),
         ).fetchall()
 
-    bugs = []
-    for r in rows:
-        st = str(r['status'] or 'open').lower()
-        sev = str(r['severity'] or 'medium').lower()
-        title = str(r['title'] or '')
-        desc = str(r['description'] or '')
-        uname = str(r['username'] or '')
-        if status_filter != 'all' and st != status_filter:
-            continue
-        if severity_filter != 'all' and sev != severity_filter:
-            continue
-        if q_filter and q_filter not in title.lower() and q_filter not in desc.lower() and q_filter not in uname.lower():
-            continue
-        bugs.append({
-            'id': _safe_int(r['id']),
-            'username': uname,
-            'category': str(r['category'] or 'bug'),
-            'severity': sev,
-            'title': title,
-            'description': desc,
-            'page_context': str(r['page_context'] or ''),
-            'app_version': str(r['app_version'] or ''),
-            'user_agent': str(r['user_agent'] or ''),
-            'status': st,
-            'admin_notes': str(r['admin_notes'] or ''),
-            'resolved_by': str(r['resolved_by'] or ''),
-            'created_at': str(r['created_at'] or ''),
-            'updated_at': str(r['updated_at'] or ''),
-        })
-
+    bugs = [{
+        'id': _safe_int(r['id']),
+        'username': _as_text(r['username']),
+        'category': _as_text(r['category']) or 'bug',
+        'severity': (_as_text(r['severity']) or 'medium').lower(),
+        'title': _as_text(r['title']),
+        'description': _as_text(r['description']),
+        'page_context': _as_text(r['page_context']),
+        'app_version': _as_text(r['app_version']),
+        'status': (_as_text(r['status']) or 'open').lower(),
+        'admin_notes': _as_text(r['admin_notes']),
+        'resolved_by': _as_text(r['resolved_by']),
+        'created_at': _as_text(r['created_at']),
+        'updated_at': _as_text(r['updated_at']),
+    } for r in rows]
     return jsonify({'bugs': bugs, 'total': len(bugs)})
 
 
 @admin_bp.route('/admin/api/bugs/<int:bug_id>/status', methods=['POST'])
 @rate_limit(max_requests=60, window_seconds=60)
 def admin_bug_update_status(bug_id: int):
-    """Atualiza status e notas administrativas de um relatorio de bug."""
-    data = request.get_json(silent=True) or {}
-    new_status = str(data.get('status') or '').strip().lower()
-    admin_notes = str(data.get('admin_notes') or '').strip()[:1000]
-
-    if new_status not in _VALID_BUG_STATUSES:
-        return jsonify({'error': 'Status inválido.'}), 400
-
+    """Atualiza status e notas administrativas de um relatorio de bug.
+    Acesso: somente admin com login recente (ver _admin_access); CSRF e
+    same-origin vem da guarda global (xadrez.py)."""
+    # Id fora do int64 nao existe: ligar no SQLite/Postgres era 500.
+    if bug_id > 9223372036854775807:
+        return jsonify({'error': 'Relatório não encontrado.'}), 404
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        data = {}
     with get_db() as conn:
+        # Autorizacao antes da validacao: nao-admin nao recebe oraculo
+        # de payload valido/invalido (400 x 403) desta rota.
         admin_username, err = _require_admin_session(conn)
         if err:
             return err
 
-        existing = conn.execute('SELECT id FROM bug_reports WHERE id = ?', (bug_id,)).fetchone()
+        status_raw = _strict_text(data, 'status')
+        new_status = (status_raw or '').strip().lower()
+        if status_raw is None or new_status not in _VALID_BUG_STATUSES:
+            return jsonify({'error': 'Status inválido.'}), 400
+        # admin_notes ausente preserva a nota atual (antes, mudar so o
+        # status apagava a nota); presente precisa ser texto ate 1000.
+        notes_present = 'admin_notes' in data and data.get('admin_notes') is not None
+        admin_notes = _strict_text(data, 'admin_notes') if notes_present else None
+        if notes_present and (admin_notes is None or len(admin_notes.strip()) > 1000):
+            return jsonify({'error': 'Notas devem ser texto de até 1000 caracteres.'}), 400
+        if admin_notes is not None:
+            admin_notes = _clean_free_text(admin_notes.strip(), keep_newlines=True)
+
+        existing = conn.execute(
+            'SELECT username, status, admin_notes FROM bug_reports WHERE id = ?',
+            (bug_id,)).fetchone()
         if not existing:
             return jsonify({'error': 'Relatório não encontrado.'}), 404
+        if admin_notes is None:
+            admin_notes = _as_text(existing['admin_notes'])
 
         resolved_by = admin_username if new_status in ('resolved', 'wontfix') else ''
         conn.execute(
@@ -719,38 +887,77 @@ def admin_bug_update_status(bug_id: int):
             """,
             (new_status, admin_notes, resolved_by, bug_id),
         )
+        # Auditoria na mesma transacao, como na API interna: sem ela,
+        # trocar status/nota nao deixava rastro de quem fez (e reabrir
+        # apagava resolved_by sem historico).
+        conn.execute(
+            """
+            INSERT INTO admin_audit_log (
+                operator_name, action, target_user, detail,
+                before_val, after_val, reason, ip_address, idempotency_key
+            ) VALUES (?, 'bug_status', ?, ?, ?, ?, ?, ?, '')
+            """,
+            (
+                admin_username[:50],
+                _as_text(existing['username'])[:80],
+                f"bug #{bug_id}: {_as_text(existing['status'])} -> {new_status}"[:500],
+                _as_text(existing['status'])[:300],
+                new_status[:300],
+                admin_notes[:300],
+                (request.remote_addr or '')[:64],
+            ),
+        )
         conn.commit()
 
     return jsonify({'ok': True, 'id': bug_id, 'status': new_status, 'resolved_by': resolved_by})
 
 
 @admin_bp.route('/bug-reports', methods=['POST'])
-@rate_limit(max_requests=10, window_seconds=60)
+# by_ip alem da conta: alts do mesmo endereco nao somam 10/min cada
+# para inundar a fila e empurrar relato legitimo para fora da lista.
+@rate_limit(max_requests=10, window_seconds=60, by_ip=True)
 def submit_bug_report():
-    """Permite que usuarios logados enviem relatorios de bugs para o painel."""
+    """Permite que usuarios logados enviem relatorios de bugs para o painel.
+    Acesso: logado (conta existente); CSRF/same-origin da guarda global."""
     username = session.get('username')
-    if not username:
+    if not isinstance(username, str) or not username:
         return jsonify({'error': 'Entre na sua conta para continuar.'}), 401
 
-    data = request.get_json(silent=True) or {}
-    title = str(data.get('title') or '').strip()
-    description = str(data.get('description') or '').strip()
-    category = str(data.get('category') or 'bug').strip().lower()
-    severity = str(data.get('severity') or 'medium').strip().lower()
-    page_context = str(data.get('page_context') or '').strip()[:120]
-    app_version = str(data.get('app_version') or APP_VERSION).strip()[:40]
-    user_agent = str(request.headers.get('User-Agent') or '').strip()[:240]
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        data = {}
+    fields = {name: _strict_text(data, name) for name in (
+        'title', 'description', 'category', 'severity',
+        'page_context', 'app_version')}
+    if any(value is None for value in fields.values()):
+        return jsonify({'error': 'Campos do relatório devem ser texto.'}), 400
+    title = _clean_free_text(fields['title'].strip())
+    description = _clean_free_text(fields['description'].strip(), keep_newlines=True)
+    category = (fields['category'] or 'bug').strip().lower()
+    severity = (fields['severity'] or 'medium').strip().lower()
+    page_context = _clean_free_text(fields['page_context'].strip())[:120]
+    app_version = _clean_free_text(fields['app_version'].strip() or APP_VERSION)[:40]
+    user_agent = _CONTROL_OR_BIDI_RE.sub(
+        '', request.headers.get('User-Agent') or '').strip()[:240]
 
     if len(title) < 3 or len(title) > 120:
         return jsonify({'error': 'Título do relatório deve ter entre 3 e 120 caracteres.'}), 400
     if len(description) < 5 or len(description) > 2000:
         return jsonify({'error': 'Descrição deve ter entre 5 e 2000 caracteres.'}), 400
+    # Valor desconhecido segue coagido (cliente antigo nao quebra);
+    # tipo errado ja foi recusado acima.
     if category not in _VALID_BUG_CATEGORIES:
         category = 'other'
     if severity not in _VALID_BUG_SEVERITIES:
         severity = 'medium'
 
     with get_db() as conn:
+        # Sessao de conta excluida nao grava relato orfao (corrida com
+        # a guarda global de identidade).
+        if not conn.execute(
+                'SELECT 1 FROM users WHERE CAST(username AS TEXT) = ?',
+                (username,)).fetchone():
+            return jsonify({'error': 'Entre na sua conta para continuar.'}), 401
         cursor = conn.execute(
             """
             INSERT INTO bug_reports (

@@ -160,10 +160,10 @@ check("UPDATE users SET inventory = ?, coins = ? WHERE username = ?\"" not in us
       'escrita absoluta antiga do unlock_all removida')
 
 # --- E: versão beta66 ---------------------------------------------------------
-check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('?v=beta335' in read('static', 'sw.js'), 'precache do SW em beta66')
-check('?v=beta335' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta335')
-check('capybara-beta-shell-v335' in read('static', 'sw.js'), 'cache do SW v66')
+check("'0.9.0-beta.343'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('?v=beta343' in read('static', 'sw.js'), 'precache do SW em beta66')
+check('?v=beta343' in read('templates', 'index.html', 'index.html'), 'assets ?v=beta343')
+check('capybara-beta-shell-v343' in read('static', 'sw.js'), 'cache do SW v66')
 
 print()
 if errors:

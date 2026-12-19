@@ -24,7 +24,12 @@ services:
         sync: false
       - key: REQUIRE_PERSISTENT_DB
         value: "true"
+      # Sessao e remember com vidas separadas (Beta 144): o cookie de
+      # sessao vale 30 dias; quem mantem o login por 180 dias e o
+      # remember revogavel. Nao voltar SESSION para 180.
       - key: SESSION_LIFETIME_DAYS
+        value: "30"
+      - key: REMEMBER_LIFETIME_DAYS
         value: "180"
       - key: GOOGLE_CLIENT_ID
         sync: false
@@ -32,6 +37,13 @@ services:
         sync: false
       - key: ADMIN_USERS
         sync: false
+      # Painel separado (capybara-admin): segredo das chamadas assinadas
+      # da API interna. Mesmo valor no painel; nunca no codigo.
+      # Jogo Beta 343 e painel Beta 344 sobem JUNTOS (assinatura nova).
+      - key: ADMIN_API_SECRET
+        sync: false
+      - key: ADMIN_OWNER_USER
+        value: Gabriel
       - key: ADM_PROMO_CODE
         sync: false
       - key: ALLOWED_HOSTS

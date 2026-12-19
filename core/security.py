@@ -916,6 +916,15 @@ _CONFUSABLE_MAP = {
 RESERVED_NAME_SKELETONS = frozenset({
     'admin', 'administrador', 'sistema', 'system', 'capybara',
     'conta excluída',
+    # Integracao final 4a rodada: esqueletos de equipe da outra
+    # frente (ciclos 11-16) que afetam o admin -- funcionario novo
+    # nao nasce 'suporte'/'moderador'/etc. (admin_api usa
+    # is_reserved_name) e jogador nao se cadastra com esses nicks.
+    # Regra de composto/leet/digito/plural da outra frente NAO veio:
+    # e reconciliacao do jogo, nao do painel. Conta antiga intacta.
+    'suporte', 'moderador', 'moderacao', 'moderação', 'mod',
+    'staff', 'equipe', 'oficial', 'ajuda', 'capivara', 'capivarao',
+    'capivarão',
 })
 # Prefixos reservados (bot do sistema e convidado gerado pelo servidor).
 RESERVED_NAME_PREFIXES = ('bot:', 'convidado_')

@@ -90,7 +90,7 @@ def counted(fn):
     return result, _stats['sql'], list(_stats['queries']), _stats['conn']
 
 
-check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.323')
+check("'0.9.0-beta.343'" in read('core', 'config.py'), 'APP_VERSION beta.323')
 
 a = client('club323a')   # lider do clube publico
 b = client('club323b')   # membro do publico; nao-membro do privado

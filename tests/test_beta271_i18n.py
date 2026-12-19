@@ -61,11 +61,11 @@ def bloco_ate(tpl, inicio, fim):
 def main():
     tpl = read('templates', 'index.html', 'index.html')
 
-    check("'0.9.0-beta.335'" in read('core', 'config.py'),
+    check("'0.9.0-beta.343'" in read('core', 'config.py'),
           'APP_VERSION beta.296')
-    check('capybara-beta-shell-v335' in read('static', 'sw.js'),
+    check('capybara-beta-shell-v343' in read('static', 'sw.js'),
           'SW shell-v296')
-    check('?v=beta335' in tpl, 'assets ?v=beta335 no template')
+    check('?v=beta343' in tpl, 'assets ?v=beta343 no template')
     # Fatia 32a: labels da senha completos nos +4 + guarda.
     bloco_lab = bloco_ate(tpl, 'const labels = {', 'const isVisible')
     for lang in ('zh', 'uk', 'tr', 'ar'):

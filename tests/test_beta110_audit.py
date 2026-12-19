@@ -52,8 +52,8 @@ def get(c, path):
 def sql(q, args=()):
     with get_db() as conn: return conn.execute(q, args).fetchall()
 
-check("'0.9.0-beta.335'" in read('core', 'config.py'), 'APP_VERSION beta.204')
-check('shell-v335' in read('static', 'sw.js'), 'SW v110')
+check("'0.9.0-beta.343'" in read('core', 'config.py'), 'APP_VERSION beta.204')
+check('shell-v343' in read('static', 'sw.js'), 'SW v110')
 
 # --- #165 login/cadastro não restauram pelo remember --------------------
 alice = reg('alice110')
