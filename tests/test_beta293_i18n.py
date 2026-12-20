@@ -44,10 +44,10 @@ check(len(html.encode('utf-8')) < 1400000,
 
 # contagens extraidas da 292: (page, additional, feature)
 ESPERADO = {  # re-travado ciclo 6: +4 additional; ciclo 5: +8 na additional (ciclo 4: 122+8+12+2 etc.)
-    'pt': (0, 0, 0), 'en': (317, 188, 1136), 'es': (317, 188, 1136),  # Ciclo 9: +3 additional Sakura; Ciclo 8: +3 page avisos Estudos, +3 additional Junina
-    'fr': (317, 188, 1136), 'ru': (20, 497, 1136), 'de': (20, 497, 1136),
-    'hi': (20, 497, 1136), 'zh': (22, 1598, 22), 'uk': (22, 1598, 22),
-    'tr': (22, 1598, 22), 'ar': (22, 1598, 22),
+    'pt': (0, 0, 0), 'en': (317, 188, 1142), 'es': (317, 188, 1142),  # Beta 345: +6 redesign; Ciclo 9: +3 additional Sakura; Ciclo 8: +3 page avisos Estudos, +3 additional Junina
+    'fr': (317, 188, 1142), 'ru': (20, 497, 1142), 'de': (20, 497, 1142),
+    'hi': (20, 497, 1142), 'zh': (22, 1604, 22), 'uk': (22, 1604, 22),
+    'tr': (22, 1604, 22), 'ar': (22, 1604, 22),
 }
 for lang, esperado in ESPERADO.items():
     texto = read('static', 'i18n', lang + '.js')

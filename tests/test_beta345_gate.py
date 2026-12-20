@@ -21,13 +21,13 @@ def read(*parts):
         return fh.read()
 
 
-check(APP_VERSION == '0.9.0-beta.344', f'APP_VERSION literal {APP_VERSION}')
+check(APP_VERSION == '0.9.0-beta.345', f'APP_VERSION literal {APP_VERSION}')
 sw = read('static', 'sw.js')
 check(f'capybara-beta-shell-{SW_V}' in sw, 'SW na mesma beta')
 tpl = read('templates', 'index.html', 'index.html')
 import re  # noqa: E402
 asset_betas = set(re.findall(r'\?v=beta(\d+)', tpl))
-check(asset_betas == {'344'}, f'assets todos beta344 ({asset_betas})')
+check(asset_betas == {'345'}, f'assets todos beta345 ({asset_betas})')
 
 print('\n%d falhas' % len(errors) if errors else '\nTODOS OK')
 sys.exit(1 if errors else 0)

@@ -80,9 +80,9 @@ class Ciclo12ArteTest(unittest.TestCase):
     def test_2_inventario_exato_de_cache(self):
         esperado = {
             # Mescla 344: cache uniforme beta344 (soma dos pins antigos).
-            "tpl": (HTML, {"beta344": 67}),
-            "sw": (SW, {"beta344": 26}),
-            "css": (CSS, {"beta344": 26}),
+            "tpl": (HTML, {"beta345": 68}),
+            "sw": (SW, {"beta345": 26}),
+            "css": (CSS, {"beta345": 26}),
         }
         concreto = {}
         for nome, (texto, contagem) in esperado.items():
@@ -92,7 +92,7 @@ class Ciclo12ArteTest(unittest.TestCase):
                 dict(collections.Counter(v for _a, v in tokens)),
                 contagem, nome)
             self.assertIsNone(
-                re.search(r"\?v=beta344c?\d*[^'\"\s]*\?v=", texto),
+                re.search(r"\?v=beta345c?\d*[^'\"\s]*\?v=", texto),
                 nome)
             for asset, sufixo in tokens:
                 if "${" not in asset:
@@ -103,30 +103,30 @@ class Ciclo12ArteTest(unittest.TestCase):
         # banners do SW); CSS/molduras seguem c12, skins c10 e
         # as 4 molduras penta do ciclo 11 ficam c11
         self.assertEqual(SW.count(
-            ".map(id => `/static/banners/${id}.svg?v=beta344`)"), 2)
-        self.assertIn("capybara-beta.css?v=beta344", HTML)
-        self.assertIn("'/static/capybara-beta.css?v=beta344'", SW)
-        self.assertIn("?v=beta344`;  // Ciclo 15: capas refeitas",
+            ".map(id => `/static/banners/${id}.svg?v=beta345`)"), 2)
+        self.assertIn("capybara-beta.css?v=beta345", HTML)
+        self.assertIn("'/static/capybara-beta.css?v=beta345'", SW)
+        self.assertIn("?v=beta345`;  // Ciclo 15: capas refeitas",
                       HTML)
-        self.assertIn("${safePiece}.svg?v=beta344", HTML)
-        self.assertIn("skins/${skin}/wN.svg?v=beta344", SW)
+        self.assertIn("${safePiece}.svg?v=beta345", HTML)
+        self.assertIn("skins/${skin}/wN.svg?v=beta345", SW)
         frames_css = {}
         for name, sufixo in re.findall(
                 r"frames/(frame_[a-z0-9_]+)\.svg\?v=(beta\d+)",
                 CSS):
             frames_css.setdefault(sufixo, set()).add(name)
         # Mescla 344: todas as 26 molduras no cache uniforme.
-        self.assertEqual(set(frames_css), {"beta344"})
-        self.assertEqual(len(frames_css["beta344"]), 26)
-        self.assertTrue(set(MOLDURAS_REFEITAS) <= frames_css["beta344"])
-        self.assertIn("frame_junina", frames_css["beta344"])
+        self.assertEqual(set(frames_css), {"beta345"})
+        self.assertEqual(len(frames_css["beta345"]), 26)
+        self.assertTrue(set(MOLDURAS_REFEITAS) <= frames_css["beta345"])
+        self.assertIn("frame_junina", frames_css["beta345"])
         # nao tocados seguem no sufixo deles
-        for literal in ("i18n/en.js?v=beta344",
-                        "capybara-studies.js?v=beta344",
-                        "stickers/rei.svg?v=beta344",
-                        "minerals/mineral_${id}.svg?v=beta344"):
+        for literal in ("i18n/en.js?v=beta345",
+                        "capybara-studies.js?v=beta345",
+                        "stickers/rei.svg?v=beta345",
+                        "minerals/mineral_${id}.svg?v=beta345"):
             self.assertIn(literal, HTML, literal)
-        self.assertIn("'/static/i18n/en.js?v=beta344'", SW)
+        self.assertIn("'/static/i18n/en.js?v=beta345'", SW)
         # precache nao muda de contagem nem ganha as 13 antigas
         start = SW.index("const APP_SHELL")
         shell = SW[start:SW.index("\n];", start)]

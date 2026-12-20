@@ -80,7 +80,7 @@ PW = 'senha!ciclo15'
 B = lambda text: text.encode('utf-8')  # noqa: E731
 
 check(PAYMENTS_ENABLED is False, 'compra real desligada')
-check(APP_VERSION == '0.9.0-beta.344', f'versao Beta 344 ({APP_VERSION})')
+check(APP_VERSION == '0.9.0-beta.345', f'versao Beta 345 ({APP_VERSION})')
 
 
 def client():
@@ -243,7 +243,7 @@ check(r.status_code == 200
 # Ciclo 16: c999 saiu da lista immutable — sufixo futuro/forjado
 # (acima do ciclo atual) nao ganha 7 dias; re-travado so neste
 # delta, coberto em test_ciclo16_back.
-for _v in ('beta344',):  # mescla: so o uniforme ganha immutable
+for _v in ('beta345',):  # Beta 345: so o uniforme ganha immutable
     r = get(client(), f'/static/capybara-beta.css?v={_v}')
     check(r.headers.get('Cache-Control')
           == 'public, max-age=604800, immutable',
@@ -598,8 +598,8 @@ check("let dmServerSig = '', dmServerSigKey = '';" in _tpl15
           > _dm15.index('friendAtFetch !== selectedFriend'),
       'front F8: cliente DM manda sig, unchanged nao remonta, zera troca/logout')
 check(_tpl15.count('sessionStillCurrent(') == 135  # Ciclo 16: +40 guardas P2/P3; ciclo 15: 95
-      and _tpl15.count('escapeHtml(') == 325
-      and _tpl15.count('innerHTML') == 99,
+      and _tpl15.count('escapeHtml(') == 341
+      and _tpl15.count('innerHTML') == 101,
       'front F1-F8: +16 guardas, sem escapeHtml/innerHTML novo')
 
 print(f'\n{_checks[0] - len(errors)}/{_checks[0]} checks')

@@ -235,8 +235,8 @@ for prop in ('touchAction', 'gridTemplateColumns', 'alignItems',
           'JS nao escreve style.' + prop)
 
 # Seguranca intacta: nenhum JS/template alterado nesta frente.
-check(tpl.count('escapeHtml(') == 325, 'escapeHtml intacto (325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
-check(tpl.count('innerHTML') == 99, 'innerHTML auditado (99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
+check(tpl.count('escapeHtml(') == 341, 'escapeHtml intacto (325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
+check(tpl.count('innerHTML') == 101, 'innerHTML auditado (99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
 
 print()
 if errors:

@@ -1332,36 +1332,36 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
 .frame-wrap::after { content: ""; position: absolute; inset: -7%;
   pointer-events: none; z-index: var(--z-local-raised); }
 .frame-wrap > img { border-radius: 9999px; }
-.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta344') center / contain no-repeat; }
-.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta345') center / contain no-repeat; }
 /* Ciclo 8 (arte): Festa Junina — bandeirinhas, milho e fogueira. */
 .frame-frame_junina { box-shadow: 0 0 16px 5px rgba(245,158,11,.55); }
-.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta345') center / contain no-repeat; }
 /* Ciclo 9 (arte): Sakura — galho de cerejeira e ponte vermelha. */
 .frame-frame_sakura { box-shadow: 0 0 16px 5px rgba(244,114,182,.5); }
-.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta344') center / contain no-repeat; }
+.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta345') center / contain no-repeat; }
 
 /* Ciclo 6: painel de adesivos da guerra em overlay acima do
    input (nao empurra o input no celular). */
@@ -1563,10 +1563,12 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
   color: #451a03;
 }
 .diploma-btn--pin.is-pinned {
-  border-color: #451a03;
-  background: #451a03;
-  color: #fef3c7;
+  /* Desfixar visivel: menta escuro sobre o pergaminho claro. */
+  border-color: #064e3b;
+  background: #065f46;
+  color: #ecfdf5;
 }
+.diploma-btn { display: inline-flex; align-items: center; gap: 6px; justify-content: center; }
 @media (max-width: 380px) {
   .diploma-scroll { padding: 14px 12px 12px; }
   .diploma-scroll__title { font-size: 16px; }
@@ -1607,3 +1609,431 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
 .top-3 { top: 0.75rem; }
 .z-50 { z-index: var(--z-session-banner); }
 .border-amber-500\/70 { border-color: rgba(245, 158, 11, 0.7); }
+
+/* ============================================================
+   Beta 345 (redesign): Missoes, Conquistas>Titulos, Vitrine.
+   Cor = estado: dourado coletavel, menta feito, azul-rio
+   diario, cinza-esverdeado bloqueado legivel. Mobile primeiro,
+   alvos >= 44px, animacao so transform/opacity (o bloco global
+   de prefers-reduced-motion ja encurta tudo).
+   ============================================================ */
+.rd-icon { width: 22px; height: 22px; }
+.rd-status-icon { width: 16px; height: 16px; flex: none; }
+.rd-coin { width: 18px; height: 18px; flex: none; }
+.rd-coin--lg { width: 24px; height: 24px; }
+
+/* ---------- Missoes: grade ---------- */
+/* Beta 345 (juiz): uma coluna de secoes, pagina rola uma vez —
+   sem coluna de concluidas vazia e sem scroll interno duplo.
+   No PC os cards usam a largura em 2 colunas; concluidas
+   recolhidas/compactas em qualquer largura. */
+.rd-missions-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+@media (min-width: 1024px) {
+  #missions-daily-list, #missions-list, #missions-done-list {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px; align-items: start;
+  }
+}
+.rd-section-head {
+  display: flex; align-items: center; gap: 8px; min-height: 44px;
+  margin: 0 0 8px; font-size: .95rem; font-weight: 800; color: #f8d682;
+}
+.rd-section-head--daily { color: #7dd3fc; }
+.rd-section-head--done { color: #6ee7b7; }
+.rd-section-icon { width: 20px; height: 20px; flex: none; }
+.rd-count {
+  min-width: 24px; padding: 1px 7px; border-radius: 999px; text-align: center;
+  background: rgba(246, 240, 223, .1); border: 1px solid var(--beta-border);
+  color: #e2e8f0; font-size: .75rem; font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.rd-count:empty { display: none; }
+/* Concluidas recolhida (toque no cabecalho abre) em qualquer
+   largura — nada de coluna vazia ocupando o desktop. */
+.rd-done-toggle {
+  width: 100%; background: none; border: 0; padding: 0; cursor: pointer;
+  text-align: start; font: inherit;
+}
+.rd-done-chevron { width: 18px; height: 18px; margin-inline-start: auto; flex: none;
+  transition: transform .2s ease; }
+.rd-missions-col--done.is-open .rd-done-chevron { transform: rotate(180deg); }
+.rd-missions-col--done:not(.is-open) .rd-done-list { display: none; }
+
+/* Coletar tudo: heroi ambar so quando ha recompensa */
+.rd-claim-all {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 52px; border: 1px solid #b45309; border-radius: 14px;
+  background: linear-gradient(180deg, #fbbf24, #f59e0b 55%, #d97706);
+  color: #451a03; font-size: .95rem; font-weight: 900;
+  box-shadow: 0 8px 22px rgba(245, 158, 11, .35);
+  transition: transform .15s ease, opacity .15s ease;
+}
+.rd-claim-all:active { transform: scale(.985); }
+.rd-claim-all.hidden { display: none; }
+.rd-nothing {
+  display: flex; align-items: center; gap: 8px; margin: 0;
+  padding: 10px 12px; border-radius: 12px; font-size: .85rem;
+  font-weight: 700; color: #6ee7b7;
+  background: rgba(52, 211, 153, .1);
+  border: 1px solid rgba(52, 211, 153, .35);
+}
+.rd-nothing.hidden { display: none; }
+
+/* ---------- Missoes: card ---------- */
+.rd-mission {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 11px 12px; border-radius: 14px; min-width: 0;
+  background: rgba(10, 22, 17, .62);
+  border: 1px solid var(--beta-border);
+  color: #e7f0e9;
+}
+.rd-mission.is-ready {
+  border-color: rgba(232, 174, 62, .85);
+  background: linear-gradient(160deg, rgba(120, 72, 8, .38), rgba(10, 22, 17, .72));
+  box-shadow: 0 0 0 1px rgba(232, 174, 62, .35), 0 8px 20px rgba(0, 0, 0, .35);
+}
+/* Beta 345 (juiz): pronta p/ resgatar = ambar, diaria ou comum.
+   Azul fica so no progresso da diaria e no cabecalho da secao. */
+.rd-mission.is-done { opacity: .72; }
+.rd-mission-icon {
+  flex: none; display: flex; align-items: center; justify-content: center;
+  width: 42px; height: 42px; border-radius: 12px;
+  background: rgba(232, 174, 62, .14); color: #f8d682;
+  border: 1px solid rgba(232, 174, 62, .35);
+}
+.rd-mission.is-daily:not(.is-ready):not(.is-done) .rd-mission-icon {
+  background: rgba(56, 189, 248, .14); color: #7dd3fc;
+  border-color: rgba(56, 189, 248, .4);
+}
+.rd-mission.is-done .rd-mission-icon {
+  background: rgba(52, 211, 153, .12); color: #6ee7b7;
+  border-color: rgba(52, 211, 153, .35);
+}
+.rd-mission-main { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.rd-mission-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rd-mission-progress { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rd-mission-top {
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 10px; min-width: 0;
+}
+.rd-mission-title {
+  flex: 1 1 150px; min-width: 0; font-size: .92rem; font-weight: 800;
+  line-height: 1.3; overflow-wrap: anywhere;
+}
+.rd-reward {
+  flex: none; display: inline-flex; align-items: center; gap: 5px;
+  color: #fcd34d; font-size: .82rem; font-weight: 900; white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.rd-mission-note { color: var(--beta-muted); font-size: .78rem; line-height: 1.35; }
+.rd-mission-meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px;
+  color: var(--beta-muted); font-size: .78rem;
+}
+.rd-difficulty {
+  padding: 2px 9px; border-radius: 999px; font-weight: 800; font-size: .72rem;
+  border: 1px solid currentColor;
+}
+.rd-difficulty.is-easy { color: #6ee7b7; background: rgba(52, 211, 153, .12); }
+.rd-difficulty.is-medium { color: #fbbf24; background: rgba(245, 158, 11, .13); }
+.rd-difficulty.is-hard { color: #fda4af; background: rgba(251, 113, 133, .13); }
+.rd-mission-remaining { color: #fcd34d; font-weight: 800; }
+.rd-mission-fraction {
+  flex: none; font-size: .78rem; font-weight: 800; color: #cbd5e1;
+  font-variant-numeric: tabular-nums;
+}
+.rd-mission-item { font-size: .72rem; }
+.rd-claim-btn {
+  flex: none; align-self: center; margin-inline-start: auto; min-height: 44px; min-width: 44px;
+  padding: 10px 14px; border-radius: 12px; border: 1px solid #b45309;
+  background: linear-gradient(180deg, #fbbf24, #d97706);
+  color: #451a03; font-size: .85rem; font-weight: 900; cursor: pointer;
+  transition: transform .15s ease, opacity .15s ease;
+}
+.rd-claim-btn:active { transform: scale(.97); }
+.rd-claim-btn:disabled { opacity: .55; cursor: wait; }
+.rd-mission-claimed {
+  flex: none; align-self: center; margin-inline-start: auto; display: inline-flex; align-items: center; gap: 5px;
+  color: #6ee7b7; font-size: .8rem; font-weight: 800; white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .rd-mission { gap: 10px; padding: 11px; }
+  .rd-mission-icon { width: 38px; height: 38px; }
+  .rd-claim-btn { padding: 10px 11px; }
+}
+/* Barra de progresso: gradiente, brilho e ponta luminosa.
+   A largura anima por transform (scaleX), sem layout. */
+.rd-mission .beta-mission-bar {
+  /* Barra na largura total da linha de progresso, fracao ao lado. */
+  position: relative; display: block; flex: 1 1 auto; width: auto;
+  min-width: 0; height: 8px;
+  background: rgba(246, 240, 223, .12); overflow: visible;
+}
+.rd-mission .beta-mission-bar > span {
+  position: relative; border-radius: inherit;
+  background: linear-gradient(90deg, #d97706, #f59e0b 60%, #fcd34d);
+  box-shadow: 0 0 8px rgba(245, 158, 11, .55);
+  transition: transform .6s ease;
+}
+.rd-mission .beta-mission-bar > span::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .45), rgba(255, 255, 255, 0) 55%);
+}
+.rd-mission .beta-mission-bar--daily > span {
+  background: linear-gradient(90deg, #0284c7, #38bdf8 60%, #bae6fd);
+  box-shadow: 0 0 8px rgba(56, 189, 248, .55);
+}
+.rd-mission .beta-mission-bar--done > span {
+  background: linear-gradient(90deg, #059669, #34d399 60%, #a7f3d0);
+  box-shadow: 0 0 8px rgba(52, 211, 153, .45);
+}
+
+/* ---------- Conquistas: abas ---------- */
+.rd-tab {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 48px;
+}
+.rd-tab-icon { width: 18px; height: 18px; flex: none; }
+
+/* ---------- Titulos: medalha e card ---------- */
+.rd-medal {
+  position: relative; flex: none; display: inline-flex;
+  width: 56px; height: 56px; border-radius: 999px; padding: 3px;
+  background: #8a5a2b; box-sizing: border-box;
+}
+.rd-medal img {
+  width: 100%; height: 100%; border-radius: 999px; object-fit: cover;
+  background: #16241d; display: block;
+}
+.rd-medal--bronze { background: linear-gradient(145deg, #e0a266, #8a5a2b 60%, #6b4423); }
+.rd-medal--prata { background: linear-gradient(145deg, #f1f5f9, #94a3b8 60%, #64748b); }
+.rd-medal--ouro { background: linear-gradient(145deg, #fde68a, #e8ae3e 55%, #b45309); }
+.rd-medal--epico { background: linear-gradient(145deg, #d8b4fe, #9333ea 60%, #6b21a8); }
+.rd-medal--lendario {
+  background: linear-gradient(145deg, #fde68a, #f59e0b 35%, #ec4899 75%, #38bdf8);
+  box-shadow: 0 0 14px rgba(245, 158, 11, .5);
+}
+.rd-medal--comum { background: linear-gradient(145deg, #cbd5e1, #64748b); }
+.rd-medal--raro { background: linear-gradient(145deg, #bae6fd, #0284c7); }
+.rd-medal.is-locked img { filter: grayscale(.55) brightness(.82); }
+.rd-medal-lock {
+  position: absolute; inset-inline-end: -3px; bottom: -3px;
+  display: flex; align-items: center; justify-content: center;
+  width: 21px; height: 21px; border-radius: 999px;
+  background: #1c2b23; color: #cbd5e1;
+  border: 1.5px solid rgba(246, 240, 223, .4);
+}
+.rd-medal-lock-icon { width: 12px; height: 12px; }
+.rd-medal--sm { width: 46px; height: 46px; }
+.rd-medal--diploma {
+  align-items: center; justify-content: center; color: #451a03;
+  background: linear-gradient(160deg, #fdf3d8, #e8cf96);
+}
+.rd-medal--diploma .diploma-scroll__svg { width: 26px; height: 26px; }
+@media (max-width: 639px) {
+  .rd-medal { width: 56px; height: 56px; }
+  .rd-medal--sm { width: 46px; height: 46px; }
+  .rd-title-card { padding: 11px; gap: 11px; }
+}
+.rd-titles-grid { align-items: stretch; }
+.rd-title-card {
+  display: flex; align-items: flex-start; gap: 13px; min-width: 0;
+  padding: 13px; border-radius: 16px;
+  background: rgba(10, 22, 17, .62);
+  border: 1px solid var(--beta-border); color: #e7f0e9;
+}
+.rd-title-card.is-unlocked {
+  border-color: rgba(232, 174, 62, .65);
+  background: linear-gradient(160deg, rgba(232, 174, 62, .2), rgba(10, 22, 17, .68) 62%);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .32);
+}
+.rd-title-card.is-locked { color: #b9c8bd; }
+.rd-title-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.rd-title-name { font-size: .98rem; font-weight: 900; line-height: 1.25; overflow-wrap: anywhere; }
+.rd-title-top { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.rd-title-top .rd-title-name { flex: 1 1 auto; min-width: 0; }
+.rd-title-top .rd-rarity { flex: none; }
+.rd-title-desc {
+  font-size: .83rem; line-height: 1.4; color: var(--beta-muted);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical;
+  overflow: hidden; overflow-wrap: anywhere;
+}
+.rd-title-card.is-unlocked .rd-title-desc { color: #d7e5da; }
+.rd-title-foot {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 6px;
+}
+.rd-title-status {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: .78rem; font-weight: 800; color: var(--beta-muted);
+}
+.rd-title-status.is-unlocked {
+  /* Selo pequeno, sem pilula dourada competindo com o botao. */
+  padding: 1px 7px; border-radius: 999px; color: #6ee7b7;
+  background: rgba(52, 211, 153, .12); font-size: .72rem;
+  border: 1px solid rgba(52, 211, 153, .45);
+}
+.rd-title-foot .rd-pin-btn { margin-inline-start: auto; }
+.rd-pips { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.rd-pip {
+  width: 11px; height: 11px; border-radius: 999px; flex: none;
+  border: 1.5px solid rgba(246, 240, 223, .45);
+  background: rgba(246, 240, 223, .08);
+}
+.rd-pip.is-on {
+  background: #34d399; border-color: #34d399;
+  box-shadow: 0 0 7px rgba(52, 211, 153, .65);
+}
+.rd-pips-label { font-size: .78rem; font-weight: 700; color: var(--beta-muted); }
+.rd-next-title {
+  grid-column: 1 / -1; display: flex; flex-direction: column; gap: 4px;
+  padding: 10px 12px; border-radius: 16px;
+  border: 1.5px solid rgba(232, 174, 62, .8);
+  background: linear-gradient(160deg, rgba(232, 174, 62, .16), rgba(10, 22, 17, .55) 65%);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .38);
+}
+.rd-next-title .rd-title-card { border: 0; background: transparent; box-shadow: none; padding: 2px; }
+.rd-next-title-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  color: #fcd34d; font-size: .78rem; font-weight: 900;
+  letter-spacing: .06em; text-transform: uppercase;
+}
+/* Fixar secundario: contorno ambar, sem laranja cheio em todo card. */
+.rd-pin-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; min-width: 44px; padding: 8px 12px; border-radius: 11px;
+  border: 1.5px solid rgba(245, 158, 11, .75); cursor: pointer;
+  background: rgba(245, 158, 11, .08);
+  color: #fcd34d; font-size: .8rem; font-weight: 900;
+  transition: transform .15s ease, opacity .15s ease;
+}
+.rd-pin-btn:active { transform: scale(.97); }
+.rd-pin-btn.is-pinned {
+  border-color: rgba(52, 211, 153, .7);
+  background: rgba(52, 211, 153, .16); color: #6ee7b7;
+}
+.rd-pin-btn:disabled {
+  border-color: var(--beta-border); background: rgba(246, 240, 223, .07);
+  color: var(--beta-muted); cursor: not-allowed;
+}
+
+/* ---------- Vitrine: prateleira e cartas ---------- */
+.rd-shelf-head {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 12px;
+}
+.rd-shelf-count { color: #fcd34d; font-size: .95rem; font-weight: 900; }
+.rd-shelf-hint { color: var(--beta-muted); font-size: .8rem; }
+.rd-shelf {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  padding: 14px 12px 12px; border-radius: 18px;
+  background: linear-gradient(180deg, rgba(232, 174, 62, .1), rgba(10, 22, 17, .6) 45%);
+  border: 1px solid rgba(232, 174, 62, .4);
+  box-shadow: inset 0 -14px 0 -6px rgba(138, 90, 43, .55), 0 10px 24px rgba(0, 0, 0, .35);
+}
+.rd-shelf:has(.rd-niche:nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rd-niche {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  gap: 6px; min-height: 118px; padding: 12px 6px 10px; text-align: center;
+  border-radius: 14px; min-width: 0;
+}
+.rd-niche.is-full {
+  background: rgba(10, 22, 17, .55);
+  border: 1px solid rgba(232, 174, 62, .5);
+}
+.rd-niche.is-empty {
+  border: 1.5px dashed rgba(157, 179, 168, .45);
+  color: var(--beta-muted);
+}
+.rd-niche-silhouette {
+  display: flex; align-items: center; justify-content: center;
+  width: 46px; height: 46px; border-radius: 999px;
+  border: 1.5px dashed rgba(157, 179, 168, .5);
+  color: rgba(157, 179, 168, .75);
+}
+.rd-niche-icon { width: 22px; height: 22px; }
+.rd-niche-name {
+  font-size: .78rem; font-weight: 800; line-height: 1.3; color: #e7f0e9;
+  overflow-wrap: break-word;
+}
+.rd-niche.is-empty .rd-niche-name { color: var(--beta-muted); font-weight: 700; }
+.rd-rarity {
+  font-size: .7rem; font-weight: 900; letter-spacing: .05em;
+  text-transform: uppercase; color: #9db8a6;
+}
+.rd-rarity--comum { color: #9db8a6; }
+.rd-rarity--raro { color: #7dd3fc; }
+.rd-rarity--epico { color: #c4b5fd; }
+.rd-rarity--lendario {
+  background: linear-gradient(90deg, #fde68a, #f59e0b 40%, #ec4899 75%, #38bdf8);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.rd-rarity-card--comum { border-color: rgba(157, 184, 166, .45); }
+.rd-rarity-card--raro { border-color: rgba(56, 189, 248, .55); }
+.rd-rarity-card--epico { border-color: rgba(167, 139, 250, .6); }
+.rd-rarity-card--lendario {
+  border-color: rgba(245, 158, 11, .8);
+  box-shadow: 0 0 0 1px rgba(236, 72, 153, .35), 0 8px 20px rgba(0, 0, 0, .35);
+}
+.rd-niche.is-full.rd-rarity-card--comum { border-color: rgba(157, 184, 166, .5); }
+.rd-niche.is-full.rd-rarity-card--raro { border-color: rgba(56, 189, 248, .6); }
+.rd-niche.is-full.rd-rarity-card--epico { border-color: rgba(167, 139, 250, .65); }
+.rd-niche.is-full.rd-rarity-card--lendario { border-color: rgba(245, 158, 11, .85); }
+.rd-showcase-empty {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 10px 12px 4px; text-align: center;
+  color: var(--beta-muted); font-size: .88rem; line-height: 1.45;
+}
+.rd-showcase-empty img { width: 92px; height: 92px; opacity: .95; }
+.rd-showcase-empty p { margin: 0; max-width: 34ch; }
+.rd-showcase-grid {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px;
+}
+@media (min-width: 640px) {
+  .rd-showcase-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.rd-showcase-card {
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+  padding: 11px 12px; border-radius: 15px;
+  background: rgba(10, 22, 17, .62);
+  border: 1px solid var(--beta-border); color: #e7f0e9;
+}
+.rd-showcase-card.is-pinned {
+  border-color: rgba(52, 211, 153, .65);
+  background: linear-gradient(160deg, rgba(52, 211, 153, .14), rgba(10, 22, 17, .65) 65%);
+}
+.rd-showcase-card-body {
+  flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px;
+}
+.rd-showcase-card-name {
+  font-size: .9rem; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere;
+}
+.rd-showcase-card-sub { font-size: .75rem; font-weight: 700; color: var(--beta-muted); }
+.rd-showcase-actions {
+  flex: none; display: flex; flex-direction: column; align-items: stretch;
+  gap: 8px; margin-inline-start: auto;
+}
+.rd-showcase-claim {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  margin-inline-start: 0; white-space: nowrap;
+}
+@media (max-width: 639px) {
+  /* Titulo conquistado numa linha so: selo pequeno + Fixar menor. */
+  .rd-title-foot { flex-wrap: nowrap; }
+  .rd-title-status.is-unlocked { white-space: nowrap; }
+  .rd-title-foot .rd-pin-btn {
+    flex: 1 1 auto; min-width: 0; padding: 8px 6px; font-size: .74rem;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 420px) {
+  .rd-showcase-card { gap: 10px; padding: 10px; }
+  .rd-showcase-card-name { font-size: .88rem; overflow-wrap: normal; }
+  .rd-showcase-card-sub { display: block; overflow-wrap: anywhere; }
+  .rd-showcase-actions { max-width: 48%; }
+  .rd-showcase-actions .rd-pin-btn, .rd-showcase-actions .rd-claim-btn {
+    padding: 8px 10px; font-size: .78rem; white-space: normal; text-align: center;
+    line-height: 1.15;
+  }
+}
+@media (min-width: 640px) {
+  /* Proximo titulo compacto: meia coluna, grade flui ao lado. */
+  .rd-next-title { grid-column: auto; }
+}

@@ -85,7 +85,7 @@ scripts.forEach(code=>{new Function(code)});
 let fails=0;const ok=(c,l)=>{console.log((c?'ok   ':'FALHA')+' [node] '+l);if(!c)fails++};
 ok(scripts.length>=1,'inline sintaxe ok');
 const counts=['en','es','fr','ru','de','hi'].map(l=>{const sb={window:{}};require('vm').runInNewContext(require('fs').readFileSync('static/i18n/'+l+'.js','utf8'),sb);return Object.keys(sb.window.__capybaraI18n[l].feature).length;});
-ok(counts.every(c=>c===1136),'feature 1136 chaves nos 6 idiomas (Beta 298: desafio/link)');
+ok(counts.every(c=>c===1142),'feature 1142 chaves nos 6 idiomas (Beta 345: +6 redesign; Beta 298: desafio/link)');
 // dados dos gambitos carregam e ideias nao caem mais para EN
 global.window={}; require('./static/capybara-gambits.js');
 const G=window.CAPYBARA_GAMBITS;

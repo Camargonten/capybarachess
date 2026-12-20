@@ -87,7 +87,7 @@ eval(html.slice(start,end)+';globalThis.__post=postProfileSettings;');
      'settings enviados na ordem dos cliques');
   // traducoes beta118 presentes nos 6 idiomas alem do PT
   const counts=['en','es','fr','ru','de','hi'].map(l=>{const sb={window:{}};require('vm').runInNewContext(require('fs').readFileSync('static/i18n/'+l+'.js','utf8'),sb);return Object.keys(sb.window.__capybaraI18n[l].feature).length;});
-  ok(counts.every(c=>c===1136),'feature 1136 chaves nos 6 idiomas (Beta 298: desafio/link)');
+  ok(counts.every(c=>c===1142),'feature 1142 chaves nos 6 idiomas (Beta 345: +6 redesign; Beta 298: desafio/link)');
   process.exit(fails?1:0);
 })();
 """

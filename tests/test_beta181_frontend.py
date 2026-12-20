@@ -181,12 +181,12 @@ def regras_com(texto, seletor_exato, ctx):
 # --- 1. Fatoracoes -----------------------------------------------
 M767 = ('@media (max-width: 767px)',)
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 714, '714 regras (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40 molduras/sticker-guerra -gemea; Ciclo 5: grade/selects/disabled) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
+check(total == 861, '861 regras (Beta 345: +147 redesign; antes 714 (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40 molduras/sticker-guerra -gemea; Ciclo 5: grade/selects/disabled) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290) nas 4 fontes (achou %d)' % total)
 total_decls = sum(len(decls(r[2])) for _nome, texto in fontes
                   for r in parse(texto))
-check(total_decls == 1834,  # Ciclo 9: +2 declaracoes moldura Sakura; Ciclo 8: +2 Junina
+check(total_decls == 2384,  # Ciclo 9: +2 declaracoes moldura Sakura; Ciclo 8: +2 Junina
         # Beta 298: game-screen/pos-jogo  # Beta 297: rolagem rank  # Beta 290: idioma mobile + pos-jogo tablet + queda + Ouvir
-      '1834 declaracoes (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +5 c/ token faixa; Ciclo 6: -14 c/ max-h-40 borda/outline molduras fora +overlay; Ciclo 5: +z-ban/grade/botoes/selects/disabled -clip) textuais (Beta 298) (achou %d)' % total_decls)
+      '2384 declaracoes (Beta 345: +550 redesign; antes 1834 (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +5 c/ token faixa; Ciclo 6: -14 c/ max-h-40 borda/outline molduras fora +overlay; Ciclo 5: +z-ban/grade/botoes/selects/disabled -clip) textuais (Beta 298) (achou %d)' % total_decls)
 for texto, sel, n in (
         (css, '.bot-card, .study-theme-card, .study-gambit-card', 8),
         (css, '.study-gambits-card, .gambit-guide', 3),
@@ -350,6 +350,16 @@ PINADAS = {
         '#replay-move-badge.hidden, #replay-best-arrow.hidden, '
         '#beta-immersion #beta-material:empty',
         '#illegal-warning:empty, #match-result-banner:empty',
+        # Beta 345: gemeas do redesign (corpos identicos de proposito)
+        '.diploma-btn:disabled', '.gambit-variant-chip:active',
+        '.rd-claim-all.hidden', '.rd-claim-btn:active',
+        '.rd-claim-btn:disabled', '.rd-coin', '.rd-count:empty',
+        '.rd-icon', '.rd-mission-body',
+        '.rd-missions-col--done:not(.is-open) .rd-done-list',
+        '.rd-niche-icon', '.rd-nothing.hidden',
+        '.rd-pin-btn:active', '.rd-rarity--raro',
+        '.rd-section-head--daily', '.rd-tab-icon', '.rd-title-body',
+        '.rd-title-top .rd-rarity',
                                         ],
     ('beta', RM): [
         '.camargo-guide-svg .camargo-upper, '
@@ -548,9 +558,10 @@ for attr in ('maxlength', 'rows'):
 for attr in ('width', 'height'):
     vals = [v for v in re.findall(
         r'(?<![-\w])%s="([^"]*)"' % attr, html) if '${' not in v]
-    check(len(vals) >= 20
-          and all(v.isdigit() and int(v) > 0 for v in vals),
-          '%s inteiro positivo (%s)' % (attr, vals))
+    check(len(vals) >= 20  # Beta 345: height=9.5 do icone SVG cadeado (decimal valido em SVG)
+          and all(re.fullmatch(r'\d+(\.\d+)?', v) and float(v) > 0
+                  for v in vals),
+          '%s numerico positivo (%s)' % (attr, vals))
 pares_min_max = []
 for t, a in todas:
     if t != 'input':
@@ -599,9 +610,9 @@ check(len(data_nomes) >= 50 and all(
 check(tpl.count('escapeHtml(') > 200,
       'escapeHtml presente (%d usos)' % tpl.count('escapeHtml('))
 ids_lista = re.findall(r' id="([^"]+)"', tpl)
-check(len(ids_lista) == 597  # Ciclo 13: +club-utilities-wrap  # Beta 298: faixa do link  # Beta 296: +playlist
+check(len(ids_lista) == 603  # Ciclo 13: +club-utilities-wrap  # Beta 298: faixa do link  # Beta 296: +playlist
       and len(ids_lista) == len(set(ids_lista)),
-      '597 IDs no index.html (Ciclo 13: +1 painel adiado; Ciclo 6: +5 guerra/Google), sem duplicar (achou %d)'
+      '603 IDs no index.html (Beta 345: +6 redesign; Ciclo 13: +1 painel adiado; Ciclo 6: +5 guerra/Google), sem duplicar (achou %d)'
       % len(ids_lista))
 
 print()

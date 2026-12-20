@@ -158,7 +158,7 @@ def regras_com(texto, seletor_exato):
 
 # --- 1. Fusoes: uma regra so, gemeo avulso fora ---------------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 714, '714 regras (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40; Ciclo 4: CSS morto do tutorial/setas fora, animate-fade-in dentro; era 686) nas 4 fontes (achou %d)' % total)
+check(total == 861, '861 regras (Beta 345: +147 redesign; antes 714 (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40; Ciclo 4: CSS morto do tutorial/setas fora, animate-fade-in dentro; era 686) nas 4 fontes (achou %d)' % total)
 for texto, sel in (
         (css, '#replay-sheet, #replay-moves'),):  # Ciclo 4: fusao do tutorial saiu com a tela morta
     check(len([r for r in regras_com(texto, sel) if r[0] == ()]) == 1,
@@ -280,6 +280,16 @@ PINADAS = {
         '#replay-move-badge.hidden, #replay-best-arrow.hidden, '
         '#beta-immersion #beta-material:empty',
         '#illegal-warning:empty, #match-result-banner:empty',
+        # Beta 345: gemeas do redesign (corpos identicos de proposito)
+        '.diploma-btn:disabled', '.gambit-variant-chip:active',
+        '.rd-claim-all.hidden', '.rd-claim-btn:active',
+        '.rd-claim-btn:disabled', '.rd-coin', '.rd-count:empty',
+        '.rd-icon', '.rd-mission-body',
+        '.rd-missions-col--done:not(.is-open) .rd-done-list',
+        '.rd-niche-icon', '.rd-nothing.hidden',
+        '.rd-pin-btn:active', '.rd-rarity--raro',
+        '.rd-section-head--daily', '.rd-tab-icon', '.rd-title-body',
+        '.rd-title-top .rd-rarity',
                                 # Beta 186: setas/amarelo/scale fundidos no beta.css (300#292).
                 ],
     ('beta', RM): [
@@ -344,6 +354,7 @@ ENUM = {
     'display': {'none', 'block', 'inline', 'inline-block',
                 'flex', 'inline-flex', 'grid', 'inline-grid',
                 'contents', 'flow-root', 'table', 'table-row',
+                '-webkit-box',  # Beta 345: line-clamp dos titulos
                 'table-cell', 'list-item'},
     'position': {'static', 'relative', 'absolute', 'fixed',
                  'sticky'},

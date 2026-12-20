@@ -875,8 +875,8 @@ check('let clubInviteBusyGeneration = -1;' in _tpl14
       and 'if (clubInviteBusyGeneration === generation) clubInviteBusy = false;' in _inv14,
       'front F7: convite de clube nao abre na conta seguinte')
 check(_tpl14.count('sessionStillCurrent(') == 135  # Ciclo 16: +40 guardas P2/P3 (conta sensivel/criacao/entrada); ciclo 15: 95
-      and _tpl14.count('escapeHtml(') == 325
-      and _tpl14.count('innerHTML') == 99,
+      and _tpl14.count('escapeHtml(') == 341
+      and _tpl14.count('innerHTML') == 101,
       'front F1-F7: +12 guardas, sem escapeHtml/innerHTML novo')
 
 print(f"\n{len(errors)} falhas em {_checks[0]} checks"

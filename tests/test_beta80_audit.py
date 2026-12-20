@@ -278,7 +278,7 @@ check ('club-search-input'in walker_ids and 'game-chat-input'in walker_ids
 and 'new-club-password'in walker_ids ,
 'placeholders de clubes/conta/chat no walker')
 check ("localizeStaticPhrase('Acessar')"in html
-and "emptyStateHtml('/static/empty/empty_procurando.svg?v=beta344', 'Nenhum clube encontrado."in html
+and "emptyStateHtml('/static/empty/empty_procurando.svg?v=beta345', 'Nenhum clube encontrado."in html
 and 'escapeHtml(label)'in html ,
 'strings JS de clubes embrulhadas (emptyStateHtml localiza)')
 beta_js =read ('static','capybara-beta.js')

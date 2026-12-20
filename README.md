@@ -1,8 +1,8 @@
-# Capybara Chess — Beta 344 (0.9.0-beta.344)
+# Capybara Chess — Beta 345 (0.9.0-beta.345)
 
 Jogo de xadrez do Gabriel (Flask/Python 3.14, mobile primeiro),
 com painel de administração **separado** (`capybara-admin`, Beta
-345): os dois sobem **juntos**, na mesma janela — versão antiga de
+346): os dois sobem **juntos**, na mesma janela — versão antiga de
 um lado não conversa com a nova do outro. A explicação completa
 dos dois juntos está no `ARQUITETURA.txt` (idêntico nos dois
 projetos); publicação e variáveis, no `DEPLOY.md` e no
@@ -46,7 +46,7 @@ para o banco de produção nem use segredo de produção localmente.
 
 ## Renumeração
 
-Próxima versão (jogo 345 + painel 346, quando o Gabriel mandar):
+Próxima versão (jogo 346 + painel 347, quando o Gabriel mandar):
 seguir o checklist da seção 7 do `ARQUITETURA.txt` — versão do
 `/health`, docs dos dois lados, `?v=` da tela e `CACHE_NAME`
 mudam juntos, e o deploy continua conjunto.

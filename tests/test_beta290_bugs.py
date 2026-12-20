@@ -349,7 +349,7 @@ and "credentials: 'same-origin'"in tpl ,
 # 14. Guia Camargo em tudo + avatar do bot
 # Ciclo 7: busto p/ tamanhos pequenos (gambito/bolha), Kids
 # mantem corpo inteiro.
-check ('camargo-bust.svg?v=beta344'in tpl and 'camargo-bust.svg?v=beta344'in beta_js 
+check ('camargo-bust.svg?v=beta345'in tpl and 'camargo-bust.svg?v=beta345'in beta_js 
 and 'camargo-guide.svg'in kids_js 
 and 'capybara-icon.svg" alt="" class="capybara-guide-img"'not in beta_js 
 and 'gambit-guide-capy" src="/static/capybara-icon.svg"'not in tpl ,

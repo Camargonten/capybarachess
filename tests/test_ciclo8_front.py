@@ -592,6 +592,10 @@ class Ciclo8TemplateTest(unittest.TestCase):
           return Array.isArray(v)
             ? v.filter(x => x && typeof x === 'object') : [];
         }
+        function safeStringArray(v) {  // Beta 345: selos/vitrine
+          return Array.isArray(v)
+            ? v.filter(x => typeof x === 'string' && x) : [];
+        }
         function safeNum(v) {
           const n = Number(v); return Number.isFinite(n) ? n : 0;
         }
@@ -642,16 +646,16 @@ class Ciclo8TemplateTest(unittest.TestCase):
             self.assertIn("onStudySynced", source, name)
         # cache coerente nos assets tocados (studies/i18n c9 no
         # ciclo 9; kids/abc seguem c8)
-        for ref in ("capybara-studies.js?v=beta344",
-                    "capybara-kids.js?v=beta344",
-                    "capybara-abc.js?v=beta344",
-                    "i18n/en.js?v=beta344",
-                    "i18n/' + active + '.js?v=beta344",
-                    "i18n/' + lang + '.js?v=beta344"):
+        for ref in ("capybara-studies.js?v=beta345",
+                    "capybara-kids.js?v=beta345",
+                    "capybara-abc.js?v=beta345",
+                    "i18n/en.js?v=beta345",
+                    "i18n/' + active + '.js?v=beta345",
+                    "i18n/' + lang + '.js?v=beta345"):
             self.assertIn(ref, HTML, ref)
-        for ref in ("capybara-kids.js?v=beta344",
-                    "capybara-abc.js?v=beta344",
-                    "i18n/en.js?v=beta344",
+        for ref in ("capybara-kids.js?v=beta345",
+                    "capybara-abc.js?v=beta345",
+                    "i18n/en.js?v=beta345",
                     "beta${beta}"):
             self.assertIn(ref, SW, ref)
         for stale in ("capybara-studies.js?v=beta339c8",
@@ -671,7 +675,7 @@ class Ciclo8TemplateTest(unittest.TestCase):
             obj = json.loads(raw[raw.index("={") + 1:].rstrip().rstrip(";"))
             union = set(obj["page"]) | set(obj["additional"]) | \
                 set(obj["feature"])
-            self.assertEqual(len(union), 1609, lang)
+            self.assertEqual(len(union), 1615, lang)  # Beta 345: +6 frases do redesign
             for phrase in PHRASES:
                 self.assertIn(phrase, union, (lang, phrase[:30]))
                 translated = (obj["page"].get(phrase) or

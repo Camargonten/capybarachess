@@ -29,11 +29,11 @@
     <meta name="description" content="Jogue xadrez no Capybara Chess Beta: tabuleiro fluido no celular, pré-lances por toque e sessão salva.">
     <link rel="manifest" href="/static/manifest.webmanifest">
     <!-- Beta 136 (500#58): sem preconnect p/ CDNs (privacidade/conexoes). -->
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta344">
-    <script src="/static/capybara-beta.js?v=beta344"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta345">
+    <script src="/static/capybara-beta.js?v=beta345"></script>
     <!-- Beta 134 (500#472): puzzles/gambitos/estudos carregam sob
          demanda na primeira abertura de Estudos (loader abaixo). -->
-    <link rel="icon" href="/static/capybara-icon-small.svg?v=beta344" type="image/svg+xml">  <!-- Ciclo 6: versao pequena legivel a 16/32px -->
+    <link rel="icon" href="/static/capybara-icon-small.svg?v=beta345" type="image/svg+xml">  <!-- Ciclo 6: versao pequena legivel a 16/32px -->
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <!-- Beta 293 (item 5): Tailwind estatico no fim do head -->
     <!-- Beta 288 (500#56): revisao EOL das libs de CDN (ver SEGURANCA.md,
@@ -346,13 +346,13 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta344">  <!-- Ciclo 12: molduras classicas/capas refeitas -->
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta345">  <!-- Ciclo 12: molduras classicas/capas refeitas -->
     <!-- Beta 230: estilos do Modo Kids e do ABC do Xadrez -->
-    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta344">
+    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta345">
     <!-- Beta 293 (item 5): CSS estatico gerado pelo CLI do Tailwind v3;
          fica no fim do head, mesma posicao do CSS que o CDN injetava,
          sem compilar no aparelho nem observar o DOM na partida. -->
-    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta344">
+    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta345">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><span>Carregando Capybara Chess…</span><button type="button" onclick="location.reload()">Recarregar</button></div>
@@ -408,7 +408,7 @@
             <option value="pt">Português</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="hi">हिन्दी</option><option value="zh">中文（简体）</option><option value="uk">Українська</option><option value="tr">Türkçe</option><option value="ar">العربية</option>
         </select>
         <div class="relative"><button id="auth-language-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="auth-language-menu" onclick="toggleLanguageMenu('auth')" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-sm text-left"><span class="picker-label">Português</span><span class="picker-chevron" aria-hidden="true">▾</span></button><div id="auth-language-menu" class="hidden absolute z-20 mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg overflow-hidden" role="listbox"><button role="option" aria-selected="true" onclick="setLanguage('pt')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Português</button><button role="option" aria-selected="false" onclick="setLanguage('en')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">English</button><button role="option" aria-selected="false" onclick="setLanguage('es')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Español</button><button role="option" aria-selected="false" onclick="setLanguage('fr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Français</button><button role="option" aria-selected="false" onclick="setLanguage('ru')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Русский</button><button role="option" aria-selected="false" onclick="setLanguage('de')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Deutsch</button><button role="option" aria-selected="false" onclick="setLanguage('hi')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">हिन्दी</button><button role="option" aria-selected="false" onclick="setLanguage('zh')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">中文（简体）</button><button role="option" aria-selected="false" onclick="setLanguage('uk')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Українська</button><button role="option" aria-selected="false" onclick="setLanguage('tr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Türkçe</button><button role="option" aria-selected="false" onclick="setLanguage('ar')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">العربية</button></div></div>
-        <img class="auth-mascot" src="/static/avatars/capivara_king.svg?v=beta344" alt="" aria-hidden="true">
+        <img class="auth-mascot" src="/static/avatars/capivara_king.svg?v=beta345" alt="" aria-hidden="true">
         <h2 class="text-2xl font-bold text-center text-amber-400">Capybara Chess <span class="align-middle text-xs font-extrabold uppercase tracking-wider text-emerald-300">Beta</span></h2>
         <!-- Beta 157 (500#499): notas/rodapes fora da partida sobem de 11px p/ 12px (text-xs); bloco quebra linha, sem estourar. -->
         <p id="auth-note" class="text-xs text-slate-400 text-center">O nick é grátis uma única vez. Contas inativas por mais de 1 mês são deletadas conforme os termos.</p>
@@ -463,7 +463,7 @@
                     <span id="lbl-coins">100</span>
                 </div>
                 <div class="flex items-center gap-1 bg-slate-900 px-3 py-1.5 rounded-lg border border-violet-700 font-bold text-violet-300" title="Pentacoin">
-                    <img src="/static/pentacoin.svg?v=beta344" alt="Pentacoin" class="h-5 w-5">
+                    <img src="/static/pentacoin.svg?v=beta345" alt="Pentacoin" class="h-5 w-5">
                     <span id="lbl-pentacoins">0</span>
                 </div>
                 <select id="language-select" onchange="setLanguage(this.value)" class="hidden">
@@ -822,7 +822,7 @@
                                     <button onclick="createClubChallengePrompt()" class="min-h-[44px] bg-blue-600 hover:bg-blue-500 text-xs px-2.5 py-1 rounded-lg font-bold text-white">+ Criar Desafio</button>
                                 </div>
                                 <div id="club-challenges-list" class="max-h-32 overflow-y-auto flex flex-col gap-1.5 text-xs">
-                                    <span class="beta-empty beta-empty--inline"><img src="/static/empty/empty_tabuleiro.svg?v=beta344" alt="" loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>
+                                    <span class="beta-empty beta-empty--inline"><img src="/static/empty/empty_tabuleiro.svg?v=beta345" alt="" loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>
                                 </div>
                             </div>
                             <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800 flex flex-col gap-2 flex-1">
@@ -950,7 +950,7 @@
                         <span id="gambit-progress" class="text-xs font-bold text-emerald-300"></span>
                     </div>
                     <div id="gambit-guide" class="gambit-guide">
-                        <img id="gambit-guide-capy" src="/static/camargo-bust.svg?v=beta344" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
+                        <img id="gambit-guide-capy" src="/static/camargo-bust.svg?v=beta345" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
                         <p id="gambit-guide-text"></p>
                     </div>
                     <p id="gambit-prompt" class="text-sm text-slate-200 mt-2"></p>
@@ -1007,24 +1007,30 @@
                 <div id="abc-root"></div>
             </div>
 
-            <div id="missions-area" class="hidden surface p-5 rounded-lg flex flex-col gap-3">
+            <div id="missions-area" class="hidden surface p-5 rounded-lg flex flex-col gap-3 rd-missions">
                 <div class="flex items-center justify-between gap-2"><h3 class="text-lg font-bold text-amber-400">Missões</h3><button onclick="runRefresh(this, loadMissions, 'Missões atualizadas.')" class="min-h-11 px-2 text-xs text-amber-300">Atualizar</button></div>
-                <button id="btn-claim-all" onclick="claimAllMissions(this)" disabled class="min-h-[44px] rounded-lg bg-amber-400 px-4 text-sm font-black text-slate-950 hover:bg-amber-500 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 disabled:opacity-60">Coletar tudo</button>
+                <!-- Beta 345 (redesign): Coletar tudo so aparece quando
+                     ha recompensa (heroi ambar com o total); sem nada
+                     coletavel ele some, nunca botao morto gigante. -->
+                <button id="btn-claim-all" onclick="claimAllMissions(this)" disabled class="rd-claim-all hidden min-h-[44px] rounded-lg bg-amber-400 px-4 text-sm font-black text-slate-950 hover:bg-amber-500 disabled:cursor-not-allowed disabled:bg-slate-700 disabled:text-slate-400 disabled:opacity-60">Coletar tudo</button>
                 <p id="missions-feedback" class="text-xs text-emerald-300" role="status" aria-live="polite"></p>
-                <!-- Beta 294 (desenho do Gabriel): tres areas claras.
-                     PC: 3 colunas; celular: empilhadas, sem poluir. -->
-                <div class="grid gap-4 lg:grid-cols-3">
-                    <section class="min-w-0">
-                        <h4 id="missions-main-title" class="mb-2 text-sm font-extrabold text-amber-300">Missões</h4>
-                        <div id="missions-list" class="max-h-96 overflow-y-auto flex flex-col gap-2"></div>
+                <p id="missions-nothing" class="rd-nothing hidden"></p>
+                <!-- Beta 345 (redesign): fim das 3 colunas estreitas.
+                     Celular: 1 coluna (Do dia, Missões, Concluídas
+                     recolhida). PC: esquerda larga (Do dia + Missões)
+                     e Concluídas na direita. -->
+                <div class="rd-missions-grid">
+                    <section class="rd-missions-col rd-missions-col--daily min-w-0">
+                        <h4 class="rd-section-head rd-section-head--daily"><svg class="rd-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.4M12 19.1v2.4M2.5 12h2.4M19.1 12h2.4M5 5l1.7 1.7M17.3 17.3L19 19M19 5l-1.7 1.7M6.7 17.3L5 19"/></svg><span id="missions-daily-title">Missões do dia</span><span id="missions-daily-count" class="rd-count"></span></h4>
+                        <div id="missions-daily-list" class="rd-mission-list flex flex-col gap-2"></div>
                     </section>
-                    <section class="min-w-0">
-                        <h4 id="missions-done-title" class="mb-2 text-sm font-extrabold text-emerald-300">Missões concluídas</h4>
-                        <div id="missions-done-list" class="max-h-96 overflow-y-auto flex flex-col gap-2"></div>
+                    <section class="rd-missions-col rd-missions-col--main min-w-0">
+                        <h4 class="rd-section-head rd-section-head--main"><svg class="rd-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/></svg><span id="missions-main-title">Missões</span><span id="missions-main-count" class="rd-count"></span></h4>
+                        <div id="missions-list" class="rd-mission-list flex flex-col gap-2"></div>
                     </section>
-                    <section class="min-w-0">
-                        <h4 id="missions-daily-title" class="mb-2 text-sm font-extrabold text-sky-300">Missões do dia</h4>
-                        <div id="missions-daily-list" class="flex flex-col gap-2"></div>
+                    <section id="missions-done-section" class="rd-missions-col rd-missions-col--done min-w-0">
+                        <button type="button" id="missions-done-toggle" class="rd-section-head rd-section-head--done rd-done-toggle" aria-expanded="false" aria-controls="missions-done-list" onclick="toggleMissionsDone(this)"><svg class="rd-section-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7"/></svg><span id="missions-done-title">Missões concluídas</span><span id="missions-done-count" class="rd-count"></span><svg class="rd-done-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
+                        <div id="missions-done-list" class="rd-mission-list rd-done-list flex flex-col gap-2"></div>
                     </section>
                 </div>
             </div>
@@ -1036,13 +1042,13 @@
                 </div>
                 <div class="h-2 overflow-hidden rounded bg-slate-800" aria-hidden="true"><div id="achievements-progress-bar" class="h-full bg-amber-500" style="width: 0%"></div></div>
                 <div class="grid grid-cols-3 gap-2" role="tablist">
-                    <button id="achievements-tab-titles" type="button" role="tab" aria-selected="true" aria-controls="achievements-seals" tabindex="0" onclick="showAchievementsTab('titles')" class="min-h-[44px] rounded-lg bg-amber-600 px-2 text-xs font-bold text-white">Títulos</button>
-                    <button id="achievements-tab-diplomas" type="button" role="tab" aria-selected="false" aria-controls="achievements-diplomas" tabindex="-1" onclick="showAchievementsTab('diplomas')" class="min-h-[44px] rounded-lg bg-slate-800 px-2 text-xs font-bold text-slate-200">Diplomas</button>
-                    <button id="achievements-tab-showcase" type="button" role="tab" aria-selected="false" aria-controls="achievements-showcase" tabindex="-1" onclick="showAchievementsTab('showcase')" class="min-h-[44px] rounded-lg bg-slate-800 px-2 text-xs font-bold text-slate-200">Vitrine</button>
+                    <button id="achievements-tab-titles" type="button" role="tab" aria-selected="true" aria-controls="achievements-seals" tabindex="0" onclick="showAchievementsTab('titles')" class="rd-tab min-h-[44px] rounded-lg bg-amber-600 px-2 text-xs font-bold text-white"><svg class="rd-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="M8.8 13.5L7 21l5-2.6L17 21l-1.8-7.5"/></svg><span>Títulos</span></button>
+                    <button id="achievements-tab-diplomas" type="button" role="tab" aria-selected="false" aria-controls="achievements-diplomas" tabindex="-1" onclick="showAchievementsTab('diplomas')" class="rd-tab min-h-[44px] rounded-lg bg-slate-800 px-2 text-xs font-bold text-slate-200"><svg class="rd-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h8l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M15 3v4h4M9.5 12h5M9.5 15.5h5"/></svg><span>Diplomas</span></button>
+                    <button id="achievements-tab-showcase" type="button" role="tab" aria-selected="false" aria-controls="achievements-showcase" tabindex="-1" onclick="showAchievementsTab('showcase')" class="rd-tab min-h-[44px] rounded-lg bg-slate-800 px-2 text-xs font-bold text-slate-200"><svg class="rd-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M5 20v-6M12 20v-6M19 20v-6M3.5 14h17M12 4l8.5 6h-17z"/></svg><span>Vitrine</span></button>
                 </div>
-                <div id="achievements-seals" role="tabpanel" aria-labelledby="achievements-tab-titles" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+                <div id="achievements-seals" role="tabpanel" aria-labelledby="achievements-tab-titles" class="rd-titles-grid grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
                 <div id="achievements-diplomas" role="tabpanel" aria-labelledby="achievements-tab-diplomas" class="hidden grid grid-cols-1 gap-3 xl:grid-cols-2"></div>
-                <div id="achievements-showcase" role="tabpanel" aria-labelledby="achievements-tab-showcase" class="hidden flex flex-col gap-2"></div>
+                <div id="achievements-showcase" role="tabpanel" aria-labelledby="achievements-tab-showcase" class="rd-showcase hidden flex flex-col gap-3"></div>
             </div>
         </div>
         </div>
@@ -1628,7 +1634,7 @@
         <div id="shop-panel" class="hidden flex flex-col gap-3 md:col-span-2">
             <div class="flex items-center justify-between border-b border-slate-700 pb-2">
                 <h4 class="font-bold text-sm text-amber-400">Loja de Cosméticos</h4>
-                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-violet-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta344" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
+                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-violet-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta345" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
             </div>
 
             <!-- Preview Visual Interativo de Item -->
@@ -1989,9 +1995,9 @@
             try { saved = localStorage.getItem('capybara-language'); } catch (e) { saved = null; }
             var active = (saved || navigator.language || 'pt').slice(0, 2).toLowerCase();
             if (langs.indexOf(active) < 0) active = 'pt';
-            document.write('<script src="/static/i18n/en.js?v=beta344"><\/script>');
+            document.write('<script src="/static/i18n/en.js?v=beta345"><\/script>');
             if (active !== 'en' && active !== 'pt') {
-                document.write('<script src="/static/i18n/' + active + '.js?v=beta344"><\/script>');
+                document.write('<script src="/static/i18n/' + active + '.js?v=beta345"><\/script>');
             }
         })();
     </script>
@@ -2306,6 +2312,7 @@ let clockExpiredShown = false;
             const claimAll = document.getElementById('btn-claim-all');
             if (claimAll) {
                 claimAll.disabled = true;
+                claimAll.classList.add('hidden');  // Beta 345: heroi so com recompensa
                 claimAll.textContent = localizeStaticPhrase('Coletar tudo');
             }
         }
@@ -2517,7 +2524,7 @@ let clockExpiredShown = false;
         function safeColorHex(value) { return /^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value) : '#64748b'; } // Beta 132 (500#429)
         function skinPieceUrl(skinId, piece) {
             const folder = pieceSkinFolder(skinId);
-            const safePiece = /^[wb][KQRBNP]$/.test(String(piece || '')) ? piece : 'wP'; return folder ? `${skinAssetBase}${folder}/${safePiece}.svg?v=beta344` : `${pieceAssetBase}${safePiece}.svg`; // Beta 132 (500#428); Ciclo 8: skin meme refeita + junina, cache novo
+            const safePiece = /^[wb][KQRBNP]$/.test(String(piece || '')) ? piece : 'wP'; return folder ? `${skinAssetBase}${folder}/${safePiece}.svg?v=beta345` : `${pieceAssetBase}${safePiece}.svg`; // Beta 132 (500#428); Ciclo 8: skin meme refeita + junina, cache novo
         }
         function pieceSrc(piece) { return skinPieceUrl(userData.active_piece_skin, piece); }
         // Ciclo 2: cada cor com a skin do dono (online, padrao ligado).
@@ -2640,11 +2647,11 @@ let clockExpiredShown = false;
 
         function shopItemImageUrl(itemId) {
             itemId = String(itemId || '');  // id corrompido não quebra o startsWith
-            if (itemId.startsWith('frame_')) return `${avatarAssetBase}capivara_king.svg?v=beta344`;  // Ciclo 7: focinho novo
+            if (itemId.startsWith('frame_')) return `${avatarAssetBase}capivara_king.svg?v=beta345`;  // Ciclo 7: focinho novo
             if (itemId.startsWith('skin_')) return skinPieceUrl(itemId, 'wN');
             const assetPath = bannerArtFiles[itemId] || 'pieces/wQ.svg';
             if (assetPath.startsWith('banners/')) {
-                return `${bannerAssetBase}${assetPath.slice('banners/'.length)}?v=beta344`;  // Ciclo 15: capas refeitas
+                return `${bannerAssetBase}${assetPath.slice('banners/'.length)}?v=beta345`;  // Ciclo 15: capas refeitas
             }
             return assetPath.startsWith('avatars/')
                 ? `${avatarAssetBase}${assetPath.slice('avatars/'.length)}`
@@ -2933,7 +2940,7 @@ let clockExpiredShown = false;
             if (!_i18nLoading[lang]) {
                 _i18nLoading[lang] = new Promise(resolve => {
                     const script = document.createElement('script');
-                    script.src = '/static/i18n/' + lang + '.js?v=beta344';
+                    script.src = '/static/i18n/' + lang + '.js?v=beta345';
                     script.onload = () => { applyI18nData(); resolve(true); };
                     // Offline sem o arquivo: mantem o idioma atual/reserva.
                     script.onerror = () => { delete _i18nLoading[lang]; resolve(false); };
@@ -4664,9 +4671,9 @@ let clockExpiredShown = false;
                 script.onerror = () => { script.remove(); reject(new Error(src)); };
                 document.head.appendChild(script);
             });
-            studiesLoadPromise = loadOne('/static/capybara-puzzles.js?v=beta344')
-                .then(() => loadOne('/static/capybara-gambits.js?v=beta344'))
-                .then(() => loadOne('/static/capybara-studies.js?v=beta344'))  // Ciclo 9: re-fatia do teto desconta fast
+            studiesLoadPromise = loadOne('/static/capybara-puzzles.js?v=beta345')
+                .then(() => loadOne('/static/capybara-gambits.js?v=beta345'))
+                .then(() => loadOne('/static/capybara-studies.js?v=beta345'))  // Ciclo 9: re-fatia do teto desconta fast
                 .then(() => { if (!window.CapybaraStudies) throw new Error('studies'); })
                 .catch(error => { studiesLoadPromise = null; throw error; });
             return studiesLoadPromise;
@@ -4757,7 +4764,7 @@ let clockExpiredShown = false;
             if (window.CapybaraKids) { try { window.CapybaraKids.open(); } catch (e) { learningAreaState('kids-root', 'kids'); learningAreaError('kids-root'); } return; }
             learningAreaState('kids-root', 'kids');
             if (!kidsLoadPromise) {
-                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta344')
+                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta345')
                     .then(() => { if (!window.CapybaraKids) throw new Error('kids'); })
                     .catch(error => { kidsLoadPromise = null; throw error; });
             }
@@ -4774,7 +4781,7 @@ let clockExpiredShown = false;
             if (window.CapybaraAbc) { try { window.CapybaraAbc.open(); } catch (e) { learningAreaState('abc-root', 'abc'); learningAreaError('abc-root'); } return; }
             learningAreaState('abc-root', 'abc');
             if (!abcLoadPromise) {
-                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta344')
+                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta345')
                     .then(() => { if (!window.CapybaraAbc) throw new Error('abc'); })
                     .catch(error => { abcLoadPromise = null; throw error; });
             }
@@ -5357,14 +5364,14 @@ let clockExpiredShown = false;
         // Ciclo 2: adesivos SVG do chat (stickers_penta ativo). Token
         // reservado montado pelo servidor; src sempre do mapa fechado.
         const STICKERS = {
-            capivara: ['/static/stickers/capivara.svg?v=beta344', 'Olá!'],
-            camargo: ['/static/stickers/camargo.svg?v=beta344', 'Pensando…'],
-            cavalo: ['/static/stickers/cavalo.svg?v=beta344', 'Boa jogada!'],
-            dama: ['/static/stickers/dama.svg?v=beta344', 'Xeque-mate!'],
-            rei: ['/static/stickers/rei.svg?v=beta344', 'GG'],  // Ciclo 9: adesivo refeito
-            peao: ['/static/stickers/peao.svg?v=beta344', 'Ops!'],
-            torre: ['/static/stickers/torre.svg?v=beta344', 'Defendi!'],
-            penta: ['/static/stickers/penta.svg?v=beta344', 'Premium']
+            capivara: ['/static/stickers/capivara.svg?v=beta345', 'Olá!'],
+            camargo: ['/static/stickers/camargo.svg?v=beta345', 'Pensando…'],
+            cavalo: ['/static/stickers/cavalo.svg?v=beta345', 'Boa jogada!'],
+            dama: ['/static/stickers/dama.svg?v=beta345', 'Xeque-mate!'],
+            rei: ['/static/stickers/rei.svg?v=beta345', 'GG'],  // Ciclo 9: adesivo refeito
+            peao: ['/static/stickers/peao.svg?v=beta345', 'Ops!'],
+            torre: ['/static/stickers/torre.svg?v=beta345', 'Defendi!'],
+            penta: ['/static/stickers/penta.svg?v=beta345', 'Premium']
         };
         function stickerIdOf(content) {
             const match = /^\[sticker:([a-z0-9_]{1,32})\]$/.exec(String(content ?? '').trim());
@@ -5868,7 +5875,7 @@ let clockExpiredShown = false;
                 results.innerHTML = users.length ? users.map(user => {
                         const isSelfSearch = user.username === userData.username;
                         return `<div${bannerRowStyle(user.active_banner)} class="bg-slate-900 border border-slate-700 rounded-lg p-2 flex flex-wrap items-center justify-between gap-2"><button onclick="openPlayerProfile('${inlineArg(user.username)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: playerDisplayName(user)}))}" class="min-h-[44px] min-w-0 flex-1 truncate text-left text-xs"><span class="text-sky-300">${escapeHtml(user.formatted_id)}</span> ${escapeHtml(playerDisplayName(user))} <small class="text-slate-300">${safeNum(user.rating)} Elo</small></button><span class="text-xs shrink-0 ${user.online ? 'text-emerald-300' : 'text-slate-400'}">${user.online ? localizeStaticPhrase('Online') : localizeStaticPhrase('Offline')}  <!-- Beta 87 (E7) --></span>${isSelfSearch ? `<span class="text-xs px-1 rounded bg-amber-600/60 text-amber-200 font-bold shrink-0">${escapeHtml(localizeStaticPhrase('Você'))}</span>` : `<button onclick="sendFriendRequest('${inlineArg(user.username)}')" class="text-xs text-amber-300 hover:text-amber-100">${localizeStaticPhrase('Adicionar')}</button>  <!-- Beta 100 -->`}</div>`;
-                    }).join('') : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta344', 'Nenhum usuário encontrado.', '', '', true);
+                    }).join('') : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta345', 'Nenhum usuário encontrado.', '', '', true);
                 })
                 .catch(() => {  // Beta 121: sem catch, falha de rede era rejeição muda
                     if (seq !== userSearchSeq) return;
@@ -6066,7 +6073,7 @@ let clockExpiredShown = false;
                     const markup = adminGiftMarkup + directMarkup + clubMarkup + clubChallengeMarkup + friendMarkup + rematchMarkup + giftMarkup + updateMarkup;
                     // Beta 44: só troca o conteúdo se ele mudou (antes os botões eram
                     // recriados sob o dedo a cada consulta, a cada 60 s).
-                    const newMarkup = markup || emptyStateHtml('/static/empty/empty_dormindo.svg?v=beta344', 'Nenhuma notificação nova.', '', '', true);  // Beta 85: traduzido
+                    const newMarkup = markup || emptyStateHtml('/static/empty/empty_dormindo.svg?v=beta345', 'Nenhuma notificação nova.', '', '', true);  // Beta 85: traduzido
                     if (list.dataset.markup !== newMarkup) { list.dataset.markup = newMarkup; list.innerHTML = newMarkup; }
                     for (const update of updates) {
                         const alreadyLaunched = update.game_id && (
@@ -6158,7 +6165,7 @@ let clockExpiredShown = false;
                 const selected = giftSelectedItem === id
                     && giftSelectedCurrency === currency;
                 const priceHtml = premium
-                    ? `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta344" alt="" class="h-4 w-4">${price} Pentacoin</span>`
+                    ? `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta345" alt="" class="h-4 w-4">${price} Pentacoin</span>`
                     : `<span class="text-xs font-bold text-amber-400">${price} Camarcoins</span>`;
                 return `<button type="button" onclick="selectGiftItem('${id}', '${currency}')" aria-pressed="${selected}" class="flex min-h-[44px] flex-col gap-1 rounded-xl border p-2 text-left ${selected ? 'border-fuchsia-400 bg-fuchsia-950/40 ring-1 ring-fuchsia-400' : 'border-slate-700 bg-slate-900/80'}">
                     <span class="flex h-16 items-center justify-center overflow-hidden rounded bg-slate-800">${giftItemPreviewHtml(id)}</span>
@@ -6443,7 +6450,7 @@ let clockExpiredShown = false;
                             <button onclick="sendDirectChallenge('${inlineArg(friend)}')" class="min-h-[44px] shrink-0 rounded-lg bg-sky-700 px-3 text-xs font-bold text-white hover:bg-sky-600">${escapeHtml(localizeStaticPhrase('Desafiar'))}</button>
                             <button onclick="openChat('${inlineArg(friend)}')" class="min-h-[44px] shrink-0 rounded-lg bg-slate-800/80 px-3 text-xs font-bold text-sky-300 hover:bg-slate-700">${escapeHtml(localizeStaticPhrase('Conversar'))}</button>
                         </div>`;
-                    }).join('') : emptyStateHtml('/static/empty/empty_amigos.svg?v=beta344', 'Você ainda não tem amigos por aqui.', 'Buscar', "document.getElementById('friend-search').focus()", false);
+                    }).join('') : emptyStateHtml('/static/empty/empty_amigos.svg?v=beta345', 'Você ainda não tem amigos por aqui.', 'Buscar', "document.getElementById('friend-search').focus()", false);
                     const incomingDetails = {};
                     safeArray(data && data.incoming_details).forEach(detail => {
                         if (detail && typeof detail.username === 'string') incomingDetails[detail.username] = detail;
@@ -6452,7 +6459,7 @@ let clockExpiredShown = false;
                         const detail = incomingDetails[sender] || {};
                         const label = detail.display_name || sender;
                         return `<div${bannerRowStyle(detail.active_banner)} class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs"><button onclick="openPlayerProfile('${inlineArg(sender)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: label}))}" class="min-h-[44px] break-all text-left font-bold text-slate-100 hover:text-amber-300">${escapeHtml(label)}</button><div class="flex flex-wrap gap-2 mt-2"><button onclick="respondToRequest('${inlineArg(sender)}', true)" class="min-h-[44px] px-2 text-emerald-300">${escapeHtml(localizeStaticPhrase('Aceitar'))}</button><button onclick="respondToRequest('${inlineArg(sender)}', false)" class="min-h-[44px] px-2 text-red-400">${escapeHtml(localizeStaticPhrase('Recusar'))}</button><button onclick="toggleBlockUser('${inlineArg(sender)}')" class="min-h-[44px] px-2 text-red-300">${escapeHtml(localizeStaticPhrase('Bloquear'))}</button></div></div>`;  <!-- Beta 80 -->
-                    }).join('') : emptyStateHtml('/static/empty/empty_caixa.svg?v=beta344', 'Sem pedidos pendentes.', '', '', true);
+                    }).join('') : emptyStateHtml('/static/empty/empty_caixa.svg?v=beta345', 'Sem pedidos pendentes.', '', '', true);
                     return Promise.all([refreshNotifications(), loadFriendActiveGames()]);
                 })
                 .catch(error => {  // Beta 121: fallback localizado sem apagar lista boa
@@ -6489,7 +6496,7 @@ let clockExpiredShown = false;
                     container.replaceChildren();
                     if (!games.length) {
                         container.appendChild(emptyStateNode(
-                            '/static/empty/empty_dormindo.svg?v=beta344',
+                            '/static/empty/empty_dormindo.svg?v=beta345',
                             'Nenhuma partida ao vivo agora.'));
                         return;
                     }
@@ -6690,7 +6697,7 @@ let clockExpiredShown = false;
                 list.replaceChildren();
                 if (!names.length) {
                     list.appendChild(emptyStateNode(
-                        '/static/empty/empty_amigos.svg?v=beta344',
+                        '/static/empty/empty_amigos.svg?v=beta345',
                         'Ninguém bloqueado.'));
                 }
                 names.forEach(name => {
@@ -7070,7 +7077,7 @@ let clockExpiredShown = false;
                         list.appendChild(empty);
                     } else {
                         list.appendChild(emptyStateNode(
-                            '/static/empty/empty_dormindo.svg?v=beta344',
+                            '/static/empty/empty_dormindo.svg?v=beta345',
                             'Ninguém silenciado.'));
                     }
                 }
@@ -7457,7 +7464,7 @@ let clockExpiredShown = false;
             if (!accountSessionsKnown) return;  // aviso acima explica
             if (!accountSessions.length) {
                 list.appendChild(emptyStateNode(
-                    '/static/empty/empty_dormindo.svg?v=beta344',
+                    '/static/empty/empty_dormindo.svg?v=beta345',
                     'Nenhum aparelho conectado encontrado.'));
                 return;
             }
@@ -7794,7 +7801,7 @@ let clockExpiredShown = false;
                     history.innerHTML = data.history.length
                         ? data.history.map(profileHistoryRowHtml).join('')
                             + (data.history.length >= 25 ? profileHistoryMoreButtonHtml() : '')
-                        : emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta344', 'Nenhuma partida concluída.', '', '', true);  // Beta 80
+                        : emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta345', 'Nenhuma partida concluída.', '', '', true);  // Beta 80
                     showTranslated('player-profile-modal');
                 })
                 .catch(error => {
@@ -8001,7 +8008,7 @@ let clockExpiredShown = false;
                 'excelente', 'melhor', 'bom', 'ok', 'imprecisao',
                 'erro', 'gafe', 'capivara'];
             const id = known.includes(category) ? category : 'ok';
-            return `<img src="/static/minerals/mineral_${id}.svg?v=beta344" width="22" height="22" alt="" aria-hidden="true" loading="lazy">`;
+            return `<img src="/static/minerals/mineral_${id}.svg?v=beta345" width="22" height="22" alt="" aria-hidden="true" loading="lazy">`;
         }
 
         
@@ -8093,7 +8100,7 @@ let clockExpiredShown = false;
             const mineralRows = MINERAL_ORDER.map(cat =>
                 `<button type="button" onclick="showMineralMeaning('${cat}')" aria-label="${escapeHtml(catLabel(cat))}" class="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-slate-800"><span class="flex items-center gap-2">${mineralSvg(cat)}<span>${escapeHtml(catLabel(cat))}</span></span><span class="w-14 text-right font-bold tabular-nums">${data.counts.white[cat]}</span><span class="w-14 text-right font-bold tabular-nums">${data.counts.black[cat]}</span></button>`).join('');
             summary.innerHTML =
-                `<div class="flex items-center gap-3"><img src="/static/camargo-bust.svg?v=beta344" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
+                `<div class="flex items-center gap-3"><img src="/static/camargo-bust.svg?v=beta345" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
                 + `<div class="mt-3 grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 border-b border-slate-700 pb-1 text-xs font-bold text-slate-300"><span>${escapeHtml(text.precision)}</span><span class="w-14 truncate text-right">${escapeHtml(whiteName)}</span><span class="w-14 truncate text-right">${escapeHtml(blackName)}</span></div>`
                 + phaseRow(text.phases.opening, data.phases.white.opening, data.phases.black.opening)
                 + phaseRow(text.phases.middle, data.phases.white.middle, data.phases.black.middle)
@@ -8813,51 +8820,51 @@ let clockExpiredShown = false;
         function getBotAvatar(botNumber, botName = '', seal = '') {
             const num = Number(botNumber) || 0;
             const nameLower = (botName || '').toLowerCase();
-            if (BONUS_BOT_AVATARS[num]) return `/static/avatars/${BONUS_BOT_AVATARS[num]}.svg?v=beta344`;  // Ciclo 8: avatares refeitos
+            if (BONUS_BOT_AVATARS[num]) return `/static/avatars/${BONUS_BOT_AVATARS[num]}.svg?v=beta345`;  // Ciclo 8: avatares refeitos
 
             if (num === 1 || nameLower.includes('capivarão') || nameLower.includes('capivarao')) {
-                return '/static/avatars/capivara_king.svg?v=beta344';
+                return '/static/avatars/capivara_king.svg?v=beta345';
             }
             if (num === 2 || nameLower.includes('pirata')) {
-                return '/static/avatars/pirate.svg?v=beta344';
+                return '/static/avatars/pirate.svg?v=beta345';
             }
             if (num === 3 || nameLower.includes('marinheiro')) {
-                return '/static/avatars/sailor.svg?v=beta344';
+                return '/static/avatars/sailor.svg?v=beta345';
             }
             if (num === 4 || nameLower.includes('governador')) {
-                return '/static/avatars/governor.svg?v=beta344';
+                return '/static/avatars/governor.svg?v=beta345';
             }
             if (num === 5 || nameLower.includes('imperador')) {
-                return '/static/avatars/emperor.svg?v=beta344';
+                return '/static/avatars/emperor.svg?v=beta345';
             }
             if (num === 6 || nameLower.includes('pedro')) {
-                return '/static/avatars/pedro.svg?v=beta344';
+                return '/static/avatars/pedro.svg?v=beta345';
             }
             if (num === 7 || nameLower.includes('dill')) {
-                return '/static/avatars/dill.svg?v=beta344';
+                return '/static/avatars/dill.svg?v=beta345';
             }
             if (num === 8 || nameLower.includes('erick')) {
-                return '/static/avatars/erick.svg?v=beta344';
+                return '/static/avatars/erick.svg?v=beta345';
             }
             if (num === 9 || nameLower.includes('anonimus')) {
-                return '/static/avatars/anonimus.svg?v=beta344';
+                return '/static/avatars/anonimus.svg?v=beta345';
             }
             if (num === 10 || nameLower.includes('camargo')) {
-                return '/static/avatars/camargo.svg?v=beta344';  // Ciclo 7: busto sem texto
+                return '/static/avatars/camargo.svg?v=beta345';  // Ciclo 7: busto sem texto
             }
             if (num === 11 || nameLower.includes('fish') || nameLower.includes('stockfish')) {
-                return '/static/avatars/fish.svg?v=beta344';
+                return '/static/avatars/fish.svg?v=beta345';
             }
             if (num === 12 || nameLower.includes('rafachess')) {
-                return '/static/avatars/rafachess.svg?v=beta344';
+                return '/static/avatars/rafachess.svg?v=beta345';
             }
             if (num === 13 || nameLower.includes('mendes')) {
-                return '/static/avatars/mendes.svg?v=beta344';
+                return '/static/avatars/mendes.svg?v=beta345';
             }
             if (num > 0 && num <= 30) {
-                return '/static/avatars/gm_legend.svg?v=beta344';
+                return '/static/avatars/gm_legend.svg?v=beta345';
             }
-            return '/static/avatars/bot_generic.svg?v=beta344';
+            return '/static/avatars/bot_generic.svg?v=beta345';
         }
 
         // Beta 51: ranking clássico com uma consulta por vez (o timer de 15 s e o
@@ -9354,20 +9361,97 @@ let clockExpiredShown = false;
             return request;
         }
 
-        function achievementCardHtml(unlocked, icon, title, subtitle, actionHtml) {
-            const cardClass = unlocked
-                ? 'border-amber-500/60 bg-slate-900/70 text-slate-100'
-                : 'border-slate-800 bg-slate-900/40 text-slate-400 opacity-60';
-            const iconClass = unlocked ? 'bg-red-700 text-white' : 'bg-slate-800 text-slate-400';
-            // Beta 44: estrela das missões desenhada em SVG em vez do glifo ★.
-            const iconHtml = icon === '★'
-                ? '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7-6.2-3.7-6.2 3.7 1.6-7L2 9.2l7.1-.6L12 2z"/></svg>'
-                : escapeHtml(icon);
-            return `<div data-unlocked="${unlocked}" class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border p-2.5 ${cardClass}">` +
-                `<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${iconClass}">${unlocked ? iconHtml : ''}</span>` +
-                `<span class="min-w-0 flex-1"><span class="block truncate text-sm font-bold">${escapeHtml(title)}</span>` +
-                `<span class="block truncate text-[12px] ${unlocked ? 'text-slate-300' : 'text-slate-400'}">${escapeHtml(subtitle)}</span></span>` + (actionHtml || '') +
-                `<span class="shrink-0 text-[12px] font-bold ${unlocked ? 'text-emerald-300' : 'text-slate-400'}">${unlocked ? '✓ ' + localizeStaticPhrase('Conquistada') : localizeStaticPhrase('Bloqueada')}</span></div>`;
+        // Beta 345 (redesign Missoes/Titulos/Vitrine): icones SVG
+        // inline (zero emoji), medalha de titulo com o avatar que ja
+        // existe em static/avatars/ e anel por escalao. Cor = estado:
+        // dourado coletavel, menta feito, azul-rio diario,
+        // cinza-esverdeado bloqueado legivel.
+        const RD_ICON_PATHS = {
+            rating: '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+            trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/>',
+            crown: '<path d="M4 17l-1-9 5.5 4L12 5l3.5 7L21 8l-1 9z"/><path d="M4.5 20.5h15"/>',
+            board: '<rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 9.3h16M4 14.7h16M9.3 4v16M14.7 4v16"/>',
+            book: '<path d="M2.5 5.5c3.2-1.3 6.2-1.1 9.5 1.1 3.3-2.2 6.3-2.4 9.5-1.1V19c-3.2-1.3-6.2-1.1-9.5 1.1-3.3-2.2-6.3-2.4-9.5-1.1z"/><path d="M12 6.6V20.1"/>',
+            knight: '<path d="M7 20v-3.2c0-1 .5-1.7 1.3-2.3L13 11l-2.2-1.6c-.5-.4-.6-1.1-.2-1.6L13 4.6c.4-.6 1.3-.7 1.9-.2L19 8v12z"/><circle cx="14.6" cy="8.4" r=".9" fill="currentColor" stroke="none"/><path d="M5.5 20.5h13"/>',
+            target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>',
+            check: '<path d="M4.5 12.5l5 5L19.5 7"/>',
+            lock: '<rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle cx="12" cy="15.2" r="1.4" fill="currentColor" stroke="none"/>',
+            medal: '<circle cx="12" cy="9" r="5.5"/><path d="M8.8 13.5L7 21l5-2.6L17 21l-1.8-7.5"/>',
+            pin: '<path d="M9 4h6l-1 6 3.5 3.5H6.5L10 10z"/><path d="M12 13.5V21"/>',
+            pinOff: '<path d="M9 4h6l-1 6 3.5 3.5H6.5L10 10z"/><path d="M12 13.5V21"/><path d="M4.5 4.5l15 15"/>',
+            gambit: '<circle cx="11" cy="5.2" r="3"/><path d="M8.6 11.2h4.8M7.4 21c.4-4.4 1.2-7.2 3.6-8.8 2.4 1.6 3.2 4.4 3.6 8.8z"/><path d="M5.4 21h11.2"/><path d="M19.4 2.8l-3 4.4h2.3l-2.4 4 4.2-4.8h-2.3z" fill="currentColor" stroke="none"/>',
+            clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'
+        };
+        function rdIcon(name, cls) {
+            return `<svg class="${cls || 'rd-icon'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${RD_ICON_PATHS[name] || RD_ICON_PATHS.target}</svg>`;
+        }
+        // Moeda Camarcoin desenhada (sem arte nova): disco dourado
+        // com patinha; Pentacoin segue o pentacoin.svg existente.
+        function rdCoinHtml(cls) {
+            return `<svg class="${cls || 'rd-coin'}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="#e8ae3e" stroke="#b45309" stroke-width="1.6"/><circle cx="12" cy="12" r="7" fill="none" stroke="#fff3d6" stroke-width="1.2" opacity=".75"/><g fill="#92400e"><ellipse cx="12" cy="14.6" rx="3" ry="2.4"/><ellipse cx="8.2" cy="11" rx="1.25" ry="1.6" transform="rotate(-18 8.2 11)"/><ellipse cx="10.8" cy="9.6" rx="1.25" ry="1.65"/><ellipse cx="13.6" cy="9.6" rx="1.25" ry="1.65"/><ellipse cx="15.9" cy="11" rx="1.25" ry="1.6" transform="rotate(18 15.9 11)"/></g></svg>`;
+        }
+        // Selo -> avatar existente + escalao do anel da medalha.
+        const SEAL_MEDAL = {
+            C: ['capivara_king', 'bronze'], P: ['pirate', 'bronze'],
+            M: ['sailor', 'bronze'], G: ['governor', 'prata'],
+            I: ['emperor', 'prata'], NM: ['pedro', 'ouro'],
+            FM: ['dill', 'ouro'], IM: ['erick', 'ouro'],
+            GM: ['anonimus', 'epico'], SP: ['camargo', 'epico'],
+            ST: ['fish', 'lendario'], RF: ['rafachess', 'lendario'],
+            MD: ['mendes', 'lendario']
+        };
+        function sealMedalHtml(seal, unlocked, extraClass) {
+            const meta = SEAL_MEDAL[seal] || ['capivara_king', 'bronze'];
+            return `<span class="rd-medal rd-medal--${meta[1]}${unlocked ? '' : ' is-locked'}${extraClass ? ' ' + extraClass : ''}">` +
+                `<img src="/static/avatars/${meta[0]}.svg?v=beta345" alt="" loading="lazy" draggable="false">` +
+                (unlocked ? '' : `<span class="rd-medal-lock">${rdIcon('lock', 'rd-medal-lock-icon')}</span>`) +
+                `</span>`;
+        }
+        // Beta 345 (juiz): raridade unica p/ prateleira, cartas e
+        // titulos — comum cinza-esverdeado, raro azul, epico roxo,
+        // lendario gradiente (CSS .rd-rarity--*).
+        function sealRarityKey(seal) {
+            const tier = (SEAL_MEDAL[seal] || [])[1];
+            return tier === 'lendario' ? 'lendario'
+                : tier === 'epico' ? 'epico'
+                : (tier === 'ouro' || tier === 'prata') ? 'raro' : 'comum';
+        }
+        function showcaseRarityKey(item) {
+            const parts = String(item || '').split(':');
+            return parts[0] === 'diploma'
+                ? (DIPLOMA_RARITY_BY_KEY[parts[1]] || 'comum')
+                : sealRarityKey(parts[1]);
+        }
+        // Pips de progresso do titulo (vitorias limpas x/3): substitui
+        // o selo "Bloqueada" quando ha dado de progresso.
+        function sealPipsHtml(wins, required) {
+            const total = Math.max(1, Math.min(6, safeNum(required) || 3));
+            const done = Math.max(0, Math.min(total, safeNum(wins)));
+            let pips = '';
+            for (let i = 0; i < total; i++) {
+                pips += `<span class="rd-pip${i < done ? ' is-on' : ''}"></span>`;
+            }
+            const label = translateFeaturePhrase('{wins} de {required} vitórias limpas', { wins: done, required: total });
+            return `<span class="rd-pips" role="img" aria-label="${escapeHtml(label)}">${pips}<span class="rd-pips-label">${escapeHtml(label)}</span></span>`;
+        }
+
+        function achievementCardHtml(unlocked, icon, title, subtitle, actionHtml, progress) {
+            // Beta 345 (redesign Titulos): medalha com avatar e anel
+            // por escalao (nunca circulo vazio), descricao em ate 3
+            // linhas (fim do corte com reticencias), desbloqueado com
+            // veu dourado + selo de conquista, bloqueado com pips de
+            // vitorias limpas no lugar do rotulo "Bloqueada".
+            const status = unlocked
+                ? `<span class="rd-title-status is-unlocked">${rdIcon('check', 'rd-status-icon')}${escapeHtml(localizeStaticPhrase('Conquistada'))}</span>`
+                : (progress ? sealPipsHtml(progress.wins, progress.required)
+                    : `<span class="rd-title-status">${escapeHtml(localizeStaticPhrase('Bloqueada'))}</span>`);
+            const rarity = sealRarityKey(icon);
+            const rarityLabel = (diplomaText().rarity || {})[rarity] || rarity;
+            return `<div data-unlocked="${unlocked}" data-rarity="${rarity}" class="rd-title-card rd-rarity-card--${rarity}${unlocked ? ' is-unlocked' : ' is-locked'}">` +
+                sealMedalHtml(icon, unlocked) +
+                `<span class="rd-title-body"><span class="rd-title-top"><span class="rd-title-name">${escapeHtml(title)}</span><span class="rd-rarity rd-rarity--${rarity}">${escapeHtml(rarityLabel)}</span></span>` +
+                `<span class="rd-title-desc">${escapeHtml(subtitle)}</span>` +
+                `<span class="rd-title-foot">${status}${actionHtml || ''}</span></span></div>`;
         }
 
         // Beta 294: Conquistas em 3 abas (Títulos | Diplomas | Vitrine),
@@ -9376,37 +9460,37 @@ let clockExpiredShown = false;
         // selos/diplomas conquistados no perfil público.
         const DIPLOMA_KEYS = ['abc_start','abc_half','abc_full','kids_start','kids_full','kids_stars','study_50','study_250','study_1000','study_all','mate_100','themes_each','gambit_50','gambit_250','gambit_each','games_50','games_200','wins_50','mates_25','friends_5','friends_20','club_member','club_voice','analyst_10','analyst_50','seals_6','seals_all','rating_1500','bermuda_1500','daily_20'];
         const DIPLOMA_TEXTS = {
-            pt:{loading:'Carregando conquistas…',loadError:'Não foi possível carregar as conquistas.',retry:'Tentar de novo',tabs:['Títulos','Diplomas','Vitrine'],rarity:{comum:'Comum',raro:'Raro',epico:'Épico',lendario:'Lendário'},claim:'Resgatar',claimed:'Resgatado',pin:'Fixar na vitrine',pinned:'Na vitrine',showcaseHint:'Fixe até 3 selos ou diplomas conquistados para exibir no seu perfil.',emptyShowcase:'Nenhum item fixado ainda.',
+            pt:{loading:'Carregando conquistas…',loadError:'Não foi possível carregar as conquistas.',retry:'Tentar de novo',tabs:['Títulos','Diplomas','Vitrine'],rarity:{comum:'Comum',raro:'Raro',epico:'Épico',lendario:'Lendário'},claim:'Resgatar',claimed:'Resgatado',pin:'Fixar na vitrine',pinned:'Na vitrine',unpin:'Desfixar',showcaseHint:'Fixe até 3 selos ou diplomas conquistados para exibir no seu perfil.',emptyShowcase:'Nenhum item fixado ainda.',
                 names:['Primeiro capítulo do ABC','Meio ABC','Diploma do ABC','Primeira fase do Kids','Diploma do Kids','Estrelas do Kids','Estudante','Estudante dedicado','Mestre dos estudos','Lenda dos estudos','Caçador de mates','Todos os temas','Conhecedor de gambitos','Especialista em gambitos','Todos os gambitos','Veterano','Veterano de guerra','Vencedor','Rei do xeque-mate','Amigo da capivara','Turma grande','Membro do clube','Voz do clube','Analista','Analista profissional','Colecionador de selos','Todos os selos','Rating 1500','Bermuda 1500','Rotina de ouro'],
                 desc:{abc:'Complete {n} capítulo(s) do ABC do Xadrez.',kids:'Complete {n} fase(s) do Modo Kids.',kids_stars:'Junte {n} estrelas no Modo Kids.',study:'Resolva {n} exercícios de estudo.',study_mate:'Resolva {n} mates nos estudos.',study_each:'Resolva {n} exercícios de cada tema.',gambit:'Resolva {n} exercícios de gambitos.',gambit_each:'Resolva {n} de cada gambito.',games:'Jogue {n} partidas.',wins:'Vença {n} partidas.',checkmates:'Vença {n} partidas por xeque-mate.',friends:'Tenha {n} amigos.',club:'Entre para um clube.',club_messages:'Envie {n} mensagens no chat do clube.',analyses:'Analise {n} partidas suas.',seals:'Conquiste {n} selos de bots.',rating:'Chegue a {n} de rating online.',classic_rating:'Chegue a {n} de rating Bermuda.',daily_claimed:'Resgate {n} missões do dia.'}},
-            en:{loading:'Loading achievements…',loadError:'Could not load achievements.',retry:'Try again',tabs:['Titles','Diplomas','Showcase'],rarity:{comum:'Common',raro:'Rare',epico:'Epic',lendario:'Legendary'},claim:'Claim',claimed:'Claimed',pin:'Pin to showcase',pinned:'Pinned',showcaseHint:'Pin up to 3 earned seals or diplomas to show on your profile.',emptyShowcase:'Nothing pinned yet.',
+            en:{loading:'Loading achievements…',loadError:'Could not load achievements.',retry:'Try again',tabs:['Titles','Diplomas','Showcase'],rarity:{comum:'Common',raro:'Rare',epico:'Epic',lendario:'Legendary'},claim:'Claim',claimed:'Claimed',pin:'Pin to showcase',pinned:'Pinned',unpin:'Unpin',showcaseHint:'Pin up to 3 earned seals or diplomas to show on your profile.',emptyShowcase:'Nothing pinned yet.',
                 names:['First ABC chapter','Half the ABC','ABC Diploma','First Kids level','Kids Diploma','Kids Stars','Student','Dedicated student','Study master','Study legend','Mate hunter','Every theme','Gambit explorer','Gambit specialist','Every gambit','Veteran','War veteran','Winner','Checkmate king','Capybara friend','Big crew','Club member','Club voice','Analyst','Pro analyst','Seal collector','Every seal','Rating 1500','Bermuda 1500','Golden routine'],
                 desc:{abc:'Complete {n} ABC of Chess chapter(s).',kids:'Complete {n} Kids Mode level(s).',kids_stars:'Earn {n} stars in Kids Mode.',study:'Solve {n} study exercises.',study_mate:'Solve {n} mates in studies.',study_each:'Solve {n} exercises of each theme.',gambit:'Solve {n} gambit exercises.',gambit_each:'Solve {n} of each gambit.',games:'Play {n} games.',wins:'Win {n} games.',checkmates:'Win {n} games by checkmate.',friends:'Have {n} friends.',club:'Join a club.',club_messages:'Send {n} club chat messages.',analyses:'Analyze {n} of your games.',seals:'Earn {n} bot seals.',rating:'Reach {n} online rating.',classic_rating:'Reach {n} Bermuda rating.',daily_claimed:'Claim {n} daily missions.'}},
-            es:{loading:'Cargando logros…',loadError:'No se pudieron cargar los logros.',retry:'Intentar de nuevo',tabs:['Títulos','Diplomas','Vitrina'],rarity:{comum:'Común',raro:'Raro',epico:'Épico',lendario:'Legendario'},claim:'Reclamar',claimed:'Reclamado',pin:'Fijar en vitrina',pinned:'En vitrina',showcaseHint:'Fija hasta 3 sellos o diplomas para tu perfil.',emptyShowcase:'Nada fijado aún.',
+            es:{loading:'Cargando logros…',loadError:'No se pudieron cargar los logros.',retry:'Intentar de nuevo',tabs:['Títulos','Diplomas','Vitrina'],rarity:{comum:'Común',raro:'Raro',epico:'Épico',lendario:'Legendario'},claim:'Reclamar',claimed:'Reclamado',pin:'Fijar en vitrina',pinned:'En vitrina',unpin:'Desfijar',showcaseHint:'Fija hasta 3 sellos o diplomas para tu perfil.',emptyShowcase:'Nada fijado aún.',
                 names:['Primer capítulo del ABC','Medio ABC','Diploma del ABC','Primer nivel Kids','Diploma Kids','Estrellas Kids','Estudiante','Estudiante dedicado','Maestro de estudios','Leyenda de estudios','Cazador de mates','Todos los temas','Explorador de gambitos','Especialista en gambitos','Todos los gambitos','Veterano','Veterano de guerra','Ganador','Rey del mate','Amigo capibara','Grupo grande','Miembro del club','Voz del club','Analista','Analista profesional','Coleccionista de sellos','Todos los sellos','Rating 1500','Bermuda 1500','Rutina de oro'],
                 desc:{abc:'Completa {n} capítulo(s) del ABC.',kids:'Completa {n} nivel(es) Kids.',kids_stars:'Gana {n} estrellas Kids.',study:'Resuelve {n} ejercicios.',study_mate:'Resuelve {n} mates.',study_each:'Resuelve {n} de cada tema.',gambit:'Resuelve {n} gambitos.',gambit_each:'Resuelve {n} de cada gambito.',games:'Juega {n} partidas.',wins:'Gana {n} partidas.',checkmates:'Gana {n} por mate.',friends:'Ten {n} amigos.',club:'Únete a un club.',club_messages:'Envía {n} mensajes al club.',analyses:'Analiza {n} partidas.',seals:'Gana {n} sellos.',rating:'Llega a {n} de rating.',classic_rating:'Llega a {n} en Bermuda.',daily_claimed:'Reclama {n} misiones diarias.'}},
-            fr:{loading:'Chargement des succès…',loadError:'Impossible de charger les succès.',retry:'Réessayer',tabs:['Titres','Diplômes','Vitrine'],rarity:{comum:'Commun',raro:'Rare',epico:'Épique',lendario:'Légendaire'},claim:'Réclamer',claimed:'Réclamé',pin:'Épingler',pinned:'Épinglé',showcaseHint:'Épinglez 3 sceaux ou diplômes sur votre profil.',emptyShowcase:'Rien épinglé.',
+            fr:{loading:'Chargement des succès…',loadError:'Impossible de charger les succès.',retry:'Réessayer',tabs:['Titres','Diplômes','Vitrine'],rarity:{comum:'Commun',raro:'Rare',epico:'Épique',lendario:'Légendaire'},claim:'Réclamer',claimed:'Réclamé',pin:'Épingler',pinned:'Épinglé',unpin:'Désépingler',showcaseHint:'Épinglez 3 sceaux ou diplômes sur votre profil.',emptyShowcase:'Rien épinglé.',
                 names:['Premier chapitre ABC','Moitié de l’ABC','Diplôme ABC','Premier niveau Kids','Diplôme Kids','Étoiles Kids','Élève','Élève assidu','Maître des études','Légende des études','Chasseur de mats','Tous les thèmes','Explorateur de gambits','Spécialiste gambits','Tous les gambits','Vétéran','Vétéran de guerre','Vainqueur','Roi du mat','Ami capybara','Grande bande','Membre du club','Voix du club','Analyste','Analyste pro','Collectionneur','Tous les sceaux','Classement 1500','Bermuda 1500','Routine dorée'],
                 desc:{abc:'Terminez {n} chapitre(s) ABC.',kids:'Terminez {n} niveau(x) Kids.',kids_stars:'Gagnez {n} étoiles Kids.',study:'Résolvez {n} exercices.',study_mate:'Résolvez {n} mats.',study_each:'Résolvez {n} par thème.',gambit:'Résolvez {n} gambits.',gambit_each:'Résolvez {n} par gambit.',games:'Jouez {n} parties.',wins:'Gagnez {n} parties.',checkmates:'Gagnez {n} par mat.',friends:'Ayez {n} amis.',club:'Rejoignez un club.',club_messages:'Envoyez {n} messages au club.',analyses:'Analysez {n} parties.',seals:'Gagnez {n} sceaux.',rating:'Atteignez {n} de classement.',classic_rating:'Atteignez {n} en Bermuda.',daily_claimed:'Réclamez {n} missions du jour.'}},
-            ru:{loading:'Загрузка достижений…',loadError:'Не удалось загрузить достижения.',retry:'Повторить',tabs:['Титулы','Дипломы','Витрина'],rarity:{comum:'Обычный',raro:'Редкий',epico:'Эпический',lendario:'Легендарный'},claim:'Получить',claimed:'Получено',pin:'Закрепить',pinned:'Закреплено',showcaseHint:'Закрепите до 3 печатей или дипломов в профиле.',emptyShowcase:'Пока пусто.',
+            ru:{loading:'Загрузка достижений…',loadError:'Не удалось загрузить достижения.',retry:'Повторить',tabs:['Титулы','Дипломы','Витрина'],rarity:{comum:'Обычный',raro:'Редкий',epico:'Эпический',lendario:'Легендарный'},claim:'Получить',claimed:'Получено',pin:'Закрепить',pinned:'Закреплено',unpin:'Открепить',showcaseHint:'Закрепите до 3 печатей или дипломов в профиле.',emptyShowcase:'Пока пусто.',
                 names:['Первая глава ABC','Половина ABC','Диплом ABC','Первый уровень Kids','Диплом Kids','Звёзды Kids','Ученик','Усердный ученик','Мастер учёбы','Легенда учёбы','Охотник за матами','Все темы','Исследователь гамбитов','Специалист гамбитов','Все гамбиты','Ветеран','Ветеран войны','Победитель','Король мата','Друг капибары','Большая компания','Член клуба','Голос клуба','Аналитик','Про-аналитик','Коллекционер печатей','Все печати','Рейтинг 1500','Bermuda 1500','Золотая рутина'],
                 desc:{abc:'Пройдите {n} глав(ы) ABC.',kids:'Пройдите {n} уровн(я) Kids.',kids_stars:'Соберите {n} звёзд Kids.',study:'Решите {n} упражнений.',study_mate:'Решите {n} матов.',study_each:'Решите по {n} каждой темы.',gambit:'Решите {n} гамбитов.',gambit_each:'Решите по {n} каждого гамбита.',games:'Сыграйте {n} партий.',wins:'Выиграйте {n} партий.',checkmates:'Выиграйте {n} матом.',friends:'Имейте {n} друзей.',club:'Вступите в клуб.',club_messages:'Отправьте {n} сообщений в клуб.',analyses:'Проанализируйте {n} партий.',seals:'Получите {n} печатей.',rating:'Достигните рейтинга {n}.',classic_rating:'Достигните {n} в Bermuda.',daily_claimed:'Получите {n} ежедневных миссий.'}},
-            de:{loading:'Erfolge werden geladen…',loadError:'Erfolge konnten nicht geladen werden.',retry:'Erneut versuchen',tabs:['Titel','Diplome','Vitrine'],rarity:{comum:'Gewöhnlich',raro:'Selten',epico:'Episch',lendario:'Legendär'},claim:'Abholen',claimed:'Abgeholt',pin:'Anpinnen',pinned:'Angepinnt',showcaseHint:'Pinne bis zu 3 Siegel oder Diplome ins Profil.',emptyShowcase:'Noch leer.',
+            de:{loading:'Erfolge werden geladen…',loadError:'Erfolge konnten nicht geladen werden.',retry:'Erneut versuchen',tabs:['Titel','Diplome','Vitrine'],rarity:{comum:'Gewöhnlich',raro:'Selten',epico:'Episch',lendario:'Legendär'},claim:'Abholen',claimed:'Abgeholt',pin:'Anpinnen',pinned:'Angepinnt',unpin:'Loslösen',showcaseHint:'Pinne bis zu 3 Siegel oder Diplome ins Profil.',emptyShowcase:'Noch leer.',
                 names:['Erstes ABC-Kapitel','Halbes ABC','ABC-Diplom','Erstes Kids-Level','Kids-Diplom','Kids-Sterne','Schüler','Fleißiger Schüler','Studienmeister','Studienlegende','Mattjäger','Alle Themen','Gambit-Entdecker','Gambit-Spezialist','Alle Gambits','Veteran','Kriegsveteran','Sieger','Mattkönig','Capybara-Freund','Große Truppe','Clubmitglied','Stimme des Clubs','Analyst','Profi-Analyst','Siegelsammler','Alle Siegel','Wertung 1500','Bermuda 1500','Goldene Routine'],
                 desc:{abc:'Schließe {n} ABC-Kapitel ab.',kids:'Schließe {n} Kids-Level ab.',kids_stars:'Sammle {n} Kids-Sterne.',study:'Löse {n} Übungen.',study_mate:'Löse {n} Mattaufgaben.',study_each:'Löse {n} je Thema.',gambit:'Löse {n} Gambits.',gambit_each:'Löse {n} je Gambit.',games:'Spiele {n} Partien.',wins:'Gewinne {n} Partien.',checkmates:'Gewinne {n} durch Matt.',friends:'Habe {n} Freunde.',club:'Tritt einem Club bei.',club_messages:'Sende {n} Clubnachrichten.',analyses:'Analysiere {n} Partien.',seals:'Verdiene {n} Siegel.',rating:'Erreiche Wertung {n}.',classic_rating:'Erreiche {n} in Bermuda.',daily_claimed:'Hole {n} Tagesmissionen ab.'}},
-            hi:{loading:'उपलब्धियाँ लोड हो रही हैं…',loadError:'उपलब्धियाँ लोड नहीं हो सकीं।',retry:'फिर कोशिश करें',tabs:['उपाधियाँ','डिप्लोमा','विट्रीन'],rarity:{comum:'सामान्य',raro:'दुर्लभ',epico:'महाकाव्य',lendario:'पौराणिक'},claim:'लेना',claimed:'मिल गया',pin:'पिन करें',pinned:'पिन किया',showcaseHint:'प्रोफ़ाइल में 3 सील या डिप्लोमा पिन करें।',emptyShowcase:'अभी खाली है।',
+            hi:{loading:'उपलब्धियाँ लोड हो रही हैं…',loadError:'उपलब्धियाँ लोड नहीं हो सकीं।',retry:'फिर कोशिश करें',tabs:['उपाधियाँ','डिप्लोमा','विट्रीन'],rarity:{comum:'सामान्य',raro:'दुर्लभ',epico:'महाकाव्य',lendario:'पौराणिक'},claim:'लेना',claimed:'मिल गया',pin:'पिन करें',pinned:'पिन किया',unpin:'अनपिन करें',showcaseHint:'प्रोफ़ाइल में 3 सील या डिप्लोमा पिन करें।',emptyShowcase:'अभी खाली है।',
                 names:['पहला ABC अध्याय','आधा ABC','ABC डिप्लोमा','पहला Kids स्तर','Kids डिप्लोमा','Kids सितारे','छात्र','मेहनती छात्र','अध्ययन गुरु','अध्ययन किंवदंती','मेट शिकारी','सभी विषय','गैम्बिट खोजी','गैम्बिट विशेषज्ञ','सभी गैम्बिट','अनुभवी','युद्ध अनुभवी','विजेता','मेट राजा','कैपिबारा मित्र','बड़ी टोली','क्लब सदस्य','क्लब की आवाज़','विश्लेषक','प्रो विश्लेषक','सील संग्रहकर्ता','सभी सील','रेटिंग 1500','Bermuda 1500','सुनहरी दिनचर्या'],
                 desc:{abc:'{n} ABC अध्याय पूरे करें।',kids:'{n} Kids स्तर पूरे करें।',kids_stars:'{n} Kids सितारे पाएं।',study:'{n} अभ्यास हल करें।',study_mate:'{n} मेट हल करें।',study_each:'हर विषय के {n} हल करें।',gambit:'{n} गैम्बिट हल करें।',gambit_each:'हर गैम्बिट के {n} हल करें।',games:'{n} खेल खेलें।',wins:'{n} खेल जीतें।',checkmates:'{n} मेट से जीतें।',friends:'{n} मित्र बनाएं।',club:'क्लब में शामिल हों।',club_messages:'क्लब में {n} संदेश भेजें।',analyses:'{n} खेलों का विश्लेषण करें।',seals:'{n} सील पाएं।',rating:'रेटिंग {n} तक पहुंचें।',classic_rating:'Bermuda में {n} तक पहुंचें।',daily_claimed:'{n} दैनिक मिशन लें।'}},
-            zh:{loading:'正在加载成就…',loadError:'无法加载成就。',retry:'重试',tabs:['称号','证书','展示柜'],rarity:{comum:'普通',raro:'稀有',epico:'史诗',lendario:'传说'},claim:'领取',claimed:'已领取',pin:'固定展示',pinned:'已固定',showcaseHint:'在个人资料展示最多3个徽章或证书。',emptyShowcase:'尚未固定。',
+            zh:{loading:'正在加载成就…',loadError:'无法加载成就。',retry:'重试',tabs:['称号','证书','展示柜'],rarity:{comum:'普通',raro:'稀有',epico:'史诗',lendario:'传说'},claim:'领取',claimed:'已领取',pin:'固定展示',pinned:'已固定',unpin:'取消固定',showcaseHint:'在个人资料展示最多3个徽章或证书。',emptyShowcase:'尚未固定。',
                 names:['ABC第一章','ABC过半','ABC证书','Kids第一关','Kids证书','Kids星星','学生','勤奋学生','学习大师','学习传奇','将杀猎手','全部主题','弃兵探索者','弃兵专家','全部弃兵','老将','战争老将','赢家','将杀之王','水豚朋友','大团队','俱乐部成员','俱乐部之声','分析师','专业分析师','徽章收藏家','全部徽章','等级1500','Bermuda 1500','黄金日常'],
                 desc:{abc:'完成{n}个ABC章节。',kids:'完成{n}个Kids关卡。',kids_stars:'获得{n}颗Kids星。',study:'完成{n}道练习。',study_mate:'完成{n}道将杀。',study_each:'每主题完成{n}道。',gambit:'完成{n}道弃兵练习。',gambit_each:'每种弃兵完成{n}道。',games:'下{n}盘棋。',wins:'赢{n}盘。',checkmates:'将杀赢{n}盘。',friends:'拥有{n}位朋友。',club:'加入俱乐部。',club_messages:'在俱乐部发{n}条消息。',analyses:'分析{n}盘棋。',seals:'获得{n}个徽章。',rating:'等级达到{n}。',classic_rating:'Bermuda达到{n}。',daily_claimed:'领取{n}个每日任务。'}},
-            uk:{loading:'Завантаження досягнень…',loadError:'Не вдалося завантажити досягнення.',retry:'Спробувати ще',tabs:['Титули','Дипломи','Вітрина'],rarity:{comum:'Звичайний',raro:'Рідкісний',epico:'Епічний',lendario:'Легендарний'},claim:'Забрати',claimed:'Забрано',pin:'Закріпити',pinned:'Закріплено',showcaseHint:'Закріпіть до 3 печаток або дипломів у профілі.',emptyShowcase:'Поки порожньо.',
+            uk:{loading:'Завантаження досягнень…',loadError:'Не вдалося завантажити досягнення.',retry:'Спробувати ще',tabs:['Титули','Дипломи','Вітрина'],rarity:{comum:'Звичайний',raro:'Рідкісний',epico:'Епічний',lendario:'Легендарний'},claim:'Забрати',claimed:'Забрано',pin:'Закріпити',pinned:'Закріплено',unpin:'Відкріпити',showcaseHint:'Закріпіть до 3 печаток або дипломів у профілі.',emptyShowcase:'Поки порожньо.',
                 names:['Перший розділ ABC','Половина ABC','Диплом ABC','Перший рівень Kids','Диплом Kids','Зірки Kids','Учень','Старанний учень','Майстер навчання','Легенда навчання','Мисливець за матами','Усі теми','Дослідник гамбітів','Спеціаліст гамбітів','Усі гамбіти','Ветеран','Ветеран війни','Переможець','Король мату','Друг капібари','Велика компанія','Член клубу','Голос клубу','Аналітик','Про-аналітик','Колекціонер печаток','Усі печатки','Рейтинг 1500','Bermuda 1500','Золота рутина'],
                 desc:{abc:'Пройдіть {n} розділ(и) ABC.',kids:'Пройдіть {n} рівн(і) Kids.',kids_stars:'Зберіть {n} зірок Kids.',study:'Розв’яжіть {n} вправ.',study_mate:'Розв’яжіть {n} матів.',study_each:'Розв’яжіть по {n} кожної теми.',gambit:'Розв’яжіть {n} гамбітів.',gambit_each:'Розв’яжіть по {n} кожного гамбіту.',games:'Зіграйте {n} партій.',wins:'Виграйте {n} партій.',checkmates:'Виграйте {n} матом.',friends:'Майте {n} друзів.',club:'Вступіть до клубу.',club_messages:'Надішліть {n} повідомлень у клуб.',analyses:'Проаналізуйте {n} партій.',seals:'Отримайте {n} печаток.',rating:'Досягніть рейтингу {n}.',classic_rating:'Досягніть {n} у Bermuda.',daily_claimed:'Заберіть {n} щоденних місій.'}},
-            tr:{loading:'Başarılar yükleniyor…',loadError:'Başarılar yüklenemedi.',retry:'Tekrar dene',tabs:['Unvanlar','Diplomalar','Vitrin'],rarity:{comum:'Sıradan',raro:'Nadir',epico:'Destansı',lendario:'Efsanevi'},claim:'Al',claimed:'Alındı',pin:'Vitrine sabitle',pinned:'Sabitlendi',showcaseHint:'Profilinde 3 mühür veya diploma sabitle.',emptyShowcase:'Henüz boş.',
+            tr:{loading:'Başarılar yükleniyor…',loadError:'Başarılar yüklenemedi.',retry:'Tekrar dene',tabs:['Unvanlar','Diplomalar','Vitrin'],rarity:{comum:'Sıradan',raro:'Nadir',epico:'Destansı',lendario:'Efsanevi'},claim:'Al',claimed:'Alındı',pin:'Vitrine sabitle',pinned:'Sabitlendi',unpin:'Sabitlemeyi kaldır',showcaseHint:'Profilinde 3 mühür veya diploma sabitle.',emptyShowcase:'Henüz boş.',
                 names:['İlk ABC bölümü','Yarım ABC','ABC Diploması','İlk Kids seviyesi','Kids Diploması','Kids Yıldızları','Öğrenci','Çalışkan öğrenci','Çalışma ustası','Çalışma efsanesi','Mat avcısı','Tüm konular','Gambit kaşifi','Gambit uzmanı','Tüm gambitler','Kıdemli','Savaş kıdemlisi','Kazanan','Mat kralı','Kapibara dostu','Büyük ekip','Kulüp üyesi','Kulübün sesi','Analist','Pro analist','Mühür koleksiyoncusu','Tüm mühürler','Reyting 1500','Bermuda 1500','Altın rutin'],
                 desc:{abc:'{n} ABC bölümü bitir.',kids:'{n} Kids seviyesi bitir.',kids_stars:'{n} Kids yıldızı kazan.',study:'{n} alıştırma çöz.',study_mate:'{n} mat çöz.',study_each:'Her konudan {n} çöz.',gambit:'{n} gambit çöz.',gambit_each:'Her gambitten {n} çöz.',games:'{n} oyun oyna.',wins:'{n} oyun kazan.',checkmates:'{n} oyunu matla kazan.',friends:'{n} arkadaşın olsun.',club:'Bir kulübe katıl.',club_messages:'Kulübe {n} mesaj gönder.',analyses:'{n} oyununu analiz et.',seals:'{n} mühür kazan.',rating:'{n} reytinge ulaş.',classic_rating:'Bermuda’da {n} ulaş.',daily_claimed:'{n} günlük görev al.'}},
-            ar:{loading:'جارٍ تحميل الإنجازات…',loadError:'تعذر تحميل الإنجازات.',retry:'حاول مرة أخرى',tabs:['الألقاب','الشهادات','الواجهة'],rarity:{comum:'عادي',raro:'نادر',epico:'ملحمي',lendario:'أسطوري'},claim:'استلام',claimed:'تم الاستلام',pin:'تثبيت',pinned:'مثبت',showcaseHint:'ثبت حتى 3 أختام أو شهادات في ملفك.',emptyShowcase:'فارغ بعد.',
+            ar:{loading:'جارٍ تحميل الإنجازات…',loadError:'تعذر تحميل الإنجازات.',retry:'حاول مرة أخرى',tabs:['الألقاب','الشهادات','الواجهة'],rarity:{comum:'عادي',raro:'نادر',epico:'ملحمي',lendario:'أسطوري'},claim:'استلام',claimed:'تم الاستلام',pin:'تثبيت',pinned:'مثبت',unpin:'إلغاء التثبيت',showcaseHint:'ثبت حتى 3 أختام أو شهادات في ملفك.',emptyShowcase:'فارغ بعد.',
                 names:['أول فصل ABC','نصف ABC','شهادة ABC','أول مستوى Kids','شهادة Kids','نجوم Kids','طالب','طالب مجتهد','سيد الدراسة','أسطورة الدراسة','صياد المات','كل المواضيع','مستكشف الغامبت','خبير الغامبت','كل الغامبت','مخضرم','مخضرم حرب','فائز','ملك المات','صديق الكابيبارا','فريق كبير','عضو النادي','صوت النادي','محلل','محلل محترف','جامع الأختام','كل الأختام','تصنيف 1500','Bermuda 1500','روتين ذهبي'],
                 desc:{abc:'أكمل {n} فصل ABC.',kids:'أكمل {n} مستوى Kids.',kids_stars:'اجمع {n} نجمة Kids.',study:'حل {n} تمرينًا.',study_mate:'حل {n} مات.',study_each:'حل {n} من كل موضوع.',gambit:'حل {n} غامبت.',gambit_each:'حل {n} من كل غامبت.',games:'العب {n} مباراة.',wins:'اربح {n} مباراة.',checkmates:'اربح {n} بالمات.',friends:'امتلك {n} أصدقاء.',club:'انضم إلى نادٍ.',club_messages:'أرسل {n} رسالة للنادي.',analyses:'حلل {n} مباراة.',seals:'اكسب {n} أختام.',rating:'صل إلى تصنيف {n}.',classic_rating:'صل إلى {n} في Bermuda.',daily_claimed:'استلم {n} مهام يومية.'}}
         };
@@ -9431,7 +9515,7 @@ let clockExpiredShown = false;
                 if (el) el.classList.toggle('hidden', name !== tab);
                 const btn = document.getElementById('achievements-tab-' + name);
                 if (btn) {
-                    btn.className = 'min-h-[44px] rounded-lg px-2 text-xs font-bold ' + (name === tab ? 'bg-amber-600 text-white' : 'bg-slate-800 text-slate-200');
+                    btn.className = 'rd-tab min-h-[44px] rounded-lg px-2 text-xs font-bold ' + (name === tab ? 'bg-amber-600 text-white is-active' : 'bg-slate-800 text-slate-200');
                     btn.setAttribute('aria-selected', String(name === tab));
                 }
             });
@@ -9505,11 +9589,30 @@ let clockExpiredShown = false;
         // superior direito (text-transform, texto i18n), descricao,
         // progresso/recompensa no canto inferior direito e botoes
         // legiveis embaixo. Bloqueado: pergaminho cinzento legivel.
+        // Beta 345 (bonus juiz): plural de verdade no lugar de
+        // "partida(s)"/"exercicio(s) novo(s)" quando a lingua tem
+        // regra simples de sufixo; as demais ficam como estao.
+        function pluralizeCountTitle(title, n) {
+            const count = Math.floor(safeNum(n));
+            if (['pt', 'en', 'es', 'fr'].includes(currentLanguage)) {
+                let out = String(title).replace(/([A-Za-zÀ-ÿ]+)\(s\)/g,
+                    (m, word) => count === 1 ? word : word + 's');
+                if (currentLanguage === 'fr') {
+                    out = out.replace(/([A-Za-zÀ-ÿ]+)\(x\)/g,
+                        (m, word) => count === 1 ? word : word + 'x');
+                }
+                return out;
+            }
+            if (currentLanguage === 'de') {
+                return String(title).replace(/\(n\)/g, count === 1 ? '' : 'n');
+            }
+            return title;
+        }
         function diplomaCardHtml(diploma, texts, actionHtml) {
             const unlocked = !!diploma.completed;
             const rarity = diploma.rarity || DIPLOMA_RARITY_BY_KEY[diploma.key] || 'comum';
             const rarityLabel = texts.rarity[rarity] || rarity;
-            const description = (texts.desc[diploma.metric] || '').replace('{n}', safeNum(diploma.target));
+            const description = pluralizeCountTitle((texts.desc[diploma.metric] || '').replace('{n}', safeNum(diploma.target)), diploma.target);
             const pentaNote = rarity === 'lendario' ? ' · +1 Pentacoin' : '';
             const status = diploma.claimed ? texts.claimed
                 : (unlocked ? localizeStaticPhrase('Conquistada') : localizeStaticPhrase('Bloqueada'));
@@ -9531,13 +9634,26 @@ let clockExpiredShown = false;
         }
         function renderShowcaseChips(el, items) {
             if (!el) return;
-            const list = safeArray(items).slice(0, 4);  // Beta 295: slot premium
+            const list = safeStringArray(items).slice(0, 4);  // Beta 295: slot premium
             el.innerHTML = list.map(item => {
                 const style = diplomaRarityStyle(diplomaRarityForItem(item));
                 return `<span class="rounded-full border px-3 py-1 text-xs font-bold ${style.chip}">${escapeHtml(showcaseLabel(item))}</span>`;
             }).join('');
             el.classList.toggle('hidden', !list.length);
             el.classList.toggle('flex', !!list.length);
+        }
+        // Beta 345 (redesign Vitrine): item fixavel vira carta com
+        // medalha (selo) ou icone de diploma, nome e raridade —
+        // nada de pilula so-texto.
+        function showcaseItemVisualHtml(item) {
+            const parts = String(item || '').split(':');
+            if (parts[0] === 'seal') return sealMedalHtml(parts[1], true, 'rd-medal--sm');
+            const rarity = DIPLOMA_RARITY_BY_KEY[parts[1]] || 'comum';
+            return `<span class="rd-medal rd-medal--diploma rd-medal--${rarity} rd-medal--sm">${diplomaIconHtml(rarity)}</span>`;
+        }
+        function showcaseRarityLabel(item, texts) {
+            const rarity = showcaseRarityKey(item);
+            return texts.rarity[rarity] || rarity;
         }
         function toggleShowcaseItem(item, button) {
             // Beta 337: trava anti-clique-duplo que SEMPRE reseta —
@@ -9549,7 +9665,7 @@ let clockExpiredShown = false;
             if (button) button.disabled = true;
             const release = () => { showcaseBusy = false; if (button) button.disabled = false; };
             const limit = Math.max(3, Math.min(4, safeNum(achievementsData.showcase_limit) || 3));
-            const current = safeArray(achievementsData.showcase).slice();
+            const current = safeStringArray(achievementsData.showcase).slice();
             const index = current.indexOf(item);
             if (index >= 0) current.splice(index, 1);
             else if (current.length < limit) current.push(item);
@@ -9563,7 +9679,7 @@ let clockExpiredShown = false;
                 .then(async response => {
                     const data = await response.json().catch(() => null);
                     if (response.ok && data && data.success) {
-                        achievementsData.showcase = safeArray(data.showcase);
+                        achievementsData.showcase = safeStringArray(data.showcase);  // Beta 345 juiz: vitrine e lista de strings; safeArray apagava tudo e a prateleira nao atualizava sem recarregar
                         renderAchievementsArea();
                     } else if (typeof uiToast === 'function') {
                         // Beta 337: motivo do servidor, nao generico.
@@ -9612,11 +9728,11 @@ let clockExpiredShown = false;
         }
         function renderAchievementsArea(skipTabSync) {
             const texts = diplomaText();
-            ['titles', 'diplomas', 'showcase'].forEach((name, index) => {
+            [['titles', 'medal'], ['diplomas', 'book'], ['showcase', 'pin']].forEach(([name, iconName], index) => {
                 const btn = document.getElementById('achievements-tab-' + name);
-                if (btn) btn.textContent = texts.tabs[index];
+                if (btn) btn.innerHTML = rdIcon(iconName, 'rd-tab-icon') + `<span>${escapeHtml(texts.tabs[index])}</span>`;
             });
-            const unlockedSeals = new Set(safeArray(achievementsData.seals));
+            const unlockedSeals = new Set(safeStringArray(achievementsData.seals));
             const sealEntries = Object.entries(sealDescriptions);
             const diplomas = safeArray(achievementsData.diplomas);
             // Beta 337: renderiza SO a sub-aba ativa (antes as 3 de
@@ -9624,23 +9740,32 @@ let clockExpiredShown = false;
             // fixar e resgatar — parte da lentidao relatada). O
             // resumo abaixo e barato e continua sempre.
             if (achievementsTab === 'titles') {
-                document.getElementById('achievements-seals').innerHTML = sealEntries.map(([seal, description]) => {
+                const sealCard = ([seal, description]) => {
                     const localized = currentLanguage === 'fr' ? (sealDescriptionsFr[seal] || localizeSealDescription(description)) : localizeSealDescription(description);
                     const parts = localized.split(': ');
-                    const pinned = safeArray(achievementsData.showcase).includes('seal:' + seal);
+                    const pinned = safeStringArray(achievementsData.showcase).includes('seal:' + seal);
                     const pin = unlockedSeals.has(seal)
-                        ? `<button type="button" onclick="toggleShowcaseItem('seal:${seal}', this)" aria-pressed="${pinned}" class="min-h-[44px] shrink-0 rounded bg-slate-800 px-2 text-xs font-bold text-amber-300">${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>` : '';
+                        ? `<button type="button" onclick="toggleShowcaseItem('seal:${seal}', this)" aria-pressed="${pinned}" class="rd-pin-btn${pinned ? ' is-pinned' : ''}">${pinned ? rdIcon('pinOff', 'rd-status-icon') : rdIcon('pin', 'rd-status-icon')}${escapeHtml(pinned ? texts.unpin : texts.pin)}</button>` : '';
                     const wins = Math.min(safeNum(achievementsData.seal_progress[seal]), achievementsData.seal_required);
-                    const progressText = unlockedSeals.has(seal) ? '' :
-                        translateFeaturePhrase(' · {wins} de {required} vitórias limpas (máx. 2/dia, sem dica/volta)', { wins, required: achievementsData.seal_required });
-                    return achievementCardHtml(unlockedSeals.has(seal), seal, parts[0], parts.slice(1).join(': ') + progressText, pin);
-                }).join('');
+                    return achievementCardHtml(unlockedSeals.has(seal), seal, parts[0],
+                        parts.slice(1).join(': '), pin,
+                        unlockedSeals.has(seal) ? null : { wins, required: achievementsData.seal_required });
+                };
+                // Beta 345: proximo titulo (primeiro bloqueado, na
+                // ordem da escada) em destaque no topo, sem mudar
+                // nenhuma regra — so leitura do que ja veio.
+                const nextSeal = sealEntries.find(([seal]) => !unlockedSeals.has(seal));
+                const nextHtml = nextSeal
+                    ? `<div class="rd-next-title"><span class="rd-next-title-label">${rdIcon('target', 'rd-status-icon')}${escapeHtml(localizeStaticPhrase('Próximo título'))}</span>${sealCard(nextSeal)}</div>`
+                    : '';
+                document.getElementById('achievements-seals').innerHTML =
+                    nextHtml + sealEntries.filter(entry => entry !== nextSeal).map(sealCard).join('');
             } else if (achievementsTab === 'diplomas') {
                 document.getElementById('achievements-diplomas').innerHTML = diplomas.map(diploma => {
                     let action = '';
                     if (diploma.completed) {
-                        const pinned = safeArray(achievementsData.showcase).includes('diploma:' + diploma.key);
-                        const pinBtn = `<button type="button" onclick="toggleShowcaseItem('diploma:${diploma.key}', this)" aria-pressed="${pinned}" class="diploma-btn diploma-btn--pin${pinned ? ' is-pinned' : ''}">${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
+                        const pinned = safeStringArray(achievementsData.showcase).includes('diploma:' + diploma.key);
+                        const pinBtn = `<button type="button" onclick="toggleShowcaseItem('diploma:${diploma.key}', this)" aria-pressed="${pinned}" class="diploma-btn diploma-btn--pin${pinned ? ' is-pinned' : ''}">${pinned ? rdIcon('pinOff', 'rd-status-icon') : rdIcon('pin', 'rd-status-icon')}${escapeHtml(pinned ? texts.unpin : texts.pin)}</button>`;
                         action = diploma.claimed ? pinBtn
                             : `<button type="button" onclick="claimDiploma('${diploma.key}', this)" class="diploma-btn diploma-btn--claim">${escapeHtml(texts.claim)}</button>${pinBtn}`;
                     }
@@ -9653,29 +9778,51 @@ let clockExpiredShown = false;
                     ...sealEntries.filter(([seal]) => unlockedSeals.has(seal)).map(([seal]) => 'seal:' + seal),
                     ...diplomas.filter(diploma => diploma.completed).map(diploma => 'diploma:' + diploma.key)
                 ];
-                const claimableDiplomas = diplomas.filter(d => d.completed && !d.claimed);
-                const claimableHtml = claimableDiplomas.length
-                    ? `<div class="flex flex-col gap-3 rounded-xl border border-amber-500/50 bg-amber-950/20 p-2.5">${claimableDiplomas.map(d => diplomaCardHtml(d, texts, `<button type="button" onclick="claimDiploma('${d.key}', this)" class="diploma-btn diploma-btn--claim">${escapeHtml(texts.claim)}</button>`)).join('')}</div>`
-                    : '';
-                const pinnedItems = safeArray(achievementsData.showcase);
-                const pinnedHtml = pinnedItems.length
-                    ? `<div class="flex flex-wrap gap-2">${pinnedItems.map(item => {
-                        const st = diplomaRarityStyle(diplomaRarityForItem(item));
-                        return `<span class="rounded-full border px-3 py-1 text-xs font-bold ${st.chip}">${escapeHtml(showcaseLabel(item))}</span>`;
+                // Beta 345 (juiz): nada de carta legada lilás duplicando
+                // o diploma na Vitrine — um item so, carta rd-* escura,
+                // com o Resgatar (+moedas) dentro dela (abaixo).
+                const pinnedItems = safeStringArray(achievementsData.showcase);
+                // Beta 345 (redesign Vitrine): prateleira de nichos
+                // sempre visivel (vazio = silhueta tracejada, cheio =
+                // medalha + nome + raridade), altura fixa sem pular
+                // layout; contador x de N; fixaveis em grade de
+                // cartas com botao Fixar ambar / Fixado menta.
+                const shelfFull = pinnedItems.length >= showcaseLimit;
+                const niches = [];
+                for (let i = 0; i < showcaseLimit; i++) {
+                    const item = pinnedItems[i];
+                    niches.push(item
+                        ? `<div class="rd-niche is-full rd-rarity-card--${showcaseRarityKey(item)}">${showcaseItemVisualHtml(item)}<span class="rd-niche-name">${escapeHtml(showcaseLabel(item))}</span><span class="rd-rarity rd-rarity--${showcaseRarityKey(item)}">${escapeHtml(showcaseRarityLabel(item, texts))}</span></div>`
+                        : `<div class="rd-niche is-empty"><span class="rd-niche-silhouette">${rdIcon('medal', 'rd-niche-icon')}</span><span class="rd-niche-name">${escapeHtml(localizeStaticPhrase('Espaço livre'))}</span></div>`);
+                }
+                const shelfHtml = `<div class="rd-shelf-head"><span class="rd-shelf-count">${escapeHtml(translateFeaturePhrase('{pinned} de {limit} fixados', { pinned: pinnedItems.length, limit: showcaseLimit }))}</span><span class="rd-shelf-hint">${escapeHtml(texts.showcaseHint.replace('3', String(showcaseLimit)))}</span></div>` +
+                    `<div class="rd-shelf">${niches.join('')}</div>` +
+                    (pinnedItems.length ? ''
+                        : `<div class="rd-showcase-empty"><img src="/static/empty/empty_caixa.svg?v=beta345" alt="" loading="lazy"><p>${escapeHtml(localizeStaticPhrase('Fixe uma conquista para ela aparecer aqui no seu perfil.'))}</p></div>`);
+                const diplomaByItem = item => item.startsWith('diploma:')
+                    ? diplomas.find(d => d.key === item.slice(8)) : null;
+                const claimableFirst = earnedItems.slice().sort((a, b) => {
+                    const da = diplomaByItem(a); const db = diplomaByItem(b);
+                    return ((db && !db.claimed) ? 1 : 0) - ((da && !da.claimed) ? 1 : 0);
+                });
+                const earnedHtml = earnedItems.length
+                    ? `<div class="rd-showcase-grid">${claimableFirst.map(item => {
+                        const pinned = pinnedItems.includes(item);
+                        const blocked = !pinned && shelfFull;
+                        const rarity = showcaseRarityKey(item);
+                        const diploma = diplomaByItem(item);
+                        const claimBtn = diploma && !diploma.claimed
+                            ? `<button type="button" onclick="claimDiploma('${diploma.key}', this)" class="rd-claim-btn rd-showcase-claim">${rdCoinHtml()}<span>${escapeHtml(texts.claim)} +${safeNum(diploma.reward)} ${escapeHtml(localizeStaticPhrase('moedas'))}</span></button>` : '';
+                        const sub = diploma && !diploma.claimed
+                            ? `<span class="rd-showcase-card-sub">${safeNum(diploma.progress)}/${safeNum(diploma.target)} · ${escapeHtml(localizeStaticPhrase('Conquistada'))}</span>` : '';
+                        return `<div class="rd-showcase-card rd-rarity-card--${rarity}${pinned ? ' is-pinned' : ''}">${showcaseItemVisualHtml(item)}` +
+                            `<span class="rd-showcase-card-body"><span class="rd-showcase-card-name">${escapeHtml(showcaseLabel(item))}</span>` +
+                            `<span class="rd-rarity rd-rarity--${rarity}">${escapeHtml(showcaseRarityLabel(item, texts))}</span>${sub}</span>` +
+                            `<span class="rd-showcase-actions">${claimBtn}` +
+                            `<button type="button" onclick="toggleShowcaseItem('${item}', this)" aria-pressed="${pinned}"${blocked ? ` disabled title="${escapeHtml(localizeStaticPhrase('Vitrine cheia: desfixe um item antes.'))}"` : ''} class="rd-pin-btn${pinned ? ' is-pinned' : ''}">${pinned ? rdIcon('pinOff', 'rd-status-icon') : rdIcon('pin', 'rd-status-icon')}${escapeHtml(pinned ? texts.unpin : texts.pin)}</button></span></div>`;
                     }).join('')}</div>`
-                    : emptyStateHtml('/static/empty/empty_caixa.svg?v=beta344', texts.emptyShowcase, '', '', true, true);
-                showcaseEl.innerHTML = `<p class="text-xs text-slate-300">${escapeHtml(texts.showcaseHint.replace('3', String(showcaseLimit)))}</p>` +
-                    claimableHtml +
-                    pinnedHtml +
-                    (earnedItems.length
-                        ? `<div class="flex flex-wrap gap-2">${earnedItems.map(item => {
-                            const pinned = pinnedItems.includes(item);
-                            const st = diplomaRarityStyle(diplomaRarityForItem(item));
-                            const rarityKey = item.startsWith('diploma:') ? (DIPLOMA_RARITY_BY_KEY[item.slice(8)] || 'comum') : '';
-                            const rarityTag = rarityKey ? ` (${texts.rarity[rarityKey] || rarityKey})` : '';
-                            return `<button type="button" onclick="toggleShowcaseItem('${item}', this)" aria-pressed="${pinned}" class="min-h-[44px] rounded-full border px-3 py-1 text-xs font-bold ${pinned ? st.chip : 'border-slate-600 bg-slate-800 text-slate-300'}">${escapeHtml(showcaseLabel(item) + rarityTag)} · ${escapeHtml(pinned ? texts.pinned : texts.pin)}</button>`;
-                        }).join('')}</div>`
-                        : '');
+                    : '';
+                showcaseEl.innerHTML = shelfHtml + earnedHtml;
             }
             const total = sealEntries.length + diplomas.length;
             const done = sealEntries.filter(([seal]) => unlockedSeals.has(seal)).length +
@@ -9827,9 +9974,9 @@ let clockExpiredShown = false;
                 .then(data => {
                     if (!sessionStillCurrent(owner, generation)) return;
                     achievementsData = {
-                        seals: safeArray(data && data.seals),
+                        seals: safeStringArray(data && data.seals),  // Beta 345: strings, nao objetos
                         diplomas: safeArray(data && data.diplomas),
-                        showcase: safeArray(data && data.showcase),
+                        showcase: safeStringArray(data && data.showcase),
                         showcase_limit: safeNum(data && data.showcase_limit) || 3,
                         seal_progress: (data && data.seal_progress) || {},
                         seal_required: safeNum(data && data.seal_required) || 3
@@ -9880,17 +10027,17 @@ let clockExpiredShown = false;
         // Missões (concluida resgatavel SOBE pro topo) | Missões
         // concluídas (ja resgatadas) | Missões do dia (5/dia).
         const DAILY_MISSION_TEXTS = {
-            pt: { main:'Missões', done:'Missões concluídas', daily:'Missões do dia', emptyDone:'Nenhuma missão feita ainda.', titles:{games:'Jogue {n} partida(s)',wins:'Vença {n} partida(s)',wins_white:'Vença {n} com as brancas',wins_black:'Vença {n} com as pretas',wins_blitz:'Vença {n} partida(s) Blitz',games_blitz:'Jogue {n} partida(s) Blitz',games_rapid:'Jogue {n} partida(s) Rápida(s)',checkmate_wins:'Vença {n} por xeque-mate',castling_games:'Faça roque em {n} partida(s)',promotion_games:'Promova um peão em {n} partida(s)',capture_rich_games:'Capture 5+ peças em {n} partida(s)',check_games:'Dê 3+ xeques em {n} partida(s)',quick_wins:'Vença {n} em até 20 lances seus',draws:'Empate {n} partida(s)',study_solved:'Estudos: resolva {n} problema(s) novo(s)',gambit_solved:'Gambitos: resolva {n} exercício(s) novo(s)'} },
-            en: { main:'Missions', done:'Completed missions', daily:'Daily missions', emptyDone:'No completed missions yet.', titles:{games:'Play {n} game(s)',wins:'Win {n} game(s)',wins_white:'Win {n} as White',wins_black:'Win {n} as Black',wins_blitz:'Win {n} Blitz game(s)',games_blitz:'Play {n} Blitz game(s)',games_rapid:'Play {n} Rapid game(s)',checkmate_wins:'Win {n} by checkmate',castling_games:'Castle in {n} game(s)',promotion_games:'Promote a pawn in {n} game(s)',capture_rich_games:'Capture 5+ pieces in {n} game(s)',check_games:'Give 3+ checks in {n} game(s)',quick_wins:'Win {n} in up to 20 of your moves',draws:'Draw {n} game(s)',study_solved:'Studies: solve {n} new puzzle(s)',gambit_solved:'Gambits: solve {n} new exercise(s)'} },
-            es: { main:'Misiones', done:'Misiones completadas', daily:'Misiones del día', emptyDone:'Aún no hay misiones hechas.', titles:{games:'Juega {n} partida(s)',wins:'Gana {n} partida(s)',wins_white:'Gana {n} con blancas',wins_black:'Gana {n} con negras',wins_blitz:'Gana {n} partida(s) Blitz',games_blitz:'Juega {n} partida(s) Blitz',games_rapid:'Juega {n} partida(s) Rápida(s)',checkmate_wins:'Gana {n} por jaque mate',castling_games:'Enroca en {n} partida(s)',promotion_games:'Corona un peón en {n} partida(s)',capture_rich_games:'Captura 5+ piezas en {n} partida(s)',check_games:'Da 3+ jaques en {n} partida(s)',quick_wins:'Gana {n} en hasta 20 jugadas tuyas',draws:'Empata {n} partida(s)',study_solved:'Estudios: resuelve {n} problema(s) nuevo(s)',gambit_solved:'Gambitos: resuelve {n} ejercicio(s) nuevo(s)'} },
-            fr: { main:'Missions', done:'Missions terminées', daily:'Missions du jour', emptyDone:'Aucune mission terminée pour le moment.', titles:{games:'Joue {n} partie(s)',wins:'Gagne {n} partie(s)',wins_white:'Gagne {n} avec les blancs',wins_black:'Gagne {n} avec les noirs',wins_blitz:'Gagne {n} partie(s) Blitz',games_blitz:'Joue {n} partie(s) Blitz',games_rapid:'Joue {n} partie(s) Rapide(s)',checkmate_wins:'Gagne {n} par échec et mat',castling_games:'Roque dans {n} partie(s)',promotion_games:'Promeus un pion dans {n} partie(s)',capture_rich_games:'Capture 5+ pièces dans {n} partie(s)',check_games:'Donne 3+ échecs dans {n} partie(s)',quick_wins:'Gagne {n} en 20 de tes coups max',draws:'Fais {n} partie(s) nulle(s)',study_solved:'Études : résous {n} nouveau(x) problème(s)',gambit_solved:'Gambits : résous {n} nouvel(s) exercice(s)'} },
-            ru: { main:'Миссии', done:'Выполненные миссии', daily:'Миссии дня', emptyDone:'Выполненных миссий пока нет.', titles:{games:'Сыграйте {n} партию(и)',wins:'Выиграйте {n} партию(и)',wins_white:'Выиграйте {n} белыми',wins_black:'Выиграйте {n} чёрными',wins_blitz:'Выиграйте {n} партию(и) в блиц',games_blitz:'Сыграйте {n} партию(и) в блиц',games_rapid:'Сыграйте {n} быструю(ые) партию(и)',checkmate_wins:'Выиграйте {n} матом',castling_games:'Сделайте рокировку в {n} партии(ях)',promotion_games:'Проведите пешку в {n} партии(ях)',capture_rich_games:'Возьмите 5+ фигур в {n} партии(ях)',check_games:'Дайте 3+ шаха в {n} партии(ях)',quick_wins:'Выиграйте {n} за 20 своих ходов',draws:'Сделайте {n} ничью(и)',study_solved:'Учёба: решите {n} новую(ые) задачу(и)',gambit_solved:'Гамбиты: решите {n} новое(ые) упражнение(я)'} },
-            de: { main:'Missionen', done:'Abgeschlossene Missionen', daily:'Missionen des Tages', emptyDone:'Noch keine abgeschlossenen Missionen.', titles:{games:'Spiele {n} Partie(n)',wins:'Gewinne {n} Partie(n)',wins_white:'Gewinne {n} mit Weiß',wins_black:'Gewinne {n} mit Schwarz',wins_blitz:'Gewinne {n} Blitzpartie(n)',games_blitz:'Spiele {n} Blitzpartie(n)',games_rapid:'Spiele {n} Schnellpartie(n)',checkmate_wins:'Gewinne {n} durch Schachmatt',castling_games:'Rochiere in {n} Partie(n)',promotion_games:'Verwandle einen Bauern in {n} Partie(n)',capture_rich_games:'Schlage 5+ Figuren in {n} Partie(n)',check_games:'Gib 3+ Schachs in {n} Partie(n)',quick_wins:'Gewinne {n} in bis zu 20 eigenen Zügen',draws:'Spiele {n} Remis',study_solved:'Studien: löse {n} neue Aufgabe(n)',gambit_solved:'Gambits: löse {n} neue Übung(en)'} },
-            hi: { main:'मिशन', done:'पूरे हुए मिशन', daily:'आज के मिशन', emptyDone:'अभी कोई मिशन पूरा नहीं हुआ।', titles:{games:'{n} खेल खेलें',wins:'{n} खेल जीतें',wins_white:'सफेद से {n} जीतें',wins_black:'काले से {n} जीतें',wins_blitz:'{n} ब्लिट्ज़ खेल जीतें',games_blitz:'{n} ब्लिट्ज़ खेल खेलें',games_rapid:'{n} रैपिड खेल खेलें',checkmate_wins:'चेकमेट से {n} जीतें',castling_games:'{n} खेल में कैसल करें',promotion_games:'{n} खेल में प्यादा प्रमोट करें',capture_rich_games:'{n} खेल में 5+ मोहरे मारें',check_games:'{n} खेल में 3+ शह दें',quick_wins:'अपनी 20 चालों तक में {n} जीतें',draws:'{n} खेल ड्रॉ करें',study_solved:'अध्ययन: {n} नई पहेली हल करें',gambit_solved:'गैम्बिट: {n} नया अभ्यास हल करें'} },
-            zh: { main:'任务', done:'已完成任务', daily:'每日任务', emptyDone:'还没有完成的任务。', titles:{games:'下 {n} 盘棋',wins:'赢 {n} 盘棋',wins_white:'执白赢 {n} 盘',wins_black:'执黑赢 {n} 盘',wins_blitz:'赢 {n} 盘闪电战',games_blitz:'下 {n} 盘闪电战',games_rapid:'下 {n} 盘快棋',checkmate_wins:'将杀赢 {n} 盘',castling_games:'在 {n} 盘中王车易位',promotion_games:'在 {n} 盘中升变兵',capture_rich_games:'在 {n} 盘中吃 5+ 个子',check_games:'在 {n} 盘中将军 3+ 次',quick_wins:'在自己的 20 着内赢 {n} 盘',draws:'和 {n} 盘棋',study_solved:'练习：解 {n} 道新题',gambit_solved:'开局：解 {n} 道新练习'} },
-            uk: { main:'Місії', done:'Виконані місії', daily:'Місії дня', emptyDone:'Виконаних місій ще немає.', titles:{games:'Зіграйте {n} партію(ї)',wins:'Виграйте {n} партію(ї)',wins_white:'Виграйте {n} білими',wins_black:'Виграйте {n} чорними',wins_blitz:'Виграйте {n} партію(ї) у бліц',games_blitz:'Зіграйте {n} партію(ї) у бліц',games_rapid:'Зіграйте {n} швидку(і) партію(ї)',checkmate_wins:'Виграйте {n} матом',castling_games:'Зробіть рокіровку у {n} партії(ях)',promotion_games:'Проведіть пішака у {n} партії(ях)',capture_rich_games:'Візьміть 5+ фігур у {n} партії(ях)',check_games:'Дайте 3+ шахи у {n} партії(ях)',quick_wins:'Виграйте {n} за 20 своїх ходів',draws:'Зробіть {n} нічию(ї)',study_solved:'Задачі: розв’яжіть {n} нову(і) задачу(і)',gambit_solved:'Гамбіти: розв’яжіть {n} нову(і) вправу(и)'} },
-            tr: { main:'Görevler', done:'Tamamlanan görevler', daily:'Günün görevleri', emptyDone:'Henüz tamamlanan görev yok.', titles:{games:'{n} maç oyna',wins:'{n} maç kazan',wins_white:'Beyazla {n} kazan',wins_black:'Siyahla {n} kazan',wins_blitz:'{n} Yıldırım maçı kazan',games_blitz:'{n} Yıldırım maçı oyna',games_rapid:'{n} Hızlı maç oyna',checkmate_wins:'Mat ile {n} kazan',castling_games:'{n} maçta rok yap',promotion_games:'{n} maçta piyon terfi ettir',capture_rich_games:'{n} maçta 5+ taş al',check_games:'{n} maçta 3+ şah çek',quick_wins:'Kendi 20 hamlen içinde {n} kazan',draws:'{n} maç berabere yap',study_solved:'Çalışmalar: {n} yeni bulmaca çöz',gambit_solved:'Gambitler: {n} yeni alıştırma çöz'} },
-            ar: { main:'المهام', done:'المهام المنجزة', daily:'مهام اليوم', emptyDone:'لا مهام منجزة بعد.', titles:{games:'العب {n} مباراة',wins:'اربح {n} مباراة',wins_white:'اربح {n} بالأبيض',wins_black:'اربح {n} بالأسود',wins_blitz:'اربح {n} مباراة خاطفة',games_blitz:'العب {n} مباراة خاطفة',games_rapid:'العب {n} مباراة سريعة',checkmate_wins:'اربح {n} بكش مات',castling_games:'بيّت في {n} مباراة',promotion_games:'رقِّ بيدقًا في {n} مباراة',capture_rich_games:'خذ 5+ قطع في {n} مباراة',check_games:'أعطِ 3+ كش في {n} مباراة',quick_wins:'اربح {n} في 20 نقلة من نقلاتك',draws:'تعادل في {n} مباراة',study_solved:'الدراسات: حلّ {n} أحجية جديدة',gambit_solved:'الغامبيت: حلّ {n} تمرينًا جديدًا'} }
+            pt: { main:'Missões', done:'Missões concluídas', daily:'Missões do dia', emptyDone:'Nenhuma missão feita ainda.', nothing:'Nada para coletar agora.', titles:{games:'Jogue {n} partida(s)',wins:'Vença {n} partida(s)',wins_white:'Vença {n} com as brancas',wins_black:'Vença {n} com as pretas',wins_blitz:'Vença {n} partida(s) Blitz',games_blitz:'Jogue {n} partida(s) Blitz',games_rapid:'Jogue {n} partida(s) Rápida(s)',checkmate_wins:'Vença {n} por xeque-mate',castling_games:'Faça roque em {n} partida(s)',promotion_games:'Promova um peão em {n} partida(s)',capture_rich_games:'Capture 5+ peças em {n} partida(s)',check_games:'Dê 3+ xeques em {n} partida(s)',quick_wins:'Vença {n} em até 20 lances seus',draws:'Empate {n} partida(s)',study_solved:'Estudos: resolva {n} problema(s) novo(s)',gambit_solved:'Gambitos: resolva {n} exercício(s) novo(s)'} },
+            en: { main:'Missions', done:'Completed missions', daily:'Daily missions', emptyDone:'No completed missions yet.', nothing:'Nothing to collect right now.', titles:{games:'Play {n} game(s)',wins:'Win {n} game(s)',wins_white:'Win {n} as White',wins_black:'Win {n} as Black',wins_blitz:'Win {n} Blitz game(s)',games_blitz:'Play {n} Blitz game(s)',games_rapid:'Play {n} Rapid game(s)',checkmate_wins:'Win {n} by checkmate',castling_games:'Castle in {n} game(s)',promotion_games:'Promote a pawn in {n} game(s)',capture_rich_games:'Capture 5+ pieces in {n} game(s)',check_games:'Give 3+ checks in {n} game(s)',quick_wins:'Win {n} in up to 20 of your moves',draws:'Draw {n} game(s)',study_solved:'Studies: solve {n} new puzzle(s)',gambit_solved:'Gambits: solve {n} new exercise(s)'} },
+            es: { main:'Misiones', done:'Misiones completadas', daily:'Misiones del día', emptyDone:'Aún no hay misiones hechas.', nothing:'Nada que recoger ahora.', titles:{games:'Juega {n} partida(s)',wins:'Gana {n} partida(s)',wins_white:'Gana {n} con blancas',wins_black:'Gana {n} con negras',wins_blitz:'Gana {n} partida(s) Blitz',games_blitz:'Juega {n} partida(s) Blitz',games_rapid:'Juega {n} partida(s) Rápida(s)',checkmate_wins:'Gana {n} por jaque mate',castling_games:'Enroca en {n} partida(s)',promotion_games:'Corona un peón en {n} partida(s)',capture_rich_games:'Captura 5+ piezas en {n} partida(s)',check_games:'Da 3+ jaques en {n} partida(s)',quick_wins:'Gana {n} en hasta 20 jugadas tuyas',draws:'Empata {n} partida(s)',study_solved:'Estudios: resuelve {n} problema(s) nuevo(s)',gambit_solved:'Gambitos: resuelve {n} ejercicio(s) nuevo(s)'} },
+            fr: { main:'Missions', done:'Missions terminées', daily:'Missions du jour', emptyDone:'Aucune mission terminée pour le moment.', nothing:'Rien à récupérer pour le moment.', titles:{games:'Joue {n} partie(s)',wins:'Gagne {n} partie(s)',wins_white:'Gagne {n} avec les blancs',wins_black:'Gagne {n} avec les noirs',wins_blitz:'Gagne {n} partie(s) Blitz',games_blitz:'Joue {n} partie(s) Blitz',games_rapid:'Joue {n} partie(s) Rapide(s)',checkmate_wins:'Gagne {n} par échec et mat',castling_games:'Roque dans {n} partie(s)',promotion_games:'Promeus un pion dans {n} partie(s)',capture_rich_games:'Capture 5+ pièces dans {n} partie(s)',check_games:'Donne 3+ échecs dans {n} partie(s)',quick_wins:'Gagne {n} en 20 de tes coups max',draws:'Fais {n} partie(s) nulle(s)',study_solved:'Études : résous {n} nouveau(x) problème(s)',gambit_solved:'Gambits : résous {n} nouvel(s) exercice(s)'} },
+            ru: { main:'Миссии', done:'Выполненные миссии', daily:'Миссии дня', emptyDone:'Выполненных миссий пока нет.', nothing:'Сейчас нечего забирать.', titles:{games:'Сыграйте {n} партию(и)',wins:'Выиграйте {n} партию(и)',wins_white:'Выиграйте {n} белыми',wins_black:'Выиграйте {n} чёрными',wins_blitz:'Выиграйте {n} партию(и) в блиц',games_blitz:'Сыграйте {n} партию(и) в блиц',games_rapid:'Сыграйте {n} быструю(ые) партию(и)',checkmate_wins:'Выиграйте {n} матом',castling_games:'Сделайте рокировку в {n} партии(ях)',promotion_games:'Проведите пешку в {n} партии(ях)',capture_rich_games:'Возьмите 5+ фигур в {n} партии(ях)',check_games:'Дайте 3+ шаха в {n} партии(ях)',quick_wins:'Выиграйте {n} за 20 своих ходов',draws:'Сделайте {n} ничью(и)',study_solved:'Учёба: решите {n} новую(ые) задачу(и)',gambit_solved:'Гамбиты: решите {n} новое(ые) упражнение(я)'} },
+            de: { main:'Missionen', done:'Abgeschlossene Missionen', daily:'Missionen des Tages', emptyDone:'Noch keine abgeschlossenen Missionen.', nothing:'Gerade nichts abzuholen.', titles:{games:'Spiele {n} Partie(n)',wins:'Gewinne {n} Partie(n)',wins_white:'Gewinne {n} mit Weiß',wins_black:'Gewinne {n} mit Schwarz',wins_blitz:'Gewinne {n} Blitzpartie(n)',games_blitz:'Spiele {n} Blitzpartie(n)',games_rapid:'Spiele {n} Schnellpartie(n)',checkmate_wins:'Gewinne {n} durch Schachmatt',castling_games:'Rochiere in {n} Partie(n)',promotion_games:'Verwandle einen Bauern in {n} Partie(n)',capture_rich_games:'Schlage 5+ Figuren in {n} Partie(n)',check_games:'Gib 3+ Schachs in {n} Partie(n)',quick_wins:'Gewinne {n} in bis zu 20 eigenen Zügen',draws:'Spiele {n} Remis',study_solved:'Studien: löse {n} neue Aufgabe(n)',gambit_solved:'Gambits: löse {n} neue Übung(en)'} },
+            hi: { main:'मिशन', done:'पूरे हुए मिशन', daily:'आज के मिशन', emptyDone:'अभी कोई मिशन पूरा नहीं हुआ।', nothing:'अभी लेने के लिए कुछ नहीं है।', titles:{games:'{n} खेल खेलें',wins:'{n} खेल जीतें',wins_white:'सफेद से {n} जीतें',wins_black:'काले से {n} जीतें',wins_blitz:'{n} ब्लिट्ज़ खेल जीतें',games_blitz:'{n} ब्लिट्ज़ खेल खेलें',games_rapid:'{n} रैपिड खेल खेलें',checkmate_wins:'चेकमेट से {n} जीतें',castling_games:'{n} खेल में कैसल करें',promotion_games:'{n} खेल में प्यादा प्रमोट करें',capture_rich_games:'{n} खेल में 5+ मोहरे मारें',check_games:'{n} खेल में 3+ शह दें',quick_wins:'अपनी 20 चालों तक में {n} जीतें',draws:'{n} खेल ड्रॉ करें',study_solved:'अध्ययन: {n} नई पहेली हल करें',gambit_solved:'गैम्बिट: {n} नया अभ्यास हल करें'} },
+            zh: { main:'任务', done:'已完成任务', daily:'每日任务', emptyDone:'还没有完成的任务。', nothing:'现在没有可领取的奖励。', titles:{games:'下 {n} 盘棋',wins:'赢 {n} 盘棋',wins_white:'执白赢 {n} 盘',wins_black:'执黑赢 {n} 盘',wins_blitz:'赢 {n} 盘闪电战',games_blitz:'下 {n} 盘闪电战',games_rapid:'下 {n} 盘快棋',checkmate_wins:'将杀赢 {n} 盘',castling_games:'在 {n} 盘中王车易位',promotion_games:'在 {n} 盘中升变兵',capture_rich_games:'在 {n} 盘中吃 5+ 个子',check_games:'在 {n} 盘中将军 3+ 次',quick_wins:'在自己的 20 着内赢 {n} 盘',draws:'和 {n} 盘棋',study_solved:'练习：解 {n} 道新题',gambit_solved:'开局：解 {n} 道新练习'} },
+            uk: { main:'Місії', done:'Виконані місії', daily:'Місії дня', emptyDone:'Виконаних місій ще немає.', nothing:'Зараз немає чого забирати.', titles:{games:'Зіграйте {n} партію(ї)',wins:'Виграйте {n} партію(ї)',wins_white:'Виграйте {n} білими',wins_black:'Виграйте {n} чорними',wins_blitz:'Виграйте {n} партію(ї) у бліц',games_blitz:'Зіграйте {n} партію(ї) у бліц',games_rapid:'Зіграйте {n} швидку(і) партію(ї)',checkmate_wins:'Виграйте {n} матом',castling_games:'Зробіть рокіровку у {n} партії(ях)',promotion_games:'Проведіть пішака у {n} партії(ях)',capture_rich_games:'Візьміть 5+ фігур у {n} партії(ях)',check_games:'Дайте 3+ шахи у {n} партії(ях)',quick_wins:'Виграйте {n} за 20 своїх ходів',draws:'Зробіть {n} нічию(ї)',study_solved:'Задачі: розв’яжіть {n} нову(і) задачу(і)',gambit_solved:'Гамбіти: розв’яжіть {n} нову(і) вправу(и)'} },
+            tr: { main:'Görevler', done:'Tamamlanan görevler', daily:'Günün görevleri', emptyDone:'Henüz tamamlanan görev yok.', nothing:'Şu anda alınacak bir şey yok.', titles:{games:'{n} maç oyna',wins:'{n} maç kazan',wins_white:'Beyazla {n} kazan',wins_black:'Siyahla {n} kazan',wins_blitz:'{n} Yıldırım maçı kazan',games_blitz:'{n} Yıldırım maçı oyna',games_rapid:'{n} Hızlı maç oyna',checkmate_wins:'Mat ile {n} kazan',castling_games:'{n} maçta rok yap',promotion_games:'{n} maçta piyon terfi ettir',capture_rich_games:'{n} maçta 5+ taş al',check_games:'{n} maçta 3+ şah çek',quick_wins:'Kendi 20 hamlen içinde {n} kazan',draws:'{n} maç berabere yap',study_solved:'Çalışmalar: {n} yeni bulmaca çöz',gambit_solved:'Gambitler: {n} yeni alıştırma çöz'} },
+            ar: { main:'المهام', done:'المهام المنجزة', daily:'مهام اليوم', emptyDone:'لا مهام منجزة بعد.', nothing:'لا شيء لجمعه الآن.', titles:{games:'العب {n} مباراة',wins:'اربح {n} مباراة',wins_white:'اربح {n} بالأبيض',wins_black:'اربح {n} بالأسود',wins_blitz:'اربح {n} مباراة خاطفة',games_blitz:'العب {n} مباراة خاطفة',games_rapid:'العب {n} مباراة سريعة',checkmate_wins:'اربح {n} بكش مات',castling_games:'بيّت في {n} مباراة',promotion_games:'رقِّ بيدقًا في {n} مباراة',capture_rich_games:'خذ 5+ قطع في {n} مباراة',check_games:'أعطِ 3+ كش في {n} مباراة',quick_wins:'اربح {n} في 20 نقلة من نقلاتك',draws:'تعادل في {n} مباراة',study_solved:'الدراسات: حلّ {n} أحجية جديدة',gambit_solved:'الغامبيت: حلّ {n} تمرينًا جديدًا'} }
         };
         function dailyMissionText() { return DAILY_MISSION_TEXTS[currentLanguage] || DAILY_MISSION_TEXTS.pt; }
         // Concluida aguardando resgate primeiro; depois em andamento
@@ -9932,6 +10079,82 @@ let clockExpiredShown = false;
             }).finally(() => { missionClaimBusy = false; });
         }
 
+        // Beta 345 (redesign Missoes): icone SVG por tipo de missao
+        // (pelo titulo PT do servidor / evento da diaria), card em
+        // linhas fixas e cor = estado. So visual: mesmas rotas,
+        // mesmos botoes de resgate, mesma ordem de exibicao.
+        function missionIconName(title, eventKey) {
+            const key = String(eventKey || '');
+            if (key === 'gambit_solved') return 'gambit';
+            if (key === 'study_solved') return 'book';
+            if (key === 'capture_rich_games') return 'knight';
+            if (key.startsWith('wins') || key === 'checkmate_wins' || key === 'quick_wins') return 'trophy';
+            if (key.startsWith('games')) return 'board';
+            const text = String(title || '');
+            if (/rating/i.test(text)) return 'rating';
+            if (/gambitos/i.test(text)) return 'gambit';
+            if (/estudos/i.test(text)) return 'book';
+            if (/capture|capturar/i.test(text)) return 'knight';
+            if (/vença|xeque-mate/i.test(text)) return 'trophy';
+            if (/jogue|partidas/i.test(text)) return 'board';
+            if (/contra o tempo/i.test(text)) return 'clock';
+            return 'target';
+        }
+        function missionBarHtml(frac, label, modifier) {
+            const pct = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+            return `<span class="beta-mission-bar${modifier || ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${escapeHtml(label)}"><span style="transform:scaleX(${Math.max(0, Math.min(1, frac))})"></span></span>`;
+        }
+        function missionCardHtml(opts) {
+            // Beta 345 (juiz): mesma anatomia nas 3 listas — linha
+            // principal (icone, titulo+recompensa, acao) e linha de
+            // progresso (barra largura total + fracao na mesma
+            // linha). Pronta p/ resgatar = ambar (diaria e comum);
+            // azul so progresso da diaria e cabecalho da secao.
+            const target = Math.max(1, Math.floor(safeNum(opts.target)) || 1);
+            const progress = Math.max(0, Math.min(target, Math.floor(safeNum(opts.progress))));
+            const frac = progress / target;
+            const remaining = target - progress;
+            const stateClass = opts.claimed ? ' is-done' : opts.completed ? ' is-ready' : '';
+            const meta = [];
+            if (opts.difficulty) {
+                const diffClass = { 'Fácil': 'is-easy', 'Média': 'is-medium', 'Difícil': 'is-hard' }[opts.difficulty] || '';
+                meta.push(`<span class="rd-difficulty ${diffClass}">${escapeHtml(localizeStaticPhrase(opts.difficulty))}</span>`);
+            }
+            if (opts.item && typeof opts.item === 'object') {
+                meta.push(`<span class="skin-lock rd-mission-item ${rarityClasses[opts.item.rarity] || ''}">${escapeHtml(localizeStaticPhrase(opts.item.name))}</span>`);
+            }
+            if (!opts.completed && frac >= 0.8 && remaining > 0) {
+                meta.push(`<span class="rd-mission-remaining">${escapeHtml(translateFeaturePhrase('Faltam {n}', { n: remaining }))}</span>`);
+            }
+            const action = opts.claimed
+                ? `<span class="rd-mission-claimed">${rdIcon('check', 'rd-status-icon')}${escapeHtml(localizeStaticPhrase('Resgatada'))}</span>`
+                : opts.completed
+                    ? `<button type="button" onclick="${opts.claimOnclick}" class="rd-claim-btn">${escapeHtml(localizeStaticPhrase('Resgatar'))} ${safeNum(opts.reward)}</button>`
+                    : '';
+            const barModifier = opts.claimed ? ' beta-mission-bar--done'
+                : (opts.daily && !opts.completed) ? ' beta-mission-bar--daily' : '';
+            return `<div class="rd-mission${opts.daily ? ' is-daily' : ''}${stateClass}">` +
+                `<span class="rd-mission-main"><span class="rd-mission-icon">${rdIcon(missionIconName(opts.rawTitle || opts.title, opts.eventKey))}</span>` +
+                `<span class="rd-mission-body"><span class="rd-mission-top">` +
+                `<span class="rd-mission-title">${escapeHtml(opts.title)}</span>` +
+                `<span class="rd-reward">${rdCoinHtml()}<span>+${safeNum(opts.reward)} ${escapeHtml(localizeStaticPhrase('moedas'))}</span></span></span>` +
+                (opts.note ? `<span class="rd-mission-note">${escapeHtml(opts.note)}</span>` : '') +
+                (meta.length ? `<span class="rd-mission-meta">${meta.join('')}</span>` : '') +
+                `</span>${action}</span>` +
+                `<span class="rd-mission-progress">${missionBarHtml(frac, opts.title, barModifier)}` +
+                `<span class="rd-mission-fraction">${progress}/${target}</span></span></div>`;
+        }
+        function toggleMissionsDone(button) {
+            const section = document.getElementById('missions-done-section');
+            if (!section || !button) return;
+            const open = section.classList.toggle('is-open');
+            button.setAttribute('aria-expanded', String(open));
+        }
+        function setMissionSectionCount(id, count) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = count ? String(count) : '';
+        }
+
         function loadMissions() {
             const list = document.getElementById('missions-list');
             list.innerHTML = '<p class="text-xs text-slate-400">' + localizeStaticPhrase('Carregando missões...') + '</p>'; // Beta 79
@@ -9941,53 +10164,64 @@ let clockExpiredShown = false;
                 .then(data => {
                     if (!data || !sessionStillCurrent(missionsOwner, missionsGeneration)) return;
                     const missions = safeArray(data && data.missions);  // Beta 121: nulos fora
-                    const difficultyClasses = {
-                        'Fácil': 'text-emerald-300 border-emerald-800',
-                        'Média': 'text-sky-300 border-sky-800',
-                        'Difícil': 'text-rose-300 border-rose-800'
-                    };
                     // Beta 294: principal (resgatavel no topo, sem as
                     // resgatadas), feitas e do dia — desenho do Gabriel.
-                    const missionRow = mission => {
-                        const progress = Math.min(Number(mission.progress) || 0, Number(mission.target) || 1);
-                        const difficultyClass = difficultyClasses[mission.difficulty] || 'text-slate-300 border-slate-700';
-                        const status = mission.claimed
-                            ? '<span class="text-emerald-300">' + localizeStaticPhrase('Resgatada') + '</span>'
-                            : mission.completed
-                                ? `<button onclick="claimMission(${safeId(mission.id)}, this)" class="min-h-[44px] bg-amber-600 hover:bg-amber-500 px-3 py-1 rounded text-xs font-bold">${localizeStaticPhrase('Resgatar')} ${safeNum(mission.reward)}</button>`
-                                : `<span class="text-slate-400">${Math.floor(safeNum(progress))}/${Math.floor(safeNum(mission.target))}</span>`;
-                        const readyClass = (mission.completed && !mission.claimed) ? 'border-amber-500 bg-amber-950/40' : 'border-slate-700';
-                        const barFrac = Math.max(0, Math.min(1, progress / Math.max(1, Number(mission.target) || 1)));
-                        const bar = `<span class="beta-mission-bar${mission.claimed ? ' beta-mission-bar--done' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(barFrac * 100)}" aria-label="${escapeHtml(localizeMissionTitle(mission.title))}"><span style="transform:scaleX(${barFrac})"></span></span>`;
-                        return `<div class="flex flex-wrap items-center gap-2 border ${readyClass} rounded p-3 text-xs"><span class="min-w-0 flex-1">${escapeHtml(localizeMissionTitle(mission.title))}${mission.completed && mission.earned_note ? `<span class="mt-0.5 block text-xs text-slate-400">${escapeHtml(localizeEarnedNote(mission.earned_note))}</span>` : ''}</span><span class="rounded border px-2 py-1 ${difficultyClass}">${escapeHtml(localizeStaticPhrase(mission.difficulty))}</span><span class="text-amber-300">+${safeNum(mission.reward)} ${localizeStaticPhrase('moedas')}</span>${(mission.item && typeof mission.item === 'object') ? `<span class="skin-lock ${rarityClasses[mission.item.rarity] || ''}">${escapeHtml(localizeStaticPhrase(mission.item.name))}</span>` : ''}${status}${bar}</div>`;
-                    };
+                    // Beta 345: mesmo conteudo, card redesenhado.
+                    const missionRow = mission => missionCardHtml({
+                        title: localizeMissionTitle(mission.title),
+                        rawTitle: mission.title,
+                        progress: mission.progress, target: mission.target,
+                        reward: mission.reward, difficulty: mission.difficulty,
+                        item: mission.item, completed: !!mission.completed,
+                        claimed: !!mission.claimed,
+                        note: mission.completed && mission.earned_note
+                            ? localizeEarnedNote(mission.earned_note) : '',
+                        claimOnclick: `claimMission(${safeId(mission.id)}, this)`
+                    });
                     const dailyText = dailyMissionText();
                     document.getElementById('missions-main-title').textContent = dailyText.main;
                     document.getElementById('missions-done-title').textContent = dailyText.done;
                     document.getElementById('missions-daily-title').textContent = dailyText.daily;
-                    list.innerHTML = sortMissionsForDisplay(missions).map(missionRow).join('')
-                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta344', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
+                    const mainMissions = sortMissionsForDisplay(missions);
+                    list.innerHTML = mainMissions.map(missionRow).join('')
+                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta345', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
                     const doneList = document.getElementById('missions-done-list');
                     const doneMissions = missions.filter(mission => mission && mission.claimed);
                     doneList.innerHTML = doneMissions.map(missionRow).join('')
-                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta344', dailyText.emptyDone, '', '', true, true);
+                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta345', dailyText.emptyDone, '', '', true, true);
                     const dailyList = document.getElementById('missions-daily-list');
                     const dailyMissions = safeArray(data && data.daily && data.daily.missions);
                     dailyList.innerHTML = dailyMissions.map(mission => {
-                        const title = (dailyText.titles[mission.event] || mission.event)
-                            .replace('{n}', Math.floor(safeNum(mission.target)));
-                        const status = mission.claimed
-                            ? '<span class="text-emerald-300">' + localizeStaticPhrase('Resgatada') + '</span>'
-                            : mission.completed
-                                ? `<button onclick="claimDailyMission('${escapeHtml(mission.key)}', this)" class="min-h-[44px] bg-sky-600 hover:bg-sky-500 px-3 py-1 rounded text-xs font-bold">${localizeStaticPhrase('Resgatar')} ${safeNum(mission.reward)}</button>`
-                                : `<span class="text-slate-400">${Math.floor(safeNum(mission.progress))}/${Math.floor(safeNum(mission.target))}</span>`;
-                        const readyClass = (mission.completed && !mission.claimed) ? 'border-sky-500 bg-sky-950/40' : 'border-slate-700';
-                        const barFrac = Math.max(0, Math.min(1, (Number(mission.progress) || 0) / Math.max(1, Number(mission.target) || 1)));
-                        const bar = `<span class="beta-mission-bar beta-mission-bar--daily${mission.claimed ? ' beta-mission-bar--done' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(barFrac * 100)}" aria-label="${escapeHtml(title)}"><span style="transform:scaleX(${barFrac})"></span></span>`;
-                        return `<div class="flex flex-wrap items-center gap-2 border ${readyClass} rounded p-3 text-xs"><span class="min-w-0 flex-1">${escapeHtml(title)}</span><span class="text-amber-300">+${safeNum(mission.reward)} ${localizeStaticPhrase('moedas')}</span>${status}${bar}</div>`;
-                    }).join('') || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta344', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
+                        const title = pluralizeCountTitle((dailyText.titles[mission.event] || mission.event)
+                            .replace('{n}', Math.floor(safeNum(mission.target))), mission.target);
+                        return missionCardHtml({
+                            title, eventKey: mission.event, daily: true,
+                            progress: mission.progress, target: mission.target,
+                            reward: mission.reward, completed: !!mission.completed,
+                            claimed: !!mission.claimed,
+                            claimOnclick: `claimDailyMission('${escapeHtml(mission.key)}', this)`
+                        });
+                    }).join('') || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta345', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
+                    setMissionSectionCount('missions-daily-count', dailyMissions.length);
+                    setMissionSectionCount('missions-main-count', mainMissions.length);
+                    setMissionSectionCount('missions-done-count', doneMissions.length);
+                    // Concluidas: recolhida no celular, aberta no PC
+                    // (CSS); o aria acompanha o estado visivel.
+                    const doneToggle = document.getElementById('missions-done-toggle');
+                    const doneSection = document.getElementById('missions-done-section');
+                    if (doneToggle && doneSection) {
+                        // Beta 345 (juiz): recolhida em qualquer largura;
+                        // a pagina rola uma vez, sem coluna vazia.
+                        doneToggle.setAttribute('aria-expanded', String(
+                            doneSection.classList.contains('is-open')));
+                    }
                     updateClaimAllButton(missions, data.claim_all_summary);  // Ciclo 7: classicas+diarias+diplomas
-                    updateMenuBadges(missions);
+                    // Beta 345 (juiz): badge do menu = numero do Coletar
+                    // tudo (resumo do servidor). Antes contava so as
+                    // classicas aqui e mostrava 3 com Coletar tudo (5).
+                    updateMenuBadges(missions,
+                        data.claim_all_summary && typeof data.claim_all_summary === 'object'
+                            ? safeNum(data.claim_all_summary.count) : undefined);
                 })
                 .catch(error => {
                     if (!sessionStillCurrent(missionsOwner, missionsGeneration)) return;
@@ -10013,7 +10247,18 @@ let clockExpiredShown = false;
                 total = ready.reduce((sum, mission) => sum + safeNum(mission.reward), 0);
             }
             button.disabled = count === 0;
-            button.textContent = count ? `${localizeStaticPhrase('Coletar tudo')} (${count}) · +${total} ${localizeStaticPhrase('moedas')}` : localizeStaticPhrase('Coletar tudo');
+            // Beta 345: sem nada coletavel o botao some (nunca morto
+            // gigante); com recompensa vira heroi ambar com o total.
+            button.classList.toggle('hidden', count === 0);
+            const nothing = document.getElementById('missions-nothing');
+            if (nothing) {
+                nothing.classList.toggle('hidden', count !== 0);
+                nothing.innerHTML = rdIcon('check', 'rd-status-icon') +
+                    `<span>${escapeHtml(dailyMissionText().nothing || '')}</span>`;
+            }
+            button.innerHTML = count
+                ? `${rdCoinHtml('rd-coin rd-coin--lg')}<span>${escapeHtml(localizeStaticPhrase('Coletar tudo'))} (${count}) · +${total} ${escapeHtml(localizeStaticPhrase('moedas'))}</span>`
+                : escapeHtml(localizeStaticPhrase('Coletar tudo'));
         }
 
         let missionClaimBusy = false;  // Beta 117: claim x claim_all
@@ -10297,7 +10542,7 @@ let clockExpiredShown = false;
             return '<span class="rounded-2xl bg-violet-700 px-3 py-2 text-sm font-black text-white">Xeque-mate!</span>';
         }
         function pentaBadgeHtml(price) {
-            return `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta344" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
+            return `<span class="flex items-center gap-1 text-xs font-bold text-violet-300"><img src="/static/pentacoin.svg?v=beta345" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
         }
 
         const SHOP_PACKS_FALLBACK = [
@@ -10642,7 +10887,7 @@ let clockExpiredShown = false;
                         `<button type="button" onclick="openPlayerProfile('${inlineArg(r.username)}')" class="flex min-h-[44px] items-center justify-between gap-2 rounded-lg border border-slate-700 px-3 py-2 text-left text-sm"${bannerRowStyle(r.active_banner)}>
                             <span class="font-bold text-slate-100">#${safeNum(r.rank)} ${escapeHtml(r.display_name || r.username)}</span>
                             <span class="font-mono text-amber-300">${safeNum(r.rating)} Elo</span></button>`).join('')
-                        : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta344', 'Nenhum jogador com esse nick.', '', '', true);
+                        : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta345', 'Nenhum jogador com esse nick.', '', '', true);
                 })
                 .catch(() => {
                     box.innerHTML = `<p class="text-xs text-red-300">${escapeHtml(localizeStaticPhrase('Erro de conexão. Tente novamente.'))}</p>`;
@@ -10788,7 +11033,7 @@ let clockExpiredShown = false;
                     }).join('');
                     // Beta 121: assinatura do markup — poll de 15 s sem mudança
                     // não recria os botões nem rouba o foco de quem navega.
-                    const finalOnlineMarkup = onlineRankingMarkup || emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta344', 'Nenhum jogador no ranking ainda.', 'Jogar uma partida', "showLobbyArea('play', true)", false);
+                    const finalOnlineMarkup = onlineRankingMarkup || emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta345', 'Nenhum jogador no ranking ainda.', 'Jogar uma partida', "showLobbyArea('play', true)", false);
                     onlineRankCache[onlineMode] = finalOnlineMarkup;
                     onlineRankCacheOwner[onlineMode] = username;
                     if (!modeIsCurrent) return;
@@ -15600,7 +15845,7 @@ let clockExpiredShown = false;
                 .then(data => {
                     if (seq !== clubsListSeq) return;  // Beta 87 (E4)
                     if (!data || !data.success || !Array.isArray(data.clubs) || !data.clubs.length) {  // Beta 115
-                        container.innerHTML = emptyStateHtml('/static/empty/empty_procurando.svg?v=beta344', 'Nenhum clube encontrado. Seja o primeiro a fundar um!', 'Recomendados', "loadClubs('', 'recommended')", false);  // Beta 80
+                        container.innerHTML = emptyStateHtml('/static/empty/empty_procurando.svg?v=beta345', 'Nenhum clube encontrado. Seja o primeiro a fundar um!', 'Recomendados', "loadClubs('', 'recommended')", false);  // Beta 80
                         return;
                     }
                     container.innerHTML = data.clubs.map(c => `
@@ -15888,7 +16133,7 @@ let clockExpiredShown = false;
                     </div>
                 `).join('');
             } else {
-                chContainer.innerHTML = emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta344', 'Nenhum desafio aberto no momento.', '', '', true);  // Ciclo 6: vazio ilustrado
+                chContainer.innerHTML = emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta345', 'Nenhum desafio aberto no momento.', '', '', true);  // Ciclo 6: vazio ilustrado
             }
 
             // Chat

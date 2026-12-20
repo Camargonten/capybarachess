@@ -39,7 +39,7 @@ os.environ.setdefault('SECRET_KEY', 'local-test-secret')
 import xadrez  # noqa: E402
 from _csrf_client import install as _install  # noqa: E402
 from core.config import APP_VERSION  # noqa: E402
-from _versao import APP_VERSION as _APP_VERSION_ESPERADA, SW_V  # re-travado ciclo 3: gate literal fica no test_beta344_gate
+from _versao import APP_VERSION as _APP_VERSION_ESPERADA, SW_V  # re-travado ciclo 3: gate literal fica no test_beta345_gate
 from core.db import get_db  # noqa: E402
 from core.security import limiter  # noqa: E402
 

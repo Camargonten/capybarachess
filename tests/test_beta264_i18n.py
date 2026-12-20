@@ -87,8 +87,8 @@ def main ():
     'APP_VERSION beta.296')
     # featurePhrases.en: base da fatia (581 chaves).
     feat_en =pares (bloco (tpl ,'featurePhrases','en'))
-    check (len (feat_en )==1136 ,# Beta 298: desafio/link  # Beta 293: feature mesclado
-    'featurePhrases.en: 1136 chaves (%d)'%len (feat_en ))
+    check (len (feat_en )==1142 ,# Beta 345: +6 redesign  # Beta 298: desafio/link  # Beta 293: feature mesclado
+    'featurePhrases.en: 1142 chaves (%d)'%len (feat_en ))
     # additionalPagePhrases: 887 chaves por idioma nos +4,
     # placeholders iguais aos da chave em portugues, e nenhuma
     # chave do featurePhrases.en faltando.

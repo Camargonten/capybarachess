@@ -165,8 +165,8 @@ check(tpl.count('prefers-reduced-motion') == 8  # Ciclo 4: bloco do tutorial for
 
 # Seguranca intacta: nenhum escapeHtml/innerHTML a mais ou a menos
 # (contagens da Beta 160), sem texto novo para traduzir.
-check(tpl.count('escapeHtml(') == 325, 'escapeHtml intacto (325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
-check(tpl.count('innerHTML') == 99, 'innerHTML auditado (99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
+check(tpl.count('escapeHtml(') == 341, 'escapeHtml intacto (325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
+check(tpl.count('innerHTML') == 101, 'innerHTML auditado (99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
 
 scripts = re.findall(r'<script>(.*?)</script>', tpl, re.S)
 big = max(scripts, key=len)

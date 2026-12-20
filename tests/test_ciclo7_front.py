@@ -408,7 +408,10 @@ class Ciclo7AdversarialTest(unittest.TestCase):
 
     def test_9_coletar_tudo_resumo_e_pentacoin(self):
         script = HELPERS + """
-        const button = {disabled:true, textContent:''};
+        const button = {disabled:true, textContent:'', innerHTML:'',
+          classList:{_set:new Set(['hidden']),
+            toggle(c,force){ force ? this._set.add(c) : this._set.delete(c); },
+            add(c){ this._set.add(c); }, contains(c){ return this._set.has(c); }}};
         const feedback = {className:'', textContent:''};
         global.document = { getElementById: id =>
           id === 'btn-claim-all' ? button : feedback };
@@ -423,21 +426,26 @@ class Ciclo7AdversarialTest(unittest.TestCase):
         global.fetch = () => Promise.resolve({ok:true, json: async () => ({
           coins: 1100, count:2, reward:1100, pentacoins:2,
           pentacoins_granted:2, items:[]})});
-        """ + tpl_function("updateClaimAllButton") + "\n" \
+        """ + tpl_function("rdCoinHtml") + "\n" \
+            + tpl_function("updateClaimAllButton") + "\n" \
             + tpl_function("claimAllMissions") + """
         (async () => {
           // so diaria pronta / so diploma: resumo habilita com total certo
           updateClaimAllButton([], {count:1, reward:8, classic_count:0,
             daily_count:1, diploma_count:0});
           assert.strictEqual(button.disabled, false);
-          assert(button.textContent.includes('(1)'));
-          assert(button.textContent.includes('+8'));
+          assert(button.innerHTML.includes('(1)'));
+          assert(button.innerHTML.includes('+8'));
+          assert.strictEqual(button.classList.contains('hidden'), false,
+            'Beta 345: heroi visivel com recompensa');
           updateClaimAllButton([], {count:2, reward:1100, classic_count:0,
             daily_count:0, diploma_count:2});
-          assert(button.textContent.includes('(2)'));
-          assert(button.textContent.includes('+1100'));
+          assert(button.innerHTML.includes('(2)'));
+          assert(button.innerHTML.includes('+1100'));
           updateClaimAllButton([], {count:0, reward:0});
           assert.strictEqual(button.disabled, true);
+          assert.strictEqual(button.classList.contains('hidden'), true,
+            'Beta 345: sem recompensa o botao some');
           claimAllMissions(button);
           await new Promise(r => setTimeout(r, 20));
           assert.strictEqual(userData.pentacoins, 2, 'saldo pentacoin na tela');
@@ -494,40 +502,40 @@ class Ciclo7AdversarialTest(unittest.TestCase):
 class Ciclo7ArteTest(unittest.TestCase):
     def test_12_fiacao_c7(self):
         for marker in (
-                "/static/avatars/capivara_king.svg?v=beta344",
-                "capivara_king.svg?v=beta344",
-                "?v=beta344`;  // Ciclo 15: capas refeitas",
-                "/static/camargo-bust.svg?v=beta344",
+                "/static/avatars/capivara_king.svg?v=beta345",
+                "capivara_king.svg?v=beta345",
+                "?v=beta345`;  // Ciclo 15: capas refeitas",
+                "/static/camargo-bust.svg?v=beta345",
                 "object-cover object-right",
-                "/static/capybara-beta.js?v=beta344",
-                "/static/capybara-beta.css?v=beta344",  # Ciclo 12: molduras classicas/capas
-                "/static/capybara-studies.js?v=beta344",  # Ciclo 9 front
-                "/static/capybara-kids.js?v=beta344",
-                "/static/capybara-abc.js?v=beta344",
-                "/static/i18n/en.js?v=beta344"):
+                "/static/capybara-beta.js?v=beta345",
+                "/static/capybara-beta.css?v=beta345",  # Ciclo 12: molduras classicas/capas
+                "/static/capybara-studies.js?v=beta345",  # Ciclo 9 front
+                "/static/capybara-kids.js?v=beta345",
+                "/static/capybara-abc.js?v=beta345",
+                "/static/i18n/en.js?v=beta345"):
             self.assertIn(marker, HTML, marker)
         for name in ("capivara_king", "pirate", "sailor", "governor",
                      "emperor", "pedro", "erick", "rafachess", "camargo",
                      "gm_legend", "bot_generic"):
-            self.assertIn(f"/static/avatars/{name}.svg?v=beta344", HTML,
+            self.assertIn(f"/static/avatars/{name}.svg?v=beta345", HTML,
                           name)
         # paleta inline unificada; Kids mantem corpo inteiro
         self.assertNotIn('fill="#748da3"', HTML)
         self.assertNotIn('fill="#7f97ab"', HTML)
         self.assertIn('fill="#5b84ad" stroke="#33506e"', HTML)
         self.assertIn('fill="#6d97bd" stroke="#33506e"', HTML)
-        self.assertIn("camargo-guide.svg?v=beta344", KIDS)
-        self.assertIn("camargo-bust.svg?v=beta344", BETA_JS)
+        self.assertIn("camargo-guide.svg?v=beta345", KIDS)
+        self.assertIn("camargo-bust.svg?v=beta345", BETA_JS)
         self.assertIn(".object-right { object-position: right; }", BETA_CSS)
         # precache SW
-        for marker in ("'/static/camargo-bust.svg?v=beta344'",
-                       "`/static/avatars/${id}.svg?v=beta344`",
+        for marker in ("'/static/camargo-bust.svg?v=beta345'",
+                       "`/static/avatars/${id}.svg?v=beta345`",
                        "'banner_rook','banner_king','banner_grandmaster'",
-                       "`/static/banners/${id}.svg?v=beta344`",  # Ciclo 15: capas refeitas
-                       "'/static/capybara-beta.js?v=beta344'",
-                       "'/static/capybara-kids.js?v=beta344'",
-                       "'/static/i18n/en.js?v=beta344'",
-                       "'/static/camargo-guide.svg?v=beta344'"):
+                       "`/static/banners/${id}.svg?v=beta345`",  # Ciclo 15: capas refeitas
+                       "'/static/capybara-beta.js?v=beta345'",
+                       "'/static/capybara-kids.js?v=beta345'",
+                       "'/static/i18n/en.js?v=beta345'",
+                       "'/static/camargo-guide.svg?v=beta345'"):
             self.assertIn(marker, SW, marker)
         self.assertTrue((ROOT / "static" / "camargo-bust.svg").exists())
 

@@ -143,14 +143,15 @@ const tick = () => new Promise(r => setImmediate(r));
   // Ciclo 8 (arte): +capa junina +moldura junina +par de previa
   // da skin junina (wN/bQ) = 146; teto de runtime segue 220.
   // Ciclo 9 (arte): +capa sakura +moldura sakura +par de previa
-  // da skin sakura (wN/bQ) = 150; teto segue 220.
+  // da skin sakura (wN/bQ) = 150; Beta 345: +4 avatares de
+  // medalha (dill/anonimus/fish/mendes) = 154; teto segue 220.
   check([...store.keys()].some(k => k.includes('manifest.webmanifest'))
-    && [...store.keys()].filter(k => k.includes('?v=beta')).length === 150
+    && [...store.keys()].filter(k => k.includes('?v=beta')).length === 154
     && [...store.keys()].some(k => k.includes('capybara-kids.js'))
     && [...store.keys()].some(k => k.includes('capybara-abc.js'))
     && [...store.keys()].some(k => k.includes('capybara-tailwind.css'))
     && [...store.keys()].some(k => k.includes('capybara-learning.css')),
-    'install guarda manifest + 150 assets versionados (ensino, guia, Tailwind, i18n/en, skins, adesivos, capas, molduras, minerais, vazios)');
+    'install guarda manifest + 154 assets versionados (ensino, guia, Tailwind, i18n/en, skins, adesivos, capas, molduras, minerais, vazios)');
   failAddFor = 'capybara-beta.js';
   inst = { waitUntil(p) { this.waited = p; } };
   handlers.install(inst);
@@ -162,14 +163,14 @@ const tick = () => new Promise(r => setImmediate(r));
   // Beta 140: teto do cache de runtime poda antigos, preserva shell/raiz
   store.clear();
   store.set('/', new Response('shell'));
-  store.set('/static/capybara-beta.js?v=beta344', new Response('js'));  // Ciclo 7: shell atual
+  store.set('/static/capybara-beta.js?v=beta345', new Response('js'));  // Ciclo 7: shell atual
   for (let i = 0; i < 230; i++) store.set(`/static/skins/x/${i}.svg`, new Response('s'));
   fetchImpl = async () => new Response('novo', { status: 200 });
   ev = fetchEvent('https://capy.example/static/skins/x/novo.svg');
   await ev.responded;
   await tick(); await tick(); await tick();
   check(store.size <= 220, `cache de runtime podado p/ <=220 (ficou ${store.size})`);
-  check(store.has('/') && store.has('/static/capybara-beta.js?v=beta344'),
+  check(store.has('/') && store.has('/static/capybara-beta.js?v=beta345'),
     'poda preserva raiz e shell versionado');
   check(!store.has('/static/skins/x/0.svg'), 'poda apaga os mais antigos');
 

@@ -301,18 +301,18 @@ class Ciclo5FrontTest(unittest.TestCase):
         self.assertNotIn("clip-path:", frost)
 
     def test_10_cache_beta344_sem_subir_versao(self):  # Ciclo 12: so CSS c11->c12; Ciclo 9 bump CSS/i18n/studies (beta.js segue c7)
-        self.assertIn("/static/capybara-beta.js?v=beta344", HTML)
+        self.assertIn("/static/capybara-beta.js?v=beta345", HTML)
         for asset in ("capybara-beta.css",):
-            self.assertIn(f"/static/{asset}?v=beta344", HTML, asset)
+            self.assertIn(f"/static/{asset}?v=beta345", HTML, asset)
         # Ciclo 9 front: studies subiu p/ c9 (re-fatia do teto)
-        self.assertIn("/static/capybara-studies.js?v=beta344", HTML)
-        self.assertIn("/static/i18n/en.js?v=beta344", HTML)
-        self.assertIn("'.js?v=beta344'", HTML)
-        self.assertIn("'/static/capybara-beta.js?v=beta344'", SW)
-        self.assertIn("'/static/capybara-beta.css?v=beta344'", SW)
-        self.assertIn("'/static/i18n/en.js?v=beta344'", SW)
+        self.assertIn("/static/capybara-studies.js?v=beta345", HTML)
+        self.assertIn("/static/i18n/en.js?v=beta345", HTML)
+        self.assertIn("'.js?v=beta345'", HTML)
+        self.assertIn("'/static/capybara-beta.js?v=beta345'", SW)
+        self.assertIn("'/static/capybara-beta.css?v=beta345'", SW)
+        self.assertIn("'/static/i18n/en.js?v=beta345'", SW)
         self.assertIn("beta${beta}", SW)
-        self.assertIn("capybara-beta-shell-v344'", SW)
+        self.assertIn("capybara-beta-shell-v345'", SW)
         self.assertNotIn("beta339", HTML)  # mescla: sem pin antigo
 
 

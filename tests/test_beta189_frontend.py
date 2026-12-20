@@ -61,7 +61,7 @@ check (tpl .count (regra_toast )==1 ,
 'regra CSS do toast em modo foco preservada (1x)')
 
 ids =re .findall (r'\bid="([^"]+)"',tpl )
-check (len (ids )==597 ,f'597 ids (Ciclo 13: +1 painel adiado; Ciclo 6: +5 guerra/Google) estaticos no template ({len (ids )})')
+check (len (ids )==603 ,f'603 ids (Beta 345: +6 redesign; Ciclo 13: +1 painel adiado; Ciclo 6: +5 guerra/Google) estaticos no template ({len (ids )})')
 check (len (ids )==len (set (ids )),'nenhum id duplicado no template')
 
 # --- auditoria estrutural IX: asset local referenciado existe ----------

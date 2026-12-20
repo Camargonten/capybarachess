@@ -53,10 +53,10 @@ PAINEL_34 = ['ADMIN_API_SECRET não configurado no servidor do jogo.', 'Acesso r
 # ciclo 7 somou 1 frase multi-aba: page en/es/fr, additional demais;
 # ciclo 6 somou 4 na additional dos 10: leave/Google/bot)
 CONTAGENS = {
-    "en": (317, 188, 1136), "es": (317, 188, 1136), "fr": (317, 188, 1136),  # Ciclo 9: +3 additional Sakura; Ciclo 8: +3 page avisos +3 additional Junina
-    "ru": (20, 497, 1136), "de": (20, 497, 1136), "hi": (20, 497, 1136),  # Ciclo 9: +3 additional Sakura; Ciclo 8: +6 additional
-    "zh": (22, 1598, 22), "uk": (22, 1598, 22),  # Ciclo 9: +3 additional Sakura; Ciclo 8: +6 additional
-    "tr": (22, 1598, 22), "ar": (22, 1598, 22),
+    "en": (317, 188, 1142), "es": (317, 188, 1142), "fr": (317, 188, 1142),  # Beta 345: +6 feature redesign; Ciclo 9: +3 additional Sakura; Ciclo 8: +3 page +3 additional
+    "ru": (20, 497, 1142), "de": (20, 497, 1142), "hi": (20, 497, 1142),  # Beta 345: +6 feature redesign; Ciclo 9: +3; Ciclo 8: +6
+    "zh": (22, 1604, 22), "uk": (22, 1604, 22),  # Beta 345: +6 additional redesign; Ciclo 9: +3; Ciclo 8: +6
+    "tr": (22, 1604, 22), "ar": (22, 1604, 22),
 }
 
 
@@ -67,7 +67,7 @@ def placeholders(texto):
 class Ciclo4I18nTest(unittest.TestCase):
     def test_uniao_igual_nos_10_idiomas(self):
         for lang in LANGS:
-            self.assertEqual(len(UNIAO[lang]), 1609, lang)  # Ciclo 9: +3 nomes Sakura; Ciclo 8: +6 (3 avisos Estudos + 3 Junina); Ciclo 7: +1
+            self.assertEqual(len(UNIAO[lang]), 1615, lang)  # Beta 345: +6 redesign Missoes/Titulos/Vitrine; Ciclo 9: +3 Sakura; Ciclo 8: +6; Ciclo 7: +1
             self.assertEqual(UNIAO[lang], UNIAO["en"], lang)
 
     def test_contagens_por_secao(self):

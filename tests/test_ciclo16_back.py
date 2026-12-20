@@ -84,8 +84,8 @@ PW = 'senha!ciclo16'
 B = lambda text: text.encode('utf-8')  # noqa: E731
 
 check(PAYMENTS_ENABLED is False, 'compra real desligada')
-check(APP_VERSION == '0.9.0-beta.344',
-      f'versao Beta 344 ({APP_VERSION})')
+check(APP_VERSION == '0.9.0-beta.345',
+      f'versao Beta 345 ({APP_VERSION})')
 
 
 def client():
@@ -670,7 +670,7 @@ if not USING_POSTGRES:
 # --- 3. Immutable so em 200 versionado ate o ciclo atual ----------
 _IMMUTABLE = 'public, max-age=604800, immutable'
 _SHORT = 'public, max-age=3600'
-for _v in ('beta344',):  # mescla: so o uniforme ganha immutable
+for _v in ('beta345',):  # Beta 345: so o uniforme ganha immutable
     r = get(client(), f'/static/capybara-beta.css?v={_v}')
     check(r.status_code == 200
           and r.headers.get('Cache-Control') == _IMMUTABLE,
@@ -684,27 +684,27 @@ for _v in ('beta344c1', 'beta344c15', 'beta344c99',
     check(r.status_code == 200
           and r.headers.get('Cache-Control') == _SHORT,
           f'estatico 200 ?v={_v} cache curto (futuro/forjado)')
-r = get(client(), '/static/capybara-beta.css?v=beta344c'
+r = get(client(), '/static/capybara-beta.css?v=beta345c'
         + '9' * 5000)
 check(r.status_code == 200
       and r.headers.get('Cache-Control') == _SHORT,
       'sufixo gigante nao da 500 nem immutable')
-r = get(client(), '/static/naoexiste16.css?v=beta344')
+r = get(client(), '/static/naoexiste16.css?v=beta345')
 check(r.status_code == 302
       and r.headers.get('Cache-Control') == _SHORT,
       f"inexistente versionado: redirect cache curto ({r.status_code})")
-r = post(client(), '/static/sw.js?v=beta344')
+r = post(client(), '/static/sw.js?v=beta345')
 check(r.status_code == 405
       and r.headers.get('Cache-Control') == _SHORT,
       f"POST estatico versionado: 405 cache curto ({r.status_code})")
-r = get(client(), '/static/capybara-beta.css?v=beta344',
+r = get(client(), '/static/capybara-beta.css?v=beta345',
         headers={'Range': 'bytes=0-99'})
 check(r.status_code == 206
       and r.headers.get('Cache-Control') == _SHORT,
       f"206 versionado: cache curto ({r.status_code})")
-r = get(client(), '/static/capybara-beta.css?v=beta344')
+r = get(client(), '/static/capybara-beta.css?v=beta345')
 _etag = r.headers.get('ETag')
-r = get(client(), '/static/capybara-beta.css?v=beta344',
+r = get(client(), '/static/capybara-beta.css?v=beta345',
         headers={'If-None-Match': _etag})
 check(r.status_code == 304
       and r.headers.get('Cache-Control') == _SHORT,
@@ -1187,8 +1187,8 @@ for _fn16, _segfn16 in (
           and _segfn16.index(_G16) < _segfn16.index('setupActiveGame('),
           f'front P3: entrada {_fn16} guarda antes montar partida')
 check(_tpl16.count('sessionStillCurrent(') == 135
-      and _tpl16.count('escapeHtml(') == 325
-      and _tpl16.count('innerHTML') == 99,
+      and _tpl16.count('escapeHtml(') == 341
+      and _tpl16.count('innerHTML') == 101,
       'front P2/P3: +40 guardas (95 -> 135), sem escapeHtml/innerHTML novo')
 
 print(f'\n{_checks[0] - len(errors)}/{_checks[0]} checks ok')

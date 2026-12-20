@@ -168,7 +168,7 @@ def regras_com(texto, seletor_exato):
 
 # --- 1. Fusoes: uma regra so, gemeo avulso fora ---------------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 714, '714 regras (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40 molduras/sticker-guerra -gemea; Ciclo 5: grade/selects/disabled) (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290: idioma/pos-jogo/queda) nas 4 fontes (achou %d)' % total)
+check(total == 861, '861 regras (Beta 345: +147 redesign; antes 714 (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40 molduras/sticker-guerra -gemea; Ciclo 5: grade/selects/disabled) (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290: idioma/pos-jogo/queda) nas 4 fontes (achou %d)' % total)
 for texto, sel in (
         (css, '#board .square-55d63, #replay-moves'),
         (css, '#beta-highlights:empty, #beta-exit-focus, '
@@ -185,8 +185,8 @@ check(len([r for r in regras_com(
         css, '#config-tabs::-webkit-scrollbar, #beta-tip')
         if r[0] == M767]) == 1,
       'fusao mobile numa regra so: scrollbar + #beta-tip')
-check(css.count('prefers-reduced-motion') == 9,  # Ciclo 4: animate-fade-in
-      'beta: 9 mencoes reduced-motion (Beta 294: premium)')
+check(css.count('prefers-reduced-motion') == 10,  # Beta 345: +1 mencao redesign; Ciclo 4: animate-fade-in
+      'beta: 10 mencoes reduced-motion (Beta 345 redesign; Beta 294: premium)')
 for texto, sel in (
         (css, '#board .square-55d63'), (css, '#replay-moves'),
         (css, '#beta-highlights:empty'), (css, '#beta-exit-focus'),
@@ -249,7 +249,9 @@ SEM_NEGATIVO = {
     'font-size', 'gap', 'border-radius', 'flex-basis',
     'line-height'}
 # Propriedades conhecidas das 4 fontes (typo = morta silenciosa).
-CONHECIDAS = {  # re-travado ciclo 3: flex-basis/margin-block/margin-inline-start sao CSS valido
+CONHECIDAS = {  # Beta 345: font/align-self/inset-inline-end/-webkit-line-clamp/-webkit-box-orient (redesign, CSS valido)
+    'font', 'align-self', 'inset-inline-end',
+    '-webkit-line-clamp', '-webkit-box-orient',  # re-travado ciclo 3: flex-basis/margin-block/margin-inline-start sao CSS valido
     'flex-basis', 'margin-block', 'margin-inline-start',
     'accent-color', 'align-items', 'animation', 'animation-play-state',
     'background-clip', '-webkit-background-clip', 'background-size',

@@ -112,9 +112,9 @@ class Ciclo13ArteTest(unittest.TestCase):
         # skins c10, penta c11, demais intactos, sem >=.
         esperado = {
             # Mescla 344: cache uniforme beta344 (soma dos pins antigos).
-            "tpl": (HTML, {"beta344": 67}),
-            "sw": (SW, {"beta344": 26}),
-            "css": (CSS, {"beta344": 26}),
+            "tpl": (HTML, {"beta345": 68}),
+            "sw": (SW, {"beta345": 26}),
+            "css": (CSS, {"beta345": 26}),
         }
         for nome, (texto, contagem) in esperado.items():
             tokens = re.findall(
@@ -123,14 +123,14 @@ class Ciclo13ArteTest(unittest.TestCase):
                 dict(collections.Counter(v for _a, v in tokens)),
                 contagem, nome)
         self.assertEqual(SW.count(
-            ".map(id => `/static/banners/${id}.svg?v=beta344`)"), 2)
-        self.assertIn("?v=beta344`;  // Ciclo 15: capas refeitas",
+            ".map(id => `/static/banners/${id}.svg?v=beta345`)"), 2)
+        self.assertIn("?v=beta345`;  // Ciclo 15: capas refeitas",
                       HTML)
-        self.assertIn("capybara-beta.css?v=beta344", HTML)
-        self.assertIn("'/static/capybara-beta.css?v=beta344'", SW)
+        self.assertIn("capybara-beta.css?v=beta345", HTML)
+        self.assertIn("'/static/capybara-beta.css?v=beta345'", SW)
         self.assertEqual(SW.count(
-            ".map(id => `/static/frames/${id}.svg?v=beta344`)"), 4)
-        self.assertIn("${safePiece}.svg?v=beta344", HTML)
+            ".map(id => `/static/frames/${id}.svg?v=beta345`)"), 4)
+        self.assertIn("${safePiece}.svg?v=beta345", HTML)
 
 
 if __name__ == "__main__":

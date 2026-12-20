@@ -125,8 +125,11 @@ try:
 finally:
     os.unlink(path)
 
+# Beta 345 (redesign): tres areas seguem, sem as 3 colunas
+# estreitas — grade propria (1 coluna no celular, esquerda
+# larga + concluidas no PC).
 check('missions-done-list' in html and 'missions-daily-list' in html
-      and 'lg:grid-cols-3' in html,
+      and 'rd-missions-grid' in html,
       'tres areas: missoes | concluidas | do dia')
 
 print('ERROS:', errors if errors else 'nenhum')
