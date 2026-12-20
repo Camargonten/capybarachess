@@ -6,9 +6,9 @@
 # requirements.lock.txt`. Regenerar (exige rede):
 #   python3 scripts/generate_lockfile_hashes.py
 # O CI confere pins e hashes sem rede: scripts/check_lockfile.py.
-Authlib==1.9.1 \
-    --hash=sha256:5c7d9848f47cac340f060f76ae0bc09b59f5c8e89cc1bb032d4370a0c55b5974 \
-    --hash=sha256:8b9be8b1e5174dcbf5520e984f1a22dc2edae5b6e40a61d4cedbf86b97e9e69b
+Authlib==1.9.12 \
+    --hash=sha256:a280b16ca395aedf037c8e0137349f2302369a8f0b07b66cf184c9b10f7108e0 \
+    --hash=sha256:b963a6dec9d0412ec1566432083d2772c7b06e6fc617192043381a031386b44e
 blinker==1.9.0 \
     --hash=sha256:b4ce2265a7abece45e7cc896e98dbebe6cead56bcf805a3d23136d145f5445bf \
     --hash=sha256:ba0efaa9080b619ff2f3459d1d500c57bddea4a6b424b60a91141db6fd2f08bc
