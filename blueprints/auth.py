@@ -21,7 +21,7 @@ from core.config import APP_NAME, APP_VERSION, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_S
 from core.auth_sessions import end_session_response as _end_session_response, establish_authenticated_session, list_user_sessions, next_auth_version, remember_cookie_from_request, revoke_remember_token, revoke_remember_token_and_predecessors, revoke_rotated_predecessors, revoke_session_family, revoke_user_session, revoke_user_sessions  # Beta 121: next_auth_version saneado; Beta 142 (500#23): familia
 from core.security import DUMMY_PASSWORD_HASH, PasswordHashBusy, check_password_limited, confusable_skeleton, username_fold, country_from_accept_language, google_sub_sane, hash_password, is_reserved_name, login_throttle, password_meets_policy, recovery_throttle, rate_limit, validate_username, verify_password  # Beta 99: método de hash pinado; Beta 120: esqueleto confusável; Beta 135: semáforo do scrypt (500#22); Beta 137: is_reserved_name único (300#152)
 from core.sanitize import as_text as _as_text, json_dict as _json_dict, text_field as _text_field  # Beta 95/97: helpers únicos; Beta 98: text_field
-from core.constants import NEW_ACCOUNT_COINS, NEW_ACCOUNT_RATING, mark_new_account_welcome  # Beta 137 (300#153): conta nova numa fonte só
+from core.constants import BOT_SEALS, NEW_ACCOUNT_COINS, NEW_ACCOUNT_RATING, mark_new_account_welcome  # Beta 137 (300#153): conta nova numa fonte só
 
 # Beta 181 (300#100, parcial): numeros de regra da autenticacao numa
 # fonte so — antes viviam soltos nos decoradores e nas rotas deste
@@ -308,12 +308,17 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
         # chamada quente; o total e o mesmo em todas as linhas e,
         # sem nenhuma linha, o total e 0 por definicao). Ordem,
         # LIMIT e saneamento seguem identicos.
+        # Beta 346 (juiz): whitelist dos 11 no SQL — total/truncated
+        # contam so selo valido (MD/RF/estranho fora ja na consulta).
+        _seal_wl = "('C','FM','G','GM','I','IM','M','NM','P','SP','ST')"
         achievements_rows = list(reversed(conn.execute(
-            f"SELECT seal, (SELECT COUNT(*) FROM achievements WHERE CAST(username AS TEXT) = ?) AS total FROM achievements WHERE CAST(username AS TEXT) = ? ORDER BY (earned_at IS NULL) ASC, earned_at DESC, rowid DESC LIMIT {AUTH_ACHIEVEMENTS_PAYLOAD_LIMIT}", (username, username)
+            f"SELECT seal, (SELECT COUNT(*) FROM achievements WHERE CAST(username AS TEXT) = ? AND CAST(seal AS TEXT) IN {_seal_wl}) AS total FROM achievements WHERE CAST(username AS TEXT) = ? AND CAST(seal AS TEXT) IN {_seal_wl} ORDER BY (earned_at IS NULL) ASC, earned_at DESC, rowid DESC LIMIT {AUTH_ACHIEVEMENTS_PAYLOAD_LIMIT}", (username, username)
         ).fetchall()))
         achievements_total = achievements_rows[0]['total'] if achievements_rows else 0
         # Beta 93: selo em BLOB era o único campo cru do payload — 500 no /auth/me.
-        achievements = [_as_text(r['seal']) for r in achievements_rows]
+        # Beta 346: selo removido (MD/RF) nunca volta no payload.
+        achievements = [_as_text(r['seal']) for r in achievements_rows
+                        if _as_text(r['seal']) in BOT_SEALS]
         # Beta 294 (19:07): ADM ganha catalogo premium completo.
         # Beta 297: quem resgatou o codigo ADM (unlock_all) tambem
         # — retroativo, idempotente, +100 pentacoins uma vez. O

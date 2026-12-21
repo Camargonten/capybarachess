@@ -19,5 +19,5 @@ def _read(*parts):
 APP_VERSION = re.search(
     r"APP_VERSION = '([^']+)'", _read('core', 'config.py')).group(1)
 BETA = int(re.search(r'beta\.(\d+)', APP_VERSION).group(1))
-ASSET_V = f'beta{BETA}'   # ?v=beta345
+ASSET_V = f'beta{BETA}'   # ?v=beta346
 SW_V = f'v{BETA}'         # capybara-beta-shell-v345

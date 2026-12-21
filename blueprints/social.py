@@ -20,8 +20,9 @@ from flask import Blueprint, jsonify, request, session
 from werkzeug.security import generate_password_hash
 from core.db import begin_scoped_transaction, get_db, sql_placeholders, cleanup_ephemeral_sessions, lock_user_games_pair, IntegrityError, delete_club_completely, recalc_club_member_count, club_xp_ledger_key, club_xp_ledger_record, club_xp_ledger_seen, club_xp_ledger_day_totals, block_between, direct_challenges_opted_out_value, user_presence_invisible, presence_invisible_value, insert_game  # Beta 166 (300#41/#95): INSERT de partida unico  # Beta 137 (300#88/#93); Beta 146 (500#328): livro anti-farm; Beta 147 (500#265): bloqueio social; Beta 148 (500#244): opt-out de desafio  # Beta 116 (#78): só integridade vira 409
 from blueprints.auth import is_user_admin  # Beta 146 (500#258): fila de denuncias so p/ admin
+from core.audit import record_security_event  # Beta 346: exclusao de clube auditada fora do clube
 from core.engine import categorize_time_control
-from core.constants import CLASSIC_MODES, CLAN_BADGES, SHOP_ITEMS, DEFAULT_TIME_CONTROL, TIME_CONTROLS, parse_time_control, canonical_time_control, is_preset_time_control  # Beta 292
+from core.constants import BOT_SEALS, CLASSIC_MODES, CLAN_BADGES, SHOP_ITEMS, DEFAULT_TIME_CONTROL, TIME_CONTROLS, parse_time_control, canonical_time_control, is_preset_time_control  # Beta 292
 from core.security import PASSWORD_HASH_METHOD, verify_password, club_join_failures, confusable_skeleton, username_fold, name_has_unsafe_chars, is_reserved_name, message_has_unsafe_chars as _message_has_unsafe_chars, rate_limit, parse_bounded_integer, google_account_is_linked, google_sub_sane  # Beta 99: hash pinado; Beta 120: esqueleto confusável; Beta 134: lockout de entrada em clube
 from core.sanitize import safe_int as _safe_int, as_text as _as_text, text_field as _text_field, json_dict as _json_dict, gift_refund_amount as _gift_refund_amount, gift_paid_with_pentacoins as _gift_paid_penta  # Beta 95: helpers únicos (antes copiados em 6 módulos)
 from core.identity import player_identities, display_name_of, banner_of, frame_of  # Beta 294: nome/capa/moldura atuais
@@ -390,6 +391,7 @@ CLUB_JOIN_RATE_LIMIT = 15
 CLUB_LEAVE_RATE_LIMIT = 15
 CLUB_MANAGE_RATE_LIMIT = 20
 CLUB_TRANSFER_RATE_LIMIT = 5
+CLUB_DELETE_RATE_LIMIT = 5  # Beta 346: excluir clube e raro/destrutivo
 CLUB_RANKING_RATE_LIMIT = 60
 CLUB_INVITE_CODE_ROTATE_RATE_LIMIT = 10
 CLUB_MY_INVITES_RATE_LIMIT = 60
@@ -426,7 +428,7 @@ CLUB_DESCRIPTION_MAX_CHARS = 200
 CLUB_PASSWORD_MIN_CHARS = 4
 CLUB_PASSWORD_NEW_MIN_CHARS = 8
 CLUB_PASSWORD_MAX_CHARS = 128
-# Custo de fundar um clube, em Camacoins (conferencia, debito
+# Custo de fundar um clube, em Camarcoins (conferencia, debito
 # guardado e saldo devolvido leem o mesmo valor).
 CLUB_CREATE_COST_COINS = 600
 # Pedido de entrada: validade do pendente, tolerancia p/ data
@@ -1268,7 +1270,7 @@ def ranking_online():
                        u.display_name, t.rating,
                        {_avatar_col} AS avatar_value,
                        u.active_frame, u.active_banner, u.show_seal,
-                       (SELECT a.seal FROM achievements a WHERE CAST(a.username AS TEXT) = CAST(u.username AS TEXT) AND CAST(a.earned_at AS TEXT) <= datetime('now', '+1 day') ORDER BY CAST(a.earned_at AS TEXT) DESC LIMIT 1) AS seal,
+                       (SELECT a.seal FROM achievements a WHERE CAST(a.username AS TEXT) = CAST(u.username AS TEXT) AND CAST(a.seal AS TEXT) IN ('C','FM','G','GM','I','IM','M','NM','P','SP','ST') AND CAST(a.earned_at AS TEXT) <= datetime('now', '+1 day') ORDER BY CAST(a.earned_at AS TEXT) DESC LIMIT 1) AS seal,  -- Beta 346 juiz: whitelist dos 11 na subconsulta (MD/RF recente nao apaga selo valido anterior)
                        CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online,
                        t.total_players,
                        NULL AS mine_id, NULL AS mine_rating,
@@ -1298,7 +1300,8 @@ def ranking_online():
         _pending_avatar = []  # Beta 305: (posicao, id, username, hash gravado) p/ buscar a foto depois
         for idx, row in enumerate(rows, 1):
             uname = _as_text(row['username'])  # Beta 94: BLOB não derruba o ranking
-            seal = _as_text(row['seal']) if _safe_int(row['show_seal'], 0) == 1 else ''  # Beta 99 (500#239): selo oculto não vaza no ranking
+            _raw_seal = _as_text(row['seal'])
+            seal = _raw_seal if (_safe_int(row['show_seal'], 0) == 1 and _raw_seal in BOT_SEALS) else ''  # Beta 346: MD/RF fora do ranking  # Beta 99 (500#239): selo oculto não vaza no ranking
             if known_hashes is None:
                 avatar_fields = _avatar_fields(row['avatar_value'], None, uname)  # Beta 94/157 (300#149)
             else:
@@ -1754,7 +1757,8 @@ def player_profile(username):
             "SELECT CAST(item_key AS TEXT) FROM user_showcase "
             "WHERE CAST(username AS TEXT) = ? ORDER BY position"
             + (" LIMIT 4" if _modal else ""),
-            (username,)).fetchall()]
+            (username,)).fetchall()
+            if r[0] not in ('seal:MD', 'seal:RF')]  # Beta 346
         # Beta 294: oponente do historico com nome/capa ATUAIS (antes
         # ia o username cru da partida e o nome velho sobrevivia).
         _opp_ids = player_identities(conn, [
@@ -3802,11 +3806,11 @@ def clubs_create():
             return jsonify({"error": "Já existe um clube com esse nome."}), 409
         coins = _safe_int(u_row['coins'], 0)  # Beta 80: coins em texto não trava a fundação
         if coins < CLUB_CREATE_COST_COINS:
-            return jsonify({"error": "Saldo insuficiente: criar um clube custa 600 Camacoins."}), 400
+            return jsonify({"error": "Saldo insuficiente: criar um clube custa 600 Camarcoins. Junte Camarcoins em missões e partidas e tente de novo."}), 400
         try:
             debit = conn.execute(f"UPDATE users SET coins = COALESCE(coins, 0) - {CLUB_CREATE_COST_COINS} WHERE CAST(username AS TEXT) = CAST(? AS TEXT) AND COALESCE(coins, 0) >= {CLUB_CREATE_COST_COINS}", (username,))
             if debit.rowcount != 1:
-                return jsonify({"error": "Saldo insuficiente: criar um clube custa 600 Camacoins."}), 400
+                return jsonify({"error": "Saldo insuficiente: criar um clube custa 600 Camarcoins. Junte Camarcoins em missões e partidas e tente de novo."}), 400
             cursor = conn.cursor()
             cursor.execute("""
                 INSERT INTO clubs (name, description, leader, badge_id, privacy, password_hash, min_rating, member_count, founder, invite_code, invite_code_created_at, invite_code_uses, name_skeleton, tag_skeleton)
@@ -4876,6 +4880,91 @@ def clubs_leave(club_id):
             _club_event(conn, club_id, username, 'leave')
 
     return jsonify({"success": True, "message": "Você saiu do clube."})
+
+
+@social_bp.route('/clubs/<int:club_id>/delete', methods=['POST'])
+@rate_limit(max_requests=CLUB_DELETE_RATE_LIMIT,
+            window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def clubs_delete(club_id):
+    """Excluir o clube para sempre (Beta 346, pedido do Gabriel:
+    "não existe uma opção de deletar o clã"). Acesso: somente o
+    líder registrado em clubs.leader — vice/colíder/membro/estranho
+    não excluem (oficial não é dono). Confirmação forte: digitar o
+    nome exato do clube, conferido aqui no servidor (o front pede
+    em 2 passos, sem senha — decisão do criativo aprovada).
+
+    Guerra pendente/ativa bloqueia (409): excluir no meio da guerra
+    ou daria vitória/troféu ao rival sem jogar, ou apagaria o
+    placar já pontuado dos dois lados. O líder cancela a pendente
+    ou encerra/rende a ativa antes. Guerra vencida pelo relógio é
+    sincronizada antes da conferência e não bloqueia.
+
+    A limpeza é delete_club_completely (helper único): membros,
+    chat/reações/fixadas, desafios, pedidos, bans, feed, enquetes/
+    votos, eventos/RSVPs, seguidores, convites, torneios, ledger
+    de XP e guerras encerradas com filhos. Perfil de ninguém é
+    tocado: membro só volta a sem-clube (moedas, rating, conquistas,
+    diplomas, missões e vitrine intactos) e partidas já jogadas
+    ficam no histórico pessoal. Tudo numa transação (BEGIN
+    IMMEDIATE); repetir a exclusão devolve 404 sem efeito novo
+    (idempotente no estado). Auditoria fora do clube:
+    security_events 'club_deleted', sem nome do clube nem PII.
+    Sem aviso aos membros: a caixa de avisos é uma UNION de itens
+    acionáveis (amizade/presente/desafio), não há sistema genérico
+    de notificação reaproveitável — inventar um ficou fora."""
+    if not _id_in_range(club_id):
+        return jsonify({"error": "Clube não encontrado."}), 404
+    data = _json_dict(request.get_json(silent=True))
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    confirmation = data.get('confirmation')
+    if not isinstance(confirmation, str):
+        return jsonify({
+            "error": "Digite o nome exato do clube para confirmar "
+                     "a exclusão."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        club = conn.execute(
+            "SELECT id, name, leader FROM clubs WHERE id = ?",
+            (club_id,)).fetchone()
+        if not club:
+            return jsonify({"error": "Clube não encontrado."}), 404
+        # Dono = líder registrado (BLOB decodifica, como no leave).
+        # Líder legado sem linha em club_members também exclui;
+        # cargo 'leader' divergente do registro não exclui.
+        if _as_text(club['leader']) != username:
+            return jsonify({
+                "error": "Somente o líder pode excluir o clube."}), 403
+        club_name = unicodedata.normalize(
+            'NFC', _as_text(club['name']).strip())
+        if unicodedata.normalize(
+                'NFC', confirmation.strip()) != club_name:
+            return jsonify({
+                "error": "Digite o nome exato do clube para confirmar "
+                         "a exclusão."}), 400
+        _club_sync_club_wars(conn, (club_id,))
+        busy_war = conn.execute(
+            "SELECT id FROM club_wars "
+            "WHERE CAST(status AS TEXT) IN ('pending', 'active') "
+            "AND (CAST(club_a AS INTEGER) = ? "
+            "OR CAST(club_b AS INTEGER) = ?) LIMIT 1",
+            (club_id, club_id)).fetchone()
+        if busy_war:
+            return jsonify({
+                "error": "Não dá para excluir o clube com guerra "
+                         "pendente ou ativa. Cancele ou encerre a "
+                         "guerra antes."}), 409
+        members_removed = conn.execute(
+            "SELECT COUNT(*) AS n FROM club_members "
+            "WHERE CAST(club_id AS INTEGER) = CAST(? AS INTEGER)",
+            (club_id,)).fetchone()['n']
+        delete_club_completely(conn, club_id)
+        record_security_event('club_deleted', username=username,
+                              conn=conn)
+    return jsonify({"success": True, "deleted_club_id": club_id,
+                    "members_removed": _safe_int(members_removed, 0),
+                    "message": "Clube excluído."})
 
 
 @social_bp.route('/challenges/direct/cancel', methods=['POST'])
@@ -8778,7 +8867,7 @@ def clubs_respond_invite(invite_id):
 @rate_limit(max_requests=CLUB_DONATE_RATE_LIMIT,
             window_seconds=CLUB_ECONOMY_RATE_WINDOW_SECONDS)
 def clubs_donate(club_id):
-    """Doar Camacoins ao cofre do clube (débito guardado por saldo). Acesso: membro do clube, doando do proprio saldo."""
+    """Doar Camarcoins ao cofre do clube (débito guardado por saldo). Acesso: membro do clube, doando do proprio saldo."""
     data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username') or ''
     amount = parse_bounded_integer(data.get('amount'),
@@ -8969,7 +9058,7 @@ def clubs_checkin(club_id):
             "AND substr(CAST(created_at AS TEXT), 1, 10) = ? LIMIT 1",
             (club_id, username, today)).fetchone()
         if already:
-            return jsonify({"error": "Check-in de hoje já feito."}), 409
+            return jsonify({"error": "Presença do dia já marcada."}), 409
         # Beta 72: last_checkin NULL não trava o check-in para sempre.
         claimed = conn.execute(
             "UPDATE club_members SET last_checkin = ?, "
@@ -8980,7 +9069,7 @@ def clubs_checkin(club_id):
         # Beta 125: membro gemeo TEXT+BLOB atualiza 2 linhas; exigir
         # rowcount == 1 consumia o dia (UPDATE gravado) sem pagar XP.
         if claimed.rowcount < 1:
-            return jsonify({"error": "Check-in de hoje já feito."}), 409
+            return jsonify({"error": "Presença do dia já marcada."}), 409
         _club_xp(conn, club_id, CLUB_CHECKIN_XP)
         club_xp_ledger_record(conn, _ledger_key, club_id, 'checkin', today,
                               CLUB_CHECKIN_XP)

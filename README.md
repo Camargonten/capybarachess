@@ -1,8 +1,8 @@
-# Capybara Chess — Beta 345 (0.9.0-beta.345)
+# Capybara Chess — Beta 346 (0.9.0-beta.346)
 
 Jogo de xadrez do Gabriel (Flask/Python 3.14, mobile primeiro),
 com painel de administração **separado** (`capybara-admin`, Beta
-346): os dois sobem **juntos**, na mesma janela — versão antiga de
+347): os dois sobem **juntos**, na mesma janela — versão antiga de
 um lado não conversa com a nova do outro. A explicação completa
 dos dois juntos está no `ARQUITETURA.txt` (idêntico nos dois
 projetos); publicação e variáveis, no `DEPLOY.md` e no

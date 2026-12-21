@@ -123,14 +123,14 @@ class Ciclo13ArteTest(unittest.TestCase):
                 dict(collections.Counter(v for _a, v in tokens)),
                 contagem, nome)
         self.assertEqual(SW.count(
-            ".map(id => `/static/banners/${id}.svg?v=beta345`)"), 2)
-        self.assertIn("?v=beta345`;  // Ciclo 15: capas refeitas",
+            ".map(id => `/static/banners/${id}.svg?v=beta346`)"), 2)
+        self.assertIn("?v=beta346`;  // Ciclo 15: capas refeitas",
                       HTML)
-        self.assertIn("capybara-beta.css?v=beta345", HTML)
-        self.assertIn("'/static/capybara-beta.css?v=beta345'", SW)
+        self.assertIn("capybara-beta.css?v=beta346", HTML)
+        self.assertIn("'/static/capybara-beta.css?v=beta346'", SW)
         self.assertEqual(SW.count(
-            ".map(id => `/static/frames/${id}.svg?v=beta345`)"), 4)
-        self.assertIn("${safePiece}.svg?v=beta345", HTML)
+            ".map(id => `/static/frames/${id}.svg?v=beta346`)"), 4)
+        self.assertIn("${safePiece}.svg?v=beta346", HTML)
 
 
 if __name__ == "__main__":

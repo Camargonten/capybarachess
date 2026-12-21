@@ -36,7 +36,7 @@ DIPLOMAS = [
     ('analyst_10', 'analyses', 10, 'raro', 120),
     ('analyst_50', 'analyses', 50, 'epico', 300),
     ('seals_6', 'seals', 6, 'epico', 300),
-    ('seals_all', 'seals', 13, 'lendario', 800),
+    ('seals_all', 'seals', 11, 'lendario', 800),  # Beta 346: MD/RF fora, 11 selos
     ('rating_1500', 'rating', 1500, 'epico', 350),
     ('bermuda_1500', 'classic_rating', 1500, 'epico', 350),
     ('daily_20', 'daily_claimed', 20, 'raro', 180),
@@ -241,8 +241,12 @@ def diploma_metrics(conn, username, known_rating=None):
             "WHERE CAST(g.white_user AS TEXT) = ? "
             "OR CAST(g.black_user AS TEXT) = ? LIMIT 50) AS capped_an "
             "UNION ALL "
+            # Beta 346 (juiz): whitelist dos 11 — MD/RF e selo
+            # estranho (ex. XX) nao contam no diploma.
             "SELECT 'seals', COUNT(DISTINCT CAST(seal AS TEXT)) "
             "FROM achievements WHERE CAST(username AS TEXT) = ? "
+            "AND CAST(seal AS TEXT) IN "
+            "('C','FM','G','GM','I','IM','M','NM','P','SP','ST') "
             "UNION ALL "
             "SELECT 'daily_claimed', COUNT(*) FROM daily_missions "
             "WHERE CAST(username AS TEXT) = ? "

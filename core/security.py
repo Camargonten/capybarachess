@@ -683,8 +683,8 @@ _STATIC_GZIP_EXTENSIONS = ('.js', '.css', '.svg')
 # Ciclo 16: maior sufixo beta<versao>cN ja emitido por alguma
 # classe de asset. Sobe junto do bump de cache de ciclo (ver
 # apply_security_headers); sufixo acima dele e futuro/forjado.
-# Beta 345: nenhum beta345cN emitido ainda -- teto segue 0
-# (senao beta345c1..c15 ganhariam immutable antes de existir).
+# Beta 346: nenhum beta346cN emitido ainda -- teto segue 0
+# (senao beta346c1..c15 ganhariam immutable antes de existir).
 _STATIC_CACHE_MAX_CYCLE = 0
 
 
@@ -784,7 +784,7 @@ def apply_security_headers(response):
         # tambem. Quem subir o sufixo de uma classe de asset p/
         # cN novo sobe _STATIC_CACHE_MAX_CYCLE junto na mesma
         # entrega, senao o asset novo fica no cache curto
-        # (fail-safe, nunca o contrario). Na Beta 345 o teto e 0:
+        # (fail-safe, nunca o contrario). Na Beta 346 o teto e 0:
         # nenhum sufixo de ciclo emitido ainda.
         _beta = re.search(r'beta\.(\d+)', APP_VERSION or '')
         _versioned = re.fullmatch(

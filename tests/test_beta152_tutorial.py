@@ -72,7 +72,9 @@ check('Capivara guia com chapéu' not in tpl
 
 # Sem foto embutida: nada de base64/data URI nem <img> no guia.
 guia = tpl[tpl.index('id="guide-tour"'):tpl.index('id="friends-screen"')]
-check('<img' not in guia
+# Beta 346: mini-avatar do Camargo no cabecalho do guia e o unico
+# <img> permitido; foto embutida/icone da capivara seguem fora.
+check(guia.count('<img') == 1 and 'camargo-bust.svg' in guia
       and 'data:image' not in guia and 'base64' not in guia
       and 'capybara-icon.svg' not in guia,
       'sem foto embutida nem icone da capivara no guia')
@@ -100,9 +102,9 @@ check('#guide-capy.guide-walking .camargo-leg-left' in css
       'andando: pernas alternando e pulinho')
 check('.camargo-arm-point' in css and 'animation: camargo-point' in css,
       'apontando para o alvo')
-reduzido = css[css.index('@media (prefers-reduced-motion: reduce) {\n'
-                         '  .camargo-guide-svg .camargo-upper,'
-                         ):]  # Beta 186: transition do guia fundida na regra do topo (300#292)
+_rm = css.index('@media (prefers-reduced-motion: reduce) {\n'
+                '  #guide-capy { transition: none; }')  # Beta 346
+reduzido = css[_rm:]
 check('animation: none' in reduzido[:700]
       and 'camargo-arm-point' in reduzido[:700],
       'prefers-reduced-motion desliga as animacoes do Camargo')
@@ -136,7 +138,7 @@ passos_pt = next(l for l in tpl.splitlines()
 inicio = tpl.index('const languageText = {')
 fim = tpl.index('const pagePhrases = Object.create')  # Beta 293
 bloco = tpl[inicio:fim]
-pos_inicio = tpl.index('function positionGuideCapy()')
+pos_inicio = tpl.index('function guideSafePosition')  # Beta 346 juiz
 pos_fim = tpl.index('function renderTutorialStep()')
 posicao = tpl[pos_inicio:pos_fim]
 nav_inicio = tpl.index('function nextTutorialStep()')
@@ -188,6 +190,7 @@ let currentLanguage = 'pt';
 let guideTourActive = true;
 let guideTourTimer = null;
 let guideLastX = 16;
+global.window = { addEventListener() {} };  // Beta 346 juiz: listeners de resize
 function renderTutorialStep() { renders++; }
 function finishTutorial() { finishes++; }
 '''
@@ -208,13 +211,14 @@ assert(tutorialIndex === 1 && renders === 1,
 
 // Posicionamento: cliques rapidos, virar de lado, tela pequena.
 const classes = new Set();
-const guide = { offsetWidth: 62, style: {},
+const guide = { offsetWidth: 62, offsetHeight: 72, style: {},
+  getBoundingClientRect: () => ({ top: 500, bottom: 640 }),
   classList: { add: c => classes.add(c), remove: c => classes.delete(c),
     toggle: (c, on) => { on ? classes.add(c) : classes.delete(c); } } };
 let alvoX = 300;
 const target = { offsetParent: {}, classList: { add() {}, remove() {} },
   scrollIntoView() {},
-  getBoundingClientRect: () => ({ left: alvoX, top: 200, width: 120 }) };
+  getBoundingClientRect: () => ({ left: alvoX, top: 200, width: 120, height: 60, bottom: 260 }) };
 global.document = {
   getElementById: () => guide,
   querySelector: () => target,
@@ -222,7 +226,7 @@ global.document = {
 let timers = [], cancelados = 0;
 global.setTimeout = (fn) => { timers.push(fn); return timers.length; };
 global.clearTimeout = () => { cancelados++; };
-global.window = { innerWidth: 360, innerHeight: 640,
+global.window = { innerWidth: 360, innerHeight: 640, addEventListener() {},
   scrollTo() {},  // Ciclo 4: positionGuideCapy rola ate o alvo
   matchMedia: () => ({ matches: false }) };
 tutorialIndex = 0;

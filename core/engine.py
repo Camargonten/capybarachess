@@ -806,8 +806,14 @@ def _pick_bot_move(engine, board: chess.Board, bot_rating: int, profile: dict, t
     # ignorando o tamanho do erro: bot de 1000 acertava como 1400+.
     # Agora candidato muito pior tem chance muito menor, e a
     # temperatura cai monotonicamente com o rating (erro humano).
-    infos = engine.analyse(board, chess.engine.Limit(depth=params['depth']),
-                           multipv=min(params['multipv'], len(legal_moves)))
+    # Beta 346: bot fraco tambem respeita o teto de tempo do
+    # relogio (analyse so por profundidade estourava o relogio
+    # sem limite e o think devolvido era piso artificial).
+    infos = engine.analyse(
+        board,
+        chess.engine.Limit(depth=params['depth'],
+                           time=max(0.001, think_time_ms / 1000)),
+        multipv=min(params['multipv'], len(legal_moves)))
     legal_set = set(legal_moves)
     scored = []
     for info in infos:
@@ -894,11 +900,20 @@ def get_bot_move_fide(board: chess.Board, bot_rating: int, remaining_time: float
         _rating_int = 500
     _strong = _rating_int >= UCI_ELO_FLOOR
     _strict = bool(raise_on_busy) or _strong
+    if remaining is not None and remaining <= 0:
+        # Beta 346: relogio zerado nem busca (bandeira do bot e
+        # <= 0, sem graca); quem chama liquida o timeout.
+        return None, 0
     if fast:
         _floor_ms = 250 if _rating_int >= 2400 else 120 if _rating_int >= UCI_ELO_FLOOR else 30
-        engine_think_ms = int(max(_floor_ms,
-                                  min(profile['think_time_ms'],
-                                      remaining * 1000 / 40)))
+        # Beta 346: teto duro pelo restante (margem de 50 ms) -- o
+        # piso de busca nao vence mais o relogio (bot com 0,1 s
+        # buscava 250 ms e jogava a 0:00 com a graca antiga).
+        _cap_ms = max(1.0, remaining * 1000 - 50.0)
+        engine_think_ms = int(min(_cap_ms,
+                                  max(_floor_ms,
+                                      min(profile['think_time_ms'],
+                                          remaining * 1000 / 40))))
         think_time_ms = engine_think_ms
     else:
         # Beta 290: o sono artificial tambem respeita o relogio --

@@ -1173,9 +1173,17 @@ def _move_payload_from_row(row, time_initial=0):
         if bot_turn:
             # Beta 298: ausencia longa nao zera o relogio do bot no
             # payload (resgate joga; bandeira do bot nao liquida so
-            # pela ausencia do jogador).
+            # pela ausencia do jogador). Beta 346: piso de exibicao
+            # -- nunca 0:00 com a partida ativa na vez do bot.
             _elapsed = min(_elapsed, 12.0)
-        if turn == 'w':
+            _floor = BOT_CLOCK_DISPLAY_FLOOR_SECONDS
+            if turn == 'w':
+                _live_white = max(_floor if _live_white > 0 else 0.0,
+                                  _live_white - _elapsed)
+            else:
+                _live_black = max(_floor if _live_black > 0 else 0.0,
+                                  _live_black - _elapsed)
+        elif turn == 'w':
             _live_white = max(0.0, _live_white - _elapsed)
         else:
             _live_black = max(0.0, _live_black - _elapsed)
@@ -1185,8 +1193,10 @@ def _move_payload_from_row(row, time_initial=0):
         'fen': _as_text(row['fen']),
         'history': history,
         'turn': _as_text(turn),
-        'white_time': round(max(0.0, _live_white), GAME_CLOCK_DISPLAY_DECIMALS),
-        'black_time': round(max(0.0, _live_black), GAME_CLOCK_DISPLAY_DECIMALS),
+        'white_time': _bot_display_clock(
+            _live_white, _as_text(row['white_user']).startswith('Bot:')),
+        'black_time': _bot_display_clock(
+            _live_black, _as_text(row['black_user']).startswith('Bot:')),
         'status': _as_text(status),
         'winner': _as_text(row['winner']) or None,
         'termination_reason': _as_text(row['termination_reason']) or None,
@@ -2517,6 +2527,8 @@ def game_create():
         history = []
         turn = 'w'
         status = 'active'
+        created_winner = None
+        created_reason = None
         last_move_time = time.time()
         created_white_time = float(time_initial)
         created_black_time = float(time_initial)
@@ -2548,19 +2560,30 @@ def game_create():
                 bot_uci = random.choice(list(board.legal_moves)).uci()
                 bot_think_ms = 0
             if bot_uci:
-                bot_move_obj = chess.Move.from_uci(bot_uci)
-                san = board.san(bot_move_obj)
-                board.push(bot_move_obj)
+                # Beta 346 (juiz): confere a bandeira ANTES de gravar o
+                # lance -- estourou pensando na criacao, o lance nao
+                # entra e a partida nasce encerrada por timeout (nunca
+                # ativa com relogio do bot zerado esperando o poll).
+                _created_left = None
                 if time_initial > 0:
-                    # Beta 77: o primeiro pensamento também sai do relógio
-                    # do bot (antes ele ganhava os 4 s de graça).
                     elapsed = _bot_clock_elapsed(bot_think_start, bot_think_ms)  # Beta 289 (500#110)
-                    created_white_time = max(0.0, float(time_initial) - elapsed) + time_increment
-                history.append({"uci": bot_uci, "san": san, "turn": 'w',
-                                "white_time": round(created_white_time, GAME_HISTORY_CLOCK_DECIMALS),
-                                "black_time": round(created_black_time, GAME_HISTORY_CLOCK_DECIMALS)})
-                turn = 'b'
-                last_move_time = time.time()
+                    _created_left = float(time_initial) - elapsed
+                if _created_left is not None and bot_clock_expired(_created_left):
+                    created_white_time = 0.0
+                    status = 'timeout'
+                    created_winner, created_reason = check_timeout_fide(
+                        board, 'white')
+                else:
+                    bot_move_obj = chess.Move.from_uci(bot_uci)
+                    san = board.san(bot_move_obj)
+                    board.push(bot_move_obj)
+                    if _created_left is not None:
+                        created_white_time = _created_left + time_increment
+                    history.append({"uci": bot_uci, "san": san, "turn": 'w',
+                                    "white_time": round(created_white_time, GAME_HISTORY_CLOCK_DECIMALS),
+                                    "black_time": round(created_black_time, GAME_HISTORY_CLOCK_DECIMALS)})
+                    turn = 'b'
+                    last_move_time = time.time()
 
         with get_db() as conn:
             # Beta 61: trava por usuário; Beta 72: só o INSERT e a
@@ -2584,6 +2607,11 @@ def game_create():
                         classic_mode=classic_mode if classic_opponent else '',
                         classic_bot_number=bot_number if classic_opponent else 0,
                         rated=rated)
+            if status == 'timeout':
+                conn.execute(
+                    "UPDATE games SET winner = ?, termination_reason = ? "
+                    "WHERE CAST(id AS TEXT) = ?",
+                    (created_winner, created_reason, game_id))
 
         return jsonify({
             "success": True,
@@ -2603,6 +2631,9 @@ def game_create():
             "history": history,
             "turn": turn,
             "status": status,
+            "winner": created_winner,
+            "termination_reason": created_reason,
+            "game_over": status != 'active',
             "white_time": created_white_time,
             "black_time": created_black_time,
             "time_increment": time_increment
@@ -3889,6 +3920,21 @@ GAME_FIRST_MOVE_LONGER_LIMIT_SECONDS = 120.0  # folga do primeiro lance (muito l
 # sem folga, quem jogava com ~1 s no relógio perdia por latência mesmo tendo lançado o lance a tempo.
 # O tempo é descontado normalmente (nunca fica negativo) e o incremento é somado depois.
 MOVE_LAG_GRACE_SECONDS = 0.5
+# Beta 346 (relato do Gabriel: "o tempo do bot chega a 0 e mesmo
+# assim a partida continua"): POLITICA DO RELOGIO DO BOT.
+# - Bot NAO tem graca de lag de rede (ele nao tem rede): bandeira
+#   em restante <= 0 depois de pensar de verdade (bot_clock_expired).
+#   A graca de 0,5 s segue so para humano (clock_expired), PvP e
+#   lag humano intocados.
+# - Beta 295 segue: ausencia do jogador nao conta contra o bot; o
+#   bot paga o pensamento real (parede do calculo, fila e fallback
+#   incluidos), em /move, resgate, restore e criacao. Incremento
+#   so entra se nao estourou; mate pensando alem do relogio e
+#   timeout, nao mate.
+# - Mostrador nunca mostra 0:00 com partida ativa na vez do bot:
+#   enquanto o servidor nao liquidou, o relogio exibido do bot tem
+#   piso de 0,05 s (a ausencia nao e pensamento dele).
+BOT_CLOCK_DISPLAY_FLOOR_SECONDS = 0.05
 # O relógio do servidor também conta a ida e a volta da internet. O app mede quanto tempo a pessoa levou de verdade
 # (client_elapsed_ms) e o servidor devolve a diferença, no máximo 1 s por lance, para não beneficiar quem manipular o aparelho (teto de 250 ms na beta).
 LAG_COMPENSATION_MAX_SECONDS = 0.25
@@ -4083,6 +4129,38 @@ def apply_lag_compensation(server_elapsed: float, client_elapsed_ms,
 def clock_expired(remaining: float) -> bool:
     return remaining <= -MOVE_LAG_GRACE_SECONDS
 
+
+def bot_clock_expired(remaining: float) -> bool:
+    """Beta 346: bandeira do bot sem graca de lag (<= 0)."""
+    return remaining <= 0
+
+
+def _recorded_bot_flag(game_type, white_user, black_user,
+                       white_time, black_time, time_initial):
+    """Beta 346 (juiz): bandeira GRAVADA do bot (<= 0) liquida
+    independente da vez -- ela caiu antes de qualquer lance/mate
+    posterior do jogador. Devolve a cor do bot ou None."""
+    if game_type != 'bot' or not time_initial or time_initial <= 0:
+        return None
+    if str(white_user).startswith('Bot:') and bot_clock_expired(white_time):
+        return 'white'
+    if str(black_user).startswith('Bot:') and bot_clock_expired(black_time):
+        return 'black'
+    return None
+
+def _bot_display_clock(value, is_bot_side):
+    """Correcao final 346 (juiz): piso do mostrador do bot no
+    payload independente da vez. Gravado > 0 mas < 50 ms arredondava
+    p/ 0.0 (1 casa) e a tela pintava 00:00 com partida ativa na vez
+    do jogador. Lado do bot vivo sai com pelo menos o piso (0,05 ->
+    0,1 no arredondamento); 0 exato (bandeira caida) segue 0 e o
+    lado humano nao muda."""
+    value = max(0.0, float(value))
+    if is_bot_side and value > 0:
+        value = max(BOT_CLOCK_DISPLAY_FLOOR_SECONDS, value)
+    return round(value, GAME_CLOCK_DISPLAY_DECIMALS)
+
+
 def _epoch_seconds(value, default=0.0):
     # last_move_time em BLOB: _safe_float cru devolve o padrão e o relógio
     # congelava (timeout/auto-abort nunca liquidavam no /state). Decodifica
@@ -4201,6 +4279,10 @@ def _settle_expired_clock(conn, game_id: str, row, username: str):
     if turn not in ('w', 'b'):
         return None
     clock = _capped_clock(row['white_time'] if turn == 'w' else row['black_time'], 0)  # Beta 118/121: ativa, texto=0
+    _bot_flag = _recorded_bot_flag(
+        _as_text(row['game_type']), _as_text(row['white_user']),
+        _as_text(row['black_user']), _capped_clock(row['white_time'], 0),
+        _capped_clock(row['black_time'], 0), time_initial)
     _repaired = _repair_future_last_move(conn, game_id, last_move_time)  # Beta 118
     if _repaired is not None:
         last_move_time = _repaired
@@ -4212,12 +4294,24 @@ def _settle_expired_clock(conn, game_id: str, row, username: str):
     # /state (Beta 103) — antes estas rotas transformavam afogamento
     # em vitória por tempo de quem chamou draw/resign/claim/takeback.
     terminal = None
-    if board is not None and board.is_game_over():
+    # Beta 346 (juiz): bandeira gravada do bot caiu ANTES do mate/
+    # terminal posterior -- liquida timeout, nao o tabuleiro.
+    if _bot_flag is None and board is not None and board.is_game_over():
         _over, _status, _winner, _reason = check_fide_end_conditions(board)
         if _over:
             terminal = (_status, _winner, _reason)
-    if terminal is None and (time_initial <= 0 or not last_move_time
-                             or not clock_expired(clock - elapsed)):
+    # Beta 346: mesma regra do claim/resgate -- na vez do bot, a
+    # ausencia do jogador nao derruba a bandeira dele (so relogio
+    # gravado <= 0, sem graca); humano/PvP pelo decorrido + graca.
+    _bot_to_move = _as_text(row['game_type']) == 'bot' and (
+        (turn == 'w' and str(_as_text(row['white_user'])).startswith('Bot:'))
+        or (turn == 'b' and str(_as_text(row['black_user'])).startswith('Bot:')))
+    _flagged_clock = (True if _bot_flag else
+                      bot_clock_expired(clock) if _bot_to_move
+                      else clock_expired(clock - elapsed))
+    if terminal is None and (time_initial <= 0
+                             or (not last_move_time and not _bot_flag)
+                             or not _flagged_clock):
         return None
     if board is None:
         return jsonify({"error": "Registro da partida inconsistente; recarregue a página."}), 409
@@ -4228,8 +4322,17 @@ def _settle_expired_clock(conn, game_id: str, row, username: str):
         settle_status, winner, reason = terminal
     else:
         settle_status = 'timeout'
-        winner, reason = check_timeout_fide(board, 'white' if turn == 'w' else 'black')
-    flag_column = 'white_time' if turn == 'w' else 'black_time'
+        _flagged_color = _bot_flag or ('white' if turn == 'w' else 'black')
+        winner, reason = check_timeout_fide(board, _flagged_color)
+    # Correcao final 346 (juiz): a coluna zerada e a de quem caiu --
+    # _bot_flag e a COR ('white'/'black'); o truthy antigo zerava
+    # white_time sempre que havia bandeira do bot, inclusive o
+    # relogio do jogador (60 -> 0) com bot de pretas via resign/draw.
+    flag_column = (('white_time' if _bot_flag == 'white' else 'black_time')
+                   if _bot_flag else
+                   ('white_time' if turn == 'w' else 'black_time')
+                   ) if terminal is None else (
+        'white_time' if turn == 'w' else 'black_time')
     claimed = conn.execute(
         f"UPDATE games SET status = ?, winner = ?, termination_reason = ?, "
         f"{flag_column} = {flag_column if terminal is not None else '0'}, draw_offered_by = NULL, takeback_requested_by = NULL, updated_at = CURRENT_TIMESTAMP "
@@ -4842,6 +4945,40 @@ def game_restore():
         black_time = _restore_clock('black_time', 'b')
     except (TypeError, ValueError, OverflowError):  # Beta 82: int gigante do corpo
         return jsonify({"error": "Relógios inválidos."}), 400
+    # Beta 346: o snapshot manda saved_at (ms do navegador); o tempo
+    # desde que ele foi guardado sai do relogio de quem estava na vez
+    # (qualquer lado), em vez de ressuscitar relogio velho. Na vez do
+    # bot o desconto tem teto de 12 s (Beta 295/298: ausencia longa
+    # nao e pensamento do bot; ele paga o pensamento real abaixo).
+    # Zerou no desconto = bandeira caida: nao restaura partida morta.
+    _saved_at_ms = data.get('saved_at')
+    if time_initial > 0:
+        # Beta 346 (juiz): saved_at numerico, finito e nao-futuro e
+        # obrigatorio -- sem ele (ou forjado no futuro) o desconto da
+        # idade era pulado e relogio velho ressuscitava. Recusa com
+        # o que fazer, sem restaurar partida morta. Correcao final
+        # (juiz): relogio do celular adiantado poucos segundos nao
+        # mata o restore -- tolerancia de 120 s no futuro, com a
+        # idade clampada em 0 abaixo; alem disso segue recusando.
+        _now_ms = time.time() * 1000.0
+        if (isinstance(_saved_at_ms, bool)
+                or not isinstance(_saved_at_ms, (int, float))
+                or _saved_at_ms != _saved_at_ms
+                or _saved_at_ms in (float('inf'), float('-inf'))
+                or float(_saved_at_ms) <= 0
+                or float(_saved_at_ms) > _now_ms + 120000.0):
+            return jsonify({"error": "Não deu para restaurar: o registro salvo está sem horário válido. Comece uma partida nova."}), 400
+        _snapshot_age = max(0.0, time.time() - float(_saved_at_ms) / 1000.0)
+        _restore_turn = 'w' if len(history) % 2 == 0 else 'b'
+        _bot_side = 'b' if color == 'white' else 'w'
+        if _restore_turn == _bot_side:
+            _snapshot_age = min(_snapshot_age, 12.0)
+        if _restore_turn == 'w':
+            white_time -= _snapshot_age
+        else:
+            black_time -= _snapshot_age
+        if white_time <= 0 or black_time <= 0:
+            return jsonify({"error": "A partida já terminou."}), 400
 
     if bot_number <= GAME_BOT_OFFICIAL_MAX_NUMBER:
         bot_rating, bot_name, seal = RESTORE_OFFICIAL_RATINGS[bot_number], RESTORE_BOT_NAMES[bot_number], ''
@@ -4898,10 +5035,15 @@ def game_restore():
             bot_move = chess.Move.from_uci(bot_uci)
             if time_initial > 0:
                 elapsed = _bot_clock_elapsed(bot_think_start, bot_think_ms)  # Beta 289 (500#110)
+                # Beta 346: pensamento alem do relogio = bandeira, sem
+                # max(0,...)+incremento ressuscitando o bot no restore.
+                _bot_left = (white_time if turn == 'w' else black_time) - elapsed
+                if bot_clock_expired(_bot_left):
+                    return jsonify({"error": "A partida já terminou."}), 400
                 if turn == 'w':
-                    white_time = max(0.0, white_time - elapsed) + time_increment
+                    white_time = _bot_left + time_increment
                 else:
-                    black_time = max(0.0, black_time - elapsed) + time_increment
+                    black_time = _bot_left + time_increment
             history.append({"uci": bot_uci, "san": board.san(bot_move), "turn": turn,
                             "white_time": round(white_time, GAME_HISTORY_CLOCK_DECIMALS),
                             "black_time": round(black_time, GAME_HISTORY_CLOCK_DECIMALS)})
@@ -5271,7 +5413,10 @@ def game_state(game_id):
                 _poll_board_ucis = tuple(
                     item.get('uci') if isinstance(item, dict) else None
                     for item in history)
-            if _terminal_board is not None and _terminal_board.is_game_over():
+            if (_terminal_board is not None and _terminal_board.is_game_over()
+                    and not _recorded_bot_flag(
+                        game_type, white_user, black_user,
+                        white_time, black_time, time_initial)):
                 _t_over, _t_status, _t_winner, _t_reason = check_fide_end_conditions(_terminal_board)
                 if _t_over:
                     _claimed_t = conn.execute(
@@ -5328,6 +5473,11 @@ def game_state(game_id):
         rescue_after = (GAME_BOT_RESCUE_LOW_CLOCK_SECONDS
                         if time_initial > 0 and rescue_bot_clock <= GAME_BOT_RESCUE_LOW_CLOCK_THRESHOLD_SECONDS
                         else GAME_BOT_RESCUE_IDLE_SECONDS)
+        if time_initial > 0 and 0 < rescue_bot_clock <= GAME_BOT_RESCUE_LOW_CLOCK_SECONDS:
+            # Beta 346: relogio do bot abaixo da espera normal do
+            # resgate -- resgata antes de o mostrador zerar (metade
+            # do restante, piso de 0,3 s p/ nao duplicar pensamento).
+            rescue_after = min(rescue_after, max(0.3, rescue_bot_clock / 2.0))
         if (status == 'active' and game_type == 'bot' and bot_turn
                 and last_move_time and time.time() - float(last_move_time) > rescue_after
                 and not _bot_thinking_active(game_id)
@@ -5352,7 +5502,7 @@ def game_state(game_id):
                 # bandeira aqui se o relogio ja estava zerado.
                 rescue_elapsed = max(0.0, time.time() - float(last_move_time))
                 rescue_discount = 0.0
-                if time_initial > 0 and clock_expired(bot_clock):
+                if time_initial > 0 and bot_clock_expired(bot_clock):  # Beta 346: sem graca p/ bot
                     flag_winner, flag_reason = check_timeout_fide(
                         board, 'white' if turn == 'w' else 'black')
                     flag_column = 'white_time' if turn == 'w' else 'black_time'
@@ -5402,6 +5552,7 @@ def game_state(game_id):
                     bot_uci = None
                 else:
                     bot_uci = None
+                    _rescue_think_start = time.time()  # Beta 346: parede real do resgate
                     _lease_token = _claim_bot_thinking(game_id)  # Beta 117
                     if _lease_token:
                         try:
@@ -5439,6 +5590,50 @@ def game_state(game_id):
                             _bot_rescue_failed(
                                 game_id,
                                 low_clock=(time_initial > 0 and bot_clock <= GAME_BOT_RESCUE_LOW_CLOCK_THRESHOLD_SECONDS))
+                # Beta 346: desconto do resgate = parede real do
+                # calculo (fila/fallback incluidos, think medido),
+                # nao min(decorrido, think) que apagava a divida.
+                # Estourou pensando (inclusive dando mate) = timeout,
+                # sem aplicar o lance nem somar incremento.
+                _rescue_discount = 0.0
+                if bot_uci and time_initial > 0:
+                    _rescue_discount = _bot_clock_elapsed(
+                        _rescue_think_start, _think)
+                    if bot_clock_expired(bot_clock - _rescue_discount):
+                        _flag_player = (black_user if str(white_user).startswith('Bot:')
+                                        else white_user)
+                        _settled_rescue = _settle_flag_timeout(
+                            conn, board=board,
+                            flagged_color='white' if turn == 'w' else 'black',
+                            game_id=game_id,
+                            guard_last_move_time=raw_last_move_time,
+                            game_type=game_type, white_user=white_user,
+                            black_user=black_user, time_initial=time_initial,
+                            time_increment=time_increment, history=history,
+                            bot_rating=bot_rating,
+                            classic_bot_rating=bot_rating or 0,
+                            classic_mode=classic_mode,
+                            classic_bot_number=classic_bot_number,
+                            bot_seal=bot_seal, actor=_flag_player,
+                            bot_coin_user=_flag_player,
+                            bot_coin_is_white=not str(white_user).startswith('Bot:'),
+                            seal_user=_flag_player,
+                            seal_winner_colors=(('black',) if str(white_user).startswith('Bot:')
+                                                else ('white',)),
+                            clear_offers=True, touch_updated_at=True)
+                        if _settled_rescue['claimed']:
+                            status = 'timeout'
+                            winner = _settled_rescue['winner']
+                            termination_reason = _settled_rescue['reason']
+                            rating_change = _settled_rescue['rating_change']
+                            new_user_rating = _settled_rescue['new_user_rating']
+                            missions_completed = _settled_rescue['missions_completed']
+                            classic_rating_change = _settled_rescue['classic_rating_change']
+                            if turn == 'w':
+                                white_time = 0.0
+                            else:
+                                black_time = 0.0
+                        bot_uci = None
                 if bot_uci:
                     bot_obj = chess.Move.from_uci(bot_uci)
                     if board.is_legal(bot_obj):
@@ -5457,16 +5652,15 @@ def game_state(game_id):
                         board.push(bot_obj)
                         fen = board.fen()
                         turn = 'w' if board.turn == chess.WHITE else 'b'
-                        # Beta 295: desconto do resgate = pensamento
-                        # do motor, limitado ao tempo decorrido (a
-                        # ausencia do jogador nao e pensamento do bot).
-                        _discount = min(
-                            max(0.0, time.time() - float(last_move_time)),
-                            max(0, _think) / GAME_MS_PER_SECOND)
+                        # Beta 346: desconto = parede real do resgate
+                        # (acima); ausencia anterior nao entra (295),
+                        # divida nao e apagada e incremento so sem
+                        # estourar (a bandeira ja liquidou acima).
+                        _discount = _rescue_discount
                         if history[-1]['turn'] == 'w':
-                            white_time = max(0.0, float(white_time) - _discount) + float(time_increment or 0)
+                            white_time = float(white_time) - _discount + float(time_increment or 0)
                         else:
-                            black_time = max(0.0, float(black_time) - _discount) + float(time_increment or 0)
+                            black_time = float(black_time) - _discount + float(time_increment or 0)
                         history[-1].update({"white_time": round(float(white_time), GAME_HISTORY_CLOCK_DECIMALS),
                                             "black_time": round(float(black_time), GAME_HISTORY_CLOCK_DECIMALS)})
                         last_move_time = time.time()
@@ -5552,7 +5746,11 @@ def game_state(game_id):
                       else None for item in history)
             == _poll_board_ucis) else None
 
-        if status == 'active' and time_initial > 0 and last_move_time:
+        _state_bot_flag = (_recorded_bot_flag(
+            game_type, white_user, black_user,
+            white_time, black_time, time_initial)
+            if status == 'active' else None)
+        if status == 'active' and time_initial > 0 and (last_move_time or _state_bot_flag):
             elapsed = max(0.0, now - _epoch_seconds(last_move_time, now))  # Beta 80; BLOB decodificado
             # Beta 44: se o histórico gravado divergir do FEN, a reconstrução
             # levantava ValueError e derrubava toda a consulta (500 a cada poll).
@@ -5575,7 +5773,9 @@ def game_state(game_id):
             # Beta 162 (300#39): um caminho só para brancas/pretas via
             # _settle_flag_timeout (espectador também liquida, Beta 80;
             # moedas/selo do bot vão para o jogador, não para o poll).
-            if turn in ('w', 'b'):
+            if turn in ('w', 'b') or _state_bot_flag:
+                _flagged_color = _state_bot_flag or (
+                    'white' if turn == 'w' else 'black')
                 # Beta 295: na vez do bot, a ausencia do jogador nao
                 # desconta nem derruba a bandeira do bot (o resgate
                 # cobra so o pensamento). Na vez do jogador, o
@@ -5583,17 +5783,32 @@ def game_state(game_id):
                 _bot_to_move = game_type == 'bot' and (
                     (turn == 'w' and str(white_user).startswith('Bot:'))
                     or (turn == 'b' and str(black_user).startswith('Bot:')))
-                if _bot_to_move:
-                    _flagged = False
-                    # Beta 298: mostrador do bot desconta o decorrido
-                    # (teto de 12 s: ausencia longa nao zera nem
-                    # ressuscita). Antes devolvia o gravado e cada
-                    # poll fazia o relogio pular pra frente.
-                    _shown = min(elapsed, 12.0)
-                    if turn == 'w':
-                        w_time = max(0.0, white_time - _shown)
+                if _state_bot_flag:
+                    # Beta 346 (juiz): bandeira gravada do bot liquida
+                    # independente da vez (antes do relogio do jogador
+                    # e de qualquer mate posterior).
+                    _flagged = True
+                    if _state_bot_flag == 'white':
+                        w_time = 0.0
                     else:
-                        b_time = max(0.0, black_time - _shown)
+                        b_time = 0.0
+                elif _bot_to_move:
+                    # Beta 346: relogio gravado do bot <= 0 liquida no
+                    # poll (sem graca, sem lance extra a 0:00); a
+                    # ausencia segue nao contando (Beta 295).
+                    _flagged = bot_clock_expired(
+                        white_time if turn == 'w' else black_time)
+                    # Beta 298: mostrador do bot desconta o decorrido
+                    # (teto de 12 s). Beta 346: piso de exibicao --
+                    # nunca 0:00 active na vez do bot.
+                    _shown = min(elapsed, 12.0)
+                    _floor = BOT_CLOCK_DISPLAY_FLOOR_SECONDS
+                    if turn == 'w':
+                        w_time = max(_floor if white_time > 0 else 0.0,
+                                     white_time - _shown)
+                    else:
+                        b_time = max(_floor if black_time > 0 else 0.0,
+                                     black_time - _shown)
                 elif turn == 'w':
                     w_time = max(0.0, white_time - elapsed)
                     _flagged = clock_expired(white_time - elapsed)
@@ -5605,7 +5820,7 @@ def game_state(game_id):
                     _player_user = black_user if _bot_is_white else white_user
                     _settled = _settle_flag_timeout(
                         conn, board=board,
-                        flagged_color='white' if turn == 'w' else 'black',
+                        flagged_color=_flagged_color,
                         game_id=game_id,
                         guard_last_move_time=raw_last_move_time,
                         game_type=game_type, white_user=white_user,
@@ -5736,8 +5951,10 @@ def game_state(game_id):
         "time_initial": time_initial,
         "time_increment": time_increment,
         # Beta 116: relógio gravado negativo não vai ao payload.
-        "white_time": round(max(0.0, w_time), GAME_CLOCK_DISPLAY_DECIMALS),
-        "black_time": round(max(0.0, b_time), GAME_CLOCK_DISPLAY_DECIMALS),
+        "white_time": _bot_display_clock(
+            w_time, str(white_user).startswith('Bot:')),
+        "black_time": _bot_display_clock(
+            b_time, str(black_user).startswith('Bot:')),
         "fen": fen,
         "history": [] if _history_unchanged else history,
         "history_len": len(history),
@@ -5757,6 +5974,9 @@ def game_state(game_id):
         "opponent_avatar_unchanged": _avatar_unchanged,
         "rated": bool(rated),
         "classic_mode": classic_mode or "",
+        "bot_pending": bool(status == 'active' and game_type == 'bot' and (
+            (turn == 'w' and str(white_user).startswith('Bot:'))
+            or (turn == 'b' and str(black_user).startswith('Bot:')))),  # Beta 346
         "draw_offered_by": draw_offered_by if status == 'active' else None,  # Beta 103 (300#8)
         "draw_claimable": bool(claimable),
         "draw_claim_reason": claimable[1] if claimable else None,
@@ -5852,6 +6072,39 @@ def game_move(game_id):
         if username not in (white_user, black_user):
             return jsonify({"error": "Você não é participante desta partida."}), 403
 
+        # Beta 346 (juiz): bandeira antiga gravada do bot vem antes
+        # do relogio do jogador e de qualquer mate que ele tente --
+        # ela caiu primeiro. Liquida pelo settle (timeout do bot).
+        _move_bot_flag = (_recorded_bot_flag(
+            game_type, white_user, black_user,
+            white_time, black_time, time_initial)
+            if status == 'active' else None)
+        if _move_bot_flag:
+            board = _safe_board(fen, history)
+            if board is None:
+                return jsonify({"error": "Registro da partida inconsistente; recarregue a página."}), 409
+            _settled_old = _settle_flag_timeout(
+                conn, board=board, flagged_color=_move_bot_flag,
+                game_id=game_id, guard_last_move_time=orig_last_move_time,
+                game_type=game_type, white_user=white_user,
+                black_user=black_user, time_initial=time_initial,
+                time_increment=time_increment, history=history,
+                bot_rating=bot_rating, classic_bot_rating=bot_rating or 0,
+                classic_mode=classic_mode,
+                classic_bot_number=classic_bot_number,
+                bot_seal=bot_seal, actor=username,
+                bot_coin_user=username,
+                bot_coin_is_white=username == white_user,
+                seal_user=None, seal_winner_colors=(),
+                clear_offers=False, touch_updated_at=False)
+            _old_winner, _old_reason = (_settled_old['winner'],
+                                        _settled_old['reason'])
+            if not _settled_old['claimed']:
+                fresh = conn.execute("SELECT status, winner, termination_reason FROM games WHERE CAST(id AS TEXT) = ?", (game_id,)).fetchone()
+                if fresh:
+                    return jsonify({"error": _as_text(fresh['termination_reason']), "game_over": True, "status": _as_text(fresh['status']), "winner": _as_text(fresh['winner']), "earned_coins": 0, "missions_completed": [], "rating_change": 0, "new_rating": None, "classic_rating_change": 0})
+            return jsonify({"error": _old_reason, "game_over": True, "status": "timeout", "winner": _old_winner, "earned_coins": _settled_old['bot_earned_coins'], "missions_completed": _settled_old['missions_completed'], "rating_change": _settled_old['rating_change'], "new_rating": _settled_old['new_user_rating'], "classic_rating_change": _settled_old['classic_rating_change']})
+
         # Beta 77: reenvio idempotente completo. Se o lance já foi
         # gravado e o bot ainda não respondeu (503/motor ocupado), o
         # retry devolve o estado pendente em vez de 403 "não é sua vez".
@@ -5942,7 +6195,15 @@ def game_move(game_id):
             else:
                 b_time -= elapsed
                 _remaining = b_time
-            if clock_expired(_remaining):
+            # Beta 346: premove SEM entrega verificada nao ressuscita
+            # relogio zerado na parede do servidor (pool 0,90 + graca
+            # 0,5 devolvia ate ~1,4 s apos o zero). Premove honesto
+            # com entrega verificada segue sem cobranca, como antes.
+            _clock_before = white_time if turn == 'w' else black_time
+            _premove_dead = (bool(data.get('is_premove'))
+                             and _verified is None
+                             and _server_elapsed >= _clock_before)
+            if clock_expired(_remaining) or _premove_dead:
                 _settled = _settle_flag_timeout(
                     conn, board=board,
                     flagged_color='white' if turn == 'w' else 'black',
@@ -6001,7 +6262,7 @@ def game_move(game_id):
             # Beta 77: sem relógio o bot pensa os 4 s normais (antes
             # remaining_time=0 caía no modo instantâneo).
             bot_time = bot_clock if time_initial > 0 else None
-            bot_flagged = time_initial > 0 and clock_expired(bot_clock)  # Beta 131 (500#107): graça igual à do jogador, não <= 0 cru
+            bot_flagged = time_initial > 0 and bot_clock_expired(bot_clock)  # Beta 346: bot sem graca de lag
             bot_uci = None
             if not bot_flagged:
                 # Beta 76 (bug profundo de fluidez): o bot PENSAVA dentro da
@@ -6033,8 +6294,10 @@ def game_move(game_id):
                         "success": False, "move_persisted": True,
                         "bot_pending": True, "retry_after_ms": GAME_BOT_PENDING_RETRY_AFTER_MS, "server_time": time.time(),  # Beta 205/298
                         "fen": board.fen(), "history": history, "turn": next_turn,
-                        "white_time": round(max(0.0, w_time), GAME_CLOCK_DISPLAY_DECIMALS),
-                        "black_time": round(max(0.0, b_time), GAME_CLOCK_DISPLAY_DECIMALS),
+                        "white_time": _bot_display_clock(
+                            w_time, str(white_user).startswith('Bot:')),
+                        "black_time": _bot_display_clock(
+                            b_time, str(black_user).startswith('Bot:')),
                         "status": "active", "winner": None,
                         "termination_reason": None, "bot_move": None,
                         "game_over": False, "draw_claimable": bool(_claim),
@@ -6112,7 +6375,7 @@ def game_move(game_id):
                 # desconto parava em ~5 s e o excedente era presenteado); so pane do servidor
                 # acima do teto de sanidade de 10 s nao flagra o bot (ver _bot_clock_elapsed).
                 bot_real_elapsed = _bot_clock_elapsed(bot_think_start, think_ms)  # Beta 289 (500#110): tempo real, sem presente de fila
-                if bot_uci and time_initial > 0 and clock_expired(bot_clock - bot_real_elapsed):  # Beta 131 (500#107): idem, graça sobre o restante
+                if bot_uci and time_initial > 0 and bot_clock_expired(bot_clock - bot_real_elapsed):  # Beta 346: estourou pensando = timeout, mate nao vale
                     bot_flagged = True
                     bot_uci = None
                 # Segunda transação curta: só reaplica se a partida é ainda
@@ -6272,8 +6535,10 @@ def game_move(game_id):
         "history": history,
         "turn": next_turn,
         # Beta 116: relógio gravado negativo não vai ao payload.
-        "white_time": round(max(0.0, w_time), GAME_CLOCK_DISPLAY_DECIMALS),
-        "black_time": round(max(0.0, b_time), GAME_CLOCK_DISPLAY_DECIMALS),
+        "white_time": _bot_display_clock(
+            w_time, str(white_user).startswith('Bot:')),
+        "black_time": _bot_display_clock(
+            b_time, str(black_user).startswith('Bot:')),
         "status": end_status if is_over else "active",
         "winner": winner,
         "termination_reason": reason,
@@ -7772,11 +8037,15 @@ def game_claim_timeout(game_id):
         board = _safe_board(fen, history)
         if board is None:
             return jsonify({"error": "Registro da partida inconsistente; recarregue a página."}), 409
-        if turn is None:  # Beta 100: sem vez confiável, não liquida bandeira de ninguém
+        _claim_bot_flag = _recorded_bot_flag(
+            game_type, white_user, black_user,
+            white_time, black_time, time_initial)
+        if turn is None and not _claim_bot_flag:  # Beta 100: sem vez confiável, não liquida bandeira de ninguém
             return jsonify({"error": "Registro da partida inconsistente; recarregue a página."}), 409
         # Beta 117: terminal liquida pelo tabuleiro (afogamento nao vira
-        # vitoria por tempo de quem reivindica).
-        if board.is_game_over():
+        # vitoria por tempo de quem reivindica). Beta 346 (juiz):
+        # bandeira gravada do bot caiu antes do mate -- timeout.
+        if board.is_game_over() and not _claim_bot_flag:
             settled_terminal = _settle_expired_clock(conn, game_id, row, username)
             if settled_terminal:
                 payload = settled_terminal[0].get_json() or {}
@@ -7795,10 +8064,14 @@ def game_claim_timeout(game_id):
             or (turn == 'b' and str(black_user).startswith('Bot:')))
         if _bot_to_move:
             _current_time = white_time if turn == 'w' else black_time
-        if clock_expired(_current_time):
+        # Beta 346: contra o bot, bandeira em <= 0 gravado (sem
+        # graca); humano/PvP seguem com a graca de lag.
+        if _claim_bot_flag or (bot_clock_expired(_current_time) if _bot_to_move
+                else clock_expired(_current_time)):
             _settled = _settle_flag_timeout(
                 conn, board=board,
-                flagged_color='white' if turn == 'w' else 'black',
+                flagged_color=_claim_bot_flag or (
+                    'white' if turn == 'w' else 'black'),
                 game_id=game_id, guard_last_move_time=last_move_time,
                 game_type=game_type, white_user=white_user,
                 black_user=black_user, time_initial=time_initial,
@@ -7866,6 +8139,10 @@ def bot_move():
         bot_rating = GAME_BOT_RATING_DEFAULT
     # Espelha a regra da tela (currentGameHintAllowed): só treino contra bot,
     # sem valer rating e sem ser partida clássica/Bermuda.
+    # Beta 346: a dica e do Camargo (guia); contra ele mesmo, sem dica.
+    from core.constants import GUIDE_BOT_NUMBER
+    if _as_text(game['game_type']) == 'bot' and _safe_int(game['bot_number'], 0) == GUIDE_BOT_NUMBER:
+        return jsonify({"error": "Contra mim, sem dica."}), 400
     if _as_text(game['game_type']) != 'bot' or _safe_int(game['rated'], 0):  # Beta 296: bot oficial/Bermuda tambem treina com dica; assistida nao liquida rating/selo
         return jsonify({"error": "Dica só em partida de treino contra o bot."}), 400
     if _as_text(game['status']) != 'active':

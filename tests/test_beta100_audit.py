@@ -232,7 +232,7 @@ for flag in ('friendRequestBusy', 'giftRespondBusy', 'rematchRespondBusy', 'frie
              'createClubBusy', 'joinClubBusy', 'clubJoinReqBusy', 'clubChallengeBusy', 'clubInviteBusy'):
     check(flag in html, f'trava de duplo envio: {flag}')
 check("${localizeStaticPhrase('Adicionar')}" in html and "${escapeHtml(localizeStaticPhrase('Desafiar'))}" in html  # Beta 298: Desafiar na lista de Amigos
-      and "emptyStateHtml('/static/empty/empty_procurando.svg?v=beta345', 'Nenhum usuário encontrado.'" in html
+      and "emptyStateHtml('/static/empty/empty_procurando.svg?v=beta346', 'Nenhum usuário encontrado.'" in html
       and 'escapeHtml(label)' in html, 'busca de usuários traduzida (emptyStateHtml localiza)')
 bjs = read('static', 'capybara-beta.js')
 check("L('Copie o resumo:')" in bjs and "L('Resumo copiado para compartilhar.')" in bjs, 'resumo do beta.js no idioma escolhido')

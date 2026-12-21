@@ -646,16 +646,16 @@ class Ciclo8TemplateTest(unittest.TestCase):
             self.assertIn("onStudySynced", source, name)
         # cache coerente nos assets tocados (studies/i18n c9 no
         # ciclo 9; kids/abc seguem c8)
-        for ref in ("capybara-studies.js?v=beta345",
-                    "capybara-kids.js?v=beta345",
-                    "capybara-abc.js?v=beta345",
-                    "i18n/en.js?v=beta345",
-                    "i18n/' + active + '.js?v=beta345",
-                    "i18n/' + lang + '.js?v=beta345"):
+        for ref in ("capybara-studies.js?v=beta346",
+                    "capybara-kids.js?v=beta346",
+                    "capybara-abc.js?v=beta346",
+                    "i18n/en.js?v=beta346",
+                    "i18n/' + active + '.js?v=beta346",
+                    "i18n/' + lang + '.js?v=beta346"):
             self.assertIn(ref, HTML, ref)
-        for ref in ("capybara-kids.js?v=beta345",
-                    "capybara-abc.js?v=beta345",
-                    "i18n/en.js?v=beta345",
+        for ref in ("capybara-kids.js?v=beta346",
+                    "capybara-abc.js?v=beta346",
+                    "i18n/en.js?v=beta346",
                     "beta${beta}"):
             self.assertIn(ref, SW, ref)
         for stale in ("capybara-studies.js?v=beta339c8",

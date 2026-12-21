@@ -390,7 +390,20 @@ def user_presence_invisible(conn, username) -> bool:
 
 def revoke_unearned_seals(conn) -> None:
     """Selos antigos dados com 1 vitória: mantém só os de quem venceu aquele bot pelo menos 3 vezes (partidas encerradas)."""
-    from core.constants import SEAL_WINS_REQUIRED
+    from core.constants import REMOVED_BOT_SEALS, SEAL_WINS_REQUIRED
+    # Beta 346 (pedido do Gabriel): selos MD/RF removidos de vez.
+    # Quem ja tinha perde a linha (sem converter em outra
+    # premiacao) e o nicho da vitrine volta vazio; perfil,
+    # ranking e diplomas leem filtrado mesmo antes desta limpeza.
+    # Idempotente: roda a cada boot e nao acha nada na segunda vez.
+    for _seal in sorted(REMOVED_BOT_SEALS):
+        conn.execute(
+            "DELETE FROM achievements WHERE CAST(seal AS TEXT) = ?",
+            (_seal,))
+        conn.execute(
+            "DELETE FROM user_showcase "
+            "WHERE CAST(item_key AS TEXT) = ?",
+            (f"seal:{_seal}",))
     # Beta 116: mesma whitelist fail-closed do selo em blueprints/game
     # (FINISHED sem 'aborted') e CAST em tudo: status desconhecido não
     # mantém selo, e vitória gravada em BLOB não revoga selo legítimo.

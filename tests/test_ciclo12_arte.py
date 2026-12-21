@@ -92,7 +92,7 @@ class Ciclo12ArteTest(unittest.TestCase):
                 dict(collections.Counter(v for _a, v in tokens)),
                 contagem, nome)
             self.assertIsNone(
-                re.search(r"\?v=beta345c?\d*[^'\"\s]*\?v=", texto),
+                re.search(r"\?v=beta346c?\d*[^'\"\s]*\?v=", texto),
                 nome)
             for asset, sufixo in tokens:
                 if "${" not in asset:
@@ -103,13 +103,13 @@ class Ciclo12ArteTest(unittest.TestCase):
         # banners do SW); CSS/molduras seguem c12, skins c10 e
         # as 4 molduras penta do ciclo 11 ficam c11
         self.assertEqual(SW.count(
-            ".map(id => `/static/banners/${id}.svg?v=beta345`)"), 2)
-        self.assertIn("capybara-beta.css?v=beta345", HTML)
-        self.assertIn("'/static/capybara-beta.css?v=beta345'", SW)
-        self.assertIn("?v=beta345`;  // Ciclo 15: capas refeitas",
+            ".map(id => `/static/banners/${id}.svg?v=beta346`)"), 2)
+        self.assertIn("capybara-beta.css?v=beta346", HTML)
+        self.assertIn("'/static/capybara-beta.css?v=beta346'", SW)
+        self.assertIn("?v=beta346`;  // Ciclo 15: capas refeitas",
                       HTML)
-        self.assertIn("${safePiece}.svg?v=beta345", HTML)
-        self.assertIn("skins/${skin}/wN.svg?v=beta345", SW)
+        self.assertIn("${safePiece}.svg?v=beta346", HTML)
+        self.assertIn("skins/${skin}/wN.svg?v=beta346", SW)
         frames_css = {}
         for name, sufixo in re.findall(
                 r"frames/(frame_[a-z0-9_]+)\.svg\?v=(beta\d+)",
@@ -121,12 +121,12 @@ class Ciclo12ArteTest(unittest.TestCase):
         self.assertTrue(set(MOLDURAS_REFEITAS) <= frames_css["beta345"])
         self.assertIn("frame_junina", frames_css["beta345"])
         # nao tocados seguem no sufixo deles
-        for literal in ("i18n/en.js?v=beta345",
-                        "capybara-studies.js?v=beta345",
-                        "stickers/rei.svg?v=beta345",
-                        "minerals/mineral_${id}.svg?v=beta345"):
+        for literal in ("i18n/en.js?v=beta346",
+                        "capybara-studies.js?v=beta346",
+                        "stickers/rei.svg?v=beta346",
+                        "minerals/mineral_${id}.svg?v=beta346"):
             self.assertIn(literal, HTML, literal)
-        self.assertIn("'/static/i18n/en.js?v=beta345'", SW)
+        self.assertIn("'/static/i18n/en.js?v=beta346'", SW)
         # precache nao muda de contagem nem ganha as 13 antigas
         start = SW.index("const APP_SHELL")
         shell = SW[start:SW.index("\n];", start)]

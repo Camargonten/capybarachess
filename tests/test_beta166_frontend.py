@@ -195,8 +195,9 @@ check('#board .selected-square, #replay-board .selected-square {'
       in inline
       and 'box-shadow: inset 0 0 0 4px #fbbf24 !important;'
       in inline, 'inline selected-square important (sombras ficam)')
-# Ciclo 4 (b) exato: opacity 6 = guia 2 + drag 3 + textarea 1.
-check(fontes_js.count('style.opacity') == 6
+# Ciclo 4 (b) exato: opacity 5 = guia 1 (limpar inline, Beta 346:
+# boneco nunca some, os 2 opacity 0 do guia sairam) + drag 3 + textarea 1.
+check(fontes_js.count('style.opacity') == 5
       and fontes_js.count('style.zIndex') == 3,
       'JS escreve opacity/zIndex inline (guia/drag/textarea)')
 # Ordem do par max-width: landscape antes do max-767px.
@@ -235,8 +236,8 @@ for prop in ('touchAction', 'gridTemplateColumns', 'alignItems',
           'JS nao escreve style.' + prop)
 
 # Seguranca intacta: nenhum JS/template alterado nesta frente.
-check(tpl.count('escapeHtml(') == 341, 'escapeHtml intacto (325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
-check(tpl.count('innerHTML') == 101, 'innerHTML auditado (99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
+check(tpl.count('escapeHtml(') == 351, 'escapeHtml intacto (351, Beta 346 re-travado; antes 341/325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
+check(tpl.count('innerHTML') == 105, 'innerHTML auditado (105, Beta 346 re-travado; antes 101/99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
 
 print()
 if errors:

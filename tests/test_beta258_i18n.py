@@ -83,8 +83,8 @@ def main ():
     'APP_VERSION beta.296')
     # featurePhrases.en: base da fatia (581 chaves).
     feat_en =pares (bloco (tpl ,'featurePhrases','en'))
-    check (len (feat_en )==1142 ,# Beta 345: +6 redesign  # Beta 298: desafio/link  # Beta 293: feature mesclado
-    'featurePhrases.en: 1142 chaves (%d)'%len (feat_en ))
+    check (len (feat_en )==1159 ,# Beta 345: +6 redesign  # Beta 298: desafio/link  # Beta 293: feature mesclado
+    'featurePhrases.en: 1159 chaves (%d)'%len (feat_en ))
     # additionalPagePhrases: 887 chaves por idioma nos +4,
     # placeholders iguais aos da chave em portugues, e nenhuma
     # chave do featurePhrases.en faltando.
@@ -145,7 +145,7 @@ def main ():
     "Pedido enviado ao adversário.","Pedido recusado.",
     "Personalizado:","Presente não encontrado ou já respondido.",
     "Privado com Senha","Proposta de empate enviada.",
-    "Pré-lance inválido para essa peça.","Ranking de clubes",
+    "Pré-lance inválido para essa peça.","Classificação de clubes",
     "Recomendados","Rosa","Ruy Lopez",
     "Saldo insuficiente para o item e a taxa de emissão.",
     "Sem resultado","Seu amigo já possui este item.",

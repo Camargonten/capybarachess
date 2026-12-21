@@ -269,7 +269,7 @@ check (f'{APP_VERSION}'in read ('core','config.py'),'APP_VERSION beta.204')
 
 html =read ('templates','index.html','index.html')
 html =__import__ ('i18n_fonte').com_dicionarios (html )# Beta 293 (item 6): dicionarios em static/i18n/
-for phrase in ('Ranking de clubes','Gerenciar clube','Defesa Siciliana',
+for phrase in ('Classificação de clubes','Gerenciar clube','Defesa Siciliana',
 'Xeque! Proteja o rei antes de qualquer plano.',
 'Deseja realmente desistir da partida?'):
     check (html .count ("'"+phrase +"':")>=6 ,f'frase nos 6 idiomas de featurePhrases: {phrase }')
@@ -278,7 +278,7 @@ check ('club-search-input'in walker_ids and 'game-chat-input'in walker_ids
 and 'new-club-password'in walker_ids ,
 'placeholders de clubes/conta/chat no walker')
 check ("localizeStaticPhrase('Acessar')"in html
-and "emptyStateHtml('/static/empty/empty_procurando.svg?v=beta345', 'Nenhum clube encontrado."in html
+and "emptyStateHtml('/static/empty/empty_procurando.svg?v=beta346', 'Nenhum clube encontrado."in html
 and 'escapeHtml(label)'in html ,
 'strings JS de clubes embrulhadas (emptyStateHtml localiza)')
 beta_js =read ('static','capybara-beta.js')

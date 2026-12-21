@@ -431,7 +431,7 @@ class Ciclo9EstruturalTest(unittest.TestCase):
         # precacheia studies (runtime por pathname, ciclo 6), logo
         # nao ha referencia versionada p/ subir la -- coerente sem
         # mexer no precache de outra frente.
-        self.assertIn("capybara-studies.js?v=beta345", HTML)
+        self.assertIn("capybara-studies.js?v=beta346", HTML)
         self.assertNotIn("capybara-studies.js?v=beta339c8", HTML)
         self.assertNotIn("capybara-studies.js?v=", SW)
         self.assertIn("'/static/capybara-studies.js'", SW)

@@ -65,7 +65,7 @@ esperados = [
     '<p id="ranked-rating-note" class="hidden text-xs text-slate-400">',
     # Ciclo 6: vazio ilustrado .beta-empty (font-size .8rem = 12,8px)
     '<span class="beta-empty beta-empty--inline">'
-    '<img src="/static/empty/empty_tabuleiro.svg?v=beta345" alt="" '
+    '<img src="/static/empty/empty_tabuleiro.svg?v=beta346" alt="" '
     'loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>',
     '<p id="replay-subtitle" class="truncate text-xs text-slate-400">',
     '<div id="replay-moves" class="flex max-h-28 flex-wrap gap-1 '

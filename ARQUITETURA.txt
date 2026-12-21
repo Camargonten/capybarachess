@@ -2,8 +2,8 @@ CAPYBARA — ARQUITETURA (JOGO + PAINEL)
 ====================================
 
 Versões desta arquitetura:
-- Jogo:   Capybara Chess 0.9.0-beta.345
-- Painel: Capybara Admin Beta 346
+- Jogo:   Capybara Chess 0.9.0-beta.346
+- Painel: Capybara Admin Beta 347
 
 Este arquivo é igual nos dois projetos de propósito. Ele explica, em
 linguagem simples, como o jogo e o painel funcionam juntos.
@@ -11,7 +11,7 @@ linguagem simples, como o jogo e o painel funcionam juntos.
 REGRA MAIS IMPORTANTE DESTA VERSÃO
 ----------------------------------
 O jogo e o painel novos precisam subir JUNTOS, na mesma janela:
-Admin Beta 346 + Chess Beta 345 (deploy conjunto, seção 7).
+Admin Beta 347 + Chess Beta 346 (deploy conjunto, seção 7).
 
 Nesta versão, o painel assina cada chamada para o jogo. A versão antiga
 de um lado não conversa com a versão nova do outro. Se só um lado for
@@ -455,7 +455,7 @@ Resumo do que precisa bater nos dois lados:
 
 Como a chamada agora é assinada, jogo e painel novos só conversam
 entre si. Versão antiga de um lado não fala com a versão nova do outro.
-Então o deploy é conjunto — Admin Beta 346 + Chess Beta 345, na mesma
+Então o deploy é conjunto — Admin Beta 347 + Chess Beta 346, na mesma
 janela — nesta ordem:
 
   1. Configurar as variáveis de ambiente dos dois lados (seção 6),
@@ -471,7 +471,7 @@ janela — nesta ordem:
      Durante essa janela é esperado o painel falhar até os dois lados
      estarem na versão nova. Isso não é erro: é a troca acontecendo.
   3. Conferir o /health dos dois (jogo e painel) e confirmar a
-     versão nova nos dois: jogo 0.9.0-beta.345, painel Beta 346. Atenção ao que cada um prova:
+     versão nova nos dois: jogo 0.9.0-beta.346, painel Beta 347. Atenção ao que cada um prova:
      - /health do JOGO testa o banco: se o banco não responde, ele
        devolve erro (503). É vida + banco.
      - /health do PAINEL é só vida do processo + versão: ele
@@ -487,14 +487,14 @@ janela — nesta ordem:
 
 Renumeração e cache da tela do painel
   Os arquivos da tela do painel (portal.css e portal.js) são
-  chamados com um "?v=" no endereço (hoje ?v=346 no painel e
-  ?v=beta345 no jogo, com CACHE_NAME do service worker junto) e o navegador
+  chamados com um "?v=" no endereço (hoje ?v=347 no painel e
+  ?v=beta346 no jogo, com CACHE_NAME do service worker junto) e o navegador
   pode guardar esses arquivos por 1 hora. Sempre que a tela mudar
   — e sempre que a versão for renumerada — esse "?v=" precisa
   mudar junto, senão o navegador pode rodar a tela nova com o
   arquivo velho guardado. Conferir isso faz parte do deploy.
 
-  Checklist da próxima renumeração (painel 347 + jogo 346, quando
+  Checklist da próxima renumeração (painel 348 + jogo 347, quando
   o Gabriel mandar): trocar
   juntos, nos dois projetos, (1) a versão que o /health responde
   e as constantes de versão do código; (2) este arquivo
@@ -502,7 +502,7 @@ Renumeração e cache da tela do painel
   e seção 10); (3) README do painel (seção nova no topo, sem
   reescrever o histórico) e README do jogo; (4) o comentário de
   versão dos dois .env.example e do render.yaml do jogo; (5) o
-  "?v=" da tela (?v=347 no painel, ?v=beta346 no jogo) e o
+  "?v=" da tela (?v=348 no painel, ?v=beta347 no jogo) e o
   CACHE_NAME do service worker. Depois: empacotar pelos
   scripts/package_beta.py dos dois lados e deploy conjunto.
 
@@ -643,6 +643,25 @@ CACHE_NAME) subiram juntos: jogo beta344, painel 345.
 Beta 345 (jogo) + Admin Beta 346 (painel): redesign visual de
 Missões, Conquistas>Títulos e Conquistas>Vitrine sobre a 344
 (sem mudar lógica, rotas nem a API interna). Numeração e cache
-(?v=beta345 + CACHE_NAME v345) subiram juntos no jogo; o lado
+(?v=beta346 + CACHE_NAME v345) subiram juntos no jogo; o lado
 do painel (346) acompanha na cópia dele antes de qualquer
 deploy conjunto. Compra com dinheiro real segue desligada.
+
+Beta 346 (jogo) + Admin Beta 347 (painel): selos MD/RF removidos
+(Mendes/Rafachess seguem bots sem premiacao; quem tinha perde a
+linha na subida, sem conversao), guia unificado no Camargo
+(bot 10/2850/selo SP; dica de treino e dele e contra ele nao ha
+dica), boneco do tutorial nunca some (antes opacity 0 em alvo
+no topo/area grande) e correcao de login do dono da Admin 345
+corrigida incorporada ao painel (motivo da frase recusada,
+formulario expirado devolve tela nova, espaco nas pontas).
+Numeracao e cache (?v=beta346 + CACHE_NAME v346 no jogo;
+?v=347 no painel) subiram juntos. Compra com dinheiro real
+segue desligada; painel segue so local.
+Relogio do bot (mesma entrega): bandeira do bot em restante
+<= 0 apos pensar de verdade, sem graca de lag (graca de 0,5 s
+so humano/PvP); ausencia do jogador nao conta contra o bot
+(Beta 295), mas o pensamento real (parede/fila/fallback) e
+cobrado em /move, resgate, restore e criacao, incremento so
+sem estourar e mate no estouro e timeout. Mostrador nunca
+0:00 active na vez do bot. Ver tests/test_beta346_relogio.py.

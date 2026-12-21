@@ -30,6 +30,7 @@
 .kids-big-btn.small { min-height: 48px; font-size: .95rem; padding: .5rem 1rem; }
 .kids-big-btn.free { width: 100%; border-color: #17705f; background: linear-gradient(180deg, #1d7a6e, #17705f); box-shadow: 0 4px 0 #14532d; }
 .kids-guide-row { display: flex; align-items: flex-end; gap: .6rem; margin: .4rem 0 .8rem; }
+.kids-guide-name { display: block; font-size: .72rem; opacity: .75; }
 .kids-guide-svg { width: 92px; height: 84px; flex: none; animation: kidsBob 2.2s ease-in-out infinite; }
 .kids-bubble {
   background: #fff; color: #5b2340; border-radius: 18px; padding: .7rem 1rem; font-size: 1.05rem;

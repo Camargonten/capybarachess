@@ -49,6 +49,7 @@
   --z-study-promotion: 80;   /* seletor de promocao dos estudos */
   --z-guide-character: 82;   /* personagem do tour sobre o guia */
   --z-guide-panel: 83;       /* painel do tour sobre o personagem */
+  --z-menu-pos: 85;          /* Menu fixo pos-partida (Beta 346): acima do guia, abaixo dos dialogos */
   --z-ui-toasts: 90;         /* pilha de avisos do app */
   --z-ui-dialog: 95;         /* dialogo do app sobre os avisos */
   --z-boot: 9999;            /* tela de carregamento inicial */
@@ -76,6 +77,85 @@ body.beta-check {
    de mesmo seletor/contexto neste arquivo fora (cascata identica:
    a posterior sempre vencia). Detalhe em test_beta164_frontend.py. */
 button, select, input { touch-action: manipulation; }
+
+/* ===== Beta 346: sistema unico de botoes (proposta do criativo) =====
+   Um primario por tela (dourado ipe), secundario creme translucido,
+   perigo vermelho translucido (solido so no dialogo destrutivo final),
+   fantasma sem fundo, chip selecionado na linguagem da nav.
+   Verde so sucesso/online, azul so link/info: sem botao azul/violeta.
+   Especificidade button.btn/.btn.btn-* vence utilitario Tailwind
+   carregado depois, sem !important. */
+button.btn, a.btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  gap: 8px; min-height: 44px; min-width: 44px;
+  padding: .65rem 1rem; border-radius: 15px;
+  border: 1px solid transparent;
+  font-size: 15px; font-weight: 700; line-height: 1.2;
+  text-align: center; cursor: pointer;
+  transition: transform .08s ease, background .15s ease, border-color .15s ease;
+}
+button.btn svg, a.btn svg { width: 20px; height: 20px; flex: none; }
+button.btn:focus-visible, a.btn:focus-visible {
+  outline: 3px solid #f2c14e; outline-offset: 2px;
+}
+button.btn:disabled, a.btn[aria-disabled="true"] {
+  opacity: .45; cursor: not-allowed; transform: none;
+}
+.btn.btn-primary {
+  min-height: 52px; font-size: 16px;
+  background: linear-gradient(180deg, #f2c14e, #d98a1f);
+  color: #241a05; border-color: rgba(36, 26, 5, .35);
+  border-bottom: 3px solid #9a5b0d;
+  box-shadow: 0 8px 22px rgba(217, 138, 31, .35);
+}
+.btn.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f8d682, #e09a2b);
+}
+.btn.btn-primary:active:not(:disabled) {
+  transform: translateY(1px); border-bottom-width: 2px;
+  box-shadow: 0 4px 14px rgba(217, 138, 31, .35);
+}
+.btn.btn-secondary {
+  background: rgba(246, 240, 223, .08);
+  border-color: rgba(246, 240, 223, .18);
+  color: #f6f0df;
+}
+.btn.btn-secondary:hover:not(:disabled) {
+  background: rgba(246, 240, 223, .16);
+  border-color: rgba(246, 240, 223, .32);
+}
+.btn.btn-danger {
+  background: rgba(185, 28, 28, .16);
+  border-color: rgba(248, 113, 113, .45);
+  color: #fecaca;
+}
+.btn.btn-danger:hover:not(:disabled) { background: rgba(185, 28, 28, .30); }
+.btn.btn-ghost {
+  background: transparent; border-color: transparent; color: #f8d682;
+}
+.btn.btn-ghost:hover:not(:disabled) { background: rgba(242, 193, 78, .10); }
+.btn.btn-chip {
+  background: rgba(246, 240, 223, .06);
+  border-color: rgba(246, 240, 223, .18);
+  color: #e7dfc8; font-size: 14px;
+}
+.btn.btn-chip.active, .btn.btn-chip[aria-selected="true"],
+.btn.btn-chip.is-active {
+  background: rgba(232, 174, 62, .16);
+  border-color: rgba(232, 174, 62, .55);
+  color: #f8d682;
+}
+.btn .btn-spinner {
+  width: 18px; height: 18px; flex: none; border-radius: 50%;
+  border: 2.5px solid currentColor; border-top-color: transparent;
+  animation: btn-spin .7s linear infinite;
+}
+@keyframes btn-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .btn .btn-spinner { animation: none; }
+  button.btn, a.btn { transition: none; }
+}
+
 :focus-visible { outline: 3px solid var(--beta-gold); outline-offset: 2px; }
 
 /* Configurações sempre com rótulo (antes virava só engrenagem no celular). */
@@ -243,7 +323,11 @@ body.beta-focus #game-screen > .surface, body.beta-focus #beta-immersion { displ
 /* Beta 168 (300#292): --beta-surface/-2 fora, sem nenhum var().
    Beta 178: o :root daqui fundiu no :root do topo do arquivo. */
 .surface {
-  background: linear-gradient(180deg, rgba(24, 40, 33, .96), rgba(14, 24, 20, .96));
+  /* Beta 346: textura sutil de casas/azulejo sobre o verde pantanal,
+     sem peso (gradiente CSS, sem imagem). */
+  background:
+    repeating-conic-gradient(rgba(246,240,223,.025) 0% 25%, transparent 0% 50%) 0 0 / 28px 28px,
+    linear-gradient(180deg, rgba(24, 40, 33, .96), rgba(14, 24, 20, .96));
   border: 1px solid var(--beta-border);
   border-radius: 20px;
   box-shadow: 0 14px 36px rgba(0,0,0,.34);
@@ -257,9 +341,11 @@ body.beta-focus #game-screen > .surface, body.beta-focus #beta-immersion { displ
    seguem separadas: o texto da regra e pinado (Beta 171). */
 .choice:active, .bot-card:active, .study-theme-card:active, .study-gambit-card:active { transform: scale(.98); }
 .choice.active {
-  background: linear-gradient(180deg, #f2c14e, #d69629);
-  color: #1c211c; border-color: #f8d682;
-  box-shadow: 0 6px 18px rgba(214,150,41,.35);
+  /* Beta 346: chip selecionado na linguagem da nav (dourado 16%/
+     borda 55%/texto #f8d682), nao mais dourado solido. */
+  background: rgba(232, 174, 62, .16);
+  color: #f8d682; border-color: rgba(232, 174, 62, .55);
+  box-shadow: none;
 }
 /* Ciclo 2: contraste do ambar generico (branco era 3,19:1) e estados
    vazios com vida + barra de progresso das missoes. */
@@ -269,14 +355,8 @@ button.bg-amber-600, #user-avatar-initial,
    Base 600 (3,5-4,1:1) vira o tom 700 (5,2-5,9:1); hover que clareava
    p/ 500/600 agora escurece p/ 800 (7,3-7,7:1). Vale p/ botao e link. */
 button.bg-emerald-600, a.bg-emerald-600 { background-color: #047857; color: #fff; }
-button.bg-sky-600, a.bg-sky-600 { background-color: #0369a1; color: #fff; }
-button.bg-orange-600, a.bg-orange-600 { background-color: #c2410c; color: #fff; }
 button.hover\:bg-emerald-500:hover, button.hover\:bg-emerald-600:hover,
 a.hover\:bg-emerald-500:hover, a.hover\:bg-emerald-600:hover { background-color: #065f46; color: #fff; }
-button.hover\:bg-sky-500:hover, button.hover\:bg-sky-600:hover,
-a.hover\:bg-sky-500:hover, a.hover\:bg-sky-600:hover { background-color: #075985; color: #fff; }
-button.hover\:bg-orange-500:hover, button.hover\:bg-orange-600:hover,
-a.hover\:bg-orange-500:hover, a.hover\:bg-orange-600:hover { background-color: #9a3412; color: #fff; }
 /* Ciclo 4: mesma familia nos hovers que clareavam (branco 3,0-4,4:1);
    hover escurece, branco >= 6,7:1. */
 button.hover\:bg-blue-500:hover,
@@ -499,23 +579,105 @@ body.beta-focus #beta-exit-focus {
 #club-list-container > *, #missions-done-list > *,
 #rank-search-results > * { flex: none; }
 
-/* Capivara guia imersiva */
+/* Camargo guia imersivo (Beta 346: guia = Camargo, bot 10; capivara e a marca) */
 #capybara-guide { position: fixed; left: 12px; bottom: calc(84px + env(safe-area-inset-bottom));
   z-index: var(--z-guide); display: flex; align-items: flex-end; gap: 8px; max-width: min(86vw, 340px);
   transform: translateY(140%); opacity: 0; pointer-events: none;
   transition: transform .55s cubic-bezier(.2,1.4,.4,1), opacity .4s; }
 #capybara-guide.capybara-guide-show { transform: translateY(0); opacity: 1; pointer-events: auto; }
-.capybara-guide-img { width: 72px; height: 72px; filter: drop-shadow(0 6px 12px rgba(0,0,0,.45));
+.capybara-guide-img { width: 72px; height: 72px; flex: none; filter: drop-shadow(0 6px 12px rgba(0,0,0,.45));
   animation: capybara-bob 1.6s ease-in-out infinite; }
 #capybara-guide.capybara-guide-party .capybara-guide-img { animation: capybara-party .55s ease-in-out infinite; }
 #capybara-guide.capybara-guide-support .capybara-guide-img { animation: capybara-hug 2.2s ease-in-out infinite; }
-.capybara-guide-bubble { background: #fff7e6; color: #3b2f1d; border: 2px solid #d69629;
+.capybara-guide-bubble { min-width: 0; overflow-wrap: break-word; background: #fff7e6; color: #3b2f1d; border: 2px solid #d69629;
   border-radius: 16px 16px 16px 4px; padding: 10px 12px; font-size: 14px; font-weight: 700;
   box-shadow: 0 10px 24px rgba(0,0,0,.35); animation: capybara-bubble .5s ease-out; }
 @keyframes capybara-bob { 0%,100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-7px) rotate(2deg); } }
 @keyframes capybara-party { 0%,100% { transform: translateY(0) rotate(-7deg) scale(1); } 50% { transform: translateY(-14px) rotate(7deg) scale(1.08); } }
 @keyframes capybara-hug { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-3px); } }
 @keyframes capybara-bubble { from { transform: scale(.8); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Beta 346 (Gabriel: "esse menu nunca e achado"): Menu fixo no topo,
+   fora da folha pos-partida. So aparece no fim da partida
+   (body.beta-game-over, que handleGameOverState e o fim do
+   espectador ligam); fundo claro, alvo de 52px, acima da espada/
+   empate/chat (z60) e do guia Camargo (z80/82/83), abaixo dos
+   dialogos (z95). Na revisao (replay-open, z65) ele some: a revisao
+   tem o proprio Voltar ao Menu e o clique aqui deixaria o modal
+   aberto sobre a lobby. */
+#btn-menu-pos { display: none; }
+body.beta-game-over:not(.replay-open) #btn-menu-pos {
+  display: inline-flex;
+  position: fixed; left: 10px;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  z-index: var(--z-menu-pos);
+  min-height: 52px;
+  /* Beta 346: secundario creme do sistema .btn, legivel sobre a
+     barra do oponente sem virar segundo primario da tela. */
+  background: rgba(246, 240, 223, .94); color: #241a05;
+  border-color: rgba(36, 26, 5, .30);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+}
+#btn-menu-pos:hover { background: #fff7e6; }
+/* Correcao final 346: botoes da grade pos-partida (Copiar PGN /
+   Compartilhar resumo / Baixar PGN / Copiar FEN) cabem inteiros na
+   coluna do painel (140px) e na folha mobile, quebrando em 2 linhas
+   se preciso -- nunca truncados. */
+#post-game-controls .grid button {
+  min-width: 0; width: 100%; padding: .55rem .35rem;
+  font-size: 13.5px; line-height: 1.2; white-space: normal;
+  overflow-wrap: break-word;
+}
+/* Beta 346: guia pos-jogo nao cobre a folha nem o tabuleiro/painel.
+   Celular: folha fixa de ate 38dvh na base -> guia inteiro acima
+   dela. Tablet: folha de ate 46dvh, idem. Desktop: canto inferior
+   direito, fora do tabuleiro (coluna da esquerda) e abaixo/fora do
+   painel lateral; antes ficava sobre as pecas da primeira fileira. */
+/* Beta 346 (juiz): mobile/tablet reserva faixa no topo p/ o Menu
+   (avatar/nome/pontuacao do oponente descem, sem cobertura) e o
+   guia pos-jogo compacto mora nessa faixa, a direita -- nao cobre
+   tabuleiro nem folha. */
+@media (max-width: 1023px) {
+  /* Correcao final 346 (print cortado): faixa de 74px nao cabia o
+     balao de 3 linhas em 58vw. Faixa de 96px, balao mais largo
+     (100vw menos Menu+folgas), nome inline e fonte 12px: mesmo
+     texto longo (4 linhas) termina acima da barra do oponente. */
+  body.beta-game-over #game-screen {
+    padding-top: calc(96px + env(safe-area-inset-top, 0px));
+  }
+  body.beta-game-over #capybara-guide {
+    left: auto; right: 10px; bottom: auto;
+    top: calc(8px + env(safe-area-inset-top, 0px));
+    align-items: center; gap: 6px;
+    max-width: calc(100vw - 148px);
+  }
+  body.beta-game-over .capybara-guide-img { width: 40px; height: 40px; }
+  body.beta-game-over .capybara-guide-bubble {
+    font-size: 12px; line-height: 1.3; padding: 6px 8px;
+    border-radius: 12px 12px 4px 12px;
+  }
+  body.beta-game-over .capybara-guide-name {
+    display: inline; margin-inline-end: 4px;
+  }
+}
+/* Correcao final 346 (juiz): tela estreita (320px) -- frase longa
+   (~7 linhas em 12px) estourava a faixa de 96px e cobria a barra do
+   oponente. Fonte 10,5px, boneco 32px, balao mais largo (100vw-128px)
+   e teto de altura da faixa com rolagem interna de seguranca. */
+@media (max-width: 380px) {
+  body.beta-game-over #capybara-guide { max-width: calc(100vw - 128px); }
+  body.beta-game-over .capybara-guide-img { width: 32px; height: 32px; }
+  body.beta-game-over .capybara-guide-bubble {
+    font-size: 10.5px; line-height: 1.2; padding: 4px 7px;
+    max-height: 88px; overflow-y: auto;
+  }
+}
+@media (min-width: 1024px) {
+  body.beta-game-over #capybara-guide {
+    left: auto; right: 16px; bottom: 16px;
+    max-width: min(86vw, 360px);
+  }
+}
 
 
 /* Ícone animado da avaliação sobre a peça jogada (revisar partida) */
@@ -948,9 +1110,18 @@ body.beta-game-over #move-notation-wrap {
 #guide-tour { inset: 0; z-index: var(--z-guide); }
 #guide-capy {
   left: 16px; top: 120px; width: 76px; height: 89px; z-index: var(--z-guide-character);
+  /* Beta 346: desliza entre passos sem piscar; opacidade nunca
+     entra na transicao (boneco nao some nem faz fade). */
   transition: left .78s cubic-bezier(.22,.9,.28,1), top .78s cubic-bezier(.22,.9,.28,1);
   filter: drop-shadow(0 12px 18px rgba(0,0,0,.5));
 }
+/* Beta 346: tela baixa/alvo grande encolhe p/ ponto seguro visivel. */
+#guide-capy.guide-compact { width: 54px; height: 63px; }
+.guide-identity { display: inline-flex; align-items: center; gap: 7px; color: #fcd34d; font-size: .82rem; }
+.guide-identity img { width: 30px; height: 30px; }
+.bot-card-guide { outline: 2px solid rgba(245,158,11,.85); outline-offset: -2px; }
+.bot-card-guide-highlight { outline: 3px solid #f59e0b; box-shadow: 0 0 0 6px rgba(245,158,11,.3); }
+.capybara-guide-name { display: block; font-size: .75rem; letter-spacing: .02em; opacity: .75; }
 .camargo-guide-svg { width: 100%; height: 100%; display: block; overflow: visible; }
 /* Vira para o lado que vai andar (espelha o desenho inteiro). */
 #guide-capy.guide-facing-left .camargo-guide-svg { transform: scaleX(-1); }
@@ -1027,6 +1198,7 @@ body.beta-game-over #move-notation-wrap {
 }
 /* Menos movimento: sem andar, pular, apontar nem piscar. */
 @media (prefers-reduced-motion: reduce) {
+  #guide-capy { transition: none; }
   .camargo-guide-svg .camargo-upper, .camargo-guide-svg .camargo-eyes,
   .camargo-guide-svg .camargo-arm-point, .camargo-guide-svg .camargo-spark,
   #guide-capy.guide-walking .camargo-all,
@@ -1074,7 +1246,7 @@ body.beta-game-over #move-notation-wrap {
   50% { translate: 20px 0; rotate: 4deg; }
   75% { translate: 10px -8px; rotate: -3deg; }
 }
-#gambit-guide-text { margin: 0; color: #fde68a; font-size: .92rem; font-weight: 700; line-height: 1.4; }
+#gambit-guide-text-wrap { margin: 0; color: #fde68a; font-size: .92rem; font-weight: 700; line-height: 1.4; }
 /* Beta 120: cursor de teclado dos Estudos só aparece com foco visível
    (teclado); toque/mouse não veem destaque extra nem poluem a tela. */
 /* Beta 121: cursor de teclado do tabuleiro principal, só com foco
@@ -1332,36 +1504,36 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
 .frame-wrap::after { content: ""; position: absolute; inset: -7%;
   pointer-events: none; z-index: var(--z-local-raised); }
 .frame-wrap > img { border-radius: 9999px; }
-.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta345') center / contain no-repeat; }
-.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta346') center / contain no-repeat; }
 /* Ciclo 8 (arte): Festa Junina — bandeirinhas, milho e fogueira. */
 .frame-frame_junina { box-shadow: 0 0 16px 5px rgba(245,158,11,.55); }
-.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta346') center / contain no-repeat; }
 /* Ciclo 9 (arte): Sakura — galho de cerejeira e ponte vermelha. */
 .frame-frame_sakura { box-shadow: 0 0 16px 5px rgba(244,114,182,.5); }
-.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta345') center / contain no-repeat; }
+.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta346') center / contain no-repeat; }
 
 /* Ciclo 6: painel de adesivos da guerra em overlay acima do
    input (nao empurra o input no celular). */
@@ -1730,7 +1902,7 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
   color: var(--beta-muted); font-size: .78rem;
 }
 .rd-difficulty {
-  padding: 2px 9px; border-radius: 999px; font-weight: 800; font-size: .72rem;
+  padding: 2px 9px; border-radius: 999px; font-weight: 800; font-size: .75rem;
   border: 1px solid currentColor;
 }
 .rd-difficulty.is-easy { color: #6ee7b7; background: rgba(52, 211, 153, .12); }
@@ -1741,7 +1913,7 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
   flex: none; font-size: .78rem; font-weight: 800; color: #cbd5e1;
   font-variant-numeric: tabular-nums;
 }
-.rd-mission-item { font-size: .72rem; }
+.rd-mission-item { font-size: .75rem; }
 .rd-claim-btn {
   flex: none; align-self: center; margin-inline-start: auto; min-height: 44px; min-width: 44px;
   padding: 10px 14px; border-radius: 12px; border: 1px solid #b45309;
@@ -1868,7 +2040,7 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
 .rd-title-status.is-unlocked {
   /* Selo pequeno, sem pilula dourada competindo com o botao. */
   padding: 1px 7px; border-radius: 999px; color: #6ee7b7;
-  background: rgba(52, 211, 153, .12); font-size: .72rem;
+  background: rgba(52, 211, 153, .12); font-size: .75rem;
   border: 1px solid rgba(52, 211, 153, .45);
 }
 .rd-title-foot .rd-pin-btn { margin-inline-start: auto; }
@@ -1955,7 +2127,7 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
 }
 .rd-niche.is-empty .rd-niche-name { color: var(--beta-muted); font-weight: 700; }
 .rd-rarity {
-  font-size: .7rem; font-weight: 900; letter-spacing: .05em;
+  font-size: .75rem; font-weight: 900; letter-spacing: .05em;
   text-transform: uppercase; color: #9db8a6;
 }
 .rd-rarity--comum { color: #9db8a6; }
@@ -2019,7 +2191,7 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
   .rd-title-foot { flex-wrap: nowrap; }
   .rd-title-status.is-unlocked { white-space: nowrap; }
   .rd-title-foot .rd-pin-btn {
-    flex: 1 1 auto; min-width: 0; padding: 8px 6px; font-size: .74rem;
+    flex: 1 1 auto; min-width: 0; padding: 8px 6px; font-size: .75rem;
     white-space: nowrap;
   }
 }

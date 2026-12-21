@@ -71,7 +71,7 @@ for trecho in (
         'text-center text-xs text-slate-400" role="status" '
         'aria-live="polite">',
         'class="hidden min-h-[44px] shrink-0 rounded-lg border px-3 '
-        'text-xs font-bold">Cancelar</button>',
+        'btn btn-secondary">Cancelar</button>',  # Beta 346: sistema .btn 15px
         'grid grid-cols-12 text-slate-400 font-bold border-b '
         'border-slate-800 pb-1 mb-1 text-xs">',
         '<span class="col-span-5 min-w-0 truncate">Brancas</span>',
@@ -160,13 +160,13 @@ check('id="connection-toast" class="hidden" role="status" '
 check('id="move-announcer" class="sr-only" aria-live="polite"' in tpl,
       'anunciador de lances aria-live')
 check(tpl.count('prefers-reduced-motion') == 8  # Ciclo 4: bloco do tutorial fora
-      and css.count('prefers-reduced-motion') == 9,  # animate-fade-in
+      and css.count('prefers-reduced-motion') == 11,  # animate-fade-in Beta 346: +1 spinner botoes;
       'reduced-motion no template e no CSS')
 
 # Seguranca intacta: nenhum escapeHtml/innerHTML a mais ou a menos
 # (contagens da Beta 160), sem texto novo para traduzir.
-check(tpl.count('escapeHtml(') == 341, 'escapeHtml intacto (325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
-check(tpl.count('innerHTML') == 101, 'innerHTML auditado (99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
+check(tpl.count('escapeHtml(') == 351, 'escapeHtml intacto (351, Beta 346 re-travado; antes 341/325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
+check(tpl.count('innerHTML') == 105, 'innerHTML auditado (105, Beta 346 re-travado; antes 101/99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
 
 scripts = re.findall(r'<script>(.*?)</script>', tpl, re.S)
 big = max(scripts, key=len)

@@ -33,11 +33,11 @@ JUNINA = {"frame_junina": (450, 5, "Moldura Festa Junina"),
 LANGS = ["en", "es", "fr", "de", "ru", "hi", "zh", "uk", "tr", "ar"]
 # secoes i18n apos +3 nomes junina (additional) sobre o ciclo 8 front
 I18N_SECTIONS = {
-    "en": (317, 188, 1142), "es": (317, 188, 1142),
-    "fr": (317, 188, 1142), "de": (20, 497, 1142),
-    "ru": (20, 497, 1142), "hi": (20, 497, 1142),
-    "zh": (22, 1604, 22), "uk": (22, 1604, 22),
-    "tr": (22, 1604, 22), "ar": (22, 1604, 22)}  # ciclo 9: +3 Sakura
+    "en": (317, 188, 1159), "es": (317, 188, 1159),
+    "fr": (317, 188, 1159), "de": (20, 497, 1159),
+    "ru": (20, 497, 1159), "hi": (20, 497, 1159),
+    "zh": (22, 1609, 33), "uk": (22, 1609, 33),
+    "tr": (22, 1609, 33), "ar": (22, 1609, 33)}  # ciclo 9: +3 Sakura
 AVATARES_REFEITOS = ["guilhermao", "julia_alvoredo", "fier",
                      "dama_safira", "rainha_brasil", "kri_kri", "dill",
                      "supi", "molina", "lucas_mito", "mendes", "leitao",
@@ -118,16 +118,16 @@ class Ciclo8ArteTest(unittest.TestCase):
         # ciclo 10: CSS/skins/capas sobem p/ beta344
         # (template=SW); moldura junina e avatares do ciclo 8
         # seguem beta344.
-        self.assertIn("capybara-beta.css?v=beta345", HTML)  # ciclo 12
-        self.assertIn("'/static/capybara-beta.css?v=beta345'", SW)
-        self.assertIn("skins/${skin}/wN.svg?v=beta345", SW)
-        self.assertIn("${safePiece}.svg?v=beta345", HTML)
-        self.assertIn("?v=beta345`;  // Ciclo 15: capas refeitas", HTML)
-        self.assertIn("frames/frame_junina.svg?v=beta345", CSS)
-        self.assertIn("'/static/frames/frame_junina.svg?v=beta345'", SW)
-        self.assertIn("${BONUS_BOT_AVATARS[num]}.svg?v=beta345", HTML)
+        self.assertIn("capybara-beta.css?v=beta346", HTML)  # ciclo 12
+        self.assertIn("'/static/capybara-beta.css?v=beta346'", SW)
+        self.assertIn("skins/${skin}/wN.svg?v=beta346", SW)
+        self.assertIn("${safePiece}.svg?v=beta346", HTML)
+        self.assertIn("?v=beta346`;  // Ciclo 15: capas refeitas", HTML)
+        self.assertIn("frames/frame_junina.svg?v=beta346", CSS)
+        self.assertIn("'/static/frames/frame_junina.svg?v=beta346'", SW)
+        self.assertIn("${BONUS_BOT_AVATARS[num]}.svg?v=beta346", HTML)
         for name in ("dill", "anonimus", "fish", "mendes"):
-            self.assertIn(f"/static/avatars/{name}.svg?v=beta345", HTML)
+            self.assertIn(f"/static/avatars/{name}.svg?v=beta346", HTML)
         # precache: conjunto novo entra (capa+moldura+par da skin),
         # as 13 capas antigas fora NAO entram por conta propria e o
         # teto de runtime segue 220.

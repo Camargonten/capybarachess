@@ -54,14 +54,32 @@ OFFICIAL_BOTS = (
     (5, 'Imperador', 2150, 'I'), (6, 'Pedro', 2300, 'NM'),
     (7, 'Dill', 2400, 'FM'), (8, 'Erick', 2500, 'IM'),
     (9, 'Anonimus', 2700, 'GM'), (10, 'Camargo', 2850, 'SP'),
-    (11, 'Fish', 3000, 'ST'), (12, 'Rafachess', 1900, 'RF'),
-    (13, 'Mendes, rei deles', 1967, 'MD'),  # Beta 294
+    (11, 'Fish', 3000, 'ST'),
+    # Beta 346 (pedido do Gabriel): Rafachess (12) e Mendes (13)
+    # seguem bots jogaveis, mas SEM selo/premiacao (RF/MD removidos
+    # de vez; era resto pela metade). Selo vazio = partida sem
+    # bot_seal, sem titulo, sem progresso de selo.
+    (12, 'Rafachess', 1900, ''), (13, 'Mendes, rei deles', 1967, ''),
 )
 OFFICIAL_BOT_NAMES = {number: name for number, name, _r, _s in OFFICIAL_BOTS}
 OFFICIAL_BOT_RATINGS = {number: rating for number, _n, rating, _s in OFFICIAL_BOTS}
 BOT_SEAL_BY_NUMBER = {number: seal for number, _n, _r, seal in OFFICIAL_BOTS}
-BOT_NUMBER_BY_SEAL = {seal: number for number, _n, _r, seal in OFFICIAL_BOTS}
-BOT_SEALS = {seal: name for _number, name, _r, seal in OFFICIAL_BOTS}
+BOT_NUMBER_BY_SEAL = {seal: number for number, _n, _r, seal in OFFICIAL_BOTS if seal}
+BOT_SEALS = {seal: name for _number, name, _r, seal in OFFICIAL_BOTS if seal}
+# Selos retirados (Beta 346): linha antiga em achievements/vitrine
+# e apagada na subida (core/db.py) e filtrada em toda leitura ate
+# la; nao vira outra premiacao nem conta em diploma/ranking.
+REMOVED_BOT_SEALS = frozenset({'MD', 'RF'})
+
+# Beta 346 (pedido do Gabriel): a "Capivara Guia" E o Camargo.
+# Identidade unica do guia = bot oficial 10 (2850, selo SP): o
+# mascote do tutorial/falas/Kids/gambitos e o bot da grade sao a
+# mesma pessoa, sem bot duplicado. Quem ja venceu o Camargo ja
+# tem o titulo de quem venceu o guia (SP); progresso intacto.
+GUIDE_BOT_NUMBER = 10
+GUIDE_NAME = OFFICIAL_BOT_NAMES[GUIDE_BOT_NUMBER]
+GUIDE_RATING = OFFICIAL_BOT_RATINGS[GUIDE_BOT_NUMBER]
+GUIDE_SEAL = BOT_SEAL_BY_NUMBER[GUIDE_BOT_NUMBER]
 
 # Beta 294 (auditoria de economia, relato do Gabriel 18:56):
 # impressao confirmada -- loja inteira custava 5.700 e so as

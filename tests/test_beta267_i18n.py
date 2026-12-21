@@ -88,8 +88,8 @@ def main ():
     'APP_VERSION beta.296')
     # featurePhrases.en: base (581 chaves).
     feat_en =pares (bloco (tpl ,'featurePhrases','en'))
-    check (len (feat_en )==1142 ,# Beta 345: +6 redesign  # Beta 298: desafio/link  # Beta 293: feature mesclado
-    'featurePhrases.en: 1142 chaves (%d)'%len (feat_en ))
+    check (len (feat_en )==1159 ,# Beta 345: +6 redesign  # Beta 298: desafio/link  # Beta 293: feature mesclado
+    'featurePhrases.en: 1159 chaves (%d)'%len (feat_en ))
     # additionalPagePhrases segue com 887 por idioma nos +4 (regressao).
     par_por_lang ={}
     for lang in ('zh','uk','tr','ar'):

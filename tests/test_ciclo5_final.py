@@ -5,7 +5,7 @@
   banner_estacoes (810 camarcoins) sincronizadas back+front:
   catalogo, compra, equipar, presente, nomes nos 10 idiomas,
   bannerArtFiles (incl. colecao brasileira que faltava), precache
-  SW e ?v=beta345 nos assets alterados (incl. i18n).
+  SW e ?v=beta346 nos assets alterados (incl. i18n).
 - 5 chamadas de re-traducao ao abrir subarvores .hidden
   (recuperacao/clube/notificacoes/Bermuda/nota online) + placeholder
   recovery-username; frases zh/ar presentes (sem bloco em PT).
@@ -59,18 +59,18 @@ NEW_BANNERS = {'banner_caramelo': ('Capa Cachorro Caramelo', 720),
 # --- 1. Adesivos proprios ------------------------------------------
 for sid in ('capivara', 'camargo', 'cavalo', 'dama', 'peao',
             'torre', 'penta'):
-    check(f"{sid}: ['/static/stickers/{sid}.svg?v=beta345'," in TPL
+    check(f"{sid}: ['/static/stickers/{sid}.svg?v=beta346'," in TPL
           and os.path.exists(os.path.join(
               ROOT, 'static', 'stickers', f'{sid}.svg')),
           f'adesivo {sid} aponta p/ static/stickers/{sid}.svg')
-    check(f"`/static/stickers/${{id}}.svg?v=beta345`" in SW,
+    check(f"`/static/stickers/${{id}}.svg?v=beta346`" in SW,
           'precache SW dos adesivos versionado')
 # Ciclo 9: adesivo rei refeito subiu p/ c9 (demais seguem c5)
-check("rei: ['/static/stickers/rei.svg?v=beta345'," in TPL
+check("rei: ['/static/stickers/rei.svg?v=beta346'," in TPL
       and os.path.exists(os.path.join(
           ROOT, 'static', 'stickers', 'rei.svg')),
       'adesivo rei aponta p/ static/stickers/rei.svg (c9)')
-check("...['rei'].map(id => `/static/stickers/${id}.svg?v=beta345`)" in SW,
+check("...['rei'].map(id => `/static/stickers/${id}.svg?v=beta346`)" in SW,
       'precache SW do adesivo rei versionado c9')
 
 # --- 2. Capas novas: front estatico --------------------------------
@@ -89,15 +89,15 @@ for item_id in list(NEW_BANNERS) + ['banner_rio', 'banner_pantanal',
                                     'banner_cafe', 'banner_carnaval']:
     check(f"{item_id}: 'banners/{item_id}.svg'" in TPL,
           f'bannerArtFiles conhece {item_id} (previa/equipar)')
-check('?v=beta345' in TPL and 'beta345' in SW
-      and "/static/i18n/en.js?v=beta345" in TPL
-      and "'/static/i18n/en.js?v=beta345'" in SW,
+check('?v=beta346' in TPL and 'beta345' in SW
+      and "/static/i18n/en.js?v=beta346" in TPL
+      and "'/static/i18n/en.js?v=beta346'" in SW,
       'cache beta345 coerente (assets + i18n + precache; Ciclo 9)')
-check('`/static/banners/${id}.svg?v=beta345`' in SW
-      and '/static/skins/${skin}/wN.svg?v=beta345' in SW,
+check('`/static/banners/${id}.svg?v=beta346`' in SW
+      and '/static/skins/${skin}/wN.svg?v=beta346' in SW,
       'precache SW: capas c13 + previa de skins c10 (Ciclo 13)')
-check("${folder}/${safePiece}.svg?v=beta345" in TPL
-      and "assetPath.slice('banners/'.length)}?v=beta345" in TPL,
+check("${folder}/${safePiece}.svg?v=beta346" in TPL
+      and "assetPath.slice('banners/'.length)}?v=beta346" in TPL,
       'URL de capa c13, skin c10 (Ciclo 13; CSS segue c12, i18n/rei c9)')
 
 # Nomes nos 10 idiomas (additional), sem cair no PT.

@@ -684,27 +684,27 @@ for _v in ('beta344c1', 'beta344c15', 'beta344c99',
     check(r.status_code == 200
           and r.headers.get('Cache-Control') == _SHORT,
           f'estatico 200 ?v={_v} cache curto (futuro/forjado)')
-r = get(client(), '/static/capybara-beta.css?v=beta345c'
+r = get(client(), '/static/capybara-beta.css?v=beta346c'
         + '9' * 5000)
 check(r.status_code == 200
       and r.headers.get('Cache-Control') == _SHORT,
       'sufixo gigante nao da 500 nem immutable')
-r = get(client(), '/static/naoexiste16.css?v=beta345')
+r = get(client(), '/static/naoexiste16.css?v=beta346')
 check(r.status_code == 302
       and r.headers.get('Cache-Control') == _SHORT,
       f"inexistente versionado: redirect cache curto ({r.status_code})")
-r = post(client(), '/static/sw.js?v=beta345')
+r = post(client(), '/static/sw.js?v=beta346')
 check(r.status_code == 405
       and r.headers.get('Cache-Control') == _SHORT,
       f"POST estatico versionado: 405 cache curto ({r.status_code})")
-r = get(client(), '/static/capybara-beta.css?v=beta345',
+r = get(client(), '/static/capybara-beta.css?v=beta346',
         headers={'Range': 'bytes=0-99'})
 check(r.status_code == 206
       and r.headers.get('Cache-Control') == _SHORT,
       f"206 versionado: cache curto ({r.status_code})")
-r = get(client(), '/static/capybara-beta.css?v=beta345')
+r = get(client(), '/static/capybara-beta.css?v=beta346')
 _etag = r.headers.get('ETag')
-r = get(client(), '/static/capybara-beta.css?v=beta345',
+r = get(client(), '/static/capybara-beta.css?v=beta346',
         headers={'If-None-Match': _etag})
 check(r.status_code == 304
       and r.headers.get('Cache-Control') == _SHORT,

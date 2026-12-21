@@ -61,8 +61,7 @@ for seal, avatar, tier in (
         ('I', 'emperor', 'prata'), ('NM', 'pedro', 'ouro'),
         ('FM', 'dill', 'ouro'), ('IM', 'erick', 'ouro'),
         ('GM', 'anonimus', 'epico'), ('SP', 'camargo', 'epico'),
-        ('ST', 'fish', 'lendario'), ('RF', 'rafachess', 'lendario'),
-        ('MD', 'mendes', 'lendario')):
+        ('ST', 'fish', 'lendario')):  # Beta 346: RF/MD removidos
     check(f"{seal}: ['{avatar}', '{tier}']" in html,
           f'medalha {seal} = {avatar}/{tier}')
     check(os.path.exists(os.path.join(

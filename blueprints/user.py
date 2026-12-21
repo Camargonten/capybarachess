@@ -24,7 +24,8 @@ from core.constants import (
     SHOP_ITEMS, find_promo_code, limited_promo_storage_keys,
     CLASSIC_MODES, MISSION_DEFINITIONS,
     MISSION_ITEMS, MISSION_ITEM_BY_MISSION,
-    CLASSIC_LEGENDS, CLASSIC_OFFICIAL_BOTS, CLASSIC_BONUS_BOTS, CLASSIC_STYLES
+    CLASSIC_LEGENDS, CLASSIC_OFFICIAL_BOTS, CLASSIC_BONUS_BOTS, CLASSIC_STYLES,
+    BOT_SEALS
 )
 from core.bot_identity import classic_bot_country, classic_bot_identity
 from core.daily_missions import add_daily_progress, daily_payload, daily_definitions, server_today, _ensure_rows as _ensure_daily_rows  # Beta 294: missoes do dia
@@ -3104,9 +3105,11 @@ def achievements_area():
     if not username:
         return jsonify({'error': 'Nao autenticado.'}), 401
     with get_db() as conn:
+        # Beta 346: MD/RF removidos nao aparecem nem contam.
         seals = [r[0] for r in conn.execute(
             "SELECT CAST(seal AS TEXT) FROM achievements "
-            "WHERE CAST(username AS TEXT) = ? ORDER BY (earned_at IS NULL) DESC, earned_at ASC", (username,)).fetchall()]
+            "WHERE CAST(username AS TEXT) = ? ORDER BY (earned_at IS NULL) DESC, earned_at ASC", (username,)).fetchall()
+            if r[0] in BOT_SEALS]
         diplomas = diplomas_payload(conn, username)
         # Beta 294 (19:31): progresso do selo (vitorias limpas/3).
         seal_progress = {}
@@ -3121,10 +3124,12 @@ def achievements_area():
                 "OR (CAST(black_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'black')) "
                 "GROUP BY CAST(bot_seal AS TEXT), substr(CAST(updated_at AS TEXT), 1, 10)",
                 (username, username)).fetchall():
-            seal_progress[row[0]] = seal_progress.get(row[0], 0) + min(2, int(row[2] or 0))
+            if row[0] in BOT_SEALS:  # Beta 346: sem progresso MD/RF
+                seal_progress[row[0]] = seal_progress.get(row[0], 0) + min(2, int(row[2] or 0))
         showcase = [r[0] for r in conn.execute(
             "SELECT CAST(item_key AS TEXT) FROM user_showcase "
-            "WHERE CAST(username AS TEXT) = ? ORDER BY position", (username,)).fetchall()]
+            "WHERE CAST(username AS TEXT) = ? ORDER BY position", (username,)).fetchall()
+            if r[0] not in ('seal:MD', 'seal:RF')]  # Beta 346
         _inv = conn.execute(
             "SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?",
             (username,)).fetchone()
@@ -3209,7 +3214,8 @@ def save_showcase():
             return jsonify({'error': f'Escolha ate {_limit} itens.'}), 400
         seals = {r[0] for r in conn.execute(
             "SELECT CAST(seal AS TEXT) FROM achievements "
-            "WHERE CAST(username AS TEXT) = ?", (username,)).fetchall()}
+            "WHERE CAST(username AS TEXT) = ?", (username,)).fetchall()
+            if r[0] in BOT_SEALS}  # Beta 346: MD/RF nao fixa na vitrine
         earned = {d['key'] for d in diplomas_payload(conn, username)
                   if d['completed']}
         for item in items:

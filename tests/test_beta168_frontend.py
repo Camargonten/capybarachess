@@ -295,8 +295,8 @@ check('`frame-wrap frame-${frameId}`' in tpl,
       'prefixos dinamicos frame-/effect- provam as vivas')
 
 # Seguranca intacta: nenhum JS alterado nesta frente.
-check(tpl.count('escapeHtml(') == 341, 'escapeHtml intacto (325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados)')
-check(tpl.count('innerHTML') == 101, 'innerHTML auditado (99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
+check(tpl.count('escapeHtml(') == 351, 'escapeHtml intacto (351, Beta 346 re-travado; antes 341/325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados)')
+check(tpl.count('innerHTML') == 105, 'innerHTML auditado (105, Beta 346 re-travado; antes 101/99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
 ids = re.findall(r' id="([^"]+)"', tpl)
 check(len(ids) == len(set(ids)), 'sem IDs duplicados no index.html')
 

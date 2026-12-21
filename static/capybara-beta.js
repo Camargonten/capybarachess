@@ -644,7 +644,8 @@
     el = document.createElement('div');
     el.id = 'capybara-guide';
     el.setAttribute('role', 'status');
-    el.innerHTML = '<img src="/static/camargo-bust.svg?v=beta345" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"></div>';
+    el.setAttribute('data-guide-bot', '10');  // Beta 346: guia = Camargo, bot 10
+    el.innerHTML = '<img src="/static/camargo-bust.svg?v=beta346" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"><strong class="capybara-guide-name">Camargo</strong><span class="capybara-guide-text"></span></div>';
     el.addEventListener('click', hide);
     document.body.appendChild(el);
     return el;
@@ -658,7 +659,7 @@
     var texts = MESSAGES[lang()] || MESSAGES.pt;
     var text = texts[event] || texts.hello;
     var el = ensureEl();
-    el.querySelector('.capybara-guide-bubble').textContent = text;
+    el.querySelector('.capybara-guide-text').textContent = text;
     el.className = 'capybara-guide-show capybara-guide-' + (mood || 'happy');
     el.id = 'capybara-guide';
     clearTimeout(timer);

@@ -37,6 +37,7 @@ SECURITY_EVENTS = frozenset({
     "recovery_code_generated", "recovery_code_revoked",
     "recovery_code_generate_failed", "recovery_reset_success",
     "recovery_reset_failed", "recovery_reset_blocked",
+    "club_deleted",  # Beta 346: lider excluiu o clube (sem nome do clube)
 })
 
 RETENTION_DAYS = 180

@@ -168,7 +168,7 @@ def regras_com(texto, seletor_exato):
 
 # --- 1. Fusoes: uma regra so, gemeo avulso fora ---------------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 861, '861 regras (Beta 345: +147 redesign; antes 714 (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40 molduras/sticker-guerra -gemea; Ciclo 5: grade/selects/disabled) (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290: idioma/pos-jogo/queda) nas 4 fontes (achou %d)' % total)
+check(total == 897, '897 regras (Beta 346: +36 botoes/menu/guia; Beta 345: +147 redesign; antes 714 (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40 molduras/sticker-guerra -gemea; Ciclo 5: grade/selects/disabled) (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290: idioma/pos-jogo/queda) nas 4 fontes (achou %d)' % total)
 for texto, sel in (
         (css, '#board .square-55d63, #replay-moves'),
         (css, '#beta-highlights:empty, #beta-exit-focus, '
@@ -185,7 +185,7 @@ check(len([r for r in regras_com(
         css, '#config-tabs::-webkit-scrollbar, #beta-tip')
         if r[0] == M767]) == 1,
       'fusao mobile numa regra so: scrollbar + #beta-tip')
-check(css.count('prefers-reduced-motion') == 10,  # Beta 345: +1 mencao redesign; Ciclo 4: animate-fade-in
+check(css.count('prefers-reduced-motion') == 11,  # Beta 345: Beta 346: +1 spinner botoes; +1 mencao redesign; Ciclo 4: animate-fade-in
       'beta: 10 mencoes reduced-motion (Beta 345 redesign; Beta 294: premium)')
 for texto, sel in (
         (css, '#board .square-55d63'), (css, '#replay-moves'),
@@ -258,7 +258,7 @@ CONHECIDAS = {  # Beta 345: font/align-self/inset-inline-end/-webkit-line-clamp/
     'background-position',  # Beta 294: pentacoin
     'animation-delay', 'animation-duration', 'backdrop-filter',
     'animation-iteration-count', 'aspect-ratio', 'background',
-    'background-color', 'border', 'border-bottom',
+    'background-color', 'border', 'border-bottom', 'border-bottom-width', 'border-top-color',
     'border-color', 'border-left', 'border-left-color',
     'border-radius', 'border-top', 'bottom', 'box-shadow',
     'box-sizing', 'color', 'contain-intrinsic-size', 'content',

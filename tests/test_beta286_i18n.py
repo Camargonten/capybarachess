@@ -109,6 +109,13 @@ NORMALIZADAS ={
 # a extracao le so o primeiro pedaco.
 'Você tem uma partida ativa. Entrar na ':
 'Você tem uma partida ativa. Entrar na fila desiste dela.',
+# Beta 346 correcao final: excluir clube, mensagem concatenada;
+# a extracao le so o primeiro pedaco (completa ja traduzida).
+'Digite o nome exato do clube para confirmar ':
+'Digite o nome exato do clube para confirmar a exclusão.',
+'Não dá para excluir o clube com guerra ':
+'Não dá para excluir o clube com guerra pendente ou ativa. '
+'Cancele ou encerre a guerra antes.',
 }
 IGNORADAS ={'TEXT DEFAULT '}
 # Ciclo 4 (QA): escopo da trava = mensagens do JOGADOR, base zero.

@@ -117,8 +117,8 @@ check('Beta 165 (300#297)' in custom,
 # --- 3. 300#293: contagens ------------------------------------------
 check(css_nc.count('!important') == 21,
       '!important no beta.css: 67 -> 21 (re-travado ciclo 3: #bot-speech.hidden) (Beta 166)')
-check(len(re.findall(r'z-index\s*:', css_nc)) == 31,  # Ciclo 7: .z-50 faixa; Ciclo 6: overlay moldura  # Beta 294: sticky pos-jogo (antes Beta 186)
-      'z-index no beta.css intacto (31, Ciclo 7: +1 .z-50; Ciclo 6: +1 overlay)')
+check(len(re.findall(r'z-index\s*:', css_nc)) == 32,  # Beta 346: +1 #btn-menu-pos (Menu fixo pos-partida, --z-menu-pos 85)
+      'z-index no beta.css intacto (32, Beta 346: +1 Menu pos-partida; Ciclo 7: +1 .z-50; Ciclo 6: +1 overlay)')
 check(custom_nc.count('!important') == 0,
       'custom.css sem !important')
 # Nenhuma outra declaracao de position para os botoes de iniciar
@@ -310,7 +310,17 @@ dinamicas = {'piece-skin-capy', 'piece-skin-meme', 'piece-skin-pixel',
              'frame-frame_penta_storm', 'frame-frame_penta_void',
              # re-travado ciclo 3: diploma-scroll--<raridade> e dinamica
              'diploma-scroll--epico', 'diploma-scroll--lendario',
-             'diploma-scroll--raro'}  # Beta 294: premium dinamico
+             'diploma-scroll--raro',  # Beta 294: premium dinamico
+             # Beta 345 redesign (herdado, provado no template):
+             # rd-medal--<escalao>, rd-rarity--<raridade> e
+             # rd-rarity-card--<raridade> sao montadas por template
+             # literal (rd-medal--${meta[1]}, rd-rarity--${rarity}).
+             'rd-medal--bronze', 'rd-medal--comum', 'rd-medal--epico',
+             'rd-medal--lendario', 'rd-medal--ouro', 'rd-medal--prata',
+             'rd-medal--raro', 'rd-rarity--comum', 'rd-rarity--epico',
+             'rd-rarity--lendario', 'rd-rarity--raro',
+             'rd-rarity-card--comum', 'rd-rarity-card--epico',
+             'rd-rarity-card--lendario', 'rd-rarity-card--raro'}
 for nome, texto in (('beta.css', css_nc), ('custom.css', custom_nc)):
     classes = set()
     for ctx, sel, body in parse(texto):
@@ -323,8 +333,8 @@ check('piece-skin-' in fontes and "capybara-guide-' + (mood" in fontes_js,
       'prefixos dinamicos piece-skin-/capybara-guide- provam as vivas')
 
 # Seguranca intacta: nenhum JS/template alterado nesta frente.
-check(tpl.count('escapeHtml(') == 341, 'escapeHtml intacto (325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
-check(tpl.count('innerHTML') == 101, 'innerHTML auditado (99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
+check(tpl.count('escapeHtml(') == 351, 'escapeHtml intacto (351, Beta 346 re-travado; antes 341/325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
+check(tpl.count('innerHTML') == 105, 'innerHTML auditado (105, Beta 346 re-travado; antes 101/99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
 
 print()
 if errors:

@@ -34,11 +34,11 @@ SAKURA = {"frame_sakura": (810, 9, "Moldura Sakura"),
 LANGS = ["en", "es", "fr", "de", "ru", "hi", "zh", "uk", "tr", "ar"]
 # secoes i18n apos +3 nomes sakura (additional) sobre o ciclo 8
 I18N_SECTIONS = {
-    "en": (317, 188, 1142), "es": (317, 188, 1142),
-    "fr": (317, 188, 1142), "de": (20, 497, 1142),
-    "ru": (20, 497, 1142), "hi": (20, 497, 1142),
-    "zh": (22, 1604, 22), "uk": (22, 1604, 22),
-    "tr": (22, 1604, 22), "ar": (22, 1604, 22)}
+    "en": (317, 188, 1159), "es": (317, 188, 1159),
+    "fr": (317, 188, 1159), "de": (20, 497, 1159),
+    "ru": (20, 497, 1159), "hi": (20, 497, 1159),
+    "zh": (22, 1609, 33), "uk": (22, 1609, 33),
+    "tr": (22, 1609, 33), "ar": (22, 1609, 33)}
 CAPAS_REFEITAS = ["banner_sakura", "banner_penta_prism",
                   "banner_penta_storm", "banner_penta_solar",
                   "banner_knights", "banner_check"]
@@ -160,27 +160,27 @@ class Ciclo9ArteTest(unittest.TestCase):
     def test_5_cache_c9_coerente_e_precache_sem_estourar(self):
         # ciclo 10: CSS/capas/skins sobem p/ beta344; i18n,
         # molduras do ciclo 9, rei e minerais seguem beta344
-        self.assertIn("capybara-beta.css?v=beta345", HTML)  # ciclo 12
-        self.assertIn("'/static/capybara-beta.css?v=beta345'", SW)
-        self.assertIn("i18n/en.js?v=beta345", HTML)
-        self.assertIn("'/static/i18n/en.js?v=beta345'", SW)
-        self.assertIn("skins/${skin}/wN.svg?v=beta345", SW)
-        self.assertIn("${safePiece}.svg?v=beta345", HTML)
-        self.assertIn("?v=beta345`;  // Ciclo 15: capas refeitas", HTML)
-        self.assertIn("frames/frame_sakura.svg?v=beta345", CSS)
+        self.assertIn("capybara-beta.css?v=beta346", HTML)  # ciclo 12
+        self.assertIn("'/static/capybara-beta.css?v=beta346'", SW)
+        self.assertIn("i18n/en.js?v=beta346", HTML)
+        self.assertIn("'/static/i18n/en.js?v=beta346'", SW)
+        self.assertIn("skins/${skin}/wN.svg?v=beta346", SW)
+        self.assertIn("${safePiece}.svg?v=beta346", HTML)
+        self.assertIn("?v=beta346`;  // Ciclo 15: capas refeitas", HTML)
+        self.assertIn("frames/frame_sakura.svg?v=beta346", CSS)
         for name in MOLDURAS_REFEITAS:
             # ciclo 12: marble refeita de novo sobe p/ beta344
             sufixo = "beta345"  # Beta 345: cache uniforme renumerado
             self.assertIn(f"frames/{name}.svg?v={sufixo}", CSS, name)
             self.assertIn(f"'{name}'", SW, name)
-        self.assertIn("/static/stickers/rei.svg?v=beta345", HTML)
-        self.assertIn("minerals/mineral_${id}.svg?v=beta345", HTML)
-        self.assertIn("minerals/mineral_${id}.svg?v=beta345", SW)
+        self.assertIn("/static/stickers/rei.svg?v=beta346", HTML)
+        self.assertIn("minerals/mineral_${id}.svg?v=beta346", HTML)
+        self.assertIn("minerals/mineral_${id}.svg?v=beta346", SW)
         # nao tocados seguem no sufixo deles (sem bump global)
-        self.assertIn("frames/frame_junina.svg?v=beta345", CSS)
-        self.assertIn("'/static/frames/frame_junina.svg?v=beta345'", SW)
-        self.assertIn("capybara-beta.js?v=beta345", HTML)
-        self.assertIn("empty/empty_${id}.svg?v=beta345", SW)
+        self.assertIn("frames/frame_junina.svg?v=beta346", CSS)
+        self.assertIn("'/static/frames/frame_junina.svg?v=beta346'", SW)
+        self.assertIn("capybara-beta.js?v=beta346", HTML)
+        self.assertIn("empty/empty_${id}.svg?v=beta346", SW)
         # precache: conjunto novo entra (capa+moldura+par da skin),
         # as 13 capas antigas fora NAO entram por conta propria e o
         # teto de runtime segue 220.

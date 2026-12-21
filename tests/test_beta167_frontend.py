@@ -74,7 +74,8 @@ CAMADAS = {
     '--z-connection-toast': 58, '--z-language-menu': 60,
     '--z-focus-exit': 70, '--z-notifications': 70, '--z-guide': 80,
     '--z-study-promotion': 80, '--z-guide-character': 82,
-    '--z-guide-panel': 83, '--z-ui-toasts': 90, '--z-ui-dialog': 95,
+    '--z-guide-panel': 83, '--z-menu-pos': 85,  # Beta 346: Menu pos-partida
+    '--z-ui-toasts': 90, '--z-ui-dialog': 95,
     '--z-boot': 9999,
     '--z-return-menu': 3,  # Beta 294
     '--z-ban-notice': 99999,  # Ciclo 5: modal de banimento (era literal no JS)
@@ -99,7 +100,7 @@ for nome, fonte in (('capybara-beta.css', css),
     check(not literais, 'sem z-index literal em ' + nome)
 usos = re.findall(r'z-index\s*:\s*var\((--z-[a-z-]+)\)(\s*!important)?',
                   css + custom + tpl)
-check(len(usos) == 43, '43 usos tokenizados (Ciclo 7: faixa; Ciclo 6: overlay moldura) (Beta 298: faixa do link) (Beta 321: folha/timeout tokenizados) (Ciclo 5: modal de banimento)')  # Beta 186: setas fundidas (300#292)
+check(len(usos) == 44, '44 usos tokenizados (Ciclo 7: faixa; Ciclo 6: overlay moldura) (Beta 298: faixa do link) (Beta 321: folha/timeout tokenizados) (Ciclo 5: modal de banimento) (Beta 346: Menu pos-partida)')  # Beta 186: setas fundidas (300#292)
 check(all(nome in CAMADAS for nome, _ in usos),
       'todo uso aponta para camada definida')
 check(sum(1 for _, imp in usos if imp) == 1,
@@ -162,6 +163,7 @@ ESPERADO = [
     ('beta', '@media (max-width: 767px) :: #post-game-controls', 54, False),
     ('beta', 'body.beta-focus #beta-exit-focus', 70, False),
     ('beta', '#capybara-guide', 80, False),
+    ('beta', 'body.beta-game-over:not(.replay-open) #btn-menu-pos', 85, False),  # Beta 346
     ('beta', '#replay-move-badge', 5, False),
     ('beta', '#replay-best-arrow', 4, False),
     ('beta', '#study-arrow, #gambit-arrow', 20, False),  # Beta 186: fundida
@@ -202,7 +204,7 @@ ESPERADO = [
 obtido = mapa()
 check(obtido == ESPERADO,
       'mapa seletor->z-index resolvido identico ao de antes '
-      '(41 entradas, Ciclo 7: +faixa; Ciclo 6: +overlay)%s'
+      '(42 entradas, Ciclo 7: +faixa; Ciclo 6: +overlay; Beta 346: +Menu pos)%s'
       % ('' if obtido == ESPERADO else
          ' difere: %r' % ([(a, b) for a, b in zip(obtido, ESPERADO)
                            if a != b],)))
