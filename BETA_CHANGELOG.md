@@ -1,3 +1,12 @@
+# Capybara Chess Beta 0.9.0-beta.347 — análise sem rolar, barra de ação grudada, análise mais rápida, Rafachess 2300 (par do painel Admin Beta 348)
+
+- **Análise (relato do Hugo)**: controles de passar lances logo abaixo do tabuleiro, antes de precisão/minerais/PGN — passar lance sem rolar e sem perder o tabuleiro de vista.
+- **Método anti-rolagem**: barra de ação grudada no topo em Missões (Resgatar tudo + saltos Do dia/Missões/Concluídas) e nas abas de Conquistas; diárias prontas primeiro; diplomas resgatáveis primeiro; empate/voltar-lance fixos na base no celular; DM abre direto na conversa.
+- **Latência da análise**: orçamento 1,05s/posição teto 42s → 0,70s/posição teto 30s; ETA honesto com contagem no botão; sair do navegador não cancela (cache espera na volta); livro de aberturas aquecido no boot.
+- **Rafachess 2300** de verdade (força do motor e ordem na grade), continua sem selo RF.
+- **Reportar Bug chega no painel**: aba Bugs no Admin 348 lista jogador, texto, data e status (antes só existia contador).
+- **Bugs provados corrigidos**: link de desafio confirma antes de desistir da partida ativa; Voltar Lance some onde o servidor recusa; nick canônico no cadastro; copiar código de recuperação com aviso; playlist para no logout; nota de custo do nome; fundar clube mostra a moeda; promo vazio avisa; desfazer amizade na tela.
+
 # Capybara Chess Beta 0.9.0-beta.346 — selos MD/RF removidos, guia é o Camargo, boneco nunca some (par do painel Admin Beta 347)
 
 - **Selos MD/RF removidos de vez** (pedido do Gabriel): Mendes (13) e Rafachess (12) seguem bots jogáveis, sem selo/premiação — grade mostra traço de personalidade no lugar ("Cavanhaque e óculos" / "Carinho e força"). Quem já tinha MD/RF: linha apagada na subida (achievements + vitrine, sem converter em outra premiação) e filtrada em perfil/ranking/diplomas; diploma "Todos os selos" agora é 11.

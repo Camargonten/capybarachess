@@ -70,7 +70,28 @@ class AnalysisCancelled(Exception):
 
 # Orçamento total de busca da revisão. O teto protege o timeout do
 # servidor no Render grátis; partidas curtas usam menos que o teto.
-ANALYSIS_TOTAL_BUDGET_SECONDS = 42.0
+# Latência (relato do Hugo via Gabriel): antes 0,6 s/posição x fator
+# 1,75 = 1,05 s/posição com teto de 42 s (partida de 40 lances =
+# 41 posições batia no teto; a espera passava de 20 s no celular).
+# Agora 0,4 x 1,75 = 0,70 s/posição com teto de 30 s (-33% por
+# posição, -29% no teto): 40 lances -> 28,7 s, 20 lances -> 14,7 s.
+# O corte é proporcional nas duas passadas (varredura MultiPV=5 fica
+# com 40% = 0,28 s/posição em média; refinamento MultiPV=8 segue
+# concentrado nas posições críticas, teto de 2,2 s/posição intacto),
+# então a qualidade cai pouco: quem perde tempo é a posição comum,
+# não a crítica. Env CAPYBARA_ANALYSIS_TOTAL_BUDGET_SECONDS ainda
+# pode ampliar o TETO em servidor maior (a fórmula por posição não
+# muda). Fórmula pública p/ o front estimar o ETA antes de pedir:
+#   eta = min(teto, max(2, (lances + 1) * 0,70))
+# (analysis_eta_seconds abaixo; o payload devolve os mesmos números
+# em 'analysis_eta'.)
+ANALYSIS_TOTAL_BUDGET_SECONDS = 30.0
+ANALYSIS_SECONDS_PER_POSITION = 0.4
+ANALYSIS_BUDGET_FACTOR = 1.75
+ANALYSIS_MIN_BUDGET_SECONDS = 2.0
+# Efetivo por posição (base x fator): 0,70 s — é este o número do ETA.
+ANALYSIS_BUDGET_SECONDS_PER_POSITION = round(
+    ANALYSIS_SECONDS_PER_POSITION * ANALYSIS_BUDGET_FACTOR, 6)  # 0,70 exato
 ANALYSIS_FIRST_PASS_SHARE = 0.40
 ANALYSIS_FIRST_PASS_MULTIPV = 5
 ANALYSIS_REFINEMENT_MULTIPV = 8
@@ -125,11 +146,50 @@ def analysis_budget_config() -> dict:
     return config
 
 
+def analysis_budget_for_positions(positions, seconds_per_position=None,
+                                  config=None) -> float:
+    """Orçamento (s) p/ `positions` posições: a fórmula única.
+
+    min(teto, max(piso, posições x base x fator)) — com os padrões,
+    min(30, max(2, posições x 0,70)). analyze_game e o ETA do front
+    leem daqui, sem cada um remontar a conta e divergir."""
+    if config is None:
+        config = analysis_budget_config()
+    base = _finite_positive(
+        ANALYSIS_SECONDS_PER_POSITION if seconds_per_position is None
+        else seconds_per_position, ANALYSIS_SECONDS_PER_POSITION)
+    try:
+        count = max(1, min(100_001, int(positions)))  # teto anti-overflow
+    except (TypeError, ValueError, OverflowError):
+        count = 1
+    return round(min(config['total_budget_seconds'],
+                     max(ANALYSIS_MIN_BUDGET_SECONDS,
+                         count * base * ANALYSIS_BUDGET_FACTOR)), 6)
+
+
+def analysis_eta_seconds(plies, config=None) -> float:
+    """ETA (s) da análise de uma partida com `plies` meios-lances.
+
+    Posições = lances + 1 (a inicial também é avaliada). É teto de
+    orçamento, não promessa de relógio: livro/repetição/terminal
+    gastam menos, então o tempo real costuma ficar abaixo."""
+    try:
+        count = max(0, int(plies))
+    except (TypeError, ValueError, OverflowError):
+        count = 0
+    return analysis_budget_for_positions(count + 1, config=config)
+
+
 def _budget_fingerprint(config=None) -> str:
     """Orçamento muda a precisão: cache de outro orçamento não serve."""
     if config is None:
         config = analysis_budget_config()
     material = '|'.join(f'{key}={config[key]}' for key in sorted(config))
+    # Base/fator da fórmula por posição também são orçamento: mudar
+    # 0,4/1,75 sem mudar o teto não pode servir cache do cálculo
+    # antigo (partida curta nem encosta no teto).
+    material += (f'|spp={ANALYSIS_SECONDS_PER_POSITION}'
+                 f'|factor={ANALYSIS_BUDGET_FACTOR}')
     return 'orcamento-' + hashlib.sha256(
         material.encode('utf-8')).hexdigest()[:16]
 
@@ -11878,7 +11938,7 @@ def game_accuracies_heuristic(moves_uci):
     return (overall_accuracy(entries[chess.WHITE]),
             overall_accuracy(entries[chess.BLACK]))
 
-def analyze_game(moves_uci, seconds_per_position=0.6, total_budget=None,
+def analyze_game(moves_uci, seconds_per_position=ANALYSIS_SECONDS_PER_POSITION, total_budget=None,
                  engine_factory=None, is_cancelled=None):
     """Analisa a partida inteira. Retorna dict pronto para JSON.
 
@@ -11933,10 +11993,10 @@ def analyze_game(moves_uci, seconds_per_position=0.6, total_budget=None,
     warm_opening_book()
     budget_config = analysis_budget_config()
     if total_budget is None:
-        seconds_per_position = _finite_positive(seconds_per_position, 0.6)
-        total_budget = min(
-            budget_config['total_budget_seconds'],
-            max(2.0, len(boards) * seconds_per_position * 1.75))
+        # Fórmula única (analysis_budget_for_positions): padrões =
+        # min(30, max(2, posições x 0,70)).
+        total_budget = analysis_budget_for_positions(
+            len(boards), seconds_per_position, budget_config)
     total_budget = _clamp(
         _finite_positive(total_budget, budget_config['total_budget_seconds']),
         1.0, budget_config['total_budget_seconds'])
@@ -12241,6 +12301,20 @@ def analyze_game(moves_uci, seconds_per_position=0.6, total_budget=None,
         'precision_version': PRECISION_VERSION,
         'seconds_per_position': round(total_search / max(1, len(boards)), 3),
         'analysis_budget_seconds': round(total_budget, 2),
+        # Fórmula do ETA p/ o front estimar a PRÓXIMA análise sem
+        # chutar: eta = min(max_budget_seconds,
+        #   max(min_budget_seconds,
+        #       (lances + 1) * budget_seconds_per_position)).
+        'analysis_eta': {
+            'positions': len(boards),
+            'budget_seconds_per_position': round(
+                ANALYSIS_BUDGET_SECONDS_PER_POSITION, 3),
+            'base_seconds_per_position': ANALYSIS_SECONDS_PER_POSITION,
+            'budget_factor': ANALYSIS_BUDGET_FACTOR,
+            'min_budget_seconds': ANALYSIS_MIN_BUDGET_SECONDS,
+            'max_budget_seconds': budget_config['total_budget_seconds'],
+            'estimated_budget_seconds': round(total_budget, 2),
+        },
     }
 
 

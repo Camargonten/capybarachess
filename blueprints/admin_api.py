@@ -71,6 +71,9 @@ _OVERVIEW_TTL_SECONDS = 12
 _overview_cache = {'expires': 0.0, 'data': None}
 _overview_lock = threading.Lock()
 _VALID_ROLES = {'owner', 'admin', 'support', 'readonly'}
+# Mesmos status do legado (blueprints/admin.py): a fila de Reportar
+# Bug e uma so, venha a triagem do /admin antigo ou do painel novo.
+_VALID_BUG_STATUSES = {'open', 'investigating', 'resolved', 'wontfix'}
 _SUPPORT_MAX_CAMARCOINS = 500
 _ADMIN_MAX_CAMARCOINS = 5000
 _ADMIN_MAX_PENTACOINS = 50
@@ -1266,7 +1269,7 @@ def _overview_compute() -> dict:
                 "SELECT COUNT(*) AS c FROM player_gifts WHERE CAST(status AS TEXT) = 'pending' "
                 "AND (CAST(expires_at AS TEXT) = '' OR CAST(expires_at AS TEXT) >= ?)",
                 (_iso_str(now),)).fetchone()['c']),
-            'open_bugs': _safe_int(conn.execute("SELECT COUNT(*) AS c FROM bug_reports WHERE CAST(status AS TEXT) IN ('open', 'investigating')").fetchone()['c']),
+            'open_bugs': _safe_int(conn.execute("SELECT COUNT(*) AS c FROM bug_reports WHERE LOWER(TRIM(COALESCE(NULLIF(CAST(status AS TEXT), ''), 'open'))) IN ('open', 'investigating')").fetchone()['c']),
         }
 
 
@@ -2198,6 +2201,175 @@ def admin_api_audit():
     has_next = len(rows) > per_page
     return jsonify({'ok': True, 'logs': rows[:per_page], 'page': page,
                     'per_page': per_page, 'has_next': has_next})
+
+
+@admin_api_bp.route('/admin-api/bugs', methods=['GET'])
+@_admin_rate_limit(240)
+def admin_api_bugs():
+    """Lista relatos de Reportar Bug com filtro e paginacao, 200 com ok.
+
+    Acesso: painel assinado (HMAC), cargos owner, admin ou support
+    (readonly fora: relato traz texto livre do jogador). Filtros:
+    status (all/open/investigating/resolved/wontfix) e q/busca
+    (jogador, titulo ou descricao), no SQL antes do LIMIT, como no
+    legado. user_agent nao sai: dado do aparelho sem uso operacional.
+    """
+    ctx, err = _require_internal_api(allowed_roles={'owner', 'admin', 'support'})
+    if err:
+        return err
+    status_filter = (request.args.get('status') or 'all').strip().lower()
+    busca = (request.args.get('q') or request.args.get('busca') or '').strip()
+    if not (_query_text_ok(status_filter, 20) and _query_text_ok(busca, 100)):
+        return jsonify({'error': 'Dados inválidos.'}), 400
+    if status_filter != 'all' and status_filter not in _VALID_BUG_STATUSES:
+        return jsonify({'error': 'Status inválido.'}), 400
+    pag = _pagination(200, 200)
+    if pag is None:
+        return jsonify({'error': 'Dados inválidos.'}), 400
+    page, per_page, offset = pag
+    clauses, params = [], []
+    if status_filter != 'all':
+        # Linha legada com status vazio/NULL conta como 'open', igual
+        # ao contador open_bugs do overview e a lista do legado.
+        clauses.append(
+            "LOWER(COALESCE(NULLIF(CAST(status AS TEXT), ''), 'open')) = ?")
+        params.append(status_filter)
+    if busca:
+        # LIKE com escape: %/_ da busca sao texto, nao curinga.
+        like = '%' + busca.lower().replace('\\', '\\\\').replace(
+            '%', '\\%').replace('_', '\\_') + '%'
+        clauses.append(
+            "(LOWER(CAST(title AS TEXT)) LIKE ? ESCAPE '\\' "
+            "OR LOWER(CAST(description AS TEXT)) LIKE ? ESCAPE '\\' "
+            "OR LOWER(CAST(username AS TEXT)) LIKE ? ESCAPE '\\')")
+        params.extend([like, like, like])
+    where = (' WHERE ' + ' AND '.join(clauses)) if clauses else ''
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT id, username, category, severity, title, description, "  # nosec B608
+            "page_context, app_version, status, admin_notes, resolved_by, "
+            "created_at, updated_at FROM bug_reports" + where +
+            " ORDER BY id DESC LIMIT ? OFFSET ?",
+            params + [per_page + 1, offset]).fetchall()
+        total = _safe_int(conn.execute(
+            "SELECT COUNT(*) AS c FROM bug_reports" + where,  # nosec B608
+            params).fetchone()['c'])
+    has_next = len(rows) > per_page
+    bugs = [{
+        'id': _safe_int(r['id']),
+        'username': _as_text(r['username']),
+        'category': (_as_text(r['category']) or 'bug').lower(),
+        'severity': (_as_text(r['severity']) or 'medium').lower(),
+        'title': _as_text(r['title']),
+        'description': _as_text(r['description']),
+        'page_context': _as_text(r['page_context']),
+        'app_version': _as_text(r['app_version']),
+        'status': (_as_text(r['status']).strip() or 'open').lower(),
+        'admin_notes': _as_text(r['admin_notes']),
+        'resolved_by': _as_text(r['resolved_by']),
+        'created_at': _as_text(r['created_at']),
+        'updated_at': _as_text(r['updated_at']),
+    } for r in rows[:per_page]]
+    return jsonify({'ok': True, 'bugs': bugs, 'total': total,
+                    'page': page, 'per_page': per_page,
+                    'has_next': has_next})
+
+
+@admin_api_bp.route('/admin-api/bugs/<int:bug_id>/status', methods=['POST'])
+@_admin_rate_limit(60)
+def admin_api_bug_status(bug_id: int):
+    """Atualiza status e notas de um relato, 200 com ok.
+
+    Acesso: painel assinado (HMAC), cargos owner, admin ou support.
+    Mesma validacao/auditoria do legado (admin.py), com o operador
+    do ctx assinado e idempotencia: repetir a chamada nao duplica
+    a auditoria nem reaplica nota velha por cima de triagem nova.
+    """
+    # Id fora do int64 nao existe: ligar no SQLite/Postgres era 500.
+    if bug_id > 9223372036854775807:
+        return jsonify({'error': 'Relatório não encontrado.'}), 404
+    ctx, err = _require_internal_api(allowed_roles={'owner', 'admin', 'support'})
+    if err:
+        return err
+    data = _json_object()
+    if data is None or _unknown_fields(data, {'status', 'admin_notes'}):
+        return jsonify({'error': 'Dados inválidos.'}), 400
+    new_status = (_strict_str(data.get('status'), 20) or '').lower()
+    if new_status not in _VALID_BUG_STATUSES:
+        return jsonify({'error': 'Status inválido.'}), 400
+    # admin_notes ausente (ou null) preserva a nota atual; presente
+    # precisa ser texto ate 1000, sem controle/bidi, com segredo
+    # colado redigido antes de gravar (regra do legado).
+    notes_present = 'admin_notes' in data and data.get('admin_notes') is not None
+    admin_notes = None
+    if notes_present:
+        raw_notes = data.get('admin_notes')
+        if not isinstance(raw_notes, str) or len(raw_notes.strip()) > 1000:
+            return jsonify({'error': 'Notas devem ser texto de até 1000 caracteres.'}), 400
+        admin_notes = raw_notes.replace('\r\n', '\n').replace('\r', '\n').strip()
+        if not _clean_text(admin_notes):
+            return jsonify({'error': 'Notas devem ser texto de até 1000 caracteres.'}), 400
+        admin_notes = _redact_secrets(admin_notes)
+    idem_key = ctx['idem_key']
+    endpoint = f"{ctx['operator']}:bug_status:{bug_id}"
+    with get_db() as conn:
+        _begin(conn, f'admin_idem:{endpoint}:{idem_key}',
+               f'admin_bug:{bug_id}',
+               f"admin_team:{ctx['operator'].casefold()}")
+        cached = _check_idempotency(conn, idem_key, endpoint,
+                                    _payload_hash(data))
+        if cached:
+            conn.rollback()
+            return cached
+        revoked = _revalidate_ctx(conn, ctx)
+        if revoked:
+            conn.rollback()
+            return revoked
+        existing = conn.execute(
+            'SELECT username, status, admin_notes FROM bug_reports WHERE id = ?',
+            (bug_id,)).fetchone()
+        if not existing:
+            conn.rollback()
+            return jsonify({'error': 'Relatório não encontrado.'}), 404
+        if admin_notes is None:
+            admin_notes = _as_text(existing['admin_notes'])
+        resolved_by = ctx['operator'] if new_status in ('resolved', 'wontfix') else ''
+        conn.execute(
+            """
+            UPDATE bug_reports
+            SET status = ?, admin_notes = ?, resolved_by = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+            (new_status, admin_notes, resolved_by, bug_id),
+        )
+        # Auditoria na mesma transacao, no formato do legado (detail
+        # com o numero do relato), com a chave de idempotencia.
+        conn.execute(
+            """
+            INSERT INTO admin_audit_log (
+                operator_name, action, target_user, detail,
+                before_val, after_val, reason, ip_address, idempotency_key
+            ) VALUES (?, 'bug_status', ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                _audit_text(ctx['operator'], 50),
+                _audit_text(_as_text(existing['username']), 80),
+                _audit_text(
+                    f"bug #{bug_id}: {_as_text(existing['status'])} -> {new_status}",
+                    500),
+                _audit_text(_as_text(existing['status']), 300),
+                _audit_text(new_status, 300),
+                _audit_text(admin_notes, 300),
+                _audit_text(ctx['ip'], 64),
+                _audit_text(idem_key, 120),
+            ),
+        )
+        payload = {'ok': True, 'id': bug_id, 'status': new_status,
+                   'resolved_by': resolved_by, 'admin_notes': admin_notes}
+        _save_idempotency(conn, idem_key, endpoint, payload, 200,
+                          _payload_hash(data))
+        conn.commit()
+    return jsonify(payload)
 
 
 @admin_api_bp.route('/admin-api/auth/verify', methods=['POST'])

@@ -117,8 +117,8 @@ check('Beta 165 (300#297)' in custom,
 # --- 3. 300#293: contagens ------------------------------------------
 check(css_nc.count('!important') == 21,
       '!important no beta.css: 67 -> 21 (re-travado ciclo 3: #bot-speech.hidden) (Beta 166)')
-check(len(re.findall(r'z-index\s*:', css_nc)) == 32,  # Beta 346: +1 #btn-menu-pos (Menu fixo pos-partida, --z-menu-pos 85)
-      'z-index no beta.css intacto (32, Beta 346: +1 Menu pos-partida; Ciclo 7: +1 .z-50; Ciclo 6: +1 overlay)')
+check(len(re.findall(r'z-index\s*:', css_nc)) == 34,  # Beta 347: +2 barras fixas/sticky; Beta 346: +1 #btn-menu-pos (Menu fixo pos-partida, --z-menu-pos 85)
+      'z-index no beta.css intacto (34, Beta 347: +1 Menu pos-partida; Ciclo 7: +1 .z-50; Ciclo 6: +1 overlay)')
 check(custom_nc.count('!important') == 0,
       'custom.css sem !important')
 # Nenhuma outra declaracao de position para os botoes de iniciar
@@ -333,7 +333,7 @@ check('piece-skin-' in fontes and "capybara-guide-' + (mood" in fontes_js,
       'prefixos dinamicos piece-skin-/capybara-guide- provam as vivas')
 
 # Seguranca intacta: nenhum JS/template alterado nesta frente.
-check(tpl.count('escapeHtml(') == 351, 'escapeHtml intacto (351, Beta 346 re-travado; antes 341/325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
+check(tpl.count('escapeHtml(') == 353, 'escapeHtml intacto (353, Beta 347: +2 desfazer amizade; antes 351 Beta 346 re-travado; antes 341/325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
 check(tpl.count('innerHTML') == 105, 'innerHTML auditado (105, Beta 346 re-travado; antes 101/99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
 
 print()

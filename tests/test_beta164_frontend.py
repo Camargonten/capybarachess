@@ -232,7 +232,7 @@ check('.board-piece[data-piece="P"], .board-piece[data-piece="p"] '
       'translate base fica (zero da meme anula ele, nao e no-op)')
 
 # Seguranca intacta: nenhum JS/template alterado nesta frente.
-check(tpl.count('escapeHtml(') == 351, 'escapeHtml intacto (351, Beta 346 re-travado; antes 341/325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
+check(tpl.count('escapeHtml(') == 353, 'escapeHtml intacto (353, Beta 347: +2 desfazer amizade; antes 351 Beta 346 re-travado; antes 341/325, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 6: -2 vazios ilustrados sem escape duplicado, tudo escapado)')
 check(tpl.count('innerHTML') == 105, 'innerHTML auditado (105, Beta 346 re-travado; antes 101/99, Ciclo 13: +2 placeholder secao adiada; re-travado ciclo 7: +2 limpezas vazias DM/cache; ciclo 6: +1 emptyStateNode)')
 
 # Integracao Beta 164 (300#11): consentimento de outro ritmo na tela,

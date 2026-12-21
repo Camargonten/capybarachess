@@ -33,7 +33,8 @@
   --z-board-dragging: 8;     /* peca arrastada, acima das demais */
   --z-start-actions: 15;     /* botoes de iniciar no celular */
   --z-analysis-arrows: 20;   /* setas de estudos/gambitos */
-  --z-replay-arrow: 30;      /* seta do replay (style inline) */
+  --z-replay-arrow: 30;
+  --z-section-bar: 30;       /* barra de acao grudada (Beta 347) */      /* seta do replay (style inline) */
   --z-replay-badge: 31;      /* selo do replay (style inline) */
   --z-picker-menu: 40;       /* menus de tempo/cor abertos */
   --z-replay-bars: 45;       /* barras fixas da revisao */
@@ -1504,36 +1505,36 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
 .frame-wrap::after { content: ""; position: absolute; inset: -7%;
   pointer-events: none; z-index: var(--z-local-raised); }
 .frame-wrap > img { border-radius: 9999px; }
-.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta346') center / contain no-repeat; }
-.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta347') center / contain no-repeat; }
 /* Ciclo 8 (arte): Festa Junina — bandeirinhas, milho e fogueira. */
 .frame-frame_junina { box-shadow: 0 0 16px 5px rgba(245,158,11,.55); }
-.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta347') center / contain no-repeat; }
 /* Ciclo 9 (arte): Sakura — galho de cerejeira e ponte vermelha. */
 .frame-frame_sakura { box-shadow: 0 0 16px 5px rgba(244,114,182,.5); }
-.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta346') center / contain no-repeat; }
+.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta347') center / contain no-repeat; }
 
 /* Ciclo 6: painel de adesivos da guerra em overlay acima do
    input (nao empurra o input no celular). */
@@ -2209,3 +2210,33 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
   /* Proximo titulo compacto: meia coluna, grade flui ao lado. */
   .rd-next-title { grid-column: auto; }
 }
+
+/* Beta 347 (relato do Hugo): metodo "acao junto do conteudo".
+   1) Analise: navegacao logo abaixo do tabuleiro (DOM), 52px.
+   2) Empate/voltar lance: barras urgentes fixas na base no celular,
+      acima dos controles em jogo, como a barra de timeout. */
+@media (max-width: 767px) {
+  #draw-offer-bar:not(.hidden), #takeback-request-bar:not(.hidden) {
+    position: fixed; left: 8px; right: 8px;
+    bottom: calc(160px + env(safe-area-inset-bottom, 0px));
+    z-index: var(--z-game-controls);
+    background: rgba(13, 22, 18, .97);
+    border-radius: 16px; padding: 12px;
+    box-shadow: 0 -8px 28px rgba(0,0,0,.55);
+  }
+  /* Beta 347: empate E voltar-lance ao mesmo tempo empilham, sem cobrir */
+  body:has(#draw-offer-bar:not(.hidden)) #takeback-request-bar:not(.hidden) {
+    bottom: calc(252px + env(safe-area-inset-bottom, 0px));
+  }
+}
+/* Barra de acao da secao (Missoes/Conquistas/Config/Ranking):
+   gruda no topo ao rolar, sem cobrir conteudo (nasce no fluxo). */
+.section-action-bar {
+  position: sticky; top: 8px; z-index: var(--z-section-bar);
+  background: rgba(15, 23, 42, .97);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  border: 1px solid rgba(51, 65, 85, .9); border-radius: 14px;
+  padding: 8px; margin-bottom: 10px;
+}
+.section-jump-chip { min-height: 44px; }
+#missions-daily-title, #missions-main-title, #missions-done-section { scroll-margin-top: 140px; }

@@ -59,7 +59,12 @@ OFFICIAL_BOTS = (
     # seguem bots jogaveis, mas SEM selo/premiacao (RF/MD removidos
     # de vez; era resto pela metade). Selo vazio = partida sem
     # bot_seal, sem titulo, sem progresso de selo.
-    (12, 'Rafachess', 1900, ''), (13, 'Mendes, rei deles', 1967, ''),
+    # Rafachess 1900 -> 2300 (pedido do Gabriel): mesma faixa do
+    # Pedro (6) e da Molina Veloz (bonus classico). A forca deriva
+    # deste rating (core/engine.py: UCI_Elo = rating, tier/tempo de
+    # pensamento pelo rating), entao sobe a forca de verdade, nao
+    # so o numero exibido. Continua SEM selo/premiacao RF.
+    (12, 'Rafachess', 2300, ''), (13, 'Mendes, rei deles', 1967, ''),
 )
 OFFICIAL_BOT_NAMES = {number: name for number, name, _r, _s in OFFICIAL_BOTS}
 OFFICIAL_BOT_RATINGS = {number: rating for number, _n, rating, _s in OFFICIAL_BOTS}

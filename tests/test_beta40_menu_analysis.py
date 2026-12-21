@@ -16,7 +16,7 @@ analysis = read('core', 'analysis.py')
 # Beta 73: orçamento adaptativo em duas passadas substitui o tempo fixo
 # por posição da Beta 40; a intenção (análise forte + cache invalidado
 # + teoria fora da média) continua conferida aqui.
-check('ANALYSIS_TOTAL_BUDGET_SECONDS = 42.0' in analysis, 'orçamento total fechado')
+check('ANALYSIS_TOTAL_BUDGET_SECONDS = 30.0' in analysis, 'orçamento total fechado')
 check('ANALYSIS_FIRST_PASS_MULTIPV = 5' in analysis, 'MultiPV=5 na varredura')
 check('ANALYSIS_REFINEMENT_MULTIPV = 8' in analysis, 'MultiPV=8 no refinamento')
 check('PRECISION_VERSION = 88' in analysis, 'cache antigo invalidado')  # Beta 219: precisao nova

@@ -23,7 +23,7 @@ from core.config import (
     BASE_DIR, APP_DEBUG, APP_NAME, APP_VERSION, PORT, SECRET_KEY, COOKIE_SECURE,
     GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET,
     SESSION_COOKIE_NAME, SESSION_LIFETIME_DAYS,  # Mescla Beta 344: ADMIN_USERS sem uso (reservados via staff_reserved_names)
-    TRUST_PROXY, ALLOWED_HOSTS, SECRET_KEY_FALLBACKS  # Beta 136 (500#39/#40/#86)
+    TRUST_PROXY, ALLOWED_HOSTS, SECRET_KEY_FALLBACKS, ENGINE_WARMUP  # Beta 136 (500#39/#40/#86)
 )
 from core.auth_sessions import (
     authenticate_remember_token_with_version, clear_remember_cookie, establish_authenticated_session,
@@ -34,6 +34,7 @@ from core.metrics import record_burst_event  # Beta 152 (500#77): metrica/alerta
 from core.security import _ISO_REGIONS, PasswordHashBusy, apply_security_headers, confusable_skeleton, country_from_accept_language, csrf_guard, get_csrf_token, google_sub_sane, hash_password, is_reserved_name, limiter, rate_limit, same_origin_guard, username_fold  # Beta 135: semaforo do scrypt (500#22); Beta 137: is_reserved_name único (300#152)
 from core.bot_identity import classic_bot_country
 from core.engine import warm_engine_pool  # Beta 141 (500#355)
+from core.opening_book import warm_opening_book
 from core.constants import CLASSIC_BONUS_BOTS, NEW_ACCOUNT_COINS, NEW_ACCOUNT_RATING, mark_new_account_welcome  # Beta 137 (300#153): conta nova numa fonte só
 from blueprints.auth import auth_bp, record_terms_acceptance, staff_reserved_names  # Beta 163 (500#67): aceite tambem no Google; Integracao 1 (B1): dono/equipe reservados no nick gerado
 from blueprints.game import game_bp
@@ -96,7 +97,7 @@ PUBLIC_ENDPOINTS = {
     "admin_api.admin_api_players", "admin_api.admin_api_player_detail",
     "admin_api.admin_api_ban_player", "admin_api.admin_api_unban_player",
     "admin_api.admin_api_send_gift", "admin_api.admin_api_gifts_list",
-    "admin_api.admin_api_cancel_gift", "admin_api.admin_api_resend_gift", "admin_api.admin_api_audit",
+    "admin_api.admin_api_cancel_gift", "admin_api.admin_api_resend_gift", "admin_api.admin_api_audit", "admin_api.admin_api_bugs", "admin_api.admin_api_bug_status",
     "admin_api.admin_api_team", "admin_api.admin_api_auth_verify", "admin_api.admin_api_auth_status", "admin_api.admin_api_team_status",
     "auth.register", "auth.login", "auth.logout", "auth.auth_me", "auth.auth_config", "auth.recovery_reset",
     "google_login", "google_callback",
@@ -1024,7 +1025,19 @@ def create_app():
         # Beta 137 (500#71): metodo "google" (libera vinculo futuro).
         return establish_authenticated_session(username, redirect("/"), fresh_authentication=True, auth_method="google")
 
+    # Aquecimento no boot, junto: motor e livro de aberturas, so em
+    # producao (ENGINE_WARMUP, mesma flag do motor; teste/dev seguem
+    # preguicosos). Sem isso a 1a analise pos-deploy pagava a
+    # abertura do Stockfish + a leitura/validacao do livro (~1,5 s
+    # medidos nesta CPU) na espera do jogador. Falha de qualquer um
+    # so loga/segue vazio: boot nunca cai por aquecimento, o
+    # primeiro uso tenta pelo caminho normal.
     warm_engine_pool()  # Beta 141 (500#355): 1 motor quente so em producao; falha so loga
+    if ENGINE_WARMUP:
+        try:
+            warm_opening_book()
+        except Exception:
+            logger.warning("Aquecimento do livro de aberturas falhou; primeira analise tenta de novo.", exc_info=True)
     return app
 
 app = create_app()

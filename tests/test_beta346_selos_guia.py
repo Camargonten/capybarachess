@@ -29,14 +29,26 @@ from core.constants import (  # noqa: E402
     BOT_NUMBER_BY_SEAL, BOT_SEALS, GUIDE_BOT_NUMBER, GUIDE_NAME,
     GUIDE_RATING, GUIDE_SEAL, OFFICIAL_BOTS, REMOVED_BOT_SEALS)
 from core.diplomas import DIPLOMAS  # noqa: E402
+from core.engine import (  # noqa: E402
+    bot_strength_parameters, get_bot_strength_profile)
 
 # 1) Selos MD/RF fora da fonte única; bots 12/13 jogáveis sem selo
 check('MD' not in BOT_SEALS and 'RF' not in BOT_SEALS, 'MD/RF fora de BOT_SEALS')
 check(len(BOT_SEALS) == 11, f'11 selos restantes ({len(BOT_SEALS)})')
 check(REMOVED_BOT_SEALS == {'MD', 'RF'}, 'REMOVED_BOT_SEALS = MD/RF')
 bots = {n: (name, rating, seal) for n, name, rating, seal in OFFICIAL_BOTS}
-check(bots[12] == ('Rafachess', 1900, ''), 'Rafachess jogável sem selo')
+check(bots[12] == ('Rafachess', 2300, ''),
+      'Rafachess 2300 (pedido do Gabriel) jogável sem selo')
 check(bots[13] == ('Mendes, rei deles', 1967, ''), 'Mendes jogável sem selo')
+# 2300 de verdade, nao so exibido: UCI_Elo e tier/tempo derivam do
+# rating da fonte unica (era UCI_Elo 1900, tier 1850/1767 ms).
+_params = bot_strength_parameters(bots[12][1])
+_profile = get_bot_strength_profile(bots[12][1])
+check(_params['mode'] == 'uci_elo' and _params['uci_elo'] == 2300
+      and _params['blunder_chance'] == 0.0,
+      f"Rafachess joga em UCI_Elo 2300 ({_params})")
+check(_profile == {'level': 13, 'rating': 2300, 'think_time_ms': 2300},
+      f"Rafachess tier 2300/2300 ms ({_profile})")
 check(all(s not in BOT_NUMBER_BY_SEAL for s in ('MD', 'RF')),
       'MD/RF sem número de bot')
 check(dict(DIPLOMAS and [(d[0], d[2]) for d in DIPLOMAS])['seals_all'] == 11,

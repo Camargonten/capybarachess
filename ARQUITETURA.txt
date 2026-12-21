@@ -2,8 +2,8 @@ CAPYBARA — ARQUITETURA (JOGO + PAINEL)
 ====================================
 
 Versões desta arquitetura:
-- Jogo:   Capybara Chess 0.9.0-beta.346
-- Painel: Capybara Admin Beta 347
+- Jogo:   Capybara Chess 0.9.0-beta.347
+- Painel: Capybara Admin Beta 348
 
 Este arquivo é igual nos dois projetos de propósito. Ele explica, em
 linguagem simples, como o jogo e o painel funcionam juntos.
@@ -11,7 +11,7 @@ linguagem simples, como o jogo e o painel funcionam juntos.
 REGRA MAIS IMPORTANTE DESTA VERSÃO
 ----------------------------------
 O jogo e o painel novos precisam subir JUNTOS, na mesma janela:
-Admin Beta 347 + Chess Beta 346 (deploy conjunto, seção 7).
+Admin Beta 348 + Chess Beta 347 (deploy conjunto, seção 7).
 
 Nesta versão, o painel assina cada chamada para o jogo. A versão antiga
 de um lado não conversa com a versão nova do outro. Se só um lado for
@@ -455,7 +455,7 @@ Resumo do que precisa bater nos dois lados:
 
 Como a chamada agora é assinada, jogo e painel novos só conversam
 entre si. Versão antiga de um lado não fala com a versão nova do outro.
-Então o deploy é conjunto — Admin Beta 347 + Chess Beta 346, na mesma
+Então o deploy é conjunto — Admin Beta 348 + Chess Beta 347, na mesma
 janela — nesta ordem:
 
   1. Configurar as variáveis de ambiente dos dois lados (seção 6),
@@ -471,7 +471,7 @@ janela — nesta ordem:
      Durante essa janela é esperado o painel falhar até os dois lados
      estarem na versão nova. Isso não é erro: é a troca acontecendo.
   3. Conferir o /health dos dois (jogo e painel) e confirmar a
-     versão nova nos dois: jogo 0.9.0-beta.346, painel Beta 347. Atenção ao que cada um prova:
+     versão nova nos dois: jogo 0.9.0-beta.347, painel Beta 348. Atenção ao que cada um prova:
      - /health do JOGO testa o banco: se o banco não responde, ele
        devolve erro (503). É vida + banco.
      - /health do PAINEL é só vida do processo + versão: ele
@@ -487,14 +487,14 @@ janela — nesta ordem:
 
 Renumeração e cache da tela do painel
   Os arquivos da tela do painel (portal.css e portal.js) são
-  chamados com um "?v=" no endereço (hoje ?v=347 no painel e
-  ?v=beta346 no jogo, com CACHE_NAME do service worker junto) e o navegador
+  chamados com um "?v=" no endereço (hoje ?v=348 no painel e
+  ?v=beta347 no jogo, com CACHE_NAME do service worker junto) e o navegador
   pode guardar esses arquivos por 1 hora. Sempre que a tela mudar
   — e sempre que a versão for renumerada — esse "?v=" precisa
   mudar junto, senão o navegador pode rodar a tela nova com o
   arquivo velho guardado. Conferir isso faz parte do deploy.
 
-  Checklist da próxima renumeração (painel 348 + jogo 347, quando
+  Checklist da próxima renumeração (painel 349 + jogo 348, quando
   o Gabriel mandar): trocar
   juntos, nos dois projetos, (1) a versão que o /health responde
   e as constantes de versão do código; (2) este arquivo
@@ -665,3 +665,18 @@ so humano/PvP); ausencia do jogador nao conta contra o bot
 cobrado em /move, resgate, restore e criacao, incremento so
 sem estourar e mate no estouro e timeout. Mostrador nunca
 0:00 active na vez do bot. Ver tests/test_beta346_relogio.py.
+
+Beta 347 (jogo) + Admin Beta 348 (painel): navegacao da analise
+logo abaixo do tabuleiro (passar lances sem rolar), barra de
+acao grudada em Missoes/Conquistas, empate/voltar-lance fixos
+no celular, DM abre na conversa, analise mais rapida (teto
+30s, 0,70s/posicao, ETA no botao, sair do navegador nao
+cancela e o cache espera), Rafachess 2300 de verdade (sem
+selo RF), desfazer amizade na tela e correcoes de bugs
+provados. Painel ganhou a aba Bugs: relatorios do Reportar
+Bug do jogo aparecem com jogador, texto, data e status
+(GET /admin-api/bugs + POST /admin-api/bugs/<id>/status,
+so dono/admin/suporte). Numeracao e cache (?v=beta347 +
+CACHE_NAME v347 no jogo; ?v=348 no painel) subiram juntos.
+Compra com dinheiro real segue desligada; painel segue so
+local.

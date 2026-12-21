@@ -88,7 +88,7 @@ GAME_BOT_MOVE_RATE_LIMIT = 30  # lances do bot pedidos por janela
 # (analise de partida/posicao e dica), somando TODAS as contas: o teto
 # por conta nao impedia alts de saturarem os slots e deixarem a
 # partida contra bot sem motor. Unidades por minuto de processo:
-# partida inteira (ate ~42 s de motor) paga 20, posicao ~1 s paga 3,
+# partida inteira (ate ~30 s de motor) paga 20, posicao ~1 s paga 3,
 # dica paga 2; teto 120 = no maximo 6 analises inteiras/min no
 # agregado. Cache nao paga (so calculo novo consome). Lance do bot em
 # partida NAO entra: jogar e o produto, analise/dica e opcional.
@@ -315,7 +315,7 @@ GAME_BOT_BONUS_MIN_NUMBER = 701  # primeiro bot bonus do catalogo
 # O restore aceita no maximo 600 lances guardados pelo navegador;
 # ate 2 meios-lances e abertura publica (teoria), acima disso
 # vale a guarda anti-oraculo. A trava de analise espera no
-# maximo 50 s (o orcamento total e 42 s) antes do 503 tratavel.
+# maximo 50 s (o orcamento total e 30 s) antes do 503 tratavel.
 GAME_RESTORE_MAX_HISTORY_ITEMS = 600  # lances maximos aceitos no restore
 GAME_RESTORE_PUBLIC_THEORY_MAX_PLIES = 2  # ate aqui e teoria publica no restore
 GAME_ANALYSIS_LOCK_TIMEOUT_SECONDS = 50.0  # espera maxima da trava de analise
@@ -7055,7 +7055,7 @@ _analysis_locks_guard = threading.Lock()
 # por partida (o cálculo é um por partida, sob _analysis_locks).
 # O endpoint /analysis/cancel sinaliza o evento e analyze_game sai
 # na próxima posição, liberando trava+slot na hora em vez de segurar
-# a vaga global até o fim do orçamento (~42 s) com o cliente já fora.
+# a vaga global até o fim do orçamento (~30 s) com o cliente já fora.
 # Protegido pelo mesmo _analysis_locks_guard (registro pequeno, O(1)).
 _analysis_cancels = {}
 
@@ -7092,7 +7092,7 @@ def _acquire_analysis_lock(game_id: str, timeout: float = GAME_ANALYSIS_LOCK_TIM
     """Beta 107 (300#59): a trava de análise tinha espera infinita — N
     pedidos da mesma partida enfileiravam sem prazo e o gunicorn matava a
     requisição aos 60 s sem resposta. Agora espera no máximo 50 s (o
-    orçamento total da análise é 42 s, então quem esperou quase sempre
+    orçamento total da análise é 30 s, então quem esperou quase sempre
     reaproveita o cache ao entrar); se estourar, devolve None e o
     chamador responde 503 para tentar de novo, sem travar a tela."""
     with _analysis_locks_guard:

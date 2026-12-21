@@ -116,10 +116,18 @@ try:
     for name in env_names:
         os.environ.pop(name, None)
     default = analysis_budget_config()
-    check(default['total_budget_seconds'] == 42.0
+    # Latência (Hugo/Gabriel): teto 42 -> 30 s e 1,05 -> 0,70
+    # s/posição (0,4 x 1,75); pin antigo atualizado de propósito.
+    check(default['total_budget_seconds'] == 30.0
           and default['first_pass_multipv'] == 5
           and default['refinement_multipv'] == 8,
-          'sem env, orçamento padrão de sempre')
+          'sem env, orçamento padrão novo (teto 30 s)')
+    check(analysis.ANALYSIS_BUDGET_SECONDS_PER_POSITION == 0.7
+          and abs(analysis.analysis_eta_seconds(40) - 28.7) < 1e-9
+          and abs(analysis.analysis_eta_seconds(20) - 14.7) < 1e-9
+          and analysis.analysis_eta_seconds(80) == 30.0
+          and analysis.analysis_eta_seconds(0) == 2.0,
+          'ETA: min(30, max(2, (lances+1) x 0,70))')
     legacy_cache = {key: value for key, value in
                     analysis_cache_versions().items()
                     if key != 'budget_version'}

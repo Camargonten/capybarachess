@@ -75,6 +75,7 @@ CAMADAS = {
     '--z-focus-exit': 70, '--z-notifications': 70, '--z-guide': 80,
     '--z-study-promotion': 80, '--z-guide-character': 82,
     '--z-guide-panel': 83, '--z-menu-pos': 85,  # Beta 346: Menu pos-partida
+    '--z-section-bar': 30,  # Beta 347: barra de acao grudada
     '--z-ui-toasts': 90, '--z-ui-dialog': 95,
     '--z-boot': 9999,
     '--z-return-menu': 3,  # Beta 294
@@ -100,7 +101,7 @@ for nome, fonte in (('capybara-beta.css', css),
     check(not literais, 'sem z-index literal em ' + nome)
 usos = re.findall(r'z-index\s*:\s*var\((--z-[a-z-]+)\)(\s*!important)?',
                   css + custom + tpl)
-check(len(usos) == 44, '44 usos tokenizados (Ciclo 7: faixa; Ciclo 6: overlay moldura) (Beta 298: faixa do link) (Beta 321: folha/timeout tokenizados) (Ciclo 5: modal de banimento) (Beta 346: Menu pos-partida)')  # Beta 186: setas fundidas (300#292)
+check(len(usos) == 46, '46 usos tokenizados (Beta 347: +2 barras/sticky) (antes 44: (Ciclo 7: faixa; Ciclo 6: overlay moldura) (Beta 298: faixa do link) (Beta 321: folha/timeout tokenizados) (Ciclo 5: modal de banimento) (Beta 346: Menu pos-partida)')  # Beta 186: setas fundidas (300#292)
 check(all(nome in CAMADAS for nome, _ in usos),
       'todo uso aponta para camada definida')
 check(sum(1 for _, imp in usos if imp) == 1,
@@ -190,6 +191,8 @@ ESPERADO = [
     ('beta', '@media (max-width: 1023px) :: #timeout-back-bar:not(.hidden)', 54, False),  # Beta 321: saida do timeout fixa
     ('beta', '.frame-wrap::after', 2, False),  # Ciclo 6 overlay
     ('beta', '.z-50', 50, False),  # Ciclo 7 faixa sessao
+    ('beta', '@media (max-width: 767px) :: #draw-offer-bar:not(.hidden), #takeback-request-bar:not(.hidden)', 54, False),  # Beta 347 barras fixas
+    ('beta', '.section-action-bar', 30, False),  # Beta 347 barra grudada
     ('inline', '#boot-loading', 9999, False),
     ('inline', '#connection-toast', 58, False),
     ('inline', '#ui-toast-stack', 90, False),
@@ -204,7 +207,7 @@ ESPERADO = [
 obtido = mapa()
 check(obtido == ESPERADO,
       'mapa seletor->z-index resolvido identico ao de antes '
-      '(42 entradas, Ciclo 7: +faixa; Ciclo 6: +overlay; Beta 346: +Menu pos)%s'
+      '(44 entradas, Beta 347: +barras/sticky; antes 42, Ciclo 7: +faixa; Ciclo 6: +overlay; Beta 346: +Menu pos)%s'
       % ('' if obtido == ESPERADO else
          ' difere: %r' % ([(a, b) for a, b in zip(obtido, ESPERADO)
                            if a != b],)))

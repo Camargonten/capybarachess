@@ -83,7 +83,7 @@ check(ranked_status_fn.count("UPDATE ranked_queue SET heartbeat_at") == 1,
 check('_last_queue_cleanup' in db_py, 'limpeza da fila com throttle de 1 min')
 # Beta 73: orçamento fechado em duas passadas substitui a divisão fixa
 # por posição da Beta 44; a intenção (análise longa cabe no tempo) segue.
-check('ANALYSIS_TOTAL_BUDGET_SECONDS = 42.0' in analysis_py
+check('ANALYSIS_TOTAL_BUDGET_SECONDS = 30.0' in analysis_py
       and '_refinement_allocations' in analysis_py,
       'análise longa cabe no orçamento de tempo')
 check('game_chat_created_idx' in db_py and 'auth_sessions_expires_idx' in db_py
