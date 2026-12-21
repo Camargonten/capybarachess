@@ -43,7 +43,7 @@ from flask import Blueprint, g, jsonify, request, session
 
 from core.auth_sessions import next_auth_version  # Integracao 1 (B9): auth_version saneada no ban
 from core.config import ADMIN_USERS, APP_NAME, APP_VERSION, USING_POSTGRES
-from core.constants import SHOP_ITEMS
+from core.constants import MISSION_ITEMS, SHOP_ITEMS
 from core.db import begin_scoped_transaction, get_db
 from core.pentacoin import PENTACOIN_ITEMS
 from core.sanitize import as_text as _as_text  # BLOB legado nos scans de equipe
@@ -1890,11 +1890,11 @@ def admin_api_send_gift(username: str):
         if role == 'admin' and amount > _ADMIN_MAX_PENTACOINS:
             return jsonify({'error': f'Acima de {_ADMIN_MAX_PENTACOINS} Pentacoins exige aprovação do Dono.'}), 403
     else:
-        if item_id not in SHOP_ITEMS and item_id not in PENTACOIN_ITEMS:
+        if item_id not in SHOP_ITEMS and item_id not in PENTACOIN_ITEMS and item_id not in MISSION_ITEMS:
             return jsonify({'error': 'Item não encontrado no catálogo.'}), 400
         if role == 'support':
             return jsonify({'error': 'Suporte não pode enviar itens de catálogo.'}), 403
-        if role == 'admin' and item_id in PENTACOIN_ITEMS:
+        if role == 'admin' and (item_id in PENTACOIN_ITEMS or item_id in MISSION_ITEMS):
             return jsonify({'error': 'Item raro (Pentacoin) exige aprovação do Dono.'}), 403
         amount = 1
 
@@ -2054,14 +2054,14 @@ def admin_api_resend_gift(gift_id: int):
                 or (gtype == 'camarcoins' and amt > 1_000_000)
                 or (gtype == 'pentacoins' and amt > 100_000)
                 or (gtype == 'item' and (amt != 1
-                    or (iid not in SHOP_ITEMS and iid not in PENTACOIN_ITEMS)))):
+                    or (iid not in SHOP_ITEMS and iid not in PENTACOIN_ITEMS and iid not in MISSION_ITEMS)))):
             conn.rollback()
             return jsonify({'error': 'Presente inválido.'}), 409
         if role == 'support' and (gtype != 'camarcoins' or amt > _SUPPORT_MAX_CAMARCOINS):
             conn.rollback()
             return jsonify({'error': 'Cargo Suporte não tem permissão para reenviar este presente.'}), 403
         if role == 'admin':
-            if (gtype == 'camarcoins' and amt > _ADMIN_MAX_CAMARCOINS) or (gtype == 'pentacoins' and amt > _ADMIN_MAX_PENTACOINS) or (gtype == 'item' and iid in PENTACOIN_ITEMS):
+            if (gtype == 'camarcoins' and amt > _ADMIN_MAX_CAMARCOINS) or (gtype == 'pentacoins' and amt > _ADMIN_MAX_PENTACOINS) or (gtype == 'item' and (iid in PENTACOIN_ITEMS or iid in MISSION_ITEMS)):
                 conn.rollback()
                 return jsonify({'error': 'Reenvio deste presente exige aprovação do Dono.'}), 403
         # Reenvio conta contra o teto de HOJE junto com os outros presentes
@@ -2135,7 +2135,7 @@ def admin_api_cancel_gift(gift_id: int):
             iid = str(gift['item_id'] or '')
             if ((gtype == 'camarcoins' and amt > _ADMIN_MAX_CAMARCOINS)
                     or (gtype == 'pentacoins' and amt > _ADMIN_MAX_PENTACOINS)
-                    or (gtype == 'item' and iid in PENTACOIN_ITEMS)):
+                    or (gtype == 'item' and (iid in PENTACOIN_ITEMS or iid in MISSION_ITEMS))):
                 conn.rollback()
                 return jsonify({'error': 'Cancelar este presente exige aprovação do Dono.'}), 403
         res = conn.execute(
@@ -2602,7 +2602,8 @@ def player_gifts_claim(gift_id: int):
                 or (gtype == 'item' and (amount != 1 or not item_id
                     or len(item_id) > 80 or not _clean_text(item_id)
                     or (item_id not in SHOP_ITEMS
-                        and item_id not in PENTACOIN_ITEMS)))):
+                        and item_id not in PENTACOIN_ITEMS
+                        and item_id not in MISSION_ITEMS)))):
             conn.rollback()
             return jsonify({'error': 'Presente inválido. Fale com a administração.'}), 409
 
