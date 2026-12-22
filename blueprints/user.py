@@ -3648,7 +3648,7 @@ def list_missions():
                     "WHERE CAST(recipient AS TEXT) = ? "
                     "AND CAST(status AS TEXT) = 'pending' "
                     "AND (CAST(expires_at AS TEXT) = '' "
-                    "OR CAST(expires_at AS TEXT) >= strftime('%Y-%m-%d %H:%M:%S', 'now')) "
+                    "OR CAST(expires_at AS TEXT) >= datetime('now')) "
                     "UNION ALL "
                     "SELECT 'seals_unseen', CAST(COUNT(*) AS TEXT), "
                     "CAST(NULL AS TEXT), CAST(NULL AS TEXT), "

@@ -36,19 +36,19 @@ def read(*parts):
         return fh.read()
 
 
-# --- renumeracao 355/356 (checklist ARQUITETURA secao 7) ---
-check(APP_VERSION == '0.9.0-beta.355', f'APP_VERSION literal {APP_VERSION}')
-check(ASSET_V == 'beta355' and SW_V == 'v355', 'ASSET_V/SW_V derivados 355')
+# --- renumeracao 357/358 (checklist ARQUITETURA secao 7) ---
+check(APP_VERSION == '0.9.0-beta.357', f'APP_VERSION literal {APP_VERSION}')
+check(ASSET_V == 'beta357' and SW_V == 'v357', 'ASSET_V/SW_V derivados 357')
 sw = read('static', 'sw.js')
 check(f'capybara-beta-shell-{SW_V}' in sw, 'SW CACHE_NAME na mesma beta')
 tpl = read('templates', 'index.html', 'index.html')
 asset_betas = set(re.findall(r'\?v=beta(\d+)', tpl))
-check(asset_betas == {"355"}, f'assets todos beta355 ({asset_betas})')
+check(asset_betas == {"357"}, f'assets todos beta357 ({asset_betas})')
 for asset in ('capybara-studies.js', 'capybara-gambits.js',
               'capybara-puzzles.js', 'capybara-beta.css',
               'capybara-beta.js', 'js/tournament.js', 'js/immersao.js',
               'css/tournament.css', 'css/immersao.css'):
-    check(f'/static/{asset}?v=beta355' in tpl, f'{asset} ?v=beta355')
+    check(f'/static/{asset}?v=beta357' in tpl, f'{asset} ?v=beta357')
 for rel in [('static', 'capybara-beta.css'), ('static', 'capybara-beta.js'),
             ('static', 'capybara-kids.js'), ('static', 'sw.js'),
             ('templates', 'index.html', 'admin.html'),
@@ -57,29 +57,29 @@ for rel in [('static', 'capybara-beta.css'), ('static', 'capybara-beta.js'),
     check('?v=beta350' not in src and '?v=beta349' not in src,
           f'sem beta350/349 residual em {"/".join(rel)}')
 changelog = read('BETA_CHANGELOG.md')
-check('beta.355' in changelog.splitlines()[0]
-      and 'Admin Beta 356' in changelog.splitlines()[0],
-      'changelog no topo 355/356')
+check('beta.357' in changelog.splitlines()[0]
+      and 'Admin Beta 358' in changelog.splitlines()[0],
+      'changelog no topo 357/358')
 topo = changelog.split('\n# Capybara Chess Beta 0.9.0-beta.350')[0]
 for termo in ('Meu xadrez', 'folha Mais', 'Notação algébrica',
               '153 IDs / 171 entradas', 'mais barato ao mais caro'):
     check(termo in topo, f'changelog 351 anuncia: {termo}')
 arq = read('ARQUITETURA.txt')
-check('Admin Beta 356 + Chess Beta 355' in arq
-      and 'Beta 355 (jogo) + Admin Beta 356' in arq
-      and '?v=356 no painel' in arq and '?v=beta355' in arq,
-      'ARQUITETURA deploy/secao10/cache 355/356')
+check('Admin Beta 358 + Chess Beta 357' in arq
+      and 'Beta 357 (jogo) + Admin Beta 358' in arq
+      and '?v=358 no painel' in arq and '?v=beta357' in arq,
+      'ARQUITETURA deploy/secao10/cache 357/358')
 check('171 entradas' in arq and '153 IDs' in arq
       and 'Meu xadrez' in arq and 'barato ao mais caro' in arq,
       'ARQUITETURA catalogo/Meu xadrez/loja 351')
-check('Beta 355' in read('README.md') and '356' in read('README.md'),
-      'README jogo 355/356')
-check('Beta 355' in read('render.yaml')
-      and 'painel Beta 356' in read('render.yaml'),
-      'render.yaml 355/356')
-check('beta.355' in read('.env.example')
-      and 'Admin Beta 356' in read('.env.example'),
-      '.env.example jogo 355/356')
+check('Beta 357' in read('README.md') and '358' in read('README.md'),
+      'README jogo 357/358')
+check('Beta 357' in read('render.yaml')
+      and 'painel Beta 358' in read('render.yaml'),
+      'render.yaml 357/358')
+check('beta.357' in read('.env.example')
+      and 'Admin Beta 358' in read('.env.example'),
+      '.env.example jogo 357/358')
 
 # --- catalogo final 153 IDs / 171 entradas ---
 check(len(SHOP_ITEMS) == 104, f'SHOP_ITEMS 104 ({len(SHOP_ITEMS)})')
@@ -161,7 +161,7 @@ check('btn-back-tournament' in tpl and 'applyTournamentPayload' in tpl,
 check('tournament.js' in sw and 'immersao.js' in sw,
       'torneio/imersao no shell offline (SW)')
 
-# --- i18n: uniao 2343 igual nos 10 idiomas, sem faltar ---
+# --- i18n: uniao 2387 igual nos 10 idiomas, sem faltar ---
 LANGS = ('en', 'es', 'fr', 'ru', 'de', 'hi', 'zh', 'uk', 'tr', 'ar')
 unioes = {}
 for lang in LANGS:
@@ -170,8 +170,8 @@ for lang in LANGS:
         texto.split('window.__capybaraI18n.' + lang + '=', 1)[1]
         .rstrip().rstrip(';'))
     unioes[lang] = set().union(*[set(s) for s in dados.values()])
-check(all(len(u) == 2343 for u in unioes.values()),
-      'i18n uniao 2343 nos 10 idiomas '
+check(all(len(u) == 2387 for u in unioes.values()),
+      'i18n uniao 2387 nos 10 idiomas '
       f'({sorted({len(u) for u in unioes.values()})})')
 check(all(u == unioes['en'] for u in unioes.values()),
       'i18n sem frase faltando em nenhum idioma')
@@ -214,7 +214,7 @@ check(beta_js.count("navButton('nav',") == 5
 check('beta-more-badge' in beta_js and 'beta-more-missions-badge' in beta_js,
       'bolinha do Mais/Missoes intacta')
 for titulo in ('Problema do dia', 'Meta da semana', 'Sua constância',
-               'Resumo do Camargo', 'Torneio contra bots',
+               'Resumo do Super GM Camargo', 'Torneio contra bots',
                'Série melhor de 3 ou de 5', 'Partida sem relógio',
                'Dois jogadores, um aparelho', 'Cartão da posição',
                'Corrida de problemas: 3 minutos', 'Onde eu errei?',
@@ -598,14 +598,14 @@ if admin:
     def aread(*parts):
         with open(os.path.join(admin, *parts), encoding='utf-8') as fh:
             return fh.read()
-    check("APP_VERSION = 'Beta 356'" in aread('app.py'),
-          'painel APP_VERSION Beta 356')
+    check("APP_VERSION = 'Beta 358'" in aread('app.py'),
+          'painel APP_VERSION Beta 358')
     portal = aread('templates', 'admin_portal.html')
-    check(set(re.findall(r'\?v=(\d+)', portal)) == {'356'},
-          'painel assets todos ?v=356')
+    check(set(re.findall(r'\?v=(\d+)', portal)) == {'358'},
+          'painel assets todos ?v=358')
     check(aread('ARQUITETURA.txt') == arq, 'ARQUITETURA identico nos dois')
-    check('Beta 356' in aread('README.md').splitlines()[0],
-          'README painel 356')
+    check('Beta 358' in aread('README.md').splitlines()[0],
+          'README painel 358')
     readme_painel = aread('README.md')
     check('171 entradas/153 IDs' in readme_painel
           and 'Meu xadrez' in readme_painel

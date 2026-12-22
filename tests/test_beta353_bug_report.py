@@ -278,6 +278,7 @@ os.environ.setdefault('ADMIN_API_SECRET',
 os.environ.setdefault('ADMIN_OWNER_USER', 'Gabriel')
 from _csrf_client import install  # noqa: E402
 import xadrez  # noqa: E402
+from core.config import PRIVACY_VERSION, TERMS_VERSION
 from core.db import get_db  # noqa: E402
 from core.security import limiter  # noqa: E402
 
@@ -293,7 +294,7 @@ check(r.status_code == 401, f'sem login nao envia (regra atual) ({r.status_code}
 
 jogador = app.test_client()
 r = jogador.post('/register', json={
-    'username': 'jogador353', 'password': 'senha!353bug', 'birthdate': '1990-01-01', 'terms_accepted': True, 'privacy_accepted': True})
+    'username': 'jogador353', 'password': 'senha!353bug', 'birthdate': '1990-01-01', 'terms_accepted': True, 'terms_version': TERMS_VERSION, 'privacy_accepted': True, 'privacy_version': PRIVACY_VERSION})
 check(r.status_code == 200, f'cadastro do jogador ({r.status_code})')
 r = jogador.post('/bug-reports', json={
     'title': 'teste de bug', 'category': 'ui', 'severity': 'medium',
@@ -363,30 +364,30 @@ r = assinado('GET', '/admin-api/bugs?status=all&q=&page=1&per_page=200',
 check(r.status_code in (401, 403),
       f'readonly nao le relatos (permissao mantida) ({r.status_code})')
 
-# --- renumeracao 355/356 (checklist ARQUITETURA secao 7) ---
+# --- renumeracao 357/357 (checklist ARQUITETURA secao 7) ---
 import re as _re  # noqa: E402
-check("APP_VERSION = '0.9.0-beta.355'" in read('core', 'config.py'),
-      'APP_VERSION jogo 0.9.0-beta.355')
+check("APP_VERSION = '0.9.0-beta.357'" in read('core', 'config.py'),
+      'APP_VERSION jogo 0.9.0-beta.357')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v355' in sw, 'CACHE_NAME v355')
-check(set(_re.findall(r'\?v=beta(\d+)', tpl)) == {'355'},
-      'assets do template todos ?v=beta355')
-check('beta.355' in read('BETA_CHANGELOG.md').splitlines()[0]
-      and 'Admin Beta 356' in read('BETA_CHANGELOG.md').splitlines()[0],
-      'changelog no topo 355/356')
+check('capybara-beta-shell-v357' in sw, 'CACHE_NAME v357')
+check(set(_re.findall(r'\?v=beta(\d+)', tpl)) == {'357'},
+      'assets do template todos ?v=beta357')
+check('beta.357' in read('BETA_CHANGELOG.md').splitlines()[0]
+      and 'Admin Beta 358' in read('BETA_CHANGELOG.md').splitlines()[0],
+      'changelog no topo 357/357')
 arq = read('ARQUITETURA.txt')
-check('Admin Beta 356 + Chess Beta 355' in arq
-      and '?v=356 no painel' in arq and '?v=beta355' in arq
+check('Admin Beta 358 + Chess Beta 357' in arq
+      and '?v=358 no painel' in arq and '?v=beta357' in arq
       and '153 IDs' in arq,
-      'ARQUITETURA topo/secao7/secao10 355/356')
-check('Beta 355 (0.9.0-beta.355)' in read('README.md').splitlines()[0],
-      'README jogo 355')
-check('beta.355' in read('.env.example')
-      and 'Admin Beta 356' in read('.env.example'),
-      '.env.example jogo 355/356')
-check('Beta 355' in read('render.yaml')
-      and 'painel Beta 356' in read('render.yaml'),
-      'render.yaml 355/356')
+      'ARQUITETURA topo/secao7/secao10 357/357')
+check('Beta 357 (0.9.0-beta.357)' in read('README.md').splitlines()[0],
+      'README jogo 357')
+check('beta.357' in read('.env.example')
+      and 'Admin Beta 358' in read('.env.example'),
+      '.env.example jogo 357/357')
+check('Beta 357' in read('render.yaml')
+      and 'painel Beta 358' in read('render.yaml'),
+      'render.yaml 357/357')
 
 print()
 if errors:

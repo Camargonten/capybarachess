@@ -56,7 +56,7 @@ check(dict(DIPLOMAS and [(d[0], d[2]) for d in DIPLOMAS])['seals_all'] == 11,
 
 # 2) Guia é o Camargo (bot 10, 2850, SP), sem duplicar
 check((GUIDE_BOT_NUMBER, GUIDE_NAME, GUIDE_RATING, GUIDE_SEAL)
-      == (10, 'Camargo', 2850, 'SP'), 'guia = Camargo 2850 SP')
+      == (10, 'Super GM Camargo', 2850, 'SP'), 'guia = Super GM Camargo 2850 SP (Beta 357: nome completo)')
 check(bots[GUIDE_BOT_NUMBER][2] == GUIDE_SEAL, 'selo do guia é o do bot 10')
 
 tpl = read('templates', 'index.html', 'index.html')
@@ -68,22 +68,22 @@ check('data-trait="Carinho e força"' in tpl
       'traço de personalidade no lugar do selo')
 check('data-guide="1"' in tpl and 'Seu guia' in tpl,
       'etiqueta Seu guia no cartão do Camargo')
-check("SP: 'Super Grande Mestre (título interno do jogo): venceu o Camargo, seu guia.'" in tpl,
+check("SP: 'Super Grande Mestre (título interno do jogo): venceu o Super GM Camargo, seu guia.'" in tpl,
       'título SP = venceu o guia')
 check('venceu a Capivara Guia' not in tpl, 'sem título venceu a Capivara Guia')
 check('RF:' not in tpl.split('sealDescriptions')[1].split('};')[0]
       and 'MD:' not in tpl.split('sealDescriptions')[1].split('};')[0],
       'sealDescriptions sem RF/MD')
-check('Dica do Camargo (tecla H)' in tpl and 'Dica da Capivara Carinhosa' not in tpl,
+check('Dica do Super GM Camargo (tecla H)' in tpl and 'Dica da Capivara Carinhosa' not in tpl,
       'dica é do Camargo')
 check('Contra mim, sem dica.' in tpl, 'contra o Camargo sem dica (tela)')
-check('Eu sou o Camargo, seu guia aqui' in tpl
+check('Eu sou o Super GM Camargo, seu guia aqui' in tpl
       and 'bot de 2850 na grade de Bots' in tpl,
       'tutorial apresenta guia = bot 2850')
-check('Camargo, seu guia (e futuro desafio)' in tpl, 'assinatura do tutorial')
-check('id="guide-see-bot"' in tpl and 'Ver o Camargo nos Bots' in tpl,
-      'botão Ver o Camargo nos Bots')
-check('guide-identity' in tpl and 'Camargo · seu guia' in tpl,
+check('Super GM Camargo, seu guia (e futuro desafio)' in tpl, 'assinatura do tutorial')
+check('id="guide-see-bot"' in tpl and 'Ver o Super GM Camargo nos Bots' in tpl,
+      'botão Ver o Super GM Camargo nos Bots')
+check('guide-identity' in tpl and 'Super GM Camargo · seu guia' in tpl,
       'cabeçalho do guia com nome')
 
 # 3) Boneco nunca some: sem opacity 0 no posicionamento
@@ -97,7 +97,7 @@ check('#guide-capy.guide-compact' in css, 'CSS guide-compact')
 check('Capivara guia imersiva' not in css, 'CSS sem Capivara guia')
 beta_js = read('static', 'capybara-beta.js')
 check("data-guide-bot', '10'" in beta_js
-      and 'capybara-guide-name">Camargo' in beta_js,
+      and 'capybara-guide-name">Super GM Camargo' in beta_js,
       'fala imersiva com nome do Camargo')
 check('Contra mim, sem dica.' in read('blueprints', 'game.py'),
       'contra o Camargo sem dica (servidor)')
@@ -126,8 +126,8 @@ check([r[0] for r in conn.execute('SELECT item_key FROM user_showcase')]
 
 # 5) Frases novas nos 10 idiomas
 phrases = ['Guardião da lagoa', 'Carinho e força', 'Seu guia',
-           'Camargo · seu guia', 'Ver o Camargo nos Bots',
-           'Dica do Camargo (tecla H). Só em partidas de treino.',
+           'Super GM Camargo · seu guia', 'Ver o Super GM Camargo nos Bots',
+           'Dica do Super GM Camargo (tecla H). Só em partidas de treino.',
            'Contra mim, sem dica.']
 for lang in ('en', 'es', 'fr', 'ru', 'de', 'hi', 'zh', 'uk', 'tr', 'ar'):
     txt = read('static', 'i18n', f'{lang}.js')

@@ -478,7 +478,7 @@
 
   // --- Guia: Camargo de boina (Beta 290; antes era a capivara) ---
   function guideSvg() {
-    return '<img class="kids-guide-svg" src="/static/camargo-guide.svg?v=beta355" alt="" draggable="false">';
+    return '<img class="kids-guide-svg" src="/static/camargo-guide.svg?v=beta357" alt="" draggable="false">';
   }
   function candySvg() {
     return '<svg class="kids-candy" viewBox="0 0 48 48" aria-hidden="true">' +
@@ -657,7 +657,7 @@
 
   function guideBubble(text) {
     return '<div class="kids-guide-row">' + guideSvg() +
-      '<div class="kids-bubble" role="status" aria-live="polite"><strong class="kids-guide-name">Camargo</strong>' + text + '</div></div>';
+      '<div class="kids-bubble" role="status" aria-live="polite"><strong class="kids-guide-name">Super GM Camargo</strong>' + text + '</div></div>';
   }
 
   function renderMap() {

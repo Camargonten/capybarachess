@@ -141,6 +141,14 @@ def iter_package_files(root):
                 continue
             if is_forbidden(relpath):
                 continue
+            # Beta 356: ZIP aninhado sem extensao (arquivo '--help'
+            # de 6,6 MB entrou na 355) nao casa '*.zip'. Magic
+            # PK\x03\x04 em arquivo nao permitido = pacote aninhado.
+            if relpath.lower() not in ALLOWED_PATHS:
+                with open(abspath, 'rb') as fh:
+                    if fh.read(4) == b'PK\x03\x04':
+                        refused.append(relpath)
+                        continue
             found.append((abspath, f'{base}/{relpath}'))
     if refused:
         raise SystemExit(

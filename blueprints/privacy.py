@@ -137,14 +137,17 @@ def _guardian_gate(conn, state, data, force=False):
 
 
 def _accepts_ok(data):
-    """Clique real nos dois documentos, na versao vigente."""
+    """Clique real nos dois documentos, na versao vigente
+    DECLARADA (volta dos juizes 357: sem versao nao grava a
+    vigente em silencio — o cliente recarrega e aceita o texto
+    que leu)."""
     if data.get('terms_accepted') is not True \
             or data.get('privacy_accepted') is not True:
         return 'Aceite os Termos de Uso e a Política de Privacidade para continuar.'
-    if data.get('terms_version') not in (None, TERMS_VERSION) \
-            or data.get('privacy_version') not in (None,
-                                                   PRIVACY_VERSION):
-        return 'Os textos mudaram. Leia a versão atual e aceite.'
+    if data.get('terms_version') != TERMS_VERSION \
+            or data.get('privacy_version') != PRIVACY_VERSION:
+        return ('Os textos mudaram. Recarregue a página, leia a '
+                'versão atual e aceite.')
     return None
 
 
@@ -238,7 +241,14 @@ def legal_declare():
             if gate:
                 return gate
         if state['is_child'] and band != 'under_13':
-            if not data.get('birthdate'):
+            # Juiz 2: {} + age_band nao promove. Exige partes ou
+            # birthdate NAO VAZIOS (a validade ja veio de
+            # declared_band; age_band e ignorado).
+            _parts = data.get('birthdate_parts')
+            _has_parts = isinstance(_parts, dict) and any(
+                _parts.get(k) not in (None, '')
+                for k in ('day', 'month', 'year'))
+            if not data.get('birthdate') and not _has_parts:
                 return jsonify({'error': 'Informe a data de nascimento para confirmar a idade.'}), 400
         visibility = state['profile_visibility']
         if band == '13_17' and state['age_band'] == 'unknown':
@@ -309,7 +319,9 @@ def child_create():
         return jsonify({'error': 'Por segurança, entre novamente e crie a conta da criança em até 10 minutos.'}), 403
     data = _json_dict(request.get_json(silent=True))
     band, band_error = declared_band(data)
-    if band_error or band != 'under_13':
+    if band_error:
+        return jsonify({'error': band_error}), 400
+    if band != 'under_13':
         return jsonify({'error': 'Esta conta é para criança menor de 13 anos. Informe a data de nascimento dela.'}), 400
     if data.get('guardian_consent') is not True:
         return jsonify({'error': 'O responsável precisa autorizar a conta da criança e a sincronização do progresso Kids.'}), 400

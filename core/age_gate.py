@@ -179,23 +179,90 @@ def parse_birthdate(raw, today=None):
     return birth, age, band_for_age(age)
 
 
+# Beta 357 (UX da data): erro diz exatamente o que corrigir, sem
+# "ano invalido" generico do seletor nativo. Mesmas frases no front
+# (i18n nos 10 idiomas) e aqui, p/ cliente antigo tambem entender.
+def _birthdate_error(day, month, year, today=None):
+    today = today or date.today()
+    if day is None:
+        return 'Falta o dia de nascimento. Exemplo: 7.'
+    if month is None:
+        return 'Falta o mês de nascimento. Exemplo: 5 para maio.'
+    if year is None:
+        return 'Falta o ano de nascimento com 4 números. Exemplo: 1990.'
+    if not 1 <= day <= 31:
+        return 'O dia deve ser um número de 1 a 31.'
+    if not 1 <= month <= 12:
+        return 'O mês deve ser um número de 1 a 12.'
+    if year < today.year - 120 or year > today.year:
+        return ('Confira o ano de nascimento: use 4 números, '
+                'como 1990.')
+    try:
+        birth = date(year, month, day)
+    except ValueError:
+        return ('Essa data não existe no calendário. '
+                'Confira o dia e o mês.')
+    if birth > today:
+        return 'A data de nascimento não pode ser no futuro.'
+    age = age_on(birth, today)
+    if age is None or age < 3:
+        return ('Confira a data de nascimento: a idade '
+                'precisa ser de pelo menos 3 anos.')
+    return None
+
+
+def _part_int(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and re.fullmatch(r'\d{1,4}', value.strip()):
+        return int(value.strip())
+    return None
+
+
 def declared_band(data, today=None):
-    """Faixa declarada no corpo: birthdate manda; age_band e o
-    atalho sem data. Devolve (band, erro) — band None = nao
-    declarou nada (legado/compatibilidade)."""
+    """Faixa declarada no corpo: SO birthdate_parts (dia/mes/ano)
+    ou birthdate. Volta dos juizes 357: o atalho age_band sem data
+    foi removido — faixa sem data nao declara idade em endpoint
+    nenhum (cadastro, declaracao, conta de crianca, promocao).
+    Devolve (band, erro) — band None = nao declarou nada.
+    A data NAO e guardada: so a faixa."""
     if not isinstance(data, dict):
         return None, None
+    parts = data.get('birthdate_parts')
+    if isinstance(parts, dict) and any(
+            parts.get(k) not in (None, '')
+            for k in ('day', 'month', 'year')):
+        day = _part_int(parts.get('day'))
+        month = _part_int(parts.get('month'))
+        year = _part_int(parts.get('year'))
+        # Ano com menos de 4 numeros e digitacao parcial/ambigua
+        # (ex.: 90): pede os 4 numeros em vez de adivinhar o seculo.
+        raw_year = parts.get('year')
+        if isinstance(raw_year, str) and raw_year.strip() \
+                and len(raw_year.strip()) != 4:
+            year = None
+        error = _birthdate_error(day, month, year, today)
+        if error:
+            return None, error
+        return band_for_age(age_on(date(year, month, day), today)), None
     raw_birth = data.get('birthdate')
     if raw_birth not in (None, ''):
-        _birth, _age, band = parse_birthdate(raw_birth, today)
-        if band is None:
-            return None, 'Informe uma data de nascimento válida.'
-        return band, None
-    raw_band = data.get('age_band')
-    if raw_band not in (None, ''):
-        if raw_band not in AGE_BANDS or raw_band == 'unknown':
-            return None, 'Informe sua faixa de idade.'
-        return raw_band, None
+        match = re.fullmatch(r'(\d{4})-(\d{2})-(\d{2})',
+                             raw_birth.strip()) \
+            if isinstance(raw_birth, str) else None
+        if not match:
+            return None, ('Informe o dia, o mês e o ano de '
+                          'nascimento. Exemplo: 7, 5 e 1990.')
+        day, month, year = (int(match[3]), int(match[2]),
+                            int(match[1]))
+        error = _birthdate_error(day, month, year, today)
+        if error:
+            return None, error
+        return band_for_age(age_on(date(year, month, day), today)), None
+    # age_band sozinho e ignorado de proposito (juiz 2): sem data
+    # valida nao ha declaracao.
     return None, None
 
 

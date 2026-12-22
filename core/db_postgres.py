@@ -63,6 +63,7 @@ SERIAL_TABLES = {
     # presente/banimento/bug SEM RETURNING id e devolvia id nulo.
     'bug_reports', 'admin_audit_log', 'admin_users',
     'online_tournaments', 'online_tournament_fixtures',  # Beta 352
+    'bot_tournaments', 'bot_tournament_fixtures',  # Beta 356 (juiz 1)
     'player_bans', 'player_gifts', 'security_events', 'message_reports',
     'legal_acceptances', 'guardian_consents',  # rodada 354/355
     'moderation_reports', 'moderation_sanctions', 'moderation_appeals',
@@ -173,8 +174,20 @@ def _safe_ts(column):
 
 
 _TABLE_INFO = re.compile(r"^\s*PRAGMA\s+table_info\(\s*(\w+)\s*\)\s*;?\s*$", re.IGNORECASE)
+# Beta 356: o padrao antigo so cobria "SELECT 1 ... AND name='x'".
+# A forma "SELECT name FROM sqlite_master WHERE type='table'" (boot
+# da migracao de nomes ficticios em core/db.py e purge_child_social
+# em core/age_gate.py) vazava crua pro PostgreSQL: no boot era
+# pulada com ERROR no log do Render e a migracao gravava o marcador
+# sem renomear; no age_gate viraria 500. Agora toda forma usada no
+# codigo traduz: SELECT name|1, type='table'|'index', name='x' ou
+# name=? opcionais, name NOT LIKE 'sqlite_%' opcional, ORDER BY name.
 _SQLITE_MASTER = re.compile(
-    r"^\s*SELECT\s+1\s+FROM\s+sqlite_master\s+WHERE\s+type\s*=\s*'table'\s+AND\s+name\s*=\s*'(\w+)'\s*;?\s*$",
+    r"^\s*SELECT\s+(name|1)\s+FROM\s+sqlite_master\s+WHERE\s+"
+    r"type\s*=\s*'(table|index)'"
+    r"(?:\s+AND\s+name\s*=\s*(?:'(\w+)'|(\?)))?"
+    r"(?:\s+AND\s+name\s+NOT\s+LIKE\s+'sqlite_%')?"
+    r"(?:\s+ORDER\s+BY\s+name)?\s*;?\s*$",
     re.IGNORECASE)
 _INSERT_TABLE = re.compile(r"^\s*INSERT\s+INTO\s+(\w+)", re.IGNORECASE)
 _INSERT_OR_REPLACE = re.compile(
@@ -310,9 +323,30 @@ def translate_sql(sql: str) -> Translated:
         return Translated("SELECT pg_advisory_xact_lock(%d)" % ADVISORY_LOCK_KEY)
     master = _SQLITE_MASTER.match(text)
     if master:
-        return Translated(
-            "SELECT 1 FROM information_schema.tables WHERE table_schema = current_schema() AND table_name = %s",
-            params_override=(master.group(1).lower(),))
+        select_name = master.group(1).lower() == 'name'
+        obj_type = master.group(2).lower()
+        literal_name, param_name = master.group(3), master.group(4)
+        if obj_type == 'table':
+            column = 'table_name'
+            sql = ("SELECT %s FROM information_schema.tables "
+                   "WHERE table_schema = current_schema() "
+                   "AND table_type = 'BASE TABLE'"
+                   % ('table_name AS name' if select_name else '1'))
+        else:
+            column = 'indexname'
+            sql = ("SELECT %s FROM pg_indexes "
+                   "WHERE schemaname = current_schema()"
+                   % ('indexname AS name' if select_name else '1'))
+        if literal_name:
+            return Translated(
+                sql + " AND %s = %%s" % column,
+                params_override=(literal_name.lower(),))
+        if param_name:
+            # name=? do chamador: placeholder traduzido, sem override.
+            return Translated(sql + " AND %s = %%s" % column)
+        if select_name:
+            sql += " ORDER BY name"
+        return Translated(sql)
 
     # Beta 112 (#219): comentário não é código — sai antes de traduzir.
     text = _strip_sql_comments(text)
@@ -369,6 +403,12 @@ def translate_sql(sql: str) -> Translated:
     # (mascarado acima) nao sao atingidos.
     text = re.sub(r"CAST\s*\(\s*([\w.]+|\?)\s+AS\s+BLOB\s*\)",
                   r"convert_to((\1)::text, 'UTF8')",
+                  text, flags=re.IGNORECASE)
+    # Beta 356 (juiz 1): CAST(x AS REAL) fora de CREATE TABLE: no
+    # SQLite REAL e float8, no PG e float4 (epoch quantiza em
+    # passos de 128s). DOUBLE PRECISION devolve a semantica.
+    text = re.sub(r"CAST\s*\(\s*([\w.]+|\?)\s+AS\s+REAL\s*\)",
+                  r"CAST(\1 AS DOUBLE PRECISION)",
                   text, flags=re.IGNORECASE)
     text = _SCALAR_MIN.sub(lambda m: "LEAST(%s, %s)" % (m.group(1), m.group(2)), text)
     text = _SCALAR_MAX.sub(lambda m: "GREATEST(%s, %s)" % (m.group(1), m.group(2)), text)

@@ -614,7 +614,7 @@
         }).join('') + '</div>';
       }).join('') + '</div></section>';
     /* Resumo do Camargo */
-    html += card('Resumo do Camargo', 'relatorio',
+    html += card('Resumo do Super GM Camargo', 'relatorio',
       'Resumo dos últimos 7 dias, só com o que os seus dados mostram.') +
       relatorioHtml(rel) +
       ((d.historico_relatorios || []).length
@@ -1030,7 +1030,7 @@
       esc(L('Começar a corrida')) + '</button></div></section>';
     /* 5. Onde eu errei */
     html += card('Onde eu errei?', 'quiz',
-      'O Camargo mostra até 3 momentos críticos da sua partida e pede o lance certo antes de revelar.',
+      'O Super GM Camargo mostra até 3 momentos críticos da sua partida e pede o lance certo antes de revelar.',
       '', 'imr-quiz-card') +
       ((d.recentes || []).length
         ? '<label class="imr-label" for="imr-quiz-select">' +
@@ -1477,7 +1477,7 @@
                   uci.slice(0, 4) === moment.melhor_uci.slice(0, 4);
                 if (right) acertos += 1;
                 setStatus('imr-quiz-status', right
-                  ? TF('Isso. O Camargo aprova: {san} era o lance.',
+                  ? TF('Isso. O Super GM Camargo aprova: {san} era o lance.',
                        { san: sanLoc(moment.melhor_san) })
                   : TF('Não era esse. O lance certo era {san}.',
                        { san: sanLoc(moment.melhor_san) }), !right);

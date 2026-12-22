@@ -1799,7 +1799,15 @@ def init_db():
                         (_new_name, _new_name, _new_name, _new_name, _bot_number))
             cursor.execute("INSERT INTO schema_migrations (version) VALUES (?)", ("legends_parody_names_v1",))
 
-        if not cursor.execute("SELECT 1 FROM schema_migrations WHERE version = ?", ("bot_fictional_names_v1",)).fetchone():
+        # Beta 356: v2 repete a v1 de proposito. Em producao (PG) a
+        # v1 rodou com a consulta de tabelas quebrada: lista vazia,
+        # nada renomeado e marcador gravado. A v2 roda uma vez com a
+        # consulta corrigida; onde a v1 ja tinha funcionado (SQLite)
+        # e no-op, porque nome ja ficticio nao tem substituicao.
+        # Beta 357: v3 repete a troca p/ o nome completo do bot 10
+        # ("Super GM Camargo"); onde a v2 ja rodou, so o nome curto
+        # antigo casa e migra, sem tocar numero/selo/progresso.
+        if not cursor.execute("SELECT 1 FROM schema_migrations WHERE version = ?", ("bot_fictional_names_v3",)).fetchone():
             # Juiz 1: oficiais/bonus identificaveis viram personagens
             # ficticios; reconhecimento pelo hash (sem literal antigo),
             # numero/forca/selo/progresso intactos. Tabelas podem nao
@@ -1808,6 +1816,7 @@ def init_db():
             _tables = {r[0] for r in cursor.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
             ).fetchall()}
+            _tables_failed = getattr(cursor, 'failed', False)
             if 'classic_bots' in _tables:
                 for _num, _old in cursor.execute(
                         "SELECT DISTINCT bot_number, name_pt FROM classic_bots").fetchall():
@@ -1842,7 +1851,11 @@ def init_db():
                         cursor.execute(
                             "UPDATE immersao_serie SET oponente=? WHERE CAST(oponente AS TEXT)=?",
                             (_new, _old))
-            cursor.execute("INSERT INTO schema_migrations (version) VALUES (?)", ("bot_fictional_names_v1",))
+            # Marcador so se a lista de tabelas veio de verdade:
+            # falha nao pode passar por "nada a fazer" de novo.
+            if not _tables_failed:
+                cursor.execute("INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)", ("bot_fictional_names_v2",))
+                cursor.execute("INSERT INTO schema_migrations (version) VALUES (?)", ("bot_fictional_names_v3",))
 
         if has_bots_table and not cursor.execute("SELECT 1 FROM schema_migrations WHERE version = ?", ("classic_bot_identities_v1",)).fetchone():
             # Bots comuns (42-700) ganham nome multicultural; rating, estilo e número não mudam.

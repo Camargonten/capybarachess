@@ -53,7 +53,7 @@ OFFICIAL_BOTS = (
     (3, 'Marinheiro', 1500, 'M'), (4, 'Governador', 2100, 'G'),
     (5, 'Imperador', 2150, 'I'), (6, 'Capitão Pedra', 2300, 'NM'),
     (7, 'Mestre do Rio', 2400, 'FM'), (8, 'Cavalo Elétrico', 2500, 'IM'),
-    (9, 'Anonimus', 2700, 'GM'), (10, 'Camargo', 2850, 'SP'),
+    (9, 'Anonimus', 2700, 'GM'), (10, 'Super GM Camargo', 2850, 'SP'),
     (11, 'Fish', 3000, 'ST'),
     # Beta 346: bots 12/13 seguem jogaveis, mas SEM selo/premiacao
     # (RF/MD removidos). Rodada 354/355 (juiz 1): nomes oficiais e
@@ -74,10 +74,13 @@ BOT_SEALS = {seal: name for _number, name, _r, seal in OFFICIAL_BOTS if seal}
 # la; nao vira outra premiacao nem conta em diploma/ranking.
 REMOVED_BOT_SEALS = frozenset({'MD', 'RF'})
 
-# Beta 346 (pedido do Gabriel): a "Capivara Guia" E o Camargo.
+# Beta 346 (pedido do Gabriel): a "Capivara Guia" E o Super GM Camargo.
+# Beta 357: nome de exibicao completo e "Super GM Camargo" (o
+# "Super" e traduzido na tela; GM e Camargo ficam). Numero 10,
+# selo SP e progresso intactos; registro antigo migra na v3.
 # Identidade unica do guia = bot oficial 10 (2850, selo SP): o
 # mascote do tutorial/falas/Kids/gambitos e o bot da grade sao a
-# mesma pessoa, sem bot duplicado. Quem ja venceu o Camargo ja
+# mesma pessoa, sem bot duplicado. Quem ja venceu o Super GM Camargo ja
 # tem o titulo de quem venceu o guia (SP); progresso intacto.
 GUIDE_BOT_NUMBER = 10
 GUIDE_NAME = OFFICIAL_BOT_NAMES[GUIDE_BOT_NUMBER]
@@ -502,6 +505,8 @@ CLASSIC_BONUS_BOTS = [
 # bot_fictional_names_v1 (core/db.py) renomear classic_bots, games
 # (Bot: <nome>), torneio de bots e serie sem perder progresso.
 OLD_BOT_NAME_HASHES = {
+    # Beta 357: nome curto antigo do bot 10 -> nome completo.
+    "5aee6670541d602560b63ed8eca84ef19b78d3782a45e4ea6ff12d2d7940a360": "Super GM Camargo",
     "a432d817e884eb8bd3953177b68c747b64d8d6a705b79787445750bf80fe55b6": "Capitão Pedra",
     "23b429cd0d1d4d0ebeb795596cdcd861ac4c10683538d02b9fcd812d0b38d211": "Mestre do Rio",
     "84d28ab6103f8b6aa1e72b7b74cb2385209ad04f5f6c1c6e1801b2d159585389": "Cavalo Elétrico",

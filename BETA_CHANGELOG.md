@@ -1,9 +1,24 @@
+# Capybara Chess Beta 0.9.0-beta.357 — um botão só contra bot + Engine, termos uma vez só, data clara, Super GM Camargo (par do painel Admin Beta 358)
+
+- **Bots (relato do Gabriel)**: a tela de Bots Oficiais tem **um botão principal só**, com o nome do bot escolhido ("Jogar contra {nome} ({rating} Elo)") e resumo da seleção. O Stockfish saiu do caminho: ícone **Engine** (SVG) no topo abre uma folha separada ("Engine Stockfish — não é o bot escolhido"), onde se ajusta a força (salva no aparelho, sem ser sobrescrita ao trocar de bot) e se joga contra a engine usando cor/ritmo da tela. Torneio contra bots e demais caminhos do Stockfish intactos.
+- **Guia sem parecer selecionado**: o card do guia tinha contorno dourado fixo, o mesmo visual da seleção — parecia dois bots selecionados. Agora guia é faixa verde no topo + "Seu guia"; seleção é borda dourada + selo de confere, só no bot realmente escolhido.
+- **Nome completo**: o bot/guia é **Super GM Camargo** (grade, partida, selo SP, falas, tutorial, Kids e gambitos); "Super" é traduzido nos outros idiomas, GM e Camargo ficam. Número 10, selo e progresso intactos; registros antigos migram (`bot_fictional_names_v3`).
+- **Termos uma vez só (causa provada)**: sair voltava para o modo **cadastro** (termos + data na tela) e a tela abria em cadastro — por isso os termos apareciam toda hora ao entrar/sair, mesmo com o aceite gravado. Agora a tela abre e volta no **login**; termos/data só ao criar outra conta. Quem ainda não confirmou a versão atual confirma uma vez logo após entrar (idade já declarada não é pedida de novo: só o reaceite); confirmado no servidor, nunca mais — só conta nova ou mudança real de versão. Aceite real da Beta 354 intacto.
+- **Data de nascimento clara**: dia/mês/ano em campos próprios (cadastro, confirmação de idade e conta de criança), exemplo preenchido e erro em frase simples dizendo exatamente o que corrigir — sem o "ano inválido" do seletor nativo. Servidor aceita `birthdate_parts` e devolve o mesmo erro específico; guarda só a faixa de idade, como antes.
+- Cache `?v=beta357` e `CACHE_NAME` v357 juntos; painel `?v=358`. Catálogo **153 IDs / 171 entradas** idêntico. Compra com dinheiro real segue desligada; painel segue só local. Sem push nesta entrega.
+
+# Capybara Chess Beta 0.9.0-beta.356 — boot PostgreSQL sem ERROR: sqlite_master traduzido (par do painel Admin Beta 357)
+
+- **Causa**: o tradutor SQLite→PostgreSQL só cobria `SELECT 1 FROM sqlite_master WHERE type='table' AND name='x'`. A forma `SELECT name FROM sqlite_master WHERE type='table'` (migração de nomes fictícios no boot e `purge_child_social`) vazava crua: no Render era pulada com `[ERROR] Statement de boot pulado` e a migração gravava o marcador sem renomear; no age_gate viraria erro ao virar criança.
+- **Correção**: toda forma de `sqlite_master` usada no código traduz para `information_schema.tables`/`pg_indexes`; a migração repete uma vez como `bot_fictional_names_v2` (idempotente, sem duplicar nem apagar dado) e só grava marcador se a lista de tabelas veio de verdade.
+- Cache `?v=beta356` e `CACHE_NAME` v356 juntos; painel `?v=357`. Catálogo **153 IDs / 171 entradas** idêntico. Compra com dinheiro real segue desligada; painel segue só local. Sem push nesta entrega.
+
 # Capybara Chess Beta 0.9.0-beta.355 — fila do Gabriel: coordenadas, pós-partida no celular e painel (par do painel Admin Beta 356)
 
 - **Coordenadas (item 1)**: números das fileiras do lado **direito** do tabuleiro em Estudos/ABC inteiro — treino Coordenadas (duas visões), ABC, tabuleiros de Estudos/gambitos e Meu xadrez. Letras seguem embaixo. Casa pedida continua sendo a casa aceita.
 - **Pós-partida no celular (item 2)**: causa do tabuleiro cortado era o encolhimento no CSS sem redesenhar o Chessboard.js (grade em px fixo). Resize agora vale também com a partida encerrada, folha com teto em px, orçamento fechado de altura, guia fora da frente no celular e paisagem baixa com folha lateral. Tabuleiro inteiro, barra do jogador sem sobreposição.
 - **Painel (item 3, por último)**: contadores clicáveis abrem a aba correspondente (Bugs Abertos abre os relatos), badge de contagem na aba Bugs e link direto por `#bugs`/`#denuncias`/`#torneios`. Catálogo **153 IDs / 171 entradas** idêntico ao jogo.
-- Cache `?v=beta355` e `CACHE_NAME` v355 juntos; painel `?v=356`. Compra com dinheiro real segue desligada; painel segue só local. Sem push nesta entrega.
+- Cache `?v=beta356` e `CACHE_NAME` v355 juntos; painel `?v=356`. Compra com dinheiro real segue desligada; painel segue só local. Sem push nesta entrega.
 
 # Capybara Chess Beta 0.9.0-beta.354 — rodada de conformidade: licenças/Play, Kids/LGPD, moderação e loja virtual (par do painel Admin Beta 355)
 
@@ -2115,6 +2130,15 @@ Pedido de Gabriel em 2026-12-13: todos os requisitos de uma vez só, um arquivo 
 Restam abertos, sem fechar no papel: 9 (MFA/passkey/recuperação — produto grande), 16/21 (CAPTCHA fora de escopo por decisão de Gabriel), 24 (sessão 180d — decisão de produto), 40 (ALLOWED_HOSTS em produção — dono), 50 (COEP quebraria CDN), 57 (build Tailwind — redesenho), 94/413 (pin apt Stockfish — frágil por natureza), 206/207/215 (FK/CHECK/migrações de esquema — exige PostgreSQL real e plano de migração testado), 227/238 (enumeração pública — fechar muda a experiência), 350 (calibração UCI_Elo — sem binário Stockfish nesta VM; sonda pronta em tools/calibrate_uci_elo.py), 382 (backup/restore PostgreSQL no provedor — dono), 473 (extrair i18n do HTML por idioma — redesenho arriscado sem teste em aparelho), 500 (restante: schema/timer de Estudos, cache de gambitos, dvh/z-index fora do ensino, globais onclick/CSP, helpers duplicados). Na MELHORIAS_300 restam 45 de redesenho estrutural (arquivo único, init_db/create_app, duplicações, CSP/Tailwind, comentários históricos, performance estrutural), documentados item a item.
 
 Detalhe de cada lote nas seções abaixo. Pendências de Gabriel: push/deploy deste pacote, DATABASE_URL PostgreSQL no Render, código ADM (16+ caracteres), teste em aparelho real.
+
+- Volta dos juizes (mesma 357/358): nome completo Super GM Camargo
+  tambem em imersao/estudos (varredura no teste), Camargo latino em
+  ru/uk, tutorial/ajuda mandam para o botao Engine, folha Engine
+  mostra cor/ritmo atuais; conformidade: sem atalho age_band sem
+  data, crianca nao se promove com {} + age_band, aceite exige
+  versao declarada igual a vigente (front sempre envia), reaceite
+  da conta de crianca com PIN do responsavel e modal suprimido com
+  trava Kids ligada (cobra apos desbloquear).
 
 ## Pacote final — Lote A: itens 497, 91 e 411 fechados; 350 bloqueado sem Stockfish na VM
 

@@ -2,8 +2,8 @@
 
 - Sair nao pede senha (front nem back).
 - Falha do POST /logout nao finge que saiu (front confere res.ok).
-- Apos sair, tela limpa no modo cadastro p/ criar conta nova ou
-  entrar com outra conta; botao "Entrar com outra conta" visivel.
+- Apos sair, tela limpa no modo LOGIN (Beta 357: termos/data so
+  ao criar outra conta); botao "Entrar com outra conta" visivel.
 - Trocar conta Google so com Google configurado; navegacao p/
   /auth/google sem config volta p/ home com erro legivel, sem JSON cru.
 
@@ -48,10 +48,10 @@ check("if (!_logoutRes || !_logoutRes.ok)" in logout_src
       and 'Não foi possível sair' in logout_src,
       'logout() confere res.ok e avisa se falhar (nao finge que saiu)')
 check('logoutInFlight' in logout_src, 'logout() tem guarda de duplo toque')
-check('authIsLogin = false;' in logout_src
+check('authIsLogin = true;' in logout_src
       and 'updateAuthCopy();' in logout_src
       and "_terms.checked = false" in logout_src,
-      'apos sair, tela limpa no modo cadastro (termos desmarcados)')
+      'apos sair, tela limpa no modo login (termos desmarcados, sem termos de novo)')
 switch_src = tpl.split('async function switchGoogleAccount')[1][:900]
 check("fetch('/auth/config'" in switch_src
       and 'if (!googleAuthEnabled)' in switch_src,

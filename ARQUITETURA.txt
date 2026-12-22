@@ -2,8 +2,8 @@ CAPYBARA — ARQUITETURA (JOGO + PAINEL)
 ====================================
 
 Versões desta arquitetura:
-- Jogo:   Capybara Chess 0.9.0-beta.355
-- Painel: Capybara Admin Beta 356
+- Jogo:   Capybara Chess 0.9.0-beta.357
+- Painel: Capybara Admin Beta 358
 
 Este arquivo é igual nos dois projetos de propósito. Ele explica, em
 linguagem simples, como o jogo e o painel funcionam juntos.
@@ -11,7 +11,7 @@ linguagem simples, como o jogo e o painel funcionam juntos.
 REGRA MAIS IMPORTANTE DESTA VERSÃO
 ----------------------------------
 O jogo e o painel novos precisam subir JUNTOS, na mesma janela:
-Admin Beta 356 + Chess Beta 355 (deploy conjunto, seção 7).
+Admin Beta 358 + Chess Beta 357 (deploy conjunto, seção 7).
 
 Nesta versão, o painel assina cada chamada para o jogo. A versão antiga
 de um lado não conversa com a versão nova do outro. Se só um lado for
@@ -41,6 +41,30 @@ coordenadas com numeros a direita em Estudos/ABC, pos-partida
 no celular sem corte/sobreposicao e painel com contadores
 clicaveis/badge na aba Bugs. Catalogo identico; compra real
 segue desligada; painel segue so local.
+
+Beta 357 (jogo) + Admin Beta 358 (painel): UX dos bots, dos
+termos e da data. Bots: um botao principal so (nome do bot
+escolhido) e icone Engine que abre folha separada do Stockfish
+(forca salva no aparelho); guia sem contorno dourado de selecao
+(faixa verde + "Seu guia"; selecao = borda dourada + confere).
+Bot/guia com nome completo Super GM Camargo ("Super" traduzido
+na tela; numero/selo/progresso intactos, migracao v3). Termos:
+tela abre e volta no login (sair nao cai mais no cadastro);
+termos/data so ao criar conta; quem nao confirmou a versao
+atual confirma uma vez apos entrar e nunca mais. Data: campos
+dia/mes/ano com erro especifico, so a faixa guardada. Catalogo
+identico; compra real segue desligada; painel segue so local.
+
+Beta 356 (jogo) + Admin Beta 357 (painel): correcao do boot
+no PostgreSQL. A consulta de lista de tabelas
+(SELECT name FROM sqlite_master WHERE type='table', migracao de
+nomes ficticios dos bots e purge_child_social) nao era traduzida
+e vazava crua pro Postgres: no boot era pulada com ERROR no log
+e a migracao gravava o marcador sem renomear. Tradutor cobre
+toda forma de sqlite_master usada no codigo
+(information_schema/pg_indexes) e a migracao repete uma vez
+como bot_fictional_names_v2, idempotente. Catalogo identico;
+compra real segue desligada; painel segue so local.
 
 NUNCA escreva valores de segredo neste arquivo, no código, no GitHub,
 no chat ou em foto. Aqui só aparecem os NOMES das variáveis. Os valores
@@ -483,7 +507,7 @@ Resumo do que precisa bater nos dois lados:
 
 Como a chamada agora é assinada, jogo e painel novos só conversam
 entre si. Versão antiga de um lado não fala com a versão nova do outro.
-Então o deploy é conjunto — Admin Beta 356 + Chess Beta 355, na mesma
+Então o deploy é conjunto — Admin Beta 358 + Chess Beta 357, na mesma
 janela — nesta ordem:
 
   1. Configurar as variáveis de ambiente dos dois lados (seção 6),
@@ -499,7 +523,7 @@ janela — nesta ordem:
      Durante essa janela é esperado o painel falhar até os dois lados
      estarem na versão nova. Isso não é erro: é a troca acontecendo.
   3. Conferir o /health dos dois (jogo e painel) e confirmar a
-     versão nova nos dois: jogo 0.9.0-beta.355, painel Beta 356. Atenção ao que cada um prova:
+     versão nova nos dois: jogo 0.9.0-beta.357, painel Beta 358. Atenção ao que cada um prova:
      - /health do JOGO testa o banco: se o banco não responde, ele
        devolve erro (503). É vida + banco.
      - /health do PAINEL é só vida do processo + versão: ele
@@ -515,14 +539,14 @@ janela — nesta ordem:
 
 Renumeração e cache da tela do painel
   Os arquivos da tela do painel (portal.css e portal.js) são
-  chamados com um "?v=" no endereço (hoje ?v=356 no painel e
-  ?v=beta355 no jogo, com CACHE_NAME do service worker junto) e o navegador
+  chamados com um "?v=" no endereço (hoje ?v=358 no painel e
+  ?v=beta357 no jogo, com CACHE_NAME do service worker junto) e o navegador
   pode guardar esses arquivos por 1 hora. Sempre que a tela mudar
   — e sempre que a versão for renumerada — esse "?v=" precisa
   mudar junto, senão o navegador pode rodar a tela nova com o
   arquivo velho guardado. Conferir isso faz parte do deploy.
 
-  Checklist da próxima renumeração (painel 357 + jogo 356, quando
+  Checklist da próxima renumeração (painel 359 + jogo 358, quando
   o Gabriel mandar): trocar
   juntos, nos dois projetos, (1) a versão que o /health responde
   e as constantes de versão do código; (2) este arquivo
@@ -530,7 +554,7 @@ Renumeração e cache da tela do painel
   e seção 10); (3) README do painel (seção nova no topo, sem
   reescrever o histórico) e README do jogo; (4) o comentário de
   versão dos dois .env.example e do render.yaml do jogo; (5) o
-  "?v=" da tela (?v=356 no painel, ?v=beta355 no jogo) e o
+  "?v=" da tela (?v=358 no painel, ?v=beta357 no jogo) e o
   CACHE_NAME do service worker. Depois: empacotar pelos
   scripts/package_beta.py dos dois lados e deploy conjunto.
 
@@ -861,5 +885,21 @@ pos-partida no celular sem corte/sobreposicao (resize do
 tabuleiro vale com a partida encerrada; folha com teto em px);
 (3) painel com contadores clicaveis, badge na aba Bugs e link
 direto por #bugs. Catalogo 171 entradas/153 IDs identico.
-Numeracao e cache (?v=beta355 + CACHE_NAME v355 no jogo;
+Numeracao e cache (?v=beta356 + CACHE_NAME v355 no jogo;
 ?v=356 no painel) subiram juntos.
+
+Beta 356/357 (boot PostgreSQL): sqlite_master traduzido em
+toda forma usada (lista de tabelas/indices vira
+information_schema/pg_indexes); migracao de nomes ficticios
+repete como bot_fictional_names_v2 sem duplicar/apagar dado.
+Catalogo 171 entradas/153 IDs identico. Numeracao e cache
+(?v=beta356 + CACHE_NAME v356 no jogo; ?v=357 no painel)
+subiram juntos.
+
+Beta 357/358 (UX bots/termos/data): um botao so contra bot +
+folha Engine do Stockfish, guia sem dourado de selecao, nome
+completo Super GM Camargo (migracao v3), login como tela
+padrao (termos so em conta nova ou versao nova, uma vez) e
+data dia/mes/ano com erro especifico. Catalogo 171
+entradas/153 IDs identico. Numeracao e cache (?v=beta357 +
+CACHE_NAME v357 no jogo; ?v=358 no painel) subiram juntos.

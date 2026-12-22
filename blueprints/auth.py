@@ -555,8 +555,10 @@ def register():
     _terms_version = data.get('terms_version')
     if _terms_accepted is not None and _terms_accepted is not True:
         return jsonify({"error": "Aceite os termos atuais para criar a conta."}), 400
-    if _terms_version is not None and _terms_version != TERMS_VERSION:
-        return jsonify({"error": "Aceite os termos atuais para criar a conta."}), 400
+    # Volta dos juizes 357: versao declarada obrigatoria, igual a
+    # vigente — sem versao nao grava aceite em silencio.
+    if _terms_version != TERMS_VERSION:
+        return jsonify({"error": "Os textos mudaram. Recarregue a página, leia a versão atual e aceite."}), 400
     # Rodada 354/355 + juiz 2: idade + aceite dos DOIS textos,
     # validacao estrita (<13 nao cria conta comum). Sem idade ou
     # sem um dos aceites, cadastro novo nao nasce.
@@ -567,8 +569,8 @@ def register():
     _privacy_version = data.get('privacy_version')
     if _privacy_accepted is not None and _privacy_accepted is not True:
         return jsonify({"error": "Aceite a Política de Privacidade atual para criar a conta."}), 400
-    if _privacy_version is not None and _privacy_version != PRIVACY_VERSION:
-        return jsonify({"error": "Aceite a Política de Privacidade atual para criar a conta."}), 400
+    if _privacy_version != PRIVACY_VERSION:
+        return jsonify({"error": "Os textos mudaram. Recarregue a página, leia a versão atual e aceite."}), 400
     # Juiz 2 (3): cadastro novo sem idade/aceites e RECUSADO (sem
     # caminho legado p/ conta nova; carencia e so p/ conta antiga).
     if (_age_band is None or _terms_accepted is not True

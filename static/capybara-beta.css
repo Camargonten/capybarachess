@@ -518,13 +518,13 @@ body.beta-focus #beta-exit-focus {
   background: rgba(2,6,23,.72); color: #f8fafc; cursor: pointer;
 }
 .bot-card {
-  min-height: 96px; min-width: 0; width: 100%; overflow: hidden;
+  min-height: 108px; min-width: 0; width: 100%; overflow: hidden; /* Beta 357: nome completo do guia sem corte */
   padding: 6px 2px; border-radius: 12px;
   border: 2px solid var(--beta-border);
   transition: border-color .15s ease, transform .15s ease;
 }
 .bot-card-selected { border-color: #f59e0b; box-shadow: 0 0 0 2px rgba(245,158,11,.35); }
-.bot-card-img { width: 42%; flex: none; aspect-ratio: 1/1; border-radius: 999px; object-fit: cover; background: #1e293b; }
+.bot-card-img { width: 38%; flex: none; aspect-ratio: 1/1; border-radius: 999px; object-fit: cover; background: #1e293b; }
 /* Beta 176 (300#292): nome e rating do bot dividiam 6 declaracoes;
    o comum virou uma regra so e peso/cor de cada um ficaram nas
    regras proprias logo depois (sem declaracao anulada). */
@@ -732,7 +732,7 @@ body.beta-no-glow .selected-square, body.beta-no-glow .premove-square { box-shad
 @media (max-width: 767px) {
   #bots-area { padding: .8rem; }
   .bot-grid { gap: 6px; }
-  .bot-card { min-height: 88px; padding: 5px 2px; }
+  .bot-card { min-height: 102px; padding: 5px 2px; }
   /* Beta 290: overflow hidden cortava a lista de idiomas no
      celular (so o 1o idioma aparecia). Cabecalho visivel. */
   #lobby-header-card { overflow: visible; }
@@ -1131,8 +1131,15 @@ body.beta-game-over #move-notation-wrap {
 #guide-capy.guide-compact { width: 54px; height: 63px; }
 .guide-identity { display: inline-flex; align-items: center; gap: 7px; color: #fcd34d; font-size: .82rem; }
 .guide-identity img { width: 30px; height: 30px; }
-.bot-card-guide { outline: 2px solid rgba(245,158,11,.85); outline-offset: -2px; }
-.bot-card-guide-highlight { outline: 3px solid #f59e0b; box-shadow: 0 0 0 6px rgba(245,158,11,.3); }
+/* Beta 357: guia NAO usa o dourado da selecao (parecia dois bots
+   selecionados). Guia = faixa verde no topo + "Seu guia" no texto;
+   selecao = borda dourada + selo de confere, so no bot escolhido. */
+.bot-card { position: relative; }
+.bot-card-guide { box-shadow: inset 0 4px 0 #10b981; }
+.bot-card-guide.bot-card-selected { box-shadow: inset 0 4px 0 #10b981, 0 0 0 2px rgba(245,158,11,.35); }
+.bot-card-guide-highlight { outline: 3px solid #10b981; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(16,185,129,.3); }
+.bot-card-check { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 999px; background: #f59e0b; color: #1c1005; display: flex; align-items: center; justify-content: center; }
+.bot-card-check svg { width: 13px; height: 13px; }
 .capybara-guide-name { display: block; font-size: .75rem; letter-spacing: .02em; opacity: .75; }
 .camargo-guide-svg { width: 100%; height: 100%; display: block; overflow: visible; }
 /* Vira para o lado que vai andar (espelha o desenho inteiro). */
@@ -1539,57 +1546,57 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
 .frame-wrap::after { content: ""; position: absolute; inset: -7%;
   pointer-events: none; z-index: var(--z-local-raised); }
 .frame-wrap > img { border-radius: 9999px; }
-.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta357') center / contain no-repeat; }
 /* Ciclo 8 (arte): Festa Junina — bandeirinhas, milho e fogueira. */
 .frame-frame_junina { box-shadow: 0 0 16px 5px rgba(245,158,11,.55); }
-.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta357') center / contain no-repeat; }
 /* Ciclo 9 (arte): Sakura — galho de cerejeira e ponte vermelha. */
 .frame-frame_sakura { box-shadow: 0 0 16px 5px rgba(244,114,182,.5); }
-.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta357') center / contain no-repeat; }
 /* Rodada 350: 15 molduras novas (overlay SVG, centro livre). */
-.frame-frame_jardim::after { background: url('/static/frames/frame_jardim.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_biblioteca::after { background: url('/static/frames/frame_biblioteca.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_farol::after { background: url('/static/frames/frame_farol.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_varzea::after { background: url('/static/frames/frame_varzea.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_cerrado::after { background: url('/static/frames/frame_cerrado.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_serra::after { background: url('/static/frames/frame_serra.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_sertao::after { background: url('/static/frames/frame_sertao.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_capoeira::after { background: url('/static/frames/frame_capoeira.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_maria_fumaca::after { background: url('/static/frames/frame_maria_fumaca.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_lencois::after { background: url('/static/frames/frame_lencois.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_jardim::after { background: url('/static/frames/frame_jardim.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_biblioteca::after { background: url('/static/frames/frame_biblioteca.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_farol::after { background: url('/static/frames/frame_farol.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_varzea::after { background: url('/static/frames/frame_varzea.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_cerrado::after { background: url('/static/frames/frame_cerrado.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_serra::after { background: url('/static/frames/frame_serra.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_sertao::after { background: url('/static/frames/frame_sertao.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_capoeira::after { background: url('/static/frames/frame_capoeira.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_maria_fumaca::after { background: url('/static/frames/frame_maria_fumaca.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_lencois::after { background: url('/static/frames/frame_lencois.svg?v=beta357') center / contain no-repeat; }
 .frame-frame_frevo { box-shadow: 0 0 16px 5px rgba(239,68,68,.45); }
-.frame-frame_frevo::after { background: url('/static/frames/frame_frevo.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_frevo::after { background: url('/static/frames/frame_frevo.svg?v=beta357') center / contain no-repeat; }
 .frame-frame_boi_bumba { box-shadow: 0 0 16px 5px rgba(59,130,246,.5); }
-.frame-frame_boi_bumba::after { background: url('/static/frames/frame_boi_bumba.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_boi_bumba::after { background: url('/static/frames/frame_boi_bumba.svg?v=beta357') center / contain no-repeat; }
 .frame-frame_egito { box-shadow: 0 0 16px 5px rgba(245,158,11,.5); }
-.frame-frame_egito::after { background: url('/static/frames/frame_egito.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_egito::after { background: url('/static/frames/frame_egito.svg?v=beta357') center / contain no-repeat; }
 .frame-frame_estrelada { box-shadow: 0 0 16px 5px rgba(250,204,21,.45); }
-.frame-frame_estrelada::after { background: url('/static/frames/frame_estrelada.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_estrelada::after { background: url('/static/frames/frame_estrelada.svg?v=beta357') center / contain no-repeat; }
 .frame-frame_amazonia { box-shadow: 0 0 16px 5px rgba(34,197,94,.5); }
-.frame-frame_amazonia::after { background: url('/static/frames/frame_amazonia.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_amazonia::after { background: url('/static/frames/frame_amazonia.svg?v=beta357') center / contain no-repeat; }
 
 /* Ciclo 6: painel de adesivos da guerra em overlay acima do
    input (nao empurra o input no celular). */
@@ -2728,8 +2735,15 @@ body.beta-game-over #move-notation-wrap {
 #guide-capy.guide-compact { width: 54px; height: 63px; }
 .guide-identity { display: inline-flex; align-items: center; gap: 7px; color: #fcd34d; font-size: .82rem; }
 .guide-identity img { width: 30px; height: 30px; }
-.bot-card-guide { outline: 2px solid rgba(245,158,11,.85); outline-offset: -2px; }
-.bot-card-guide-highlight { outline: 3px solid #f59e0b; box-shadow: 0 0 0 6px rgba(245,158,11,.3); }
+/* Beta 357: guia NAO usa o dourado da selecao (parecia dois bots
+   selecionados). Guia = faixa verde no topo + "Seu guia" no texto;
+   selecao = borda dourada + selo de confere, so no bot escolhido. */
+.bot-card { position: relative; }
+.bot-card-guide { box-shadow: inset 0 4px 0 #10b981; }
+.bot-card-guide.bot-card-selected { box-shadow: inset 0 4px 0 #10b981, 0 0 0 2px rgba(245,158,11,.35); }
+.bot-card-guide-highlight { outline: 3px solid #10b981; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(16,185,129,.3); }
+.bot-card-check { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 999px; background: #f59e0b; color: #1c1005; display: flex; align-items: center; justify-content: center; }
+.bot-card-check svg { width: 13px; height: 13px; }
 .camargo-guide-svg { width: 100%; height: 100%; display: block; overflow: visible; }
 /* Vira para o lado que vai andar (espelha o desenho inteiro). */
 #guide-capy.guide-facing-left .camargo-guide-svg { transform: scaleX(-1); }
@@ -3045,57 +3059,57 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
 .frame-wrap::after { content: ""; position: absolute; inset: -7%;
   pointer-events: none; z-index: var(--z-local-raised); }
 .frame-wrap > img { border-radius: 9999px; }
-.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta357') center / contain no-repeat; }
 /* Ciclo 8 (arte): Festa Junina — bandeirinhas, milho e fogueira. */
 .frame-frame_junina { box-shadow: 0 0 16px 5px rgba(245,158,11,.55); }
-.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta357') center / contain no-repeat; }
 /* Ciclo 9 (arte): Sakura — galho de cerejeira e ponte vermelha. */
 .frame-frame_sakura { box-shadow: 0 0 16px 5px rgba(244,114,182,.5); }
-.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta357') center / contain no-repeat; }
 /* Rodada 350: 15 molduras novas (overlay SVG, centro livre). */
-.frame-frame_jardim::after { background: url('/static/frames/frame_jardim.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_biblioteca::after { background: url('/static/frames/frame_biblioteca.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_farol::after { background: url('/static/frames/frame_farol.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_varzea::after { background: url('/static/frames/frame_varzea.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_cerrado::after { background: url('/static/frames/frame_cerrado.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_serra::after { background: url('/static/frames/frame_serra.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_sertao::after { background: url('/static/frames/frame_sertao.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_capoeira::after { background: url('/static/frames/frame_capoeira.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_maria_fumaca::after { background: url('/static/frames/frame_maria_fumaca.svg?v=beta355') center / contain no-repeat; }
-.frame-frame_lencois::after { background: url('/static/frames/frame_lencois.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_jardim::after { background: url('/static/frames/frame_jardim.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_biblioteca::after { background: url('/static/frames/frame_biblioteca.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_farol::after { background: url('/static/frames/frame_farol.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_varzea::after { background: url('/static/frames/frame_varzea.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_cerrado::after { background: url('/static/frames/frame_cerrado.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_serra::after { background: url('/static/frames/frame_serra.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_sertao::after { background: url('/static/frames/frame_sertao.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_capoeira::after { background: url('/static/frames/frame_capoeira.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_maria_fumaca::after { background: url('/static/frames/frame_maria_fumaca.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_lencois::after { background: url('/static/frames/frame_lencois.svg?v=beta357') center / contain no-repeat; }
 .frame-frame_frevo { box-shadow: 0 0 16px 5px rgba(239,68,68,.45); }
-.frame-frame_frevo::after { background: url('/static/frames/frame_frevo.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_frevo::after { background: url('/static/frames/frame_frevo.svg?v=beta357') center / contain no-repeat; }
 .frame-frame_boi_bumba { box-shadow: 0 0 16px 5px rgba(59,130,246,.5); }
-.frame-frame_boi_bumba::after { background: url('/static/frames/frame_boi_bumba.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_boi_bumba::after { background: url('/static/frames/frame_boi_bumba.svg?v=beta357') center / contain no-repeat; }
 .frame-frame_egito { box-shadow: 0 0 16px 5px rgba(245,158,11,.5); }
-.frame-frame_egito::after { background: url('/static/frames/frame_egito.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_egito::after { background: url('/static/frames/frame_egito.svg?v=beta357') center / contain no-repeat; }
 .frame-frame_estrelada { box-shadow: 0 0 16px 5px rgba(250,204,21,.45); }
-.frame-frame_estrelada::after { background: url('/static/frames/frame_estrelada.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_estrelada::after { background: url('/static/frames/frame_estrelada.svg?v=beta357') center / contain no-repeat; }
 .frame-frame_amazonia { box-shadow: 0 0 16px 5px rgba(34,197,94,.5); }
-.frame-frame_amazonia::after { background: url('/static/frames/frame_amazonia.svg?v=beta355') center / contain no-repeat; }
+.frame-frame_amazonia::after { background: url('/static/frames/frame_amazonia.svg?v=beta357') center / contain no-repeat; }
 
 /* Ciclo 6: painel de adesivos da guerra em overlay acima do
    input (nao empurra o input no celular). */
