@@ -190,8 +190,8 @@ with get_db ()as conn :
         " status, winner, bot_seal, fen, history, turn) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
         (f'g115seal{i }',b'ana115','Bot: X','ana115','bot','checkmate',
         b'white',b'C','r1bqk2r/1pppbppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 4 6','[{"uci": "e2e4"}, {"uci": "e7e5"}, {"uci": "g1f3"}, {"uci": "b8c6"}, {"uci": "f1b5"}, {"uci": "a7a6"}, {"uci": "b5a4"}, {"uci": "g8f6"}, {"uci": "e1g1"}, {"uci": "f8e7"}]','w'))# Beta 141: selo exige 10 meios-lances ou mate
-        # Beta 289 (500#127): selo conta no maximo 2 vitorias/dia; a
-        # terceira vitoria do fixture vai para ontem.
+        # Beta 349: sem teto diario; a terceira vitoria do fixture
+        # fica ontem so como dado antigo (conta igual).
     conn .execute ("UPDATE games SET updated_at = datetime('now', '-1 day') "
     "WHERE id = 'g115seal2'")
     ok_seal =award_bot_seal_if_earned (conn ,'ana115','C')

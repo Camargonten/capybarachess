@@ -1,8 +1,8 @@
 """Gate literal da beta corrente: subir a beta exige editar este
 arquivo junto de config/SW/assets/docs (Ciclo 2 QA).
 
-Beta 348 (jogo) + Admin Beta 349 (painel): material nas barras,
-licao das variantes de gambito, latencia e QA. O gate da 347 foi
+Beta 349 (jogo) + Admin Beta 350 (painel): trilha sequencial
+completa dos gambitos. O gate da 348 foi
 substituido por este (padrao: um gate literal, o da beta corrente).
 """
 import ast
@@ -29,51 +29,53 @@ def read(*parts):
         return fh.read()
 
 
-# --- renumeracao 348/349 (checklist ARQUITETURA secao 7) ---
-check(APP_VERSION == '0.9.0-beta.348', f'APP_VERSION literal {APP_VERSION}')
-check(ASSET_V == 'beta348' and SW_V == 'v348', 'ASSET_V/SW_V derivados 348')
+# --- renumeracao 349/350 (checklist ARQUITETURA secao 7) ---
+check(APP_VERSION == '0.9.0-beta.349', f'APP_VERSION literal {APP_VERSION}')
+check(ASSET_V == 'beta349' and SW_V == 'v349', 'ASSET_V/SW_V derivados 349')
 sw = read('static', 'sw.js')
 check(f'capybara-beta-shell-{SW_V}' in sw, 'SW CACHE_NAME na mesma beta')
 tpl = read('templates', 'index.html', 'index.html')
 asset_betas = set(re.findall(r'\?v=beta(\d+)', tpl))
-check(asset_betas == {"348"}, f'assets todos beta348 ({asset_betas})')
+check(asset_betas == {"349"}, f'assets todos beta349 ({asset_betas})')
 for asset in ('capybara-studies.js', 'capybara-gambits.js',
               'capybara-puzzles.js', 'capybara-beta.css',
               'capybara-beta.js'):
-    check(f'/static/{asset}?v=beta348' in tpl, f'{asset} ?v=beta348')
+    check(f'/static/{asset}?v=beta349' in tpl, f'{asset} ?v=beta349')
 for rel in [('static', 'capybara-beta.css'), ('static', 'capybara-beta.js'),
             ('static', 'capybara-kids.js'), ('static', 'sw.js'),
             ('templates', 'index.html', 'admin.html'),
             ('templates', 'index.html', 'legal', 'base.html')]:
     src = read(*rel)
-    check('?v=beta347' not in src and '?v=beta346' not in src,
-          f'sem beta347/346 residual em {"/".join(rel)}')
-check('beta.348' in read('BETA_CHANGELOG.md').splitlines()[0]
-      and 'Admin Beta 349' in read('BETA_CHANGELOG.md').splitlines()[0],
-      'changelog no topo 348/349')
+    check('?v=beta348' not in src and '?v=beta347' not in src,
+          f'sem beta348/347 residual em {"/".join(rel)}')
+check('beta.349' in read('BETA_CHANGELOG.md').splitlines()[0]
+      and 'Admin Beta 350' in read('BETA_CHANGELOG.md').splitlines()[0],
+      'changelog no topo 349/350')
 arq = read('ARQUITETURA.txt')
-check('Admin Beta 349 + Chess Beta 348' in arq
-      and 'Beta 348 (jogo) + Admin Beta 349' in arq
-      and '?v=349 no painel' in arq and '?v=beta348' in arq,
-      'ARQUITETURA deploy/secao10/cache 348/349')
-check('Beta 348' in read('README.md') and '349' in read('README.md'),
-      'README jogo 348/349')
-check('Beta 348' in read('render.yaml') and 'painel Beta 349' in read('render.yaml'),
-      'render.yaml 348/349')
-check('beta.348' in read('.env.example') and 'Admin Beta 349' in read('.env.example'),
-      '.env.example jogo 348/349')
+check('Admin Beta 350 + Chess Beta 349' in arq
+      and 'Beta 349 (jogo) + Admin Beta 350' in arq
+      and '?v=350 no painel' in arq and '?v=beta349' in arq,
+      'ARQUITETURA deploy/secao10/cache 349/350')
+check('Beta 349' in read('README.md') and '350' in read('README.md'),
+      'README jogo 349/350')
+check('Beta 349' in read('render.yaml') and 'painel Beta 350' in read('render.yaml'),
+      'render.yaml 349/350')
+check('beta.349' in read('.env.example') and 'Admin Beta 350' in read('.env.example'),
+      '.env.example jogo 349/350')
 
-# --- escopo 348: material / gambitos / latencia / QA ---
+# --- escopo 349: trilha de gambitos (+ regressoes 348/347) ---
 beta_js = read('static', 'capybara-beta.js')
 check('function materialSummary(fen)' in beta_js
       and 'captured-strip' in tpl and 'captured-replay-top' in tpl,
       'material nas barras + replay')
 studies = read('static', 'capybara-studies.js')
-check('teach_until' in studies and 'gambitVariantLessonDone' in studies,
-      'licao da variante de gambito')
+check('teach_until' in studies and 'gambitVariantRepeated' in studies
+      and 'nextLesson' in studies and 'gambitStageById' in studies,
+      'trilha sequencial + retomada dos gambitos')
 gambits = read('static', 'capybara-gambits.js')
-check('"teach_until"' in gambits or 'teach_until' in gambits,
-      'dados de gambito publicam teach_until')
+check('teach_until' in gambits and 'trap_avoid' in gambits
+      and 'reply_notes' in gambits and 'recognition' in gambits,
+      'dados: teach_until/trap_avoid/notas/reconhecimento')
 check('function cancelReplayAnalysis' not in tpl
       and "route('/game/<int:game_id>/analysis/cancel'" not in read('blueprints', 'game.py'),
       'QA-A3 mortos removidos (cancelamento de analise)')
@@ -90,20 +92,20 @@ check(tpl.index('id="replay-board-wrap"') < tpl.index('id="replay-nav"')
       'navegacao da analise entre tabuleiro e resumo (347)')
 check('value="2300" data-name="Rafachess"' in tpl, 'Rafachess 2300 (347)')
 
-# --- painel ao lado (quando presente): 349 + catalogo 95/113 ---
+# --- painel ao lado (quando presente): 350 + catalogo 95/113 ---
 admin = os.path.join(os.path.dirname(ROOT), 'capybara-admin')
 if os.path.isfile(os.path.join(admin, 'app.py')):
     def aread(*parts):
         with open(os.path.join(admin, *parts), encoding='utf-8') as fh:
             return fh.read()
-    check("APP_VERSION = 'Beta 349'" in aread('app.py'),
-          'painel APP_VERSION Beta 349')
+    check("APP_VERSION = 'Beta 350'" in aread('app.py'),
+          'painel APP_VERSION Beta 350')
     portal = aread('templates', 'admin_portal.html')
-    check(set(re.findall(r'\?v=(\d+)', portal)) == {'349'},
-          'painel assets todos ?v=349')
+    check(set(re.findall(r'\?v=(\d+)', portal)) == {'350'},
+          'painel assets todos ?v=350')
     check(aread('ARQUITETURA.txt') == arq, 'ARQUITETURA identico nos dois')
-    check('Beta 349' in aread('README.md').splitlines()[0],
-          'README painel 349')
+    check('Beta 350' in aread('README.md').splitlines()[0],
+          'README painel 350')
     tree = ast.parse(aread('app.py'))
     catalog = None
     for node in tree.body:

@@ -393,6 +393,17 @@ OLD_CLASSIC_LEGENDS = [
 # fonte unica acima (Beta 138, 500#216).
 CLASSIC_OFFICIAL_BOTS = [(name, rating) for _number, name, rating, _seal
                          in OFFICIAL_BOTS[:11]]
+# Beta 349 (pedido do Gabriel): oficial pelo catalogo Bermuda
+# (classico 31-41, depois das 30 lendas) e o MESMO bot oficial e
+# conta para o titulo. Mapa unico classico -> selo (e volta), usado
+# na criacao da partida, na contagem de vitoria limpa e no backfill.
+# Lenda (1-30), bonus (701+) e Rafachess/Mendes seguem sem selo.
+CLASSIC_SEAL_BY_NUMBER = {
+    len(CLASSIC_LEGENDS) + _number: _seal
+    for _number, _name, _rating, _seal in OFFICIAL_BOTS[:11]
+}
+CLASSIC_NUMBER_BY_SEAL = {seal: number
+                          for number, seal in CLASSIC_SEAL_BY_NUMBER.items()}
 
 # Original parodies inspired by public chess personalities; these are not real-player
 # accounts and are intentionally excluded from the five calibration opponents.

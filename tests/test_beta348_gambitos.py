@@ -1,10 +1,14 @@
-"""Beta 348: lição das 100 variantes de gambitos (dados publicados).
+"""Beta 349: trilha/ensino das 100 variantes de gambitos (dados).
 
 Varredura completa com python-chess:
 - toda variante publica a linha completa (lesson) legal;
-- teach_until ensina até a posição do 1º exercício do bloco
-  (tabuleiro da lição termina onde o exercício começa);
-- armadilhas ensinam até o fim e terminam em mate;
+- teach_until cobre o lance do 1º exercício e a resposta (S8),
+  com mínimo de 4 lances próprios ensinados;
+- salto 2 entre exercícios do bloco (S9);
+- armadilhas a favor ensinam até o mate; Siberiana é armadilha a
+  evitar, sem mate contra (S10);
+- notas/dicas/plano/reconhecimento nos 7 idiomas (S11/S12/S13);
+- continuação com 3+ lances ou mate, xeque com saída (S14);
 - os 5 exercícios de cada variante estão na linha ensinada/contínua,
   sem mudar id/FEN/moves (sync/missões intactos);
 - nomes/ideias/notas nos 7 idiomas publicados não somem;
@@ -86,8 +90,17 @@ for gambit in gambits:
         player_moves = [i for i in range(teach_until)
                         if (i % 2 == 0) == (side == "white")]
         teach_player_moves.append(len(player_moves))
-        check(len(player_moves) >= 1,
-              f"{label}: lição tem lance do jogador")
+        check(len(player_moves) >= 4,
+              f"{label}: mínimo de 4 lances ensinados")
+        for lang in LANGS:
+            check(len(variant["notes"].get(lang) or []) ==
+                  len(player_moves), f"{label}: notas {lang}")
+            check(len(variant["reply_notes"].get(lang) or []) ==
+                  len(player_moves), f"{label}: reply_notes {lang}")
+            check(bool(variant["recognition"].get(lang)),
+                  f"{label}: reconhecimento {lang}")
+            check(bool(gambit["plan"].get(lang)),
+                  f"{gambit['id']}: plano {lang}")
         first = gambit["exercises"][variant["first_exercise"]]
         if variant.get("trap"):
             traps.append(label)
@@ -95,14 +108,25 @@ for gambit in gambits:
                   f"{label}: armadilha ensina até o fim")
             check(board.is_checkmate(),
                   f"{label}: armadilha termina em mate")
+            check(board.turn != (chess.WHITE if side == "white"
+                                 else chess.BLACK),
+                  f"{label}: mate a favor do aluno")
         else:
-            taught = chess.Board()
-            for uci in lesson[:teach_until]:
-                taught.push_uci(uci)
-            check(taught.fen() == first["fen"],
-                  f"{label}: lição termina na posição do 1º exercício")
-            check(lesson[teach_until] == first["moves"][0],
-                  f"{label}: 1º exercício continua a lição")
+            # Volta 2: cobre o 1º exercício + resposta e mostra a
+            # divergência (teach pode ir além do 1º exercício).
+            first_ply = next(
+                (i for i in range(len(lesson) - len(first["moves"]) + 1)
+                 if lesson[i:i + len(first["moves"])] == first["moves"]
+                 and (i % 2 == 0) == (side == "white")), -1)
+            check(first_ply >= 0 and teach_until > first_ply + 1,
+                  f"{label}: ensino cobre o lance do 1º exercício")
+            if variant.get("trap_avoid"):
+                check("evite o mate" in variant["name"],
+                      f"{label}: Siberiana nomeada como evitar")
+                check(first["moves"][0] != "f3d4",
+                      f"{label}: não pede o lance que leva mate")
+                check(not board.is_checkmate(),
+                      f"{label}: linha não termina em mate contra")
         # Os 5 exercícios do bloco estão na linha, na ordem dela.
         plies = []
         for exercise in gambit["exercises"][
@@ -124,7 +148,7 @@ for gambit in gambits:
               f"{label}: exercícios em ordem na linha")
 
 check(variants_total == 100, f"100 variantes varridas ({variants_total})")
-check(len(traps) == 3, f"3 armadilhas até o mate ({traps})")
+check(len(traps) == 2, f"2 armadilhas até o mate a favor ({traps})")
 print(f"variantes: {variants_total} | armadilhas: {len(traps)} | "
       f"lances ensinados por variante: "
       f"{min(teach_player_moves)}-{max(teach_player_moves)}")

@@ -84,8 +84,8 @@ PW = 'senha!ciclo16'
 B = lambda text: text.encode('utf-8')  # noqa: E731
 
 check(PAYMENTS_ENABLED is False, 'compra real desligada')
-check(APP_VERSION == '0.9.0-beta.345',
-      f'versao Beta 345 ({APP_VERSION})')
+check(APP_VERSION == '0.9.0-beta.349',
+      f'versao Beta 349 ({APP_VERSION})')
 
 
 def client():
@@ -670,7 +670,7 @@ if not USING_POSTGRES:
 # --- 3. Immutable so em 200 versionado ate o ciclo atual ----------
 _IMMUTABLE = 'public, max-age=604800, immutable'
 _SHORT = 'public, max-age=3600'
-for _v in ('beta345',):  # Beta 345: so o uniforme ganha immutable
+for _v in ('beta349',):  # Beta 349: so o uniforme ganha immutable
     r = get(client(), f'/static/capybara-beta.css?v={_v}')
     check(r.status_code == 200
           and r.headers.get('Cache-Control') == _IMMUTABLE,
@@ -1186,9 +1186,9 @@ for _fn16, _segfn16 in (
           and 'encodeURIComponent(owner)' in _segfn16
           and _segfn16.index(_G16) < _segfn16.index('setupActiveGame('),
           f'front P3: entrada {_fn16} guarda antes montar partida')
-check(_tpl16.count('sessionStillCurrent(') == 135
-      and _tpl16.count('escapeHtml(') == 341
-      and _tpl16.count('innerHTML') == 101,
+check(_tpl16.count('sessionStillCurrent(') == 140  # Beta 349: badges/visto
+      and _tpl16.count('escapeHtml(') == 355
+      and _tpl16.count('innerHTML') == 107,
       'front P2/P3: +40 guardas (95 -> 135), sem escapeHtml/innerHTML novo')
 
 print(f'\n{_checks[0] - len(errors)}/{_checks[0]} checks ok')

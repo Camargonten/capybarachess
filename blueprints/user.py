@@ -30,6 +30,7 @@ from core.constants import (
 from core.bot_identity import classic_bot_country, classic_bot_identity
 from core.daily_missions import add_daily_progress, daily_payload, daily_definitions, server_today, _ensure_rows as _ensure_daily_rows  # Beta 294: missoes do dia
 from core.diplomas import DIPLOMAS, diplomas_payload  # Beta 294: diplomas/vitrine
+from core.seals import clean_seal_wins  # Beta 349: progresso do titulo = mesma contagem da concessao
 from core.pentacoin import DUAL_PRICE_ITEM_NAMES, PENTACOIN_ITEMS, grant_pentacoins  # Beta 294: pentacoin; Ciclo 5: nome dual
 from core.packs import PAYMENTS_ENABLED, packs_payload  # Ciclo 2: pacotes R$ desligados
 from core.security import DUMMY_PASSWORD_HASH, check_password_limited, is_reserved_name, confusable_skeleton, username_fold, google_sub_sane, name_has_unsafe_chars, promo_failures, rate_limit, parse_bounded_integer, verify_password  # Beta 136: dummy/promo lockout  # Beta 129 (500#5); Beta 120: esqueleto confusável
@@ -1709,6 +1710,17 @@ def reset_account():
         # recados de partida do usuário ficavam para trás.
         _purge_account_tables(conn, username)
         _purge_account_residue(conn, username)  # Ciclo 3 (P3)
+        # Beta 349: o reset apaga o titulo, mas games fica. Marca o
+        # instante: vitoria limpa anterior nao conta mais p/ selo
+        # (progresso/concessao/backfill leem em core/seals.py), senao
+        # o titulo antigo ressuscitava na proxima vitoria/boot.
+        _reset_ts = time.time()
+        conn.execute(
+            "INSERT INTO server_state (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (f"seal_reset:{username.casefold()}",
+             time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime(_reset_ts))
+             + f".{int((_reset_ts % 1) * 1000000):06d}"))
         # Beta 115: anti-farm de Estudos/Gambitos — study_solved e as
         # missoes de estudo/gambito SOBREVIVEM ao reset (como o promo de
         # uso limitado abaixo). Apagar os dois rearmava 3.435 moedas por
@@ -1826,10 +1838,13 @@ def delete_account():
         # travadas, top-up do reset) tambem saem na exclusao — sem
         # referencia ao nome excluido nem heranca p/ conta nova homonima.
         # Beta 163 (500#67): o registro de aceite dos termos idem.
-        conn.execute("DELETE FROM server_state WHERE key IN (?, ?, ?)",
+        conn.execute("DELETE FROM server_state WHERE key IN (?, ?, ?, ?)",
                      (f"welcome_coins:{username.casefold()}",
                       f"reset_topup:{username.casefold()}",
-                      f"terms_accepted:{username.casefold()}"))
+                      f"terms_accepted:{username.casefold()}",
+                      # Beta 349: corte de selo do reset idem (conta
+                      # nova homonima nao herda o corte do dono velho).
+                      f"seal_reset:{username.casefold()}"))
         conn.execute("DELETE FROM users WHERE CAST(username AS TEXT) = ?", (username,))
 
     invalidate_classic_profile_cache(username)  # Ciclo 8: pos-commit
@@ -2725,6 +2740,8 @@ def list_missions():
             badge_rows = {}
             _daily_rows = {}
             _claimed_keys = set()
+            _gifts_pending = 0
+            _seals_unseen = 0
             for _r in badge_conn.execute(
                     "SELECT 'rating' AS kind, CAST(NULL AS TEXT) AS k, "
                     "CAST(rating AS TEXT) AS a, CAST(NULL AS TEXT) AS b, "
@@ -2745,9 +2762,48 @@ def list_missions():
                     "SELECT 'claim', CAST(diploma_key AS TEXT), "
                     "CAST(NULL AS TEXT), CAST(NULL AS TEXT), "
                     "CAST(NULL AS TEXT) FROM diploma_claims "
-                    "WHERE CAST(username AS TEXT) = ?",
+                    "WHERE CAST(username AS TEXT) = ? "
+                    # Beta 349: parcelas p/ badge de cada lugar na
+                    # MESMA consulta/poll (presente espelha o sino:
+                    # amigo pendente no TTL, remetente existe, sem
+                    # bloqueio; Administracao pendente nao expirado;
+                    # titulo nao visto = seen_at NULL).
+                    "UNION ALL "
+                    "SELECT 'gifts', CAST(COUNT(*) AS TEXT), "
+                    "CAST(NULL AS TEXT), CAST(NULL AS TEXT), "
+                    "CAST(NULL AS TEXT) FROM gift_requests "
+                    "WHERE CAST(recipient AS TEXT) = ? "
+                    "AND CAST(status AS TEXT) = 'pending' "
+                    "AND CAST(created_at AS TEXT) >= datetime('now', '-7 days') "
+                    "AND CAST(created_at AS TEXT) <= datetime('now', '+1 day') "
+                    "AND EXISTS (SELECT 1 FROM users "
+                    "WHERE CAST(users.username AS TEXT) = "
+                    "CAST(gift_requests.sender AS TEXT)) "
+                    "AND NOT EXISTS (SELECT 1 FROM user_blocks "
+                    "WHERE (CAST(blocker AS TEXT) = CAST(gift_requests.recipient AS TEXT) "
+                    "AND CAST(blocked AS TEXT) = CAST(gift_requests.sender AS TEXT)) "
+                    "OR (CAST(blocker AS TEXT) = CAST(gift_requests.sender AS TEXT) "
+                    "AND CAST(blocked AS TEXT) = CAST(gift_requests.recipient AS TEXT))) "
+                    "UNION ALL "
+                    "SELECT 'gifts', CAST(COUNT(*) AS TEXT), "
+                    "CAST(NULL AS TEXT), CAST(NULL AS TEXT), "
+                    "CAST(NULL AS TEXT) FROM player_gifts "
+                    "WHERE CAST(recipient AS TEXT) = ? "
+                    "AND CAST(status AS TEXT) = 'pending' "
+                    "AND (CAST(expires_at AS TEXT) = '' "
+                    "OR CAST(expires_at AS TEXT) >= strftime('%Y-%m-%d %H:%M:%S', 'now')) "
+                    "UNION ALL "
+                    "SELECT 'seals_unseen', CAST(COUNT(*) AS TEXT), "
+                    "CAST(NULL AS TEXT), CAST(NULL AS TEXT), "
+                    "CAST(NULL AS TEXT) FROM achievements "
+                    "WHERE CAST(username AS TEXT) = ? "
+                    "AND seen_at IS NULL "
+                    "AND CAST(seal AS TEXT) IN ("
+                    + ', '.join(f"'{seal}'" for seal in sorted(BOT_SEALS))
+                    + ")",
                     (username, username, username,
-                     server_today().isoformat(), username)):
+                     server_today().isoformat(), username,
+                     username, username, username)):
                 if _r['kind'] == 'rating':
                     badge_rating = _safe_int(_r['a'])
                 elif _r['kind'] == 'mission':
@@ -2756,7 +2812,11 @@ def list_missions():
                     _daily_rows[_as_text(_r['k'])] = _r
                 elif _r['kind'] == 'claim':
                     _claimed_keys.add(_r['k'])
-            claimable = 0
+                elif _r['kind'] == 'gifts':
+                    _gifts_pending += max(0, _safe_int(_r['k']))
+                elif _r['kind'] == 'seals_unseen':
+                    _seals_unseen += max(0, _safe_int(_r['k']))
+            missions_ready = 0
             for mission in MISSION_DEFINITIONS:
                 row = badge_rows.get(mission.id)
                 claimed = row is not None and _safe_int(row['c']) >= 1
@@ -2766,7 +2826,8 @@ def list_missions():
                     mission.event_key == 'rating_peak'
                     and badge_rating >= mission.target)
                 if completed and not claimed:
-                    claimable += 1
+                    missions_ready += 1
+            daily_ready = 0
             for _key, _event, _target, _reward in daily_definitions():
                 _drow = _daily_rows.get(_key)
                 if _drow is None:
@@ -2780,13 +2841,22 @@ def list_missions():
                 except (TypeError, ValueError):
                     _dclaimed = 0
                 if _progress >= _target and not _dclaimed:
-                    claimable += 1
-            claimable += sum(
+                    daily_ready += 1
+            diplomas_ready = sum(
                 1 for d in diplomas_payload(
                     badge_conn, username, known_rating=badge_rating,
                     claimed_keys=_claimed_keys)
                 if d['completed'] and not d['claimed'])
-        return jsonify({"claimable": claimable})
+        # Beta 349: claimable intacto (Coletar tudo); parcelas p/
+        # badge certo em cada lugar (diploma nao acende Missoes).
+        return jsonify({
+            "claimable": missions_ready + daily_ready + diplomas_ready,
+            "missions": missions_ready,
+            "daily": daily_ready,
+            "diplomas": diplomas_ready,
+            "gifts": _gifts_pending,
+            "seals_unseen": _seals_unseen,
+        })
 
     # Beta 135 (500#333): GET /missions nao chama ensure_classic_profile
     # — abrir a lista de missoes criava perfil classico + 2.133 bots
@@ -3111,21 +3181,18 @@ def achievements_area():
             "WHERE CAST(username AS TEXT) = ? ORDER BY (earned_at IS NULL) DESC, earned_at ASC", (username,)).fetchall()
             if r[0] in BOT_SEALS]
         diplomas = diplomas_payload(conn, username)
-        # Beta 294 (19:31): progresso do selo (vitorias limpas/3).
-        seal_progress = {}
-        for row in conn.execute(
-                "SELECT CAST(bot_seal AS TEXT) AS seal, "
-                "substr(CAST(updated_at AS TEXT), 1, 10) AS day, COUNT(*) AS n "
-                "FROM games WHERE CAST(game_type AS TEXT) = 'bot' "
-                "AND COALESCE(CAST(bot_seal AS TEXT), '') != '' "
-                "AND COALESCE(CAST(restored AS INTEGER), 0) = 0 "
-                "AND COALESCE(CAST(assisted AS INTEGER), 0) = 0 "
-                "AND ((CAST(white_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'white') "
-                "OR (CAST(black_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'black')) "
-                "GROUP BY CAST(bot_seal AS TEXT), substr(CAST(updated_at AS TEXT), 1, 10)",
-                (username, username)).fetchall():
-            if row[0] in BOT_SEALS:  # Beta 346: sem progresso MD/RF
-                seal_progress[row[0]] = seal_progress.get(row[0], 0) + min(2, int(row[2] or 0))
+        # Beta 349: progresso = MESMA contagem da concessao
+        # (core/seals.py), sem teto por dia: 3 limpas no mesmo dia
+        # mostram 3/3 com selo concedido; curta/adulterada/assistida
+        # nao infla a tela. So reconta selo nao conquistado e para
+        # ao chegar em 3 (replay e a parte cara).
+        seal_progress = {seal: 0 for seal in BOT_SEALS}
+        _unearned = {seal for seal in BOT_SEALS if seal not in seals}
+        if _unearned:
+            for seal, wins in clean_seal_wins(
+                    conn, username, limit_per_seal=3).items():
+                if seal in _unearned:
+                    seal_progress[seal] = min(3, wins)
         showcase = [r[0] for r in conn.execute(
             "SELECT CAST(item_key AS TEXT) FROM user_showcase "
             "WHERE CAST(username AS TEXT) = ? ORDER BY position", (username,)).fetchall()
@@ -3138,6 +3205,26 @@ def achievements_area():
     return jsonify({'seals': seals, 'diplomas': diplomas, 'showcase': showcase,
                     'showcase_limit': showcase_limit,
                     'seal_progress': seal_progress, 'seal_required': 3})
+
+
+@user_bp.route('/achievements/titles/seen', methods=['POST'])
+@rate_limit(max_requests=MISSION_CLAIM_RATE_LIMIT,
+            window_seconds=STUDY_MISSIONS_RATE_WINDOW_SECONDS)
+def mark_titles_seen():
+    """Beta 349: abrir a aba Titulos marca os selos da conta como
+    vistos no servidor (badge vermelho apaga em qualquer aparelho).
+    Idempotente e so da sessao; diploma nao e afetado."""
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({'error': 'Nao autenticado.'}), 401
+    with get_db() as conn:
+        conn.execute(
+            "UPDATE achievements SET seen_at = CURRENT_TIMESTAMP "
+            "WHERE CAST(username AS TEXT) = ? AND seen_at IS NULL "
+            "AND CAST(seal AS TEXT) IN ("
+            + ', '.join(f"'{seal}'" for seal in sorted(BOT_SEALS)) + ")",
+            (username,))
+    return jsonify({'success': True, 'seals_unseen': 0})
 
 
 @user_bp.route('/achievements/diplomas/claim', methods=['POST'])

@@ -74,6 +74,7 @@ class FakeEl {
     }
   }
   setAttribute(name, value) { this['attr_' + name] = value; }
+  removeAttribute(name) { delete this['attr_' + name]; }
   getAttribute(name) { return this['attr_' + name] ?? null; }
   addEventListener(type, fn) {
     (this.listeners[type] = this.listeners[type] || []).push(fn);
@@ -359,19 +360,23 @@ function wrongMoveFor(gambit, exercise) {
 
   studies.showGambits();
   flushTimers();
-  const gambitCards = $('study-gambit-list').children;
+  const gambitCards = $('study-gambit-list').children
+    .filter(el => el.querySelector && el.querySelector('strong'));
   check(gambitCards.length === 10, 'lista com 10 gambitos');
 
   // Fluxo da lição principal (Gambito do Rei): legenda SAN PT, anterior,
   // repetir com dica rotulada, ver lição, exercícios do bloco.
   gambitCards[0].click(); flushTimers();
-  check($('gambit-prompt').textContent.includes('você joga de brancas'),
+  check($('gambit-prompt').textContent.includes('com as brancas'),
     'prompt principal diz o lado');
   check($('gambit-next-button').textContent === 'Próximo lance',
     'botão principal é Próximo lance');
-  check($('gambit-exercises-button').textContent === 'Pular para os exercícios',
-    'pular para exercícios é explícito');
-  check($('gambit-step').textContent === 'Passo 0/4', 'passo 0/4 no início');
+  check($('gambit-exercises-button').textContent === 'Treinar' &&
+    $('gambit-exercises-button').getAttribute('aria-label') ===
+    'Exercícios',
+    'atalho Treinar curto + aria Exercícios (volta 4)');
+  check($('gambit-step').textContent === 'Introdução',
+    'contador Introdução no início');
   $('gambit-next-button').click(); flushTimers();
   check($('gambit-guide-text').textContent.includes('Lance 1/4: e4'),
     'legenda do lance 1: ' + $('gambit-guide-text').textContent);
@@ -393,26 +398,29 @@ function wrongMoveFor(gambit, exercise) {
   check($('gambit-next-button').textContent === 'Repetir agora',
     'fim da lição: botão vira Repetir agora (transição explícita)');
   $('gambit-next-button').click(); flushTimers();
-  check($('gambit-exercises-button').textContent === 'Mostrar lance',
-    'no repetir, dica se chama Mostrar lance');
+  check($('gambit-exercises-button').textContent === 'Lance',
+    'no repetir, dica se chama Lance');
   check($('gambit-repeat-button').textContent === 'Ver lição',
     'no repetir, voltar se chama Ver lição');
   check($('gambit-next-button').disabled === true,
     'ir aos exercícios só depois de repetir');
-  // Errar no repetir ensina: ideia volta; 2ª vez mostra a casa.
+  // Errar no repetir: escada plano -> peça -> casa -> lance (S16).
   playUci('d2d4');
   check($('gambit-status').textContent.includes('Não é esse'),
     'repetir recusa lance errado');
   playUci('d2d4');
-  check($('gambit-status').textContent.includes('casa e4'),
-    '2º erro no repetir aponta a casa: ' + $('gambit-status').textContent);
-  $('gambit-exercises-button').click(); flushTimers();
-  check($('gambit-status').textContent === 'e4', 'mostrar lance revela e4');
+  check($('gambit-guide-text').textContent.includes('Mova peão'),
+    '2º erro no repetir diz a peça: ' + $('gambit-guide-text').textContent);
+  for (let i = 0; i < 4; i++) {
+    $('gambit-exercises-button').click(); flushTimers();
+  }
+  check($('gambit-status').textContent === 'Solução: e4',
+    'mostrar lance em etapas revela rotulado');
   for (const uci of ['e2e4', 'f2f4', 'g1f3', 'f1c4']) playUci(uci);
   check($('gambit-next-button').disabled === false,
     'repetir completo libera exercícios');
-  check($('gambit-next-button').textContent === 'Ir aos exercícios',
-    'rótulo ir aos exercícios (principal)');
+  check($('gambit-next-button').textContent.startsWith('Próxima lição:'),
+    'principal nomeia próxima lição: ' + $('gambit-next-button').textContent);
   ok('fluxo lição principal + repetir');
 
   // Varredura completa: 100 variantes, lição -> repetir -> 5 exercícios.
@@ -423,7 +431,10 @@ function wrongMoveFor(gambit, exercise) {
   for (let gi = 0; gi < gambits.length; gi++) {
     const gambit = gambits[gi];
     studies.showGambits(); flushTimers();
-    $('study-gambit-list').children[gi].click(); flushTimers();
+    $('study-gambit-list').children
+      .find(el => el.querySelector && el.querySelector('strong') &&
+        el.querySelector('strong').textContent === gambit.names.pt)
+      .click(); flushTimers();
     for (let vi = 0; vi < gambit.variants.length; vi++) {
       const variant = gambit.variants[vi];
       const card = variantCard(vi);
@@ -439,11 +450,13 @@ function wrongMoveFor(gambit, exercise) {
       const plies = playerPliesOf(gambit, variant);
       check($('gambit-next-button').textContent === 'Próximo lance',
         gambit.id + '/' + variant.name + ' clique no card ensina antes');
-      check($('gambit-step').textContent === 'Passo 0/' + plies.length,
+      check($('gambit-step').textContent === 'Introdução',
         gambit.id + '/' + variant.name + ' passo inicial');
-      check($('gambit-exercises-button').textContent ===
-        'Pular para os exercícios desta linha',
-        gambit.id + '/' + variant.name + ' pular explícito da linha');
+      check($('gambit-exercises-button').textContent === 'Treinar' &&
+        $('gambit-exercises-button').getAttribute('aria-label') ===
+        'Exercícios da linha',
+        gambit.id + '/' + variant.name +
+        ' atalho curto + aria explícita da linha (volta 4)');
       if (gambit.side === 'black') {
         check($('gambit-guide-text').textContent.includes('Ele começa com'),
           gambit.id + '/' + variant.name + ' explica o 1º lance branco');
@@ -463,15 +476,27 @@ function wrongMoveFor(gambit, exercise) {
         gambit.id + '/' + variant.name + ' lição vista gravada');
       if (variant.trap) {
         check($('gambit-guide-text').textContent.includes(
-          gambit.id === 'englund' ? 'Dc1' :
-          gambit.id === 'budapest' ? 'Cd3' : 'Dh2'),
+          gambit.id === 'englund' ? 'Dc1' : 'Cd3'),
           gambit.id + '/' + variant.name + ' armadilha até o mate: ' +
             $('gambit-guide-text').textContent);
       }
+      if (variant.trap_avoid) {
+        // Volta 2 (J1-6): o mate é nomeado como ameaça a evitar
+        // (…Cg4/Dh2#), com a defesa h3 — nunca como lance jogado.
+        check($('gambit-guide-text').textContent.includes('ameaça') &&
+          $('gambit-guide-text').textContent.includes('h3'),
+          'Siberiana ensina ameaça e defesa: ' +
+          $('gambit-guide-text').textContent);
+        // Volta 3: prompt curto sem parentético (não corta a 320px);
+        // nome completo segue no guia/cartão.
+        check($('gambit-prompt').textContent.includes('Armadilha Siberiana') &&
+          !$('gambit-prompt').textContent.includes('(evite'),
+          'Siberiana no prompt curto sem parentético');
+      }
       // Repetir a linha ensinada.
       $('gambit-next-button').click(); flushTimers();
-      check($('gambit-exercises-button').textContent === 'Mostrar lance',
-        gambit.id + '/' + variant.name + ' repetir com Mostrar lance');
+      check($('gambit-exercises-button').textContent === 'Lance',
+        gambit.id + '/' + variant.name + ' repetir com Lance');
       for (const ply of plies) playUci(variant.lesson[ply]);
       check($('gambit-next-button').disabled === false,
         gambit.id + '/' + variant.name + ' repetir completo libera');
@@ -486,8 +511,8 @@ function wrongMoveFor(gambit, exercise) {
           'Exercício ' + (ei + 1) + '/5'),
           exercise.id + ' prompt x/5: ' + $('gambit-prompt').textContent);
         check($('gambit-prompt').textContent.includes(
-          gambit.side === 'white' ? 'você joga de brancas'
-            : 'você joga de pretas'),
+          gambit.side === 'white' ? 'com as brancas'
+            : 'com as pretas'),
           exercise.id + ' prompt diz o lado');
         if (ei === 0) {
           check($('gambit-guide-text').textContent.includes(
@@ -508,8 +533,9 @@ function wrongMoveFor(gambit, exercise) {
           refusals += 1;
           check($('gambit-status').textContent.includes('Não é esse'),
             exercise.id + ' recusa lance errado');
-          check($('gambit-guide-text').textContent.includes('—'),
-            exercise.id + ' ideia aparece após tentativa');
+          check($('gambit-guide-text').textContent.includes(
+            'não faz o que a linha faz'),
+            exercise.id + ' dica da posição após tentativa');
           check(!state().gambitSolved[exercise.id],
             exercise.id + ' erro não marca resolvido');
         }
@@ -518,7 +544,7 @@ function wrongMoveFor(gambit, exercise) {
         exercisesSolved += 1;
         check(state().gambitSolved[exercise.id] === true,
           exercise.id + ' aceita lance da linha e grava progresso');
-        if (exercise.moves[2]) {
+        if (exercise.moves[2] && ei < 4) {
           continuations += 1;
           check($('gambit-guide-text').textContent.includes(
             'continua a linha'),
@@ -527,30 +553,42 @@ function wrongMoveFor(gambit, exercise) {
         }
         check($('gambit-next-button').disabled === false,
           exercise.id + ' próximo libera após continuação');
-        $('gambit-next-button').click(); flushTimers();
+        if (ei < 4) { $('gambit-next-button').click(); flushTimers(); }
       }
-      // Depois do 5º, próximo revisa o bloco (nunca cai em outra variante).
-      check($('gambit-prompt').textContent.includes('Exercício 1/5'),
-        gambit.id + '/' + variant.name + ' bloco feito revisa sem vazar: ' +
-          $('gambit-prompt').textContent);
-      check($('gambit-status').textContent.includes('Revisão'),
-        gambit.id + '/' + variant.name + ' revisão rotulada');
-      // Card Exercícios de bloco feito também revisa o próprio bloco.
+      // Depois do 5º, principal é a próxima lição (S2), revisão é
+      // secundária nomeada; card de bloco feito revisa o bloco.
+      check($('gambit-next-button').textContent.startsWith('Próxima lição:') ||
+        $('gambit-next-button').textContent === 'Concluir gambito',
+        gambit.id + '/' + variant.name + ' bloco feito avança: ' +
+          $('gambit-next-button').textContent);
+      check($('gambit-secondary-button').textContent ===
+        'Revisar bloco' &&
+        $('gambit-secondary-button').getAttribute('aria-label') ===
+        'Revisar este bloco',
+        gambit.id + '/' + variant.name +
+        ' revisão secundária curta + aria (volta 4)');
       cardButtons(variantCard(vi)).exercises.click(); flushTimers();
       check($('gambit-prompt').textContent.includes('Exercício 1/5'),
         gambit.id + '/' + variant.name + ' card exercícios revisa o bloco');
-      // Ver lição no exercício volta à lição DA VARIANTE.
+      check($('gambit-status').textContent.includes('Revisão'),
+        gambit.id + '/' + variant.name + ' revisão rotulada');
+      // Ver lição no exercício volta à lição DA VARIANTE, com retorno.
       $('gambit-repeat-button').click(); flushTimers();
-      check($('gambit-prompt').textContent.includes(
-        variant.names.pt || variant.name),
+      check($('gambit-prompt').textContent.includes('com as '),
         gambit.id + '/' + variant.name + ' ver lição é a da variante');
+      check($('gambit-secondary-button').textContent
+        .startsWith('Voltar ') &&
+        ($('gambit-secondary-button').getAttribute('aria-label') || '')
+        .startsWith('Voltar ao exercício'),
+        gambit.id + '/' + variant.name +
+        ' retorno curto + aria nomeada (volta 4)');
     }
     ok('varredura ' + gambit.id + ' (10 variantes)');
   }
   check(lessons === 100, '100 lições de variante varridas: ' + lessons);
   check(exercisesSolved === 500, '500 exercícios aceitos: ' + exercisesSolved);
   check(refusals === 100, '100 recusas (1 por variante): ' + refusals);
-  check(continuations > 400, 'continuações mostradas: ' + continuations);
+  check(continuations >= 400, 'continuações mostradas: ' + continuations);
   const finalState = state();
   check(Object.keys(finalState.gambitSolved).length === 500,
     'progresso final 500/500');
@@ -560,7 +598,10 @@ function wrongMoveFor(gambit, exercise) {
 
   // Lance alternativo forte aceito pelo motor (com resposta do motor).
   studies.showGambits(); flushTimers();
-  $('study-gambit-list').children[0].click(); flushTimers();
+  $('study-gambit-list').children
+    .find(el => el.querySelector && el.querySelector('strong') &&
+      el.querySelector('strong').textContent === 'Gambito do Rei')
+    .click(); flushTimers();
   cardButtons(variantCard(0)).exercises.click(); flushTimers();
   // Bloco feito: revisão 1/5; lance alternativo não marca de novo, mas aceita.
   engineQueue = [

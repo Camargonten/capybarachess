@@ -38,6 +38,7 @@ from core.constants import (
     is_preset_time_control,  # Beta 292: personalizado so em desafio
     SEAL_WINS_REQUIRED, BOT_SEALS, OFFICIAL_BOT_NAMES,
     OFFICIAL_BOT_RATINGS, BOT_SEAL_BY_NUMBER, BOT_NUMBER_BY_SEAL,
+    CLASSIC_SEAL_BY_NUMBER,  # Beta 349: Bermuda classico 31-41 conta titulo
     NEW_ACCOUNT_RATING,  # Beta 185 (300#100): rating reserva unico (400)
 )
 from core.analysis import (
@@ -52,6 +53,12 @@ from core.sanitize import safe_float as _safe_float, safe_int as _safe_int, as_t
 from core.identity import display_name_of, banner_of, frame_of  # Beta 294: nome/capa/moldura atuais (Beta 330: player_identities saiu — ultimo uso era o /game/active, agora fundido na SELECT)
 from core.daily_missions import add_daily_progress  # Beta 294: missoes do dia
 from core.pentacoin import is_reserved_sticker_text, resolve_sticker  # Ciclo 2: adesivos no chat da partida
+from core.seals import (  # Beta 349: selo numa fonte so (core/seals.py)
+    SEAL_FINISHED_STATUSES, SEAL_REAL_GAME_MIN_PLIES,
+    award_bot_seal_if_earned as _award_bot_seal_if_earned,
+    history_replays_to_fen as _seal_history_replays_to_fen,
+    seal_for_game_fields,
+)
 
 game_bp = Blueprint('game', __name__)
 
@@ -128,7 +135,9 @@ FINISHED_STATUSES = frozenset({
 })
 # Beta 116: selo só conta vitória em status encerrado conhecido, sem
 # 'aborted' (antes NOT IN era fail-open: status desconhecido contava).
-_SEAL_FINISHED_STATUSES = tuple(sorted(FINISHED_STATUSES - {'aborted'}))
+# Beta 349: a whitelist mora em core/seals.py (fonte unica do selo);
+# este apelido fica p/ quem ja lia daqui.
+_SEAL_FINISHED_STATUSES = SEAL_FINISHED_STATUSES
 
 # Beta 118: teto de relogio gravado. Linha corrompida com white_time
 # gigante (1e9) ia ao payload e a bandeira nunca caia; o teto espelha o
@@ -323,19 +332,13 @@ GAME_ANALYSIS_LOCK_TIMEOUT_SECONDS = 50.0  # espera maxima da trava de analise
 # Piso de partida real (10 meios-lances validos) das missoes e
 # do selo: vitoria curta repetida nao farma evento nem selo
 # (mate real curto e a excecao conferida nos chamadores).
-# Mesmo valor do piso de moedas do bot, que segue literal
-# documentado na Beta 189 por igualdade a PVP_COINS_MIN_PLIES.
-GAME_REAL_GAME_MIN_PLIES = 10  # meios-lances minimos de partida real (missoes/selo)
-# Beta 289 (500#127): analise externa (motor em outro aparelho) e
-# indetectavel pelo servidor -- nenhuma guarda prova que o lance veio
-# so da cabeca do jogador. O que da para fazer sem punir quem joga
-# limpo e encarecer o farm: no maximo 2 vitorias por dia contam para
-# o selo de um bot, entao o selo (3 vitorias) exige vencer em pelo
-# menos 2 dias. Decisao (delegada por Gabriel): quem joga limpo so
-# espera um dia pela terceira vitoria; quem farma com motor externo
-# nao fecha o selo numa sessao so. Selo ja conquistado nao e revogado
-# (revoke_unearned_seals segue contando o total historico).
-GAME_SEAL_WINS_PER_DAY_MAX = 2  # vitorias contadas por dia p/ selo
+# Beta 349: o valor mora em core/seals.py (fonte unica do selo) e
+# este apelido segue igual ao piso de moedas do bot.
+GAME_REAL_GAME_MIN_PLIES = SEAL_REAL_GAME_MIN_PLIES
+# Beta 349 (pedido do Gabriel): o teto de 2 vitorias/dia da Beta 289
+# SAIU -- 3 vitorias limpas contra o mesmo bot liberam o titulo mesmo
+# no mesmo dia. Vitoria limpa/anti-farm real (replay, piso de lances,
+# assisted/restored fora) segue intacto em core/seals.py.
 # Limiares dos eventos de missao contra bot: zebra por margem
 # de rating, patamares de rating vencido, vitoria rapida,
 # jogos ricos em capturas e jogos com xeques.
@@ -642,33 +645,10 @@ def _valid_plies(history) -> int:
 
 def _history_replays_to_fen(history, fen) -> bool:
     """Beta 135 (500#133): historico legal que chega no FEN gravado.
-
-    Historico adulterado/corrompido (UCI ilegal, lance a mais/menos,
-    FEN de outra posicao) nao paga moeda/missao/selo: _valid_plies so
-    contava formato e 10 UCIs ilegais farmavam premio. Replay da
-    posicao inicial com legalidade completa; compara tabuleiro, vez,
-    roque e en-passant canonico — contadores (meio-lance/lance) sao
-    tolerados (legado pode gravar contador divergente sem a posicao
-    estar errada). Fim por timeout/empate acordado/aborto nao muda
-    posicao: o historico real continua replayando ate o FEN final.
-    """
-    fen_text = _as_text(fen)
-    if not has_valid_fen(fen_text):
-        return False
-    board = chess.Board()
-    for item in _normalize_history(history):
-        uci = item.get('uci') or ''
-        if not has_uci_format(uci):
-            return False
-        move = chess.Move.from_uci(uci.lower())
-        if not board.is_legal(move):
-            return False
-        board.push(move)
-    try:
-        recorded = chess.Board(fen_text)
-    except (ValueError, TypeError, AssertionError):
-        return False
-    return board.fen().split(' ')[:GAME_FEN_COMPARE_FIELD_COUNT] == recorded.fen().split(' ')[:GAME_FEN_COMPARE_FIELD_COUNT]
+    Beta 349: implementacao unica em core/seals.py (a mesma que
+    decide vitoria limpa de selo); moedas/missoes seguem chamando
+    daqui com o mesmo resultado."""
+    return _seal_history_replays_to_fen(history, fen)
 
 
 def _fen_plies(fen) -> int:
@@ -2180,91 +2160,10 @@ def update_missions_progress(
     return newly_completed
 
 def award_bot_seal_if_earned(conn, username: str, seal: str) -> bool:
-    """Selo de um bot oficial: só depois de vencê-lo SEAL_WINS_REQUIRED vezes (conta as partidas encerradas no servidor)."""
-    seal = _as_text(seal)  # Beta 116: selo em BLOB casa na contagem
-    username = _as_text(username)
-    # Beta 129 (500#135/#136): convidado/bot nao ganha selo (linha orfa
-    # p/ identidade efemera) e selo fora do catalogo nao conta.
-    if not seal or seal not in BOT_SEALS or not username or \
-            username.startswith(('Convidado_', 'Bot:')):
-        return False
-    _seal_bot_number = BOT_NUMBER_BY_SEAL[seal]  # Beta 138 (500#217)
-    # Beta 72: partida assistida (dica/takeback) não conta para o selo,
-    # igual à restaurada — antes só restored era excluída.
-    # Beta 91: CAST nos dois flags — BLOB/texto '0' não exclui a vitória da contagem.
-    # Beta 116: whitelist fail-closed (FINISHED sem 'aborted'); o
-    # NOT IN antigo contava status desconhecido/corrompido como vitória.
-    status_placeholders = ', '.join('?' for _status in _SEAL_FINISHED_STATUSES)
-    # Beta 117: vitoria sem historico de lances validos nao conta p/ selo.
-    _seal_rows = conn.execute(
-        # Beta 141: status/winner entram para a excecao do mate real
-        # curto (ver contagem abaixo) conferir os tres dados da linha.
-        f"""SELECT history, fen, bot_number, status, winner, updated_at FROM games
-           WHERE CAST(game_type AS TEXT) = 'bot' AND CAST(bot_seal AS TEXT) = ? AND COALESCE(CAST(restored AS INTEGER), 0) = 0
-             AND COALESCE(CAST(assisted AS INTEGER), 0) = 0
-             AND lower(trim(COALESCE(CAST(restored AS TEXT), ''))) NOT IN ('true', 'yes', 'sim')
-             AND lower(trim(COALESCE(CAST(assisted AS TEXT), ''))) NOT IN ('true', 'yes', 'sim')
-             AND CAST(status AS TEXT) IN ({status_placeholders})
-             AND ((CAST(white_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'white') OR (CAST(black_user AS TEXT) = ? AND CAST(winner AS TEXT) = 'black'))""",
-        (seal,) + _SEAL_FINISHED_STATUSES + (username, username)
-    ).fetchall()
-    # Beta 135 (500#133): vitoria so conta p/ selo com replay legal
-    # ate o FEN (timeout real replaya; historico adulterado nao).
-    # Beta 141: e partida de verdade — 10+ meios-lances validos, como
-    # as moedas. Antes 1 meio-lance bastava: vitoria curta repetida
-    # (timeout/desistencia imediata do bot) farmava o selo sem jogar.
-    # Excecao: mate real curto (ex.: mate do pastor) conta mesmo com
-    # menos de 10 meios-lances, mas so com status 'checkmate' E o FEN
-    # gravado de fato em mate, conferido no tabuleiro de forma
-    # defensiva (FEN ilegivel nao conta) e com a vez do lado mateado
-    # batendo com o vencedor gravado (vencedor trocado nao conta).
-    def _seal_win_counts(_r) -> bool:
-        if _safe_int(_r['bot_number'], 0) not in (0, _seal_bot_number):
-            return False
-        if not _history_replays_to_fen(_r['history'], _r['fen']):
-            return False
-        if _valid_plies(_normalize_history(_r['history'])) >= GAME_REAL_GAME_MIN_PLIES:
-            return True
-        if _as_text(_r['status']) != 'checkmate':
-            return False
-        try:
-            _mate_board = chess.Board(_as_text(_r['fen']))
-        except (ValueError, TypeError, AssertionError):
-            return False
-        if not _mate_board.is_checkmate():
-            return False
-        # Quem esta na vez levou o mate: vencedor gravado e o outro lado.
-        return _as_text(_r['winner']) == (
-            'white' if _mate_board.turn == chess.BLACK else 'black')
-
-    # Beta 289 (500#127): teto por dia (data do encerramento gravada;
-    # data ilegivel cai num balde unico, tambem com teto -- fail-closed
-    # sem derrubar selo legitimo com carimbo podre).
-    _wins_by_day = {}
-    for _r in _seal_rows:
-        if not _seal_win_counts(_r):
-            continue
-        _day = _as_text(_r['updated_at'])[:10]
-        if not (len(_day) == 10 and _day[4] == '-' and _day[7] == '-'
-                and _day.replace('-', '').isdigit()):
-            _day = ''
-        _wins_by_day[_day] = _wins_by_day.get(_day, 0) + 1
-    wins = sum(min(_n, GAME_SEAL_WINS_PER_DAY_MAX)
-               for _n in _wins_by_day.values())
-    if wins < SEAL_WINS_REQUIRED:
-        return False
-    # Beta 116: conquista prévia em BLOB também é reconhecida (CAST).
-    if conn.execute(
-        "SELECT 1 FROM achievements WHERE CAST(username AS TEXT) = ? AND CAST(seal AS TEXT) = ? LIMIT 1",
-        (username, seal)).fetchone():
-        return False
-    earned = conn.execute("INSERT OR IGNORE INTO achievements (username, seal) VALUES (?, ?)", (username, seal)).rowcount >= 1
-    if earned and seal in ('ST', 'SP'):
-        # Beta 294: pentacoin raro uma vez (Fish +3, Camargo +2).
-        from core.pentacoin import grant_pentacoins
-        grant_pentacoins(conn, username,
-                         'seal_stockfish' if seal == 'ST' else 'seal_super_gm')
-    return earned
+    """Selo de um bot oficial apos SEAL_WINS_REQUIRED vitorias limpas
+    (qualquer dia, Beta 349). Regra inteira em core/seals.py, a mesma
+    do progresso da tela e do backfill de boot."""
+    return _award_bot_seal_if_earned(conn, username, seal)
 
 
 def update_bot_missions_for_result(
@@ -2532,7 +2431,12 @@ def game_create():
             # Beta 116: nome em BLOB gravava "Bot: b'...'" como identidade.
             classic_bot_name = _as_text(classic_opponent['bot_name']).strip()
             bot_name = f"Bot: {classic_bot_name or f'Clássico {bot_number}'}"
-            seal = ''
+            # Beta 349: oficial pelo catalogo Bermuda (31-41) grava o
+            # selo do oficial correspondente e conta titulo igual a
+            # aba Bots; lenda/bonus seguem sem selo. bot_number e
+            # classic_bot_number continuam o classico (rating Bermuda
+            # intacto); a contagem aceita os dois numeros do mesmo bot.
+            seal = CLASSIC_SEAL_BY_NUMBER.get(bot_number, '')
             opponent_country = classic_bot_country(bot_number)
         else:
             official_ratings = OFFICIAL_BOT_RATINGS  # Beta 138 (500#216)
@@ -4239,9 +4143,10 @@ def _settle_flag_timeout(conn, *, board, flagged_color, game_id,
     - bot_coin_user/bot_coin_is_white: no /state as moedas do bot vão
       para o jogador da partida (quem liquida pode ser espectador);
       em /move e /claim_timeout vão para quem chamou.
-    - seal_user/seal_winner_colors: selo só no /state (jogador da
-      partida) e no /claim_timeout (quem reivindica); /move nunca
-      pagou selo neste caminho e segue sem pagar.
+    - seal_user/seal_winner_colors: quem pode ganhar o selo nesta
+      liquidacao (/state, /claim_timeout e, desde a Beta 349, o
+      /move com bandeira antiga do bot ja caida -- antes esse caminho
+      nao tentava o selo e a 3a vitoria so concedia numa proxima).
     - classic_bot_rating: /state e /move passavam ``bot_rating or 0``
       e /claim_timeout o valor cru; cada chamador segue passando o seu.
     - earned_coins junta PvP/bot (claim); bot_earned_coins isola o
@@ -4299,10 +4204,12 @@ def _settle_flag_timeout(conn, *, board, flagged_color, game_id,
             conn, game_id, bot_coin_user, winner, bot_coin_is_white,
             time_initial, time_increment)
         result['earned_coins'] = result['bot_earned_coins']
+        _flag_seal = seal_for_game_fields(bot_seal, classic_bot_number,
+                                          classic_mode)
         if (seal_user is not None and winner in seal_winner_colors
-                and bot_seal
+                and _flag_seal
                 and not _current_game_is_restored(conn, game_id)):
-            award_bot_seal_if_earned(conn, seal_user, bot_seal)
+            award_bot_seal_if_earned(conn, seal_user, _flag_seal)
     return result
 
 
@@ -4420,8 +4327,10 @@ def _settle_expired_clock(conn, game_id: str, row, username: str):
         earned_coins = paid if username == player_user else 0
         player_won = ((winner == 'white' and not bot_is_white)
                       or (winner == 'black' and bot_is_white))
-        if player_won and _as_text(row['bot_seal']) and not _current_game_is_restored(conn, game_id):  # Beta 100
-            award_bot_seal_if_earned(conn, player_user, _as_text(row['bot_seal']))  # Beta 100
+        _expired_seal = seal_for_game_fields(
+            row['bot_seal'], row['classic_bot_number'], row['classic_mode'])
+        if player_won and _expired_seal and not _current_game_is_restored(conn, game_id):
+            award_bot_seal_if_earned(conn, player_user, _expired_seal)
     return jsonify({
         "error": reason, "success": False, "status": settle_status, "winner": winner,  # Beta 115
         "reason": reason, "termination_reason": reason, "game_over": True,
@@ -5191,7 +5100,7 @@ def game_state(game_id):
         bot_rating = _safe_int(row['bot_rating'], 0)
         classic_mode = _as_text(row['classic_mode'])  # Beta 93: BLOB não derruba o /state
         classic_bot_number = _safe_int(row['classic_bot_number'], 0)
-        bot_seal = _as_text(row['bot_seal'])  # Beta 93
+        bot_seal = seal_for_game_fields(row['bot_seal'], row['classic_bot_number'], row['classic_mode'])  # Beta 349: Bermuda antigo sem bot_seal deriva o selo
         rated = _safe_int(row['rated'], 0)  # Beta 89: texto '0' não conta como ranqueada
         draw_offered_by = _as_text(row['draw_offered_by']) or None  # Beta 93
         takeback_requested_by = _as_text(row['takeback_requested_by']) or None  # Beta 168 (300#51): coluna garantida
@@ -6088,7 +5997,7 @@ def game_move(game_id):
         status = _as_text(row['status'])  # Beta 100
         bot_rating = _safe_int(row['bot_rating'], 0)
         bot_number = _safe_int(row['bot_number'], 0)
-        bot_seal = _as_text(row['bot_seal'])  # Beta 100
+        bot_seal = seal_for_game_fields(row['bot_seal'], row['classic_bot_number'], row['classic_mode'])  # Beta 349: idem
         classic_mode = _as_text(row['classic_mode'])  # Beta 100: BLOB perdia a liquidação Bermuda
         classic_bot_number = _safe_int(row['classic_bot_number'], 0)
         rated = _safe_int(row['rated'], 0)  # Beta 89: texto '0' não conta como ranqueada
@@ -6145,7 +6054,14 @@ def game_move(game_id):
                 bot_seal=bot_seal, actor=username,
                 bot_coin_user=username,
                 bot_coin_is_white=username == white_user,
-                seal_user=None, seal_winner_colors=(),
+                # Beta 349: bandeira antiga do bot caida liquida vitoria
+                # do jogador e TENTA o selo na hora (igual claim_timeout);
+                # antes seal_user=None adiava o titulo p/ outra vitoria.
+                seal_user=username,
+                seal_winner_colors=tuple(
+                    _color for _color, _user in
+                    (('white', white_user), ('black', black_user))
+                    if _user == username),
                 clear_offers=False, touch_updated_at=False)
             _old_winner, _old_reason = (_settled_old['winner'],
                                         _settled_old['reason'])
@@ -8062,7 +7978,7 @@ def game_claim_timeout(game_id):
         time_increment = _clamp_time_increment(row['time_increment'])
         bot_rating = _safe_int(row['bot_rating'], 0)
         bot_number = _safe_int(row['bot_number'], 0)
-        bot_seal = _as_text(row['bot_seal'])  # Beta 100
+        bot_seal = seal_for_game_fields(row['bot_seal'], row['classic_bot_number'], row['classic_mode'])  # Beta 349: idem
         classic_mode = _as_text(row['classic_mode'])  # Beta 100: BLOB perdia a liquidação Bermuda
         classic_bot_number = _safe_int(row['classic_bot_number'], 0)
         history = _normalize_history(row['history'])

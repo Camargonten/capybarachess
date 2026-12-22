@@ -239,7 +239,13 @@ check(n_sql == 5, f'badge quente 5 SQL (veio {n_sql})')
 # classica 1 + diaria 1 + diplomas (abc_start, kids_start) 2
 check(r.get_json()['claimable'] == 4,
       f'badge conta classica+diaria+diplomas ({r.get_json()})')
-check(len(r.get_data()) <= 17, 'badge segue leve (bytes)')
+# Beta 349: payload traz as parcelas (missions/daily/diplomas/
+# gifts/seals_unseen) p/ badge de cada lugar; segue leve (~79 B)
+# e no mesmo numero de SQL/poll.
+check(len(r.get_data()) <= 90, 'badge segue leve (bytes)')
+check(r.get_json()['missions'] == 1 and r.get_json()['daily'] == 1
+      and r.get_json()['diplomas'] == 2,
+      f"badge parcelas separadas ({r.get_json()})")
 
 # --- 5. /auth/me 7 -> 5, is_admin da linha, marcas fundidas --------
 sql("INSERT INTO server_state (key, value) VALUES "

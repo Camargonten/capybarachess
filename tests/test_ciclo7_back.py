@@ -201,8 +201,12 @@ def ref_ranking(mode, current_user, optin):
             "rating": _safe_int(row['rating'], 400), **avatar_fields,
             "active_frame": _as_text(row['active_frame']),
             "active_banner": _as_text(row['active_banner']),
+            # Beta 346: selo fora do catalogo (MD/RF/lixo) nao vaza.
             "seal": _as_text(row['seal'])
-                    if _safe_int(row['show_seal'], 0) == 1 else '',
+                    if (_safe_int(row['show_seal'], 0) == 1
+                        and _as_text(row['seal']) in
+                        {'C', 'P', 'M', 'G', 'I', 'NM', 'FM', 'IM', 'GM', 'SP', 'ST'})
+                    else '',
             "online": bool(_safe_int(row['online'], 0))})
         if current_user and uname == current_user:
             user_rank, user_rating = idx, _safe_int(row['rating'], 400)
@@ -475,9 +479,10 @@ check(r.status_code == 400,
 # --- 3b. claim_all devolve saldo pentacoin + resumo ----------------
 lend = register('lend7', coins=1000, penta=5)
 sql("UPDATE users SET rating = 400 WHERE username = 'lend7'")
-for i in range(13):
+# Beta 346: diploma de selos conta so os 11 oficiais.
+for _seal in ('C', 'P', 'M', 'G', 'I', 'NM', 'FM', 'IM', 'GM', 'SP', 'ST'):
     sql("INSERT INTO achievements (username, seal, earned_at) "
-        "VALUES ('lend7', ?, datetime('now'))", (f'selo7_{i}',))
+        "VALUES ('lend7', ?, datetime('now'))", (_seal,))
 limiter._requests.clear()
 badge = lend.get('/missions?badge=1').get_json()['claimable']
 limiter._requests.clear()

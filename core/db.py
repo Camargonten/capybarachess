@@ -648,7 +648,9 @@ def user_presence_invisible(conn, username) -> bool:
 
 def revoke_unearned_seals(conn) -> None:
     """Selos antigos dados com 1 vitória: mantém só os de quem venceu aquele bot pelo menos 3 vezes (partidas encerradas)."""
-    from core.constants import REMOVED_BOT_SEALS, SEAL_WINS_REQUIRED
+    from core.constants import (BOT_SEALS, CLASSIC_MODES,
+                                CLASSIC_SEAL_BY_NUMBER, REMOVED_BOT_SEALS,
+                                SEAL_WINS_REQUIRED)
     # Beta 346 (pedido do Gabriel): selos MD/RF removidos de vez.
     # Quem ja tinha perde a linha (sem converter em outra
     # premiacao) e o nicho da vitrine volta vazio; perfil,
@@ -682,19 +684,43 @@ def revoke_unearned_seals(conn) -> None:
     # criterio, varredura menor; indice de bot_seal/status ajuda).
     if not conn.execute("SELECT 1 FROM achievements LIMIT 1").fetchone():
         return
+    # Beta 349: vitoria Bermuda antiga (bot_seal='' + classico 31-41)
+    # conta no merito igual a aba Bots -- sem isto o boot seguinte ao
+    # backfill revogava o titulo reparado. Schema minimo de teste sem
+    # as colunas classicas segue na expressao antiga.
+    try:
+        _game_cols = {row['name'] for row in conn.execute(
+            "PRAGMA table_info(games)").fetchall()}
+    except Exception:
+        _game_cols = set()
+    if {'classic_bot_number', 'classic_mode'} <= _game_cols:
+        _classic_case = ' '.join(
+            f"WHEN {number} THEN '{seal}'"
+            for number, seal in sorted(CLASSIC_SEAL_BY_NUMBER.items()))
+        _seal_list = ', '.join(f"'{seal}'" for seal in BOT_SEALS)
+        _mode_list = ', '.join(f"'{mode}'" for mode in sorted(CLASSIC_MODES))
+        seal_expr = (
+            f"CASE WHEN CAST(bot_seal AS TEXT) IN ({_seal_list}) "
+            f"THEN CAST(bot_seal AS TEXT) "
+            f"WHEN COALESCE(CAST(bot_seal AS TEXT), '') = '' "
+            f"AND CAST(classic_mode AS TEXT) IN ({_mode_list}) "
+            f"THEN CASE CAST(classic_bot_number AS INTEGER) "
+            f"{_classic_case} END END")
+    else:
+        seal_expr = "CAST(bot_seal AS TEXT)"
     wins = {}
     for row in conn.execute(
             f"""SELECT CASE WHEN CAST(winner AS TEXT) = 'white'
                              THEN CAST(white_user AS TEXT)
                              ELSE CAST(black_user AS TEXT) END AS victor,
-                        CAST(bot_seal AS TEXT) AS seal, COUNT(*) AS total
+                        {seal_expr} AS seal, COUNT(*) AS total
                  FROM games
                  WHERE CAST(game_type AS TEXT) = 'bot'
                    AND COALESCE(CAST(restored AS INTEGER), 0) = 0
                    AND COALESCE(CAST(assisted AS INTEGER), 0) = 0
                    AND CAST(status AS TEXT) IN ({placeholders})
                    AND CAST(winner AS TEXT) IN ('white', 'black')
-                   AND CAST(bot_seal AS TEXT) IN (
+                   AND {seal_expr} IN (
                        SELECT DISTINCT CAST(seal AS TEXT) FROM achievements)
                    AND (CAST(white_user AS TEXT) IN (
                             SELECT CAST(username AS TEXT) FROM achievements)
@@ -1613,9 +1639,22 @@ def init_db():
                 username TEXT NOT NULL,
                 seal TEXT NOT NULL,
                 earned_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                seen_at TEXT,
                 PRIMARY KEY (username, seal)
             )
         ''')
+        # Beta 349: "visto" do titulo no servidor (badge vermelho).
+        # Coluna nova: selo que ja existia nasce visto (seen_at =
+        # earned_at), sem enxurrada de badge p/ todo mundo; concessao
+        # nova e backfill gravam NULL (nao visto) e acendem.
+        cursor.execute("PRAGMA table_info(achievements)")
+        if 'seen_at' not in {row['name'] for row in cursor.fetchall()}:
+            cursor.execute(
+                "ALTER TABLE achievements ADD COLUMN seen_at TEXT")
+            cursor.execute(
+                "UPDATE achievements SET seen_at = "
+                "COALESCE(earned_at, CURRENT_TIMESTAMP) "
+                "WHERE seen_at IS NULL")
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS friend_requests (
                 sender TEXT NOT NULL,
@@ -2649,6 +2688,9 @@ def init_db():
             "ON online_profiles (CAST(username AS TEXT), CAST(mode AS TEXT))",
             "CREATE INDEX IF NOT EXISTS achievements_user_earned_cast_idx "
             "ON achievements (CAST(username AS TEXT), CAST(earned_at AS TEXT))",
+            # Beta 349: badge de titulo nao visto conta por conta.
+            "CREATE INDEX IF NOT EXISTS achievements_user_seen_cast_idx "
+            "ON achievements (CAST(username AS TEXT), seen_at)",
             "CREATE INDEX IF NOT EXISTS friend_requests_recip_status_cast_idx "
             "ON friend_requests (CAST(recipient AS TEXT), CAST(status AS TEXT))",
             "CREATE INDEX IF NOT EXISTS friend_requests_sender_status_cast_idx "
@@ -2788,6 +2830,29 @@ def init_db():
                                ("beta294_retro_bermuda_v1",))
                 logger.info("Retroativo Bermuda Beta 294: %d partidas ingressadas.", _n)
         _optional_boot_step(cursor, 'retroativo Bermuda', _retro_bermuda)
+        # Beta 349: backfill de titulos (uma vez, marcador proprio,
+        # depois do revoke). Quem ja tinha 3 limpas e ficou em 2/3
+        # pelo teto de 2/dia (ou venceu pelo Bermuda sem bot_seal)
+        # recebe o selo agora, nao visto (badge acende). Falha no
+        # meio desfaz no savepoint e o marcador nao grava: tenta no
+        # proximo boot, sem derrubar o worker. Log so da quantidade.
+        def _seal_backfill():
+            if cursor.execute(
+                    "SELECT 1 FROM schema_migrations WHERE version = ?",
+                    ("beta350_seal_backfill_v1",)).fetchone():
+                return
+            if getattr(cursor, 'failed', False):
+                return
+            from core.seals import backfill_earned_seals
+            _granted = backfill_earned_seals(conn)
+            cursor.execute(
+                "INSERT INTO schema_migrations (version) VALUES (?)",
+                ("beta350_seal_backfill_v1",))
+            if getattr(cursor, 'failed', False):
+                raise RuntimeError('marcador do backfill de selos falhou')
+            logger.info("Backfill de titulos Beta 349: %d selos reparados.",
+                        _granted)
+        _optional_boot_step(cursor, 'backfill de titulos', _seal_backfill)
         # Ciclo 9 (latencia): backfill username_skeleton/
         # display_skeleton/username_fold em lotes com orcamento por
         # boot (ver constantes no topo). Escritores novos ja gravam

@@ -2,8 +2,8 @@ CAPYBARA — ARQUITETURA (JOGO + PAINEL)
 ====================================
 
 Versões desta arquitetura:
-- Jogo:   Capybara Chess 0.9.0-beta.348
-- Painel: Capybara Admin Beta 349
+- Jogo:   Capybara Chess 0.9.0-beta.349
+- Painel: Capybara Admin Beta 350
 
 Este arquivo é igual nos dois projetos de propósito. Ele explica, em
 linguagem simples, como o jogo e o painel funcionam juntos.
@@ -11,7 +11,7 @@ linguagem simples, como o jogo e o painel funcionam juntos.
 REGRA MAIS IMPORTANTE DESTA VERSÃO
 ----------------------------------
 O jogo e o painel novos precisam subir JUNTOS, na mesma janela:
-Admin Beta 349 + Chess Beta 348 (deploy conjunto, seção 7).
+Admin Beta 350 + Chess Beta 349 (deploy conjunto, seção 7).
 
 Nesta versão, o painel assina cada chamada para o jogo. A versão antiga
 de um lado não conversa com a versão nova do outro. Se só um lado for
@@ -456,7 +456,7 @@ Resumo do que precisa bater nos dois lados:
 
 Como a chamada agora é assinada, jogo e painel novos só conversam
 entre si. Versão antiga de um lado não fala com a versão nova do outro.
-Então o deploy é conjunto — Admin Beta 349 + Chess Beta 348, na mesma
+Então o deploy é conjunto — Admin Beta 350 + Chess Beta 349, na mesma
 janela — nesta ordem:
 
   1. Configurar as variáveis de ambiente dos dois lados (seção 6),
@@ -472,7 +472,7 @@ janela — nesta ordem:
      Durante essa janela é esperado o painel falhar até os dois lados
      estarem na versão nova. Isso não é erro: é a troca acontecendo.
   3. Conferir o /health dos dois (jogo e painel) e confirmar a
-     versão nova nos dois: jogo 0.9.0-beta.348, painel Beta 349. Atenção ao que cada um prova:
+     versão nova nos dois: jogo 0.9.0-beta.349, painel Beta 350. Atenção ao que cada um prova:
      - /health do JOGO testa o banco: se o banco não responde, ele
        devolve erro (503). É vida + banco.
      - /health do PAINEL é só vida do processo + versão: ele
@@ -488,14 +488,14 @@ janela — nesta ordem:
 
 Renumeração e cache da tela do painel
   Os arquivos da tela do painel (portal.css e portal.js) são
-  chamados com um "?v=" no endereço (hoje ?v=349 no painel e
-  ?v=beta348 no jogo, com CACHE_NAME do service worker junto) e o navegador
+  chamados com um "?v=" no endereço (hoje ?v=350 no painel e
+  ?v=beta349 no jogo, com CACHE_NAME do service worker junto) e o navegador
   pode guardar esses arquivos por 1 hora. Sempre que a tela mudar
   — e sempre que a versão for renumerada — esse "?v=" precisa
   mudar junto, senão o navegador pode rodar a tela nova com o
   arquivo velho guardado. Conferir isso faz parte do deploy.
 
-  Checklist da próxima renumeração (painel 350 + jogo 349, quando
+  Checklist da próxima renumeração (painel 351 + jogo 350, quando
   o Gabriel mandar): trocar
   juntos, nos dois projetos, (1) a versão que o /health responde
   e as constantes de versão do código; (2) este arquivo
@@ -503,7 +503,7 @@ Renumeração e cache da tela do painel
   e seção 10); (3) README do painel (seção nova no topo, sem
   reescrever o histórico) e README do jogo; (4) o comentário de
   versão dos dois .env.example e do render.yaml do jogo; (5) o
-  "?v=" da tela (?v=349 no painel, ?v=beta348 no jogo) e o
+  "?v=" da tela (?v=350 no painel, ?v=beta349 no jogo) e o
   CACHE_NAME do service worker. Depois: empacotar pelos
   scripts/package_beta.py dos dois lados e deploy conjunto.
 
@@ -699,4 +699,19 @@ duplo derivados do catalogo (Junina/Sakura desabilitados p/
 admin); catalogo 113 entradas/95 IDs identico ao jogo.
 Numeracao e cache (?v=beta348 + CACHE_NAME v348 no jogo;
 ?v=349 no painel) subiram juntos. Compra com dinheiro real
+segue desligada; painel segue so local.
+
+Beta 349 (jogo) + Admin Beta 350 (painel): gambitos com
+trilha sequencial completa (licao principal -> repetir ->
+proxima licao variante a variante -> 5 exercicios -> conclusao
+50/50, retomada onde parou, atalho pelo card com aviso);
+ensino cobre o lance do 1o exercicio (teach_until +2), notas
+por lance/resposta, dica da posicao, plano e reconhecimento
+nos 7 idiomas dos dados; janelas de exercicios com salto 2 e
+Siberiana como armadilha a evitar (linha de prevencao, sem
+mate contra); IDs de exercicio preservados (janelas S9/S10
+mudam posicao de alguns, progresso por ID intacto). Painel:
+so renumeracao; catalogo 113 entradas/95 IDs identico ao jogo.
+Numeracao e cache (?v=beta349 + CACHE_NAME v349 no jogo;
+?v=350 no painel) subiram juntos. Compra com dinheiro real
 segue desligada; painel segue so local.

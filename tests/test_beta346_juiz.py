@@ -164,7 +164,7 @@ check(all(d['progress'] == 1 for d in seals_diploma),
 for lang in ('en', 'es', 'fr', 'ru', 'de', 'hi', 'zh', 'uk', 'tr', 'ar'):
     check('Dica da Rafachess' not in read('static', 'i18n', f'{lang}.js'),
           f'i18n {lang} sem chave morta Rafachess')
-check('painel Beta 349' in read('render.yaml'), 'render.yaml painel 349')
+check('painel Beta 350' in read('render.yaml'), 'render.yaml painel 350')
 
 print('\n%d falhas' % len(errors) if errors else '\nTODOS OK')
 sys.exit(1 if errors else 0)

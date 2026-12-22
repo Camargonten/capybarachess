@@ -24,7 +24,7 @@
     return pieceIcon({ pawn: 'bP', knight: 'bN', bishop: 'bB', queen: 'bQ', king: 'wK' }[theme] || 'wP');
   }
   var TEXT = {
-    pt: { title: 'Estudos', menu: 'Menu', next: 'Próximo problema', solution: 'Mostrar solução', solved: 'Resolvido!', wrong: 'Não é esse. Tenta de novo.', yourTurn: 'Sua vez', white: 'brancas', black: 'pretas', time: 'Tempo', of: 'de', continueAt: 'continuar no', boardLabel: 'Tabuleiro de Estudos. Use as setas para mover o cursor, Enter ou Espaço para selecionar a casa e Esc para limpar a seleção.', gambitBoardLabel: 'Tabuleiro de gambitos. Use as setas para mover o cursor, Enter ou Espaço para selecionar a casa e Esc para limpar a seleção.', selected: 'Selecionado', selectionCleared: 'Seleção limpa', emptySquare: 'casa vazia', pieces: { p: 'peão', n: 'cavalo', b: 'bispo', r: 'torre', q: 'dama', k: 'rei' }, themes: { attack: 'Ataque', defense: 'Defesa', mate1: 'Mate em 1', mate2: 'Mate em 2', mate3: 'Mate em 3', pawn: 'Avanços de peão', knight: 'Cavalos', bishop: 'Bispos', queen: 'Dama', king: 'Rei' }, prompts: { attack: 'Ataque e ganhe a peça.', defense: 'Defenda sua peça.', mate1: 'Dê mate em 1.', mate2: 'Dê mate em 2.', mate3: 'Dê mate em 3.', pawn: 'Avance o peão certo.', knight: 'Use o cavalo.', bishop: 'Use o bispo.', queen: 'Use a dama.', king: 'Use o rei.' } },
+    pt: { title: 'Estudos', menu: 'Menu', next: 'Próximo problema', solution: 'Mostrar solução', solved: 'Resolvido!', wrong: 'Não é esse. Tente de novo.', yourTurn: 'Sua vez', white: 'brancas', black: 'pretas', time: 'Tempo', of: 'de', continueAt: 'continuar no', boardLabel: 'Tabuleiro de Estudos. Use as setas para mover o cursor, Enter ou Espaço para selecionar a casa e Esc para limpar a seleção.', gambitBoardLabel: 'Tabuleiro de gambitos. Use as setas para mover o cursor, Enter ou Espaço para selecionar a casa e Esc para limpar a seleção.', selected: 'Selecionado', selectionCleared: 'Seleção limpa', emptySquare: 'casa vazia', pieces: { p: 'peão', n: 'cavalo', b: 'bispo', r: 'torre', q: 'dama', k: 'rei' }, themes: { attack: 'Ataque', defense: 'Defesa', mate1: 'Mate em 1', mate2: 'Mate em 2', mate3: 'Mate em 3', pawn: 'Avanços de peão', knight: 'Cavalos', bishop: 'Bispos', queen: 'Dama', king: 'Rei' }, prompts: { attack: 'Ataque e ganhe a peça.', defense: 'Defenda sua peça.', mate1: 'Dê mate em 1.', mate2: 'Dê mate em 2.', mate3: 'Dê mate em 3.', pawn: 'Avance o peão certo.', knight: 'Use o cavalo.', bishop: 'Use o bispo.', queen: 'Use a dama.', king: 'Use o rei.' } },
     en: { title: 'Studies', menu: 'Menu', next: 'Next puzzle', solution: 'Show solution', solved: 'Solved!', wrong: 'Not that one. Try again.', yourTurn: 'Your move', white: 'white', black: 'black', time: 'Time', of: 'of', continueAt: 'continue at', boardLabel: 'Studies board. Use the arrow keys to move the cursor, Enter or Space to select a square, and Esc to clear the selection.', gambitBoardLabel: 'Gambit board. Use the arrow keys to move the cursor, Enter or Space to select a square, and Esc to clear the selection.', selected: 'Selected', selectionCleared: 'Selection cleared', emptySquare: 'empty square', pieces: { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' }, themes: { attack: 'Attack', defense: 'Defense', mate1: 'Mate in 1', mate2: 'Mate in 2', mate3: 'Mate in 3', pawn: 'Pawn advances', knight: 'Knights', bishop: 'Bishops', queen: 'Queen', king: 'King' }, prompts: { attack: 'Attack and win the piece.', defense: 'Defend your piece.', mate1: 'Mate in 1.', mate2: 'Mate in 2.', mate3: 'Mate in 3.', pawn: 'Advance the right pawn.', knight: 'Use the knight.', bishop: 'Use the bishop.', queen: 'Use the queen.', king: 'Use the king.' } },
     es: { title: 'Estudios', menu: 'Menú', next: 'Siguiente problema', solution: 'Mostrar solución', solved: '¡Resuelto!', wrong: 'No es esa. Inténtalo otra vez.', yourTurn: 'Tu turno', white: 'blancas', black: 'negras', time: 'Tiempo', of: 'de', continueAt: 'continuar en el', boardLabel: 'Tablero de Estudios. Usa las flechas para mover el cursor, Intro o Espacio para seleccionar una casilla y Esc para limpiar la selección.', gambitBoardLabel: 'Tablero de gambitos. Usa las flechas para mover el cursor, Intro o Espacio para seleccionar una casilla y Esc para limpiar la selección.', selected: 'Seleccionado', selectionCleared: 'Selección limpiada', emptySquare: 'casilla vacía', pieces: { p: 'peón', n: 'caballo', b: 'alfil', r: 'torre', q: 'dama', k: 'rey' }, themes: { attack: 'Ataque', defense: 'Defensa', mate1: 'Mate en 1', mate2: 'Mate en 2', mate3: 'Mate en 3', pawn: 'Avances de peón', knight: 'Caballos', bishop: 'Alfiles', queen: 'Dama', king: 'Rey' }, prompts: { attack: 'Ataca y gana la pieza.', defense: 'Defiende tu pieza.', mate1: 'Mate en 1.', mate2: 'Mate en 2.', mate3: 'Mate en 3.', pawn: 'Avanza el peón correcto.', knight: 'Usa el caballo.', bishop: 'Usa el alfil.', queen: 'Usa la dama.', king: 'Usa el rey.' } },
     fr: { title: 'Études', menu: 'Menu', next: 'Problème suivant', solution: 'Montrer la solution', solved: 'Résolu !', wrong: 'Pas celui-là. Réessaie.', yourTurn: 'À toi', white: 'blancs', black: 'noirs', time: 'Temps', of: 'sur', continueAt: 'continuer au', boardLabel: 'Échiquier des Études. Utilise les flèches pour déplacer le curseur, Entrée ou Espace pour sélectionner une case et Échap pour effacer la sélection.', gambitBoardLabel: 'Échiquier des gambits. Utilise les flèches pour déplacer le curseur, Entrée ou Espace pour sélectionner une case et Échap pour effacer la sélection.', selected: 'Sélectionné', selectionCleared: 'Sélection effacée', emptySquare: 'case vide', pieces: { p: 'pion', n: 'cavalier', b: 'fou', r: 'tour', q: 'dame', k: 'roi' }, themes: { attack: 'Attaque', defense: 'Défense', mate1: 'Mat en 1', mate2: 'Mat en 2', mate3: 'Mat en 3', pawn: 'Avancées de pion', knight: 'Cavaliers', bishop: 'Fous', queen: 'Dame', king: 'Roi' }, prompts: { attack: 'Attaque et gagne la pièce.', defense: 'Défends ta pièce.', mate1: 'Mat en 1.', mate2: 'Mat en 2.', mate3: 'Mat en 3.', pawn: 'Avance le bon pion.', knight: 'Utilise le cavalier.', bishop: 'Utilise le fou.', queen: 'Utilise la dame.', king: 'Utilise le roi.' } },
@@ -38,17 +38,17 @@
   };
 
   var GAMBIT_TEXT = {
-    pt: { daily: 'Puzzle do dia', dailySub: 'Um desafio novo todo dia', reviewed: 'Exercício revisado: não conta no progresso.', alternative: 'Outro lance forte! O motor confirma que ele também é bom.', checking: 'Verificando com o motor...', offlineJudge: 'Sem conexão para conferir esse lance. Tente o lance da lição ou volte com internet.', title: 'Estudos de gambitos', subtitle: '10 gambitos · lição com o Camargo · 50 exercícios de cada', back: 'Gambitos', previous: 'Anterior', next: 'Próximo', repeat: 'Repetir agora', exercises: 'Exercícios', lesson: 'Ver lição', variants: 'Variantes e subvariantes', findMove: 'Encontre o lance', repeatPrompt: 'Sua vez: repita a ordem ensinada', watch: 'Olha só como se joga. Toque em Próximo.', lessonDone: 'Você repetiu certinho! Agora os exercícios.', exerciseDone: 'Exercício resolvido!', of: 'de', exercise: 'Exercício', withWhite: 'com as brancas', withBlack: 'com as pretas', move: 'Lance', learn: 'Aprender', mainLesson: 'Lição principal', seen: 'Lição vista', nextMove: 'Próximo lance', skipRepeat: 'Pular para repetir', skipExercises: 'Pular para os exercícios', skipLineExercises: 'Pular para os exercícios desta linha', goExercises: 'Ir aos exercícios', goLineExercises: 'Ir aos exercícios desta linha', showMove: 'Mostrar lance', step: 'Passo', youWhite: 'você joga de brancas', youBlack: 'você joga de pretas', review: 'Revisão', ideaAfter: 'Encontre o lance da linha que você aprendeu. A ideia aparece depois da primeira tentativa.', continuation: 'E agora {san} continua a linha.', correct: 'Certo', hintSquare: 'Olhe para a casa {square}.', opponentReply: 'Ele responde', capCastle: 'roque: rei seguro e torre no jogo', capMate: 'xeque-mate, a armadilha fecha aqui', capMateAgainst: 'xeque-mate contra você: era essa a armadilha para evitar', capCapture: 'captura {captured} em {square}', capCaptureCheck: 'captura {captured} em {square} com xeque', capCheck: 'dá xeque e força a resposta', capPromotion: 'promove em {square}', capDevelop: 'desenvolve {piece} para {square}', capCenter: 'ocupa o centro em {square}', capAdvance: 'avança o peão para {square}', capPiece: '{piece} para {square}, melhorando a peça', opponentStarts: 'Ele começa com {san}.' },
-    en: { daily: 'Puzzle of the day', dailySub: 'A new challenge every day', reviewed: 'Reviewed exercise: it does not count toward progress.', alternative: 'Another strong move! The engine confirms it is also good.', checking: 'Checking with the engine...', offlineJudge: 'No connection to check this move. Try the lesson move or come back online.', title: 'Gambit studies', subtitle: '10 gambits · lesson with Camargo · 50 exercises each', back: 'Gambits', previous: 'Previous', next: 'Next', repeat: 'Repeat now', exercises: 'Exercises', lesson: 'View lesson', variants: 'Variants and sub-variants', findMove: 'Find the move', repeatPrompt: 'Your turn: repeat the order you learned', watch: 'Watch how it is played. Tap Next.', lessonDone: 'You repeated it perfectly! Now the exercises.', exerciseDone: 'Exercise solved!', of: 'of', exercise: 'Exercise', withWhite: 'with White', withBlack: 'with Black', move: 'Move', learn: 'Learn', mainLesson: 'Main lesson', seen: 'Lesson seen', nextMove: 'Next move', skipRepeat: 'Skip to repeat', skipExercises: 'Skip to the exercises', skipLineExercises: 'Skip to this line’s exercises', goExercises: 'Go to the exercises', goLineExercises: 'Go to this line’s exercises', showMove: 'Show move', step: 'Step', youWhite: 'you play White', youBlack: 'you play Black', review: 'Review', ideaAfter: 'Find the move from the line you learned. The idea appears after your first try.', continuation: 'And now {san} continues the line.', correct: 'Correct', hintSquare: 'Look at the {square} square.', opponentReply: 'He replies', capCastle: 'castling: king safe and rook in play', capMate: 'checkmate, the trap closes here', capMateAgainst: 'checkmate against you: this was the trap to avoid', capCapture: 'captures {captured} on {square}', capCaptureCheck: 'captures {captured} on {square} with check', capCheck: 'gives check and forces the reply', capPromotion: 'promotes on {square}', capDevelop: 'develops {piece} to {square}', capCenter: 'takes the centre on {square}', capAdvance: 'advances the pawn to {square}', capPiece: '{piece} to {square}, improving the piece', opponentStarts: 'He starts with {san}.' },
-    es: { daily: 'Puzzle del día', dailySub: 'Un desafío nuevo cada día', reviewed: 'Ejercicio repasado: no cuenta para el progreso.', alternative: '¡Otra jugada fuerte! El motor confirma que también es buena.', checking: 'Verificando con el motor...', offlineJudge: 'Sin conexión para revisar esta jugada. Prueba la jugada de la lección o vuelve con internet.', title: 'Estudios de gambitos', subtitle: '10 gambitos · lección con Camargo · 50 ejercicios de cada uno', back: 'Gambitos', previous: 'Anterior', next: 'Siguiente', repeat: 'Repetir ahora', exercises: 'Ejercicios', lesson: 'Ver lección', variants: 'Variantes y subvariantes', findMove: 'Encuentra la jugada', repeatPrompt: 'Tu turno: repite el orden enseñado', watch: 'Mira cómo se juega. Toca Siguiente.', lessonDone: '¡Lo repetiste perfecto! Ahora los ejercicios.', exerciseDone: '¡Ejercicio resuelto!', of: 'de', exercise: 'Ejercicio', withWhite: 'con blancas', withBlack: 'con negras', move: 'Jugada', learn: 'Aprender', mainLesson: 'Lección principal', seen: 'Lección vista', nextMove: 'Siguiente jugada', skipRepeat: 'Saltar a repetir', skipExercises: 'Saltar a los ejercicios', skipLineExercises: 'Saltar a los ejercicios de esta línea', goExercises: 'Ir a los ejercicios', goLineExercises: 'Ir a los ejercicios de esta línea', showMove: 'Mostrar jugada', step: 'Paso', youWhite: 'juegas con blancas', youBlack: 'juegas con negras', review: 'Repaso', ideaAfter: 'Encuentra la jugada de la línea que aprendiste. La idea aparece después del primer intento.', continuation: 'Y ahora {san} continúa la línea.', correct: 'Correcto', hintSquare: 'Mira la casilla {square}.', opponentReply: 'Él responde', capCastle: 'enroque: rey seguro y torre en juego', capMate: 'mate, la trampa se cierra aquí', capMateAgainst: 'mate contra ti: esta era la trampa que había que evitar', capCapture: 'captura {captured} en {square}', capCaptureCheck: 'captura {captured} en {square} con jaque', capCheck: 'da jaque y fuerza la respuesta', capPromotion: 'corona en {square}', capDevelop: 'desarrolla {piece} a {square}', capCenter: 'ocupa el centro en {square}', capAdvance: 'avanza el peón a {square}', capPiece: '{piece} a {square}, mejorando la pieza', opponentStarts: 'Él empieza con {san}.' },
-    fr: { daily: 'Puzzle du jour', dailySub: 'Un nouveau défi chaque jour', reviewed: 'Exercice revu : ne compte pas dans la progression.', alternative: 'Un autre bon coup ! Le moteur confirme qu’il est fort aussi.', checking: 'Vérification avec le moteur...', offlineJudge: 'Pas de connexion pour vérifier ce coup. Essaie le coup de la leçon ou reviens en ligne.', title: 'Études de gambits', subtitle: '10 gambits · leçon avec Camargo · 50 exercices chacun', back: 'Gambits', previous: 'Précédent', next: 'Suivant', repeat: 'Répéter', exercises: 'Exercices', lesson: 'Voir la leçon', variants: 'Variantes et sous-variantes', findMove: 'Trouve le coup', repeatPrompt: 'À toi : répète l’ordre appris', watch: 'Regarde comment ça se joue. Touche Suivant.', lessonDone: 'Parfaitement répété ! Place aux exercices.', exerciseDone: 'Exercice résolu !', of: 'sur', exercise: 'Exercice', withWhite: 'avec les blancs', withBlack: 'avec les noirs', move: 'Coup', learn: 'Apprendre', mainLesson: 'Leçon principale', seen: 'Leçon vue', nextMove: 'Coup suivant', skipRepeat: 'Passer à la répétition', skipExercises: 'Passer aux exercices', skipLineExercises: 'Passer aux exercices de cette ligne', goExercises: 'Aller aux exercices', goLineExercises: 'Aller aux exercices de cette ligne', showMove: 'Montrer le coup', step: 'Étape', youWhite: 'tu joues les blancs', youBlack: 'tu joues les noirs', review: 'Révision', ideaAfter: 'Trouve le coup de la ligne apprise. L’idée apparaît après le premier essai.', continuation: 'Et maintenant {san} continue la ligne.', correct: 'Correct', hintSquare: 'Regarde la case {square}.', opponentReply: 'Il répond', capCastle: 'roque : roi en sécurité et tour en jeu', capMate: 'échec et mat, le piège se referme ici', capMateAgainst: 'échec et mat contre toi : c’était le piège à éviter', capCapture: 'prend {captured} en {square}', capCaptureCheck: 'prend {captured} en {square} avec échec', capCheck: 'donne échec et force la réponse', capPromotion: 'promeut en {square}', capDevelop: 'développe {piece} en {square}', capCenter: 'occupe le centre en {square}', capAdvance: 'avance le pion en {square}', capPiece: '{piece} en {square}, en améliorant la pièce', opponentStarts: 'Il commence par {san}.' },
-    ru: { daily: 'Задача дня', dailySub: 'Новый вызов каждый день', reviewed: 'Упражнение повторено: в прогресс не засчитывается.', alternative: 'Другой сильный ход! Движок подтверждает, что он тоже хорош.', checking: 'Проверяю движком...', offlineJudge: 'Нет соединения, чтобы проверить этот ход. Попробуйте ход из урока или вернитесь с интернетом.', title: 'Изучение гамбитов', subtitle: '10 гамбитов · урок с Камарго · по 50 упражнений', back: 'Гамбиты', previous: 'Назад', next: 'Далее', repeat: 'Повторить', exercises: 'Упражнения', lesson: 'Урок', variants: 'Варианты и подварианты', findMove: 'Найдите ход', repeatPrompt: 'Ваш ход: повторите изученный порядок', watch: 'Смотрите, как это играется. Нажмите Далее.', lessonDone: 'Отлично повторили! Теперь упражнения.', exerciseDone: 'Упражнение решено!', of: 'из', exercise: 'Упражнение', withWhite: 'белыми', withBlack: 'чёрными', move: 'Ход', learn: 'Учить', mainLesson: 'Главный урок', seen: 'Урок просмотрен', nextMove: 'Следующий ход', skipRepeat: 'Сразу повторять', skipExercises: 'Сразу к упражнениям', skipLineExercises: 'Сразу к упражнениям этой линии', goExercises: 'К упражнениям', goLineExercises: 'К упражнениям этой линии', showMove: 'Показать ход', step: 'Шаг', youWhite: 'вы играете белыми', youBlack: 'вы играете чёрными', review: 'Повторение', ideaAfter: 'Найдите ход из изученной линии. Идея появится после первой попытки.', continuation: 'А теперь {san} продолжает линию.', correct: 'Верно', hintSquare: 'Посмотрите на поле {square}.', opponentReply: 'Он отвечает', capCastle: 'рокировка: король в безопасности, ладья в игре', capMate: 'мат, ловушка закрывается здесь', capMateAgainst: 'мат против вас: именно этой ловушки надо было избежать', capCapture: 'берёт {captured} на {square}', capCaptureCheck: 'берёт {captured} на {square} с шахом', capCheck: 'даёт шах и заставляет отвечать', capPromotion: 'превращается на {square}', capDevelop: 'развивает {piece} на {square}', capCenter: 'занимает центр на {square}', capAdvance: 'двигает пешку на {square}', capPiece: '{piece} на {square}, улучшая фигуру', opponentStarts: 'Он начинает с {san}.' },
-    de: { daily: 'Puzzle des Tages', dailySub: 'Jeden Tag eine neue Herausforderung', reviewed: 'Übung wiederholt: zählt nicht zum Fortschritt.', alternative: 'Ein anderer starker Zug! Die Engine bestätigt, dass er ebenfalls gut ist.', checking: 'Prüfe mit der Engine...', offlineJudge: 'Keine Verbindung, um diesen Zug zu prüfen. Versuche den Lektionszug oder komm mit Internet zurück.', title: 'Gambit-Studien', subtitle: '10 Gambits · Lektion mit Camargo · je 50 Übungen', back: 'Gambits', previous: 'Zurück', next: 'Weiter', repeat: 'Jetzt wiederholen', exercises: 'Übungen', lesson: 'Lektion ansehen', variants: 'Varianten und Untervarianten', findMove: 'Finde den Zug', repeatPrompt: 'Du bist dran: wiederhole die gelernte Reihenfolge', watch: 'Schau zu, wie es gespielt wird. Tippe auf Weiter.', lessonDone: 'Perfekt wiederholt! Jetzt die Übungen.', exerciseDone: 'Übung gelöst!', of: 'von', exercise: 'Übung', withWhite: 'mit Weiß', withBlack: 'mit Schwarz', move: 'Zug', learn: 'Lernen', mainLesson: 'Hauptlektion', seen: 'Lektion gesehen', nextMove: 'Nächster Zug', skipRepeat: 'Gleich wiederholen', skipExercises: 'Gleich zu den Übungen', skipLineExercises: 'Gleich zu den Übungen dieser Linie', goExercises: 'Zu den Übungen', goLineExercises: 'Zu den Übungen dieser Linie', showMove: 'Zug zeigen', step: 'Schritt', youWhite: 'du spielst Weiß', youBlack: 'du spielst Schwarz', review: 'Wiederholung', ideaAfter: 'Finde den Zug aus der gelernten Linie. Die Idee erscheint nach dem ersten Versuch.', continuation: 'Und jetzt setzt {san} die Linie fort.', correct: 'Richtig', hintSquare: 'Schau auf das Feld {square}.', opponentReply: 'Er antwortet', capCastle: 'Rochade: König sicher, Turm im Spiel', capMate: 'Matt, die Falle schließt sich hier', capMateAgainst: 'Matt gegen dich: genau diese Falle galt es zu vermeiden', capCapture: 'schlägt {captured} auf {square}', capCaptureCheck: 'schlägt {captured} auf {square} mit Schach', capCheck: 'gibt Schach und erzwingt die Antwort', capPromotion: 'wandelt um auf {square}', capDevelop: 'entwickelt {piece} nach {square}', capCenter: 'besetzt das Zentrum auf {square}', capAdvance: 'zieht den Bauern nach {square}', capPiece: '{piece} nach {square} und verbessert die Figur', opponentStarts: 'Er beginnt mit {san}.' },
-    hi: { daily: 'आज का पज़ल', dailySub: 'हर दिन एक नई चुनौती', reviewed: 'अभ्यास दोहराया गया: प्रगति में नहीं गिना जाएगा।', alternative: 'एक और मज़बूत चाल! इंजन पुष्टि करता है कि यह भी अच्छी है।', checking: 'इंजन से जाँच हो रही है...', offlineJudge: 'इस चाल को जाँचने के लिए कनेक्शन नहीं है। पाठ वाली चाल आज़माओ या इंटरनेट के साथ वापस आओ।', title: 'गैम्बिट अध्ययन', subtitle: '10 गैम्बिट · कामार्गो के साथ पाठ · हर एक के 50 अभ्यास', back: 'गैम्बिट', previous: 'पिछला', next: 'अगला', repeat: 'अभी दोहराओ', exercises: 'अभ्यास', lesson: 'पाठ देखें', variants: 'वेरिएंट और उप-वेरिएंट', findMove: 'चाल खोजो', repeatPrompt: 'तुम्हारी बारी: सीखा क्रम दोहराओ', watch: 'देखो कैसे खेला जाता है। अगला दबाओ।', lessonDone: 'बिल्कुल सही दोहराया! अब अभ्यास।', exerciseDone: 'अभ्यास हल हो गया!', of: 'में से', exercise: 'अभ्यास', withWhite: 'सफ़ेद से', withBlack: 'काले से', move: 'चाल', learn: 'सीखो', mainLesson: 'मुख्य पाठ', seen: 'पाठ देखा गया', nextMove: 'अगली चाल', skipRepeat: 'सीधे दोहराओ', skipExercises: 'सीधे अभ्यासों पर जाओ', skipLineExercises: 'सीधे इस लाइन के अभ्यासों पर जाओ', goExercises: 'अभ्यासों पर जाओ', goLineExercises: 'इस लाइन के अभ्यासों पर जाओ', showMove: 'चाल दिखाओ', step: 'चरण', youWhite: 'तुम सफ़ेद से खेलते हो', youBlack: 'तुम काले से खेलते हो', review: 'दोहराव', ideaAfter: 'सीखी हुई लाइन की चाल खोजो। विचार पहली कोशिश के बाद दिखेगा।', continuation: 'और अब {san} लाइन जारी रखता है।', correct: 'सही', hintSquare: '{square} घर को देखो।', opponentReply: 'वह जवाब देता है', capCastle: 'कैसलिंग: राजा सुरक्षित, हाथी खेल में', capMate: 'शह-मात, जाल यहीं बंद होता है', capMateAgainst: 'तुम्हारे विरुद्ध शह-मात: यही जाल टालना था', capCapture: '{square} पर {captured} पकड़ता है', capCaptureCheck: 'शह के साथ {square} पर {captured} पकड़ता है', capCheck: 'शह देता है और जवाब मजबूर करता है', capPromotion: '{square} पर प्रमोट होता है', capDevelop: '{piece} को {square} पर विकसित करता है', capCenter: '{square} पर केंद्र लेता है', capAdvance: 'प्यादा {square} तक बढ़ाता है', capPiece: '{piece} {square} पर, मोहरा बेहतर होता है', opponentStarts: 'वह {san} से शुरू करता है।' },
-    zh: { daily: '每日一题', dailySub: '每天一个新挑战', reviewed: '复习练习：不计入进度。', alternative: '另一个强招！引擎确认它也不错。', checking: '正在用引擎检查...', offlineJudge: '没有网络，无法检查这一步。请试课程中的走法，或联网后再来。', title: '弃兵学习', subtitle: '10 个弃兵 · Camargo 的课程 · 每个 50 个练习', back: '弃兵', previous: '上一个', next: '下一个', repeat: '立即重复', exercises: '练习', lesson: '查看课程', variants: '变化与子变化', findMove: '找出这一步', repeatPrompt: '轮到你：重复学到的次序', watch: '看它怎么下。点下一个。', lessonDone: '重复得完全正确！现在做练习。', exerciseDone: '练习完成！', of: '共', exercise: '练习', withWhite: '执白', withBlack: '执黑', move: '着法', learn: '学习', mainLesson: '主课程', seen: '已看课程', nextMove: '下一步', skipRepeat: '跳过到重复', skipExercises: '跳过到练习', skipLineExercises: '跳过到本变化的练习', goExercises: '去做练习', goLineExercises: '去做本变化的练习', showMove: '显示走法', step: '步骤', youWhite: '你执白', youBlack: '你执黑', review: '复习', ideaAfter: '找出你学过的变化中的走法。第一次尝试后会显示思路。', continuation: '现在 {san} 继续这个变化。', correct: '正确', hintSquare: '看 {square} 格。', opponentReply: '对方回应', capCastle: '王车易位：王安全，车参战', capMate: '将杀，陷阱在这里收口', capMateAgainst: '你被将杀：这正是要避开的陷阱', capCapture: '在 {square} 吃掉{captured}', capCaptureCheck: '在 {square} 吃掉{captured}并将军', capCheck: '将军，迫使对方回应', capPromotion: '在 {square} 升变', capDevelop: '把{piece}发展到 {square}', capCenter: '在 {square} 占据中心', capAdvance: '把兵推进到 {square}', capPiece: '{piece}到 {square}，改善棋子', opponentStarts: '对方以 {san} 开局。' },
-    uk: { daily: 'Задача дня', dailySub: 'Щодня новий виклик', reviewed: 'Повторна вправа: у прогрес не зараховується.', alternative: 'Інший сильний хід! Движок підтверджує, що він теж добрий.', checking: 'Перевіряю движком...', offlineJudge: 'Немає з’єднання, щоб перевірити цей хід. Спробуйте хід з уроку або поверніться з інтернетом.', title: 'Вивчення гамбітів', subtitle: '10 гамбітів · урок із Камарго · по 50 вправ', back: 'Гамбіти', previous: 'Назад', next: 'Далі', repeat: 'Повторити зараз', exercises: 'Вправи', lesson: 'Переглянути урок', variants: 'Варіанти та підваріанти', findMove: 'Знайдіть хід', repeatPrompt: 'Ваш хід: повторіть вивчений порядок', watch: 'Дивіться, як це грається. Натисніть «Далі».', lessonDone: 'Повторили ідеально! Тепер вправи.', exerciseDone: 'Вправу розв’язано!', of: 'з', exercise: 'Вправа', withWhite: 'білими', withBlack: 'чорними', move: 'Хід', learn: 'Вчити', mainLesson: 'Головний урок', seen: 'Урок переглянуто', nextMove: 'Наступний хід', skipRepeat: 'Одразу повторювати', skipExercises: 'Одразу до вправ', skipLineExercises: 'Одразу до вправ цієї лінії', goExercises: 'До вправ', goLineExercises: 'До вправ цієї лінії', showMove: 'Показати хід', step: 'Крок', youWhite: 'ви граєте білими', youBlack: 'ви граєте чорними', review: 'Повторення', ideaAfter: 'Знайдіть хід із вивченої лінії. Ідея з’явиться після першої спроби.', continuation: 'А тепер {san} продовжує лінію.', correct: 'Правильно', hintSquare: 'Подивіться на клітинку {square}.', opponentReply: 'Він відповідає', capCastle: 'рокірування: король у безпеці, тура в грі', capMate: 'мат, пастка закривається тут', capMateAgainst: 'мат проти вас: саме цієї пастки треба було уникнути', capCapture: 'бере {captured} на {square}', capCaptureCheck: 'бере {captured} на {square} з шахом', capCheck: 'дає шах і змушує відповідати', capPromotion: 'перетворюється на {square}', capDevelop: 'розвиває {piece} на {square}', capCenter: 'займає центр на {square}', capAdvance: 'рухає пішак на {square}', capPiece: '{piece} на {square}, покращуючи фігуру', opponentStarts: 'Він починає з {san}.' },
-    tr: { daily: 'Günün sorusu', dailySub: 'Her gün yeni bir meydan okuma', reviewed: 'Gözden geçirme alıştırması: ilerlemeye sayılmaz.', alternative: 'Güçlü başka bir hamle! Motor da iyi olduğunu onaylıyor.', checking: 'Motorla kontrol ediliyor...', offlineJudge: 'Bu hamleyi kontrol etmek için bağlantı yok. Ders hamlesini dene veya internetle geri dön.', title: 'Gambit çalışmaları', subtitle: '10 gambit · Camargo ile ders · her birinde 50 alıştırma', back: 'Gambitler', previous: 'Önceki', next: 'Sonraki', repeat: 'Şimdi tekrarla', exercises: 'Alıştırmalar', lesson: 'Dersi gör', variants: 'Varyantlar ve alt varyantlar', findMove: 'Hamleyi bul', repeatPrompt: 'Sıra sende: öğrendiğin sırayı tekrarla', watch: 'Nasıl oynandığına bak. Sonrakine dokun.', lessonDone: 'Tam doğru tekrarladın! Şimdi alıştırmalar.', exerciseDone: 'Alıştırma çözüldü!', of: 'içinden', exercise: 'Alıştırma', withWhite: 'beyazla', withBlack: 'siyahla', move: 'Hamle', learn: 'Öğren', mainLesson: 'Ana ders', seen: 'Ders görüldü', nextMove: 'Sonraki hamle', skipRepeat: 'Tekrara geç', skipExercises: 'Alıştırmalara geç', skipLineExercises: 'Bu hattın alıştırmalarına geç', goExercises: 'Alıştırmalara git', goLineExercises: 'Bu hattın alıştırmalarına git', showMove: 'Hamleyi göster', step: 'Adım', youWhite: 'beyazla oynuyorsun', youBlack: 'siyahla oynuyorsun', review: 'Tekrar', ideaAfter: 'Öğrendiğin hattaki hamleyi bul. Fikir ilk denemeden sonra görünür.', continuation: 'Şimdi {san} hattı sürdürüyor.', correct: 'Doğru', hintSquare: '{square} karesine bak.', opponentReply: 'O cevap veriyor', capCastle: 'rok: şah güvende, kale oyunda', capMate: 'mat, tuzak burada kapanıyor', capMateAgainst: 'sana mat: kaçınılması gereken tuzak buydu', capCapture: '{square} karesinde {captured} alır', capCaptureCheck: 'şah çekerek {square} karesinde {captured} alır', capCheck: 'şah çeker ve cevabı zorlar', capPromotion: '{square} karesinde terfi eder', capDevelop: '{piece} taşını {square} karesine geliştirir', capCenter: '{square} ile merkezi alır', capAdvance: 'piyonu {square} karesine ilerletir', capPiece: '{piece} {square} karesine, taş iyileşiyor', opponentStarts: 'O {san} ile başlıyor.' },
-    ar: { daily: 'مشكلة اليوم', dailySub: 'تحدٍّ جديد كل يوم', reviewed: 'تمرين مراجعة: لا يُحسب في التقدم.', alternative: 'نقلة قوية أخرى! يؤكد المحرك أنها جيدة أيضًا.', checking: 'يتم التحقق بالمحرك...', offlineJudge: 'لا يوجد اتصال للتحقق من هذه النقلة. جرّب نقلة الدرس أو عد مع الإنترنت.', title: 'دراسات الغامبت', subtitle: '10 غامبت · درس مع كامارغو · 50 تمرينًا لكلٍّ منها', back: 'الغامبت', previous: 'السابق', next: 'التالي', repeat: 'كرّر الآن', exercises: 'التمارين', lesson: 'عرض الدرس', variants: 'التفرعات والتفرعات الفرعية', findMove: 'ابحث عن النقلة', repeatPrompt: 'دورك: كرّر الترتيب الذي تعلمته', watch: 'شاهد كيف تُلعب. اضغط التالي.', lessonDone: 'كرّرتها بإتقان! الآن التمارين.', exerciseDone: 'تم حل التمرين!', of: 'من', exercise: 'التمرين', withWhite: 'بالأبيض', withBlack: 'بالأسود', move: 'نقلة', learn: 'تعلّم', mainLesson: 'الدرس الرئيسي', seen: 'تمت مشاهدة الدرس', nextMove: 'النقلة التالية', skipRepeat: 'تخطَّ إلى التكرار', skipExercises: 'تخطَّ إلى التمارين', skipLineExercises: 'تخطَّ إلى تمارين هذا الخط', goExercises: 'إلى التمارين', goLineExercises: 'إلى تمارين هذا الخط', showMove: 'إظهار النقلة', step: 'خطوة', youWhite: 'تلعب بالأبيض', youBlack: 'تلعب بالأسود', review: 'مراجعة', ideaAfter: 'ابحث عن نقلة الخط الذي تعلمته. تظهر الفكرة بعد المحاولة الأولى.', continuation: 'والآن {san} يكمل الخط.', correct: 'صحيح', hintSquare: 'انظر إلى مربع {square}.', opponentReply: 'يردّ هو', capCastle: 'تبييت: الملك آمن والقلعة في اللعب', capMate: 'كش مات، يُغلق الفخ هنا', capMateAgainst: 'كش مات ضدك: هذا هو الفخ الذي كان يجب تجنبه', capCapture: 'يأخذ {captured} في {square}', capCaptureCheck: 'يأخذ {captured} في {square} مع كش', capCheck: 'يعطي كشًا ويجبر الرد', capPromotion: 'يترقى في {square}', capDevelop: 'يطور {piece} إلى {square}', capCenter: 'يحتل المركز في {square}', capAdvance: 'يقدم البيدق إلى {square}', capPiece: '{piece} إلى {square}، فيتحسن وضعه', opponentStarts: 'يبدأ هو بـ {san}.' },
+    pt: { daily: 'Desafio do dia', dailySub: 'Um desafio novo todo dia', reviewed: 'Exercício revisado: não conta no progresso.', alternative: 'Outro lance forte! O motor confirma que ele também é bom.', checking: 'Verificando com o motor...', offlineJudge: 'Sem conexão para conferir esse lance. Tente o lance da lição ou volte com internet.', title: 'Estudos de gambitos', subtitle: '10 gambitos · lição com o Camargo · 50 exercícios de cada', back: 'Gambitos', previous: 'Anterior', next: 'Próximo', repeat: 'Repetir agora', exercises: 'Exercícios', lesson: 'Ver lição', variants: 'Variantes e subvariantes', findMove: 'Encontre o lance', repeatPrompt: 'Sua vez: repita a ordem ensinada', watch: 'Olha só como se joga. Toque em Próximo lance.', lessonDone: 'Você repetiu certinho! Agora os exercícios.', exerciseDone: 'Exercício resolvido!', of: 'de', exercise: 'Exercício', withWhite: 'com as brancas', withBlack: 'com as pretas', move: 'Lance', learn: 'Aprender', mainLesson: 'Lição principal', seen: 'Assistida', nextMove: 'Próximo lance', skipRepeat: 'Repetir', skipExercises: 'Exercícios', skipLineExercises: 'Exercícios da linha', goExercises: 'Ir aos exercícios', goLineExercises: 'Ir aos exercícios desta linha', showMove: 'Lance', step: 'Passo', youWhite: 'você joga de brancas', youBlack: 'você joga de pretas', review: 'Revisão', ideaAfter: 'Encontre o lance da linha que você aprendeu. A ideia aparece depois da primeira tentativa.', continuation: 'E agora {san} continua a linha.', correct: 'Certo', hintSquare: 'Olhe para a casa {square}.', opponentReply: 'Ele responde', capCastle: 'roque: rei seguro e torre no jogo', capMate: 'xeque-mate, a armadilha fecha aqui', capMateAgainst: 'xeque-mate contra você: era essa a armadilha para evitar', capCapture: 'captura {captured} em {square}', capCaptureCheck: 'captura {captured} em {square} com xeque', capCheck: 'dá xeque e força a resposta', capPromotion: 'promove em {square}', capDevelop: 'desenvolve {piece} para {square}', capCenter: 'ocupa o centro em {square}', capAdvance: 'avança o peão para {square}', capPiece: '{piece} para {square}, melhorando a peça', opponentStarts: 'Ele começa com {san}.', nextLesson: 'Próxima lição: {name}', pendingExercise: 'Exercício pendente: {n}/5', nextExercise: 'Próximo exercício', skipExercise: 'Pular exercício', reviewBlock: 'Revisar este bloco', reviewNext: 'Próximo da revisão', completeGambit: 'Concluir gambito', gambitComplete: 'Gambito completo!', gambitCompleteText: 'Você fez os {total} de {total} exercícios. O plano ficou: {plan}', nextGambit: 'Próximo gambito: {name}', reviewVariants: 'Revisar variantes', continueAt: 'Continuar: {name}', continuing: 'Continuando: {name} · {stage}', restart: 'Recomeçar do início', stageLesson: 'lição', stageRepeat: 'repetir', stageExercise: 'exercício', warnNotLearned: 'Você ainda não aprendeu esta linha. O exercício cobra o lance dela.', learnNow: 'Aprender agora', exerciseAnyway: 'Exercitar mesmo assim', withoutLearning: 'sem aprender', assisted: 'Assistida', repeated: 'Repetida', exercisesOf: '{n} de {total} exercícios', whiteGroup: 'De brancas', blackGroup: 'De pretas', studiesMenu: 'Menu de Estudos', solutionShort: 'Solução', intro: 'Introdução', lessonWatched: 'Lição assistida. Agora repita você.', repeatToUnlock: 'Repita os {n} lances para liberar o próximo passo.', blockComplete: 'Bloco completo!', skippedNotice: 'Você pulou o {n}/5 — ele volta no fim do bloco.', pendingNotice: 'Falta o exercício {n}/5 deste bloco.', illegalMove: 'Esse lance não é legal aqui.', illegalCheck: 'Esse lance não é legal aqui: seu rei está em xeque, precisa sair do xeque.', hintPiece: 'Mova {piece}.', solutionLabel: 'Solução: {san}', nowPlayIt: 'Agora jogue você, sem a seta.', alternativeBridge: 'A linha segue com {san}; é ela que o próximo exercício cobra.', tapNextMove: 'Toque em Próximo lance para continuar.', tapNextExercise: 'Exercício resolvido — toque no botão principal para continuar.', emptySelect: 'casa vazia, selecione uma peça sua', prevUnavailableRepeat: 'Anterior indisponível no repetir — use Ver lição', prevUnavailableStart: 'Você já está no primeiro exercício do bloco', youAreHere: 'você está aqui', learnVariant: 'Aprender {name}', exercisesVariant: 'Exercícios de {name}, {n} de 5', continueTrail: 'Continuar', reviewMainLesson: 'Revisar lição principal', ecoCode: 'código da abertura: {eco}', ideaAfterShortcut: 'Encontre o lance desta linha. A ideia aparece depois da primeira tentativa.', endOfLine: 'Fim da linha ensinada — daqui você joga pelo plano.', escapeCheck: 'Ele sai do xeque com {san}.', wrongContrast: 'Seu lance não faz o que a linha faz nesta posição.', blockProgress: 'Bloco: {done} de 5 resolvidos, {skipped} pulado(s)', backToExercise: 'Voltar ao exercício {n}/5', backToRepeat: 'Voltar ao repetir (passo {n})', repeatDoneNext: 'Você repetiu certinho! Agora a próxima lição.', prevUnavailableLesson: 'Você já está no início da lição', guideMore: 'toque para ler tudo', guideLess: 'toque para recolher', busyReason: 'Aguarde a resposta dele', moveEndReason: 'Você já está no fim da linha', solutionDoneReason: 'Exercício já resolvido', menuShort: 'Menu', trainShort: 'Treinar', repeatShort: 'Repetir', lessonShort: 'Ver lição', moveShort: 'Lance', reviewBlockShort: 'Revisar bloco', restartShort: 'Reiniciar', backExerciseShort: 'Voltar {n}/5', backRepeatShort: 'Voltar passo {n}', reviewVariantsShort: 'Revisar variantes', solShort: 'Solução' },
+    en: { daily: 'Challenge of the day', dailySub: 'A new challenge every day', reviewed: 'Reviewed exercise: it does not count toward progress.', alternative: 'Another strong move! The engine confirms it is also good.', checking: 'Checking with the engine...', offlineJudge: 'No connection to check this move. Try the lesson move or come back online.', title: 'Gambit studies', subtitle: '10 gambits · lesson with Camargo · 50 exercises each', back: 'Gambits', previous: 'Previous', next: 'Next', repeat: 'Repeat now', exercises: 'Exercises', lesson: 'View lesson', variants: 'Variants and sub-variants', findMove: 'Find the move', repeatPrompt: 'Your turn: repeat the order you learned', watch: 'Watch how it is played. Tap Next.', lessonDone: 'You repeated it perfectly! Now the exercises.', exerciseDone: 'Exercise solved!', of: 'of', exercise: 'Exercise', withWhite: 'with White', withBlack: 'with Black', move: 'Move', learn: 'Learn', mainLesson: 'Main lesson', seen: 'Lesson seen', nextMove: 'Next move', skipRepeat: 'Skip to repeat', skipExercises: 'Skip to the exercises', skipLineExercises: 'Skip to this line’s exercises', goExercises: 'Go to the exercises', goLineExercises: 'Go to this line’s exercises', showMove: 'Show move', step: 'Step', youWhite: 'you play White', youBlack: 'you play Black', review: 'Review', ideaAfter: 'Find the move from the line you learned. The idea appears after your first try.', continuation: 'And now {san} continues the line.', correct: 'Correct', hintSquare: 'Look at the {square} square.', opponentReply: 'He replies', capCastle: 'castling: king safe and rook in play', capMate: 'checkmate, the trap closes here', capMateAgainst: 'checkmate against you: this was the trap to avoid', capCapture: 'captures {captured} on {square}', capCaptureCheck: 'captures {captured} on {square} with check', capCheck: 'gives check and forces the reply', capPromotion: 'promotes on {square}', capDevelop: 'develops {piece} to {square}', capCenter: 'takes the centre on {square}', capAdvance: 'advances the pawn to {square}', capPiece: '{piece} to {square}, improving the piece', opponentStarts: 'He starts with {san}.', nextLesson: 'Next lesson: {name}', pendingExercise: 'Pending exercise: {n}/5', nextExercise: 'Next exercise', skipExercise: 'Skip exercise', reviewBlock: 'Review this block', reviewNext: 'Next in review', completeGambit: 'Finish gambit', gambitComplete: 'Gambit complete!', gambitCompleteText: 'You did all {total} of {total} exercises. The plan stays: {plan}', nextGambit: 'Next gambit: {name}', reviewVariants: 'Review variants', continueAt: 'Continue: {name}', continuing: 'Continuing: {name} · {stage}', restart: 'Start over', stageLesson: 'lesson', stageRepeat: 'repeat', stageExercise: 'exercise', warnNotLearned: 'You have not learned this line yet. The exercise asks for its move.', learnNow: 'Learn now', exerciseAnyway: 'Exercise anyway', withoutLearning: 'not learned', assisted: 'Watched', repeated: 'Repeated', exercisesOf: '{n} of {total} exercises', whiteGroup: 'With White', blackGroup: 'With Black', studiesMenu: 'Studies menu', solutionShort: 'Solution', intro: 'Introduction', lessonWatched: 'Lesson watched. Now you repeat it.', repeatToUnlock: 'Repeat the {n} moves to unlock the next step.', blockComplete: 'Block complete!', skippedNotice: 'You skipped {n}/5 — it comes back at the end of the block.', pendingNotice: 'Exercise {n}/5 of this block is still missing.', illegalMove: 'That move is not legal here.', illegalCheck: 'That move is not legal here: your king is in check and must get out of check.', hintPiece: 'Move {piece}.', solutionLabel: 'Solution: {san}', nowPlayIt: 'Now you play it, without the arrow.', alternativeBridge: 'The line continues with {san}; that is what the next exercise asks.', tapNextMove: 'Tap Next move to continue.', tapNextExercise: 'Exercise solved — tap the main button to continue.', emptySelect: 'empty square, select one of your pieces', prevUnavailableRepeat: 'Previous is unavailable while repeating — use View lesson', prevUnavailableStart: 'You are already at the first exercise of the block', youAreHere: 'you are here', learnVariant: 'Learn {name}', exercisesVariant: 'Exercises of {name}, {n} of 5', continueTrail: 'Continue', reviewMainLesson: 'Review main lesson', ecoCode: 'opening code: {eco}', ideaAfterShortcut: 'Find the move of this line. The idea appears after the first try.', endOfLine: 'End of the taught line — from here you play by the plan.', escapeCheck: 'He gets out of check with {san}.', wrongContrast: 'Your move does not do what the line does in this position.', blockProgress: 'Block: {done} of 5 solved, {skipped} skipped', backToExercise: 'Back to exercise {n}/5', backToRepeat: 'Back to repeating (step {n})', repeatDoneNext: 'You repeated it right! Now the next lesson.', prevUnavailableLesson: 'You are already at the start of the lesson', guideMore: 'tap to read it all', guideLess: 'tap to collapse', busyReason: 'Wait for his reply', moveEndReason: 'You are already at the end of the line', solutionDoneReason: 'Exercise already solved', menuShort: 'Menu', trainShort: 'Train', repeatShort: 'Repeat', lessonShort: 'Lesson', moveShort: 'Move', reviewBlockShort: 'Review block', restartShort: 'Restart', backExerciseShort: 'Back {n}/5', backRepeatShort: 'Back step {n}', reviewVariantsShort: 'Review variants', solShort: 'Solution' },
+    es: { daily: 'Desafío del día', dailySub: 'Un desafío nuevo cada día', reviewed: 'Ejercicio repasado: no cuenta para el progreso.', alternative: '¡Otra jugada fuerte! El motor confirma que también es buena.', checking: 'Verificando con el motor...', offlineJudge: 'Sin conexión para revisar esta jugada. Prueba la jugada de la lección o vuelve con internet.', title: 'Estudios de gambitos', subtitle: '10 gambitos · lección con Camargo · 50 ejercicios de cada uno', back: 'Gambitos', previous: 'Anterior', next: 'Siguiente', repeat: 'Repetir ahora', exercises: 'Ejercicios', lesson: 'Ver lección', variants: 'Variantes y subvariantes', findMove: 'Encuentra la jugada', repeatPrompt: 'Tu turno: repite el orden enseñado', watch: 'Mira cómo se juega. Toca Siguiente.', lessonDone: '¡Lo repetiste perfecto! Ahora los ejercicios.', exerciseDone: '¡Ejercicio resuelto!', of: 'de', exercise: 'Ejercicio', withWhite: 'con blancas', withBlack: 'con negras', move: 'Jugada', learn: 'Aprender', mainLesson: 'Lección principal', seen: 'Lección vista', nextMove: 'Siguiente jugada', skipRepeat: 'Saltar a repetir', skipExercises: 'Saltar a los ejercicios', skipLineExercises: 'Saltar a los ejercicios de esta línea', goExercises: 'Ir a los ejercicios', goLineExercises: 'Ir a los ejercicios de esta línea', showMove: 'Mostrar jugada', step: 'Paso', youWhite: 'juegas con blancas', youBlack: 'juegas con negras', review: 'Repaso', ideaAfter: 'Encuentra la jugada de la línea que aprendiste. La idea aparece después del primer intento.', continuation: 'Y ahora {san} continúa la línea.', correct: 'Correcto', hintSquare: 'Mira la casilla {square}.', opponentReply: 'Él responde', capCastle: 'enroque: rey seguro y torre en juego', capMate: 'mate, la trampa se cierra aquí', capMateAgainst: 'mate contra ti: esta era la trampa que había que evitar', capCapture: 'captura {captured} en {square}', capCaptureCheck: 'captura {captured} en {square} con jaque', capCheck: 'da jaque y fuerza la respuesta', capPromotion: 'corona en {square}', capDevelop: 'desarrolla {piece} a {square}', capCenter: 'ocupa el centro en {square}', capAdvance: 'avanza el peón a {square}', capPiece: '{piece} a {square}, mejorando la pieza', opponentStarts: 'Él empieza con {san}.', nextLesson: 'Siguiente lección: {name}', pendingExercise: 'Ejercicio pendiente: {n}/5', nextExercise: 'Siguiente ejercicio', skipExercise: 'Saltar ejercicio', reviewBlock: 'Repasar este bloque', reviewNext: 'Siguiente del repaso', completeGambit: 'Terminar gambito', gambitComplete: '¡Gambito completo!', gambitCompleteText: 'Hiciste los {total} de {total} ejercicios. El plan queda: {plan}', nextGambit: 'Siguiente gambito: {name}', reviewVariants: 'Repasar variantes', continueAt: 'Continuar: {name}', continuing: 'Continuando: {name} · {stage}', restart: 'Empezar de nuevo', stageLesson: 'lección', stageRepeat: 'repetir', stageExercise: 'ejercicio', warnNotLearned: 'Aún no aprendiste esta línea. El ejercicio pide su jugada.', learnNow: 'Aprender ahora', exerciseAnyway: 'Ejercitar igual', withoutLearning: 'sin aprender', assisted: 'Vista', repeated: 'Repetida', exercisesOf: '{n} de {total} ejercicios', whiteGroup: 'Con blancas', blackGroup: 'Con negras', studiesMenu: 'Menú de Estudios', solutionShort: 'Solución', intro: 'Introducción', lessonWatched: 'Lección vista. Ahora repite tú.', repeatToUnlock: 'Repite las {n} jugadas para desbloquear el siguiente paso.', blockComplete: '¡Bloque completo!', skippedNotice: 'Saltaste el {n}/5 — vuelve al final del bloque.', pendingNotice: 'Falta el ejercicio {n}/5 de este bloque.', illegalMove: 'Esa jugada no es legal aquí.', illegalCheck: 'Esa jugada no es legal aquí: tu rey está en jaque y debe salir del jaque.', hintPiece: 'Mueve {piece}.', solutionLabel: 'Solución: {san}', nowPlayIt: 'Ahora juega tú, sin la flecha.', alternativeBridge: 'La línea sigue con {san}; eso pide el siguiente ejercicio.', tapNextMove: 'Toca Siguiente jugada para continuar.', tapNextExercise: 'Ejercicio resuelto — toca el botón principal para continuar.', emptySelect: 'casilla vacía, selecciona una pieza tuya', prevUnavailableRepeat: 'Anterior no disponible al repetir — usa Ver lección', prevUnavailableStart: 'Ya estás en el primer ejercicio del bloque', youAreHere: 'estás aquí', learnVariant: 'Aprender {name}', exercisesVariant: 'Ejercicios de {name}, {n} de 5', continueTrail: 'Continuar', reviewMainLesson: 'Repasar lección principal', ecoCode: 'código de la apertura: {eco}', ideaAfterShortcut: 'Encuentra la jugada de esta línea. La idea aparece después del primer intento.', endOfLine: 'Fin de la línea enseñada — desde aquí juegas por el plan.', escapeCheck: 'Sale del jaque con {san}.', wrongContrast: 'Tu jugada no hace lo que hace la línea en esta posición.', blockProgress: 'Bloque: {done} de 5 resueltos, {skipped} saltado(s)', backToExercise: 'Volver al ejercicio {n}/5', backToRepeat: 'Volver a repetir (paso {n})', repeatDoneNext: '¡Repetiste bien! Ahora la siguiente lección.', prevUnavailableLesson: 'Ya estás al inicio de la lección', guideMore: 'toca para leer todo', guideLess: 'toca para cerrar', busyReason: 'Espera su respuesta', moveEndReason: 'Ya estás al final de la línea', solutionDoneReason: 'Ejercicio ya resuelto', menuShort: 'Menú', trainShort: 'Entrenar', repeatShort: 'Repetir', lessonShort: 'Lección', moveShort: 'Jugada', reviewBlockShort: 'Repasar bloque', restartShort: 'Reiniciar', backExerciseShort: 'Volver {n}/5', backRepeatShort: 'Volver paso {n}', reviewVariantsShort: 'Repasar variantes', solShort: 'Solución' },
+    fr: { daily: 'Défi du jour', dailySub: 'Un nouveau défi chaque jour', reviewed: 'Exercice revu : ne compte pas dans la progression.', alternative: 'Un autre bon coup ! Le moteur confirme qu’il est fort aussi.', checking: 'Vérification avec le moteur...', offlineJudge: 'Pas de connexion pour vérifier ce coup. Essaie le coup de la leçon ou reviens en ligne.', title: 'Études de gambits', subtitle: '10 gambits · leçon avec Camargo · 50 exercices chacun', back: 'Gambits', previous: 'Précédent', next: 'Suivant', repeat: 'Répéter', exercises: 'Exercices', lesson: 'Voir la leçon', variants: 'Variantes et sous-variantes', findMove: 'Trouve le coup', repeatPrompt: 'À toi : répète l’ordre appris', watch: 'Regarde comment ça se joue. Touche Suivant.', lessonDone: 'Parfaitement répété ! Place aux exercices.', exerciseDone: 'Exercice résolu !', of: 'sur', exercise: 'Exercice', withWhite: 'avec les blancs', withBlack: 'avec les noirs', move: 'Coup', learn: 'Apprendre', mainLesson: 'Leçon principale', seen: 'Leçon vue', nextMove: 'Coup suivant', skipRepeat: 'Passer à la répétition', skipExercises: 'Passer aux exercices', skipLineExercises: 'Passer aux exercices de cette ligne', goExercises: 'Aller aux exercices', goLineExercises: 'Aller aux exercices de cette ligne', showMove: 'Montrer le coup', step: 'Étape', youWhite: 'tu joues les blancs', youBlack: 'tu joues les noirs', review: 'Révision', ideaAfter: 'Trouve le coup de la ligne apprise. L’idée apparaît après le premier essai.', continuation: 'Et maintenant {san} continue la ligne.', correct: 'Correct', hintSquare: 'Regarde la case {square}.', opponentReply: 'Il répond', capCastle: 'roque : roi en sécurité et tour en jeu', capMate: 'échec et mat, le piège se referme ici', capMateAgainst: 'échec et mat contre toi : c’était le piège à éviter', capCapture: 'prend {captured} en {square}', capCaptureCheck: 'prend {captured} en {square} avec échec', capCheck: 'donne échec et force la réponse', capPromotion: 'promeut en {square}', capDevelop: 'développe {piece} en {square}', capCenter: 'occupe le centre en {square}', capAdvance: 'avance le pion en {square}', capPiece: '{piece} en {square}, en améliorant la pièce', opponentStarts: 'Il commence par {san}.', nextLesson: 'Leçon suivante : {name}', pendingExercise: 'Exercice en attente : {n}/5', nextExercise: 'Exercice suivant', skipExercise: 'Passer l’exercice', reviewBlock: 'Revoir ce bloc', reviewNext: 'Suivant de la révision', completeGambit: 'Terminer le gambit', gambitComplete: 'Gambit terminé !', gambitCompleteText: 'Tu as fait les {total} exercices sur {total}. Le plan reste : {plan}', nextGambit: 'Gambit suivant : {name}', reviewVariants: 'Revoir les variantes', continueAt: 'Continuer : {name}', continuing: 'On continue : {name} · {stage}', restart: 'Recommencer', stageLesson: 'leçon', stageRepeat: 'répéter', stageExercise: 'exercice', warnNotLearned: 'Tu n’as pas encore appris cette ligne. L’exercice demande son coup.', learnNow: 'Apprendre maintenant', exerciseAnyway: 'Exercer quand même', withoutLearning: 'non appris', assisted: 'Vue', repeated: 'Répétée', exercisesOf: '{n} exercices sur {total}', whiteGroup: 'Avec les Blancs', blackGroup: 'Avec les Noirs', studiesMenu: 'Menu Études', solutionShort: 'Solution', intro: 'Introduction', lessonWatched: 'Leçon vue. À toi de répéter.', repeatToUnlock: 'Répète les {n} coups pour débloquer la suite.', blockComplete: 'Bloc terminé !', skippedNotice: 'Tu as passé le {n}/5 — il revient à la fin du bloc.', pendingNotice: 'Il manque l’exercice {n}/5 de ce bloc.', illegalMove: 'Ce coup n’est pas légal ici.', illegalCheck: 'Ce coup n’est pas légal ici : ton roi est en échec et doit en sortir.', hintPiece: 'Joue {piece}.', solutionLabel: 'Solution : {san}', nowPlayIt: 'À toi de le jouer, sans la flèche.', alternativeBridge: 'La ligne continue par {san} ; c’est ce que demande l’exercice suivant.', tapNextMove: 'Touche Coup suivant pour continuer.', tapNextExercise: 'Exercice résolu — touche le bouton principal pour continuer.', emptySelect: 'case vide, sélectionne une de tes pièces', prevUnavailableRepeat: 'Précédent indisponible en répétition — utilise Voir la leçon', prevUnavailableStart: 'Tu es déjà au premier exercice du bloc', youAreHere: 'tu es ici', learnVariant: 'Apprendre {name}', exercisesVariant: 'Exercices de {name}, {n} sur 5', continueTrail: 'Continuer', reviewMainLesson: 'Revoir la leçon principale', ecoCode: 'code de l’ouverture : {eco}', ideaAfterShortcut: 'Trouve le coup de cette ligne. L’idée apparaît après le premier essai.', endOfLine: 'Fin de la ligne enseignée — à partir d’ici, joue selon le plan.', escapeCheck: 'Il sort de l’échec par {san}.', wrongContrast: 'Ton coup ne fait pas ce que fait la ligne dans cette position.', blockProgress: 'Bloc : {done} résolus sur 5, {skipped} passé(s)', backToExercise: 'Retour à l’exercice {n}/5', backToRepeat: 'Retour à la répétition (étape {n})', repeatDoneNext: 'Tu as bien répété ! Place à la leçon suivante.', prevUnavailableLesson: 'Tu es déjà au début de la leçon', guideMore: 'touche pour tout lire', guideLess: 'touche pour replier', busyReason: 'Attends sa réponse', moveEndReason: 'Tu es déjà au bout de la ligne', solutionDoneReason: 'Exercice déjà résolu', menuShort: 'Menu', trainShort: 'Exercices', repeatShort: 'Répéter', lessonShort: 'Leçon', moveShort: 'Coup', reviewBlockShort: 'Revoir bloc', restartShort: 'Refaire', backExerciseShort: 'Retour {n}/5', backRepeatShort: 'Retour étape {n}', reviewVariantsShort: 'Revoir variantes', solShort: 'Solution' },
+    ru: { daily: 'Задача дня', dailySub: 'Новый вызов каждый день', reviewed: 'Упражнение повторено: в прогресс не засчитывается.', alternative: 'Другой сильный ход! Движок подтверждает, что он тоже хорош.', checking: 'Проверяю движком...', offlineJudge: 'Нет соединения, чтобы проверить этот ход. Попробуйте ход из урока или вернитесь с интернетом.', title: 'Изучение гамбитов', subtitle: '10 гамбитов · урок с Камарго · по 50 упражнений', back: 'Гамбиты', previous: 'Назад', next: 'Далее', repeat: 'Повторить', exercises: 'Упражнения', lesson: 'Урок', variants: 'Варианты и подварианты', findMove: 'Найдите ход', repeatPrompt: 'Ваш ход: повторите изученный порядок', watch: 'Смотрите, как это играется. Нажмите Далее.', lessonDone: 'Отлично повторили! Теперь упражнения.', exerciseDone: 'Упражнение решено!', of: 'из', exercise: 'Упражнение', withWhite: 'белыми', withBlack: 'чёрными', move: 'Ход', learn: 'Учить', mainLesson: 'Главный урок', seen: 'Урок просмотрен', nextMove: 'Следующий ход', skipRepeat: 'Сразу повторять', skipExercises: 'Сразу к упражнениям', skipLineExercises: 'Сразу к упражнениям этой линии', goExercises: 'К упражнениям', goLineExercises: 'К упражнениям этой линии', showMove: 'Показать ход', step: 'Шаг', youWhite: 'вы играете белыми', youBlack: 'вы играете чёрными', review: 'Повторение', ideaAfter: 'Найдите ход из изученной линии. Идея появится после первой попытки.', continuation: 'А теперь {san} продолжает линию.', correct: 'Верно', hintSquare: 'Посмотрите на поле {square}.', opponentReply: 'Он отвечает', capCastle: 'рокировка: король в безопасности, ладья в игре', capMate: 'мат, ловушка закрывается здесь', capMateAgainst: 'мат против вас: именно этой ловушки надо было избежать', capCapture: 'берёт {captured} на {square}', capCaptureCheck: 'берёт {captured} на {square} с шахом', capCheck: 'даёт шах и заставляет отвечать', capPromotion: 'превращается на {square}', capDevelop: 'развивает {piece} на {square}', capCenter: 'занимает центр на {square}', capAdvance: 'двигает пешку на {square}', capPiece: '{piece} на {square}, улучшая фигуру', opponentStarts: 'Он начинает с {san}.', nextLesson: 'Следующий урок: {name}', pendingExercise: 'Оставшееся упражнение: {n}/5', nextExercise: 'Следующее упражнение', skipExercise: 'Пропустить упражнение', reviewBlock: 'Повторить этот блок', reviewNext: 'Следующее в повторе', completeGambit: 'Завершить гамбит', gambitComplete: 'Гамбит завершён!', gambitCompleteText: 'Вы выполнили все {total} из {total} упражнений. План остаётся: {plan}', nextGambit: 'Следующий гамбит: {name}', reviewVariants: 'Повторить варианты', continueAt: 'Продолжить: {name}', continuing: 'Продолжаем: {name} · {stage}', restart: 'Начать сначала', stageLesson: 'урок', stageRepeat: 'повторение', stageExercise: 'упражнение', warnNotLearned: 'Вы ещё не выучили эту линию. Упражнение спрашивает её ход.', learnNow: 'Учить сейчас', exerciseAnyway: 'Всё равно упражняться', withoutLearning: 'не выучено', assisted: 'Просмотрено', repeated: 'Повторено', exercisesOf: '{n} из {total} упражнений', whiteGroup: 'За белых', blackGroup: 'За чёрных', studiesMenu: 'Меню учёбы', solutionShort: 'Решение', intro: 'Введение', lessonWatched: 'Урок просмотрен. Теперь повторите вы.', repeatToUnlock: 'Повторите {n} ходов, чтобы открыть следующий шаг.', blockComplete: 'Блок завершён!', skippedNotice: 'Вы пропустили {n}/5 — оно вернётся в конце блока.', pendingNotice: 'Не хватает упражнения {n}/5 этого блока.', illegalMove: 'Этот ход здесь невозможен.', illegalCheck: 'Этот ход невозможен: ваш король под шахом и должен выйти из-под шаха.', hintPiece: 'Ходите: {piece}.', solutionLabel: 'Решение: {san}', nowPlayIt: 'Теперь сыграйте вы, без стрелки.', alternativeBridge: 'Линия продолжается ходом {san}; именно его спрашивает следующее упражнение.', tapNextMove: 'Нажмите «Следующий ход», чтобы продолжить.', tapNextExercise: 'Упражнение решено — нажмите главную кнопку, чтобы продолжить.', emptySelect: 'пустое поле, выберите свою фигуру', prevUnavailableRepeat: '«Назад» недоступно при повторении — используйте «Смотреть урок»', prevUnavailableStart: 'Вы уже на первом упражнении блока', youAreHere: 'вы здесь', learnVariant: 'Учить: {name}', exercisesVariant: 'Упражнения: {name}, {n} из 5', continueTrail: 'Продолжить', reviewMainLesson: 'Повторить главный урок', ecoCode: 'код дебюта: {eco}', ideaAfterShortcut: 'Найдите ход этой линии. Идея появится после первой попытки.', endOfLine: 'Конец изученной линии — дальше играйте по плану.', escapeCheck: 'Он уходит из-под шаха ходом {san}.', wrongContrast: 'Ваш ход не делает того, что делает линия в этой позиции.', blockProgress: 'Блок: решено {done} из 5, пропущено {skipped}', backToExercise: 'Вернуться к упражнению {n}/5', backToRepeat: 'Вернуться к повторению (шаг {n})', repeatDoneNext: 'Вы повторили правильно! Теперь следующий урок.', prevUnavailableLesson: 'Вы уже в начале урока', guideMore: 'нажмите, чтобы прочитать всё', guideLess: 'нажмите, чтобы свернуть', busyReason: 'Подождите его ответа', moveEndReason: 'Вы уже в конце линии', solutionDoneReason: 'Упражнение уже решено', menuShort: 'Меню', trainShort: 'Практика', repeatShort: 'Повтор', lessonShort: 'Урок', moveShort: 'Ход', reviewBlockShort: 'Повтор блока', restartShort: 'Сначала', backExerciseShort: 'Назад {n}/5', backRepeatShort: 'Назад шаг {n}', reviewVariantsShort: 'Варианты', solShort: 'Решение' },
+    de: { daily: 'Puzzle des Tages', dailySub: 'Jeden Tag eine neue Herausforderung', reviewed: 'Übung wiederholt: zählt nicht zum Fortschritt.', alternative: 'Ein anderer starker Zug! Die Engine bestätigt, dass er ebenfalls gut ist.', checking: 'Prüfe mit der Engine...', offlineJudge: 'Keine Verbindung, um diesen Zug zu prüfen. Versuche den Lektionszug oder komm mit Internet zurück.', title: 'Gambit-Studien', subtitle: '10 Gambits · Lektion mit Camargo · je 50 Übungen', back: 'Gambits', previous: 'Zurück', next: 'Weiter', repeat: 'Jetzt wiederholen', exercises: 'Übungen', lesson: 'Lektion ansehen', variants: 'Varianten und Untervarianten', findMove: 'Finde den Zug', repeatPrompt: 'Du bist dran: wiederhole die gelernte Reihenfolge', watch: 'Schau zu, wie es gespielt wird. Tippe auf Weiter.', lessonDone: 'Perfekt wiederholt! Jetzt die Übungen.', exerciseDone: 'Übung gelöst!', of: 'von', exercise: 'Übung', withWhite: 'mit Weiß', withBlack: 'mit Schwarz', move: 'Zug', learn: 'Lernen', mainLesson: 'Hauptlektion', seen: 'Lektion gesehen', nextMove: 'Nächster Zug', skipRepeat: 'Gleich wiederholen', skipExercises: 'Gleich zu den Übungen', skipLineExercises: 'Gleich zu den Übungen dieser Linie', goExercises: 'Zu den Übungen', goLineExercises: 'Zu den Übungen dieser Linie', showMove: 'Zug zeigen', step: 'Schritt', youWhite: 'du spielst Weiß', youBlack: 'du spielst Schwarz', review: 'Wiederholung', ideaAfter: 'Finde den Zug aus der gelernten Linie. Die Idee erscheint nach dem ersten Versuch.', continuation: 'Und jetzt setzt {san} die Linie fort.', correct: 'Richtig', hintSquare: 'Schau auf das Feld {square}.', opponentReply: 'Er antwortet', capCastle: 'Rochade: König sicher, Turm im Spiel', capMate: 'Matt, die Falle schließt sich hier', capMateAgainst: 'Matt gegen dich: genau diese Falle galt es zu vermeiden', capCapture: 'schlägt {captured} auf {square}', capCaptureCheck: 'schlägt {captured} auf {square} mit Schach', capCheck: 'gibt Schach und erzwingt die Antwort', capPromotion: 'wandelt um auf {square}', capDevelop: 'entwickelt {piece} nach {square}', capCenter: 'besetzt das Zentrum auf {square}', capAdvance: 'zieht den Bauern nach {square}', capPiece: '{piece} nach {square} und verbessert die Figur', opponentStarts: 'Er beginnt mit {san}.', nextLesson: 'Nächste Lektion: {name}', pendingExercise: 'Offene Aufgabe: {n}/5', nextExercise: 'Nächste Aufgabe', skipExercise: 'Aufgabe überspringen', reviewBlock: 'Diesen Block wiederholen', reviewNext: 'Nächste der Wiederholung', completeGambit: 'Gambit abschließen', gambitComplete: 'Gambit abgeschlossen!', gambitCompleteText: 'Du hast alle {total} von {total} Aufgaben gemacht. Der Plan bleibt: {plan}', nextGambit: 'Nächstes Gambit: {name}', reviewVariants: 'Varianten wiederholen', continueAt: 'Weiter: {name}', continuing: 'Weiter geht es: {name} · {stage}', restart: 'Von vorne beginnen', stageLesson: 'Lektion', stageRepeat: 'Wiederholen', stageExercise: 'Aufgabe', warnNotLearned: 'Du hast diese Linie noch nicht gelernt. Die Aufgabe fragt ihren Zug.', learnNow: 'Jetzt lernen', exerciseAnyway: 'Trotzdem üben', withoutLearning: 'nicht gelernt', assisted: 'Angesehen', repeated: 'Wiederholt', exercisesOf: '{n} von {total} Aufgaben', whiteGroup: 'Mit Weiß', blackGroup: 'Mit Schwarz', studiesMenu: 'Studienmenü', solutionShort: 'Lösung', intro: 'Einführung', lessonWatched: 'Lektion angesehen. Jetzt wiederholst du.', repeatToUnlock: 'Wiederhole die {n} Züge, um den nächsten Schritt freizuschalten.', blockComplete: 'Block abgeschlossen!', skippedNotice: 'Du hast {n}/5 übersprungen — sie kommt am Blockende zurück.', pendingNotice: 'Aufgabe {n}/5 dieses Blocks fehlt noch.', illegalMove: 'Dieser Zug ist hier nicht legal.', illegalCheck: 'Dieser Zug ist nicht legal: Dein König steht im Schach und muss heraus.', hintPiece: 'Ziehe {piece}.', solutionLabel: 'Lösung: {san}', nowPlayIt: 'Jetzt spielst du ihn, ohne Pfeil.', alternativeBridge: 'Die Linie geht mit {san} weiter; das fragt die nächste Aufgabe.', tapNextMove: 'Tippe auf Nächster Zug, um weiterzumachen.', tapNextExercise: 'Aufgabe gelöst — tippe auf die Haupttaste, um weiterzumachen.', emptySelect: 'leeres Feld, wähle eine deiner Figuren', prevUnavailableRepeat: 'Zurück ist beim Wiederholen nicht verfügbar — nutze Lektion ansehen', prevUnavailableStart: 'Du bist schon bei der ersten Aufgabe des Blocks', youAreHere: 'du bist hier', learnVariant: '{name} lernen', exercisesVariant: 'Aufgaben zu {name}, {n} von 5', continueTrail: 'Weiter', reviewMainLesson: 'Hauptlektion wiederholen', ecoCode: 'Eröffnungscode: {eco}', ideaAfterShortcut: 'Finde den Zug dieser Linie. Die Idee erscheint nach dem ersten Versuch.', endOfLine: 'Ende der gelehrten Linie — ab hier spielst du nach Plan.', escapeCheck: 'Er geht mit {san} aus dem Schach.', wrongContrast: 'Dein Zug tut nicht, was die Linie in dieser Stellung tut.', blockProgress: 'Block: {done} von 5 gelöst, {skipped} übersprungen', backToExercise: 'Zurück zu Aufgabe {n}/5', backToRepeat: 'Zurück zum Wiederholen (Schritt {n})', repeatDoneNext: 'Du hast richtig wiederholt! Jetzt die nächste Lektion.', prevUnavailableLesson: 'Du bist schon am Anfang der Lektion', guideMore: 'tippen, um alles zu lesen', guideLess: 'tippen zum Einklappen', busyReason: 'Warte auf seine Antwort', moveEndReason: 'Du bist schon am Ende der Linie', solutionDoneReason: 'Aufgabe schon gelöst', menuShort: 'Menü', trainShort: 'Üben', repeatShort: 'Nochmals', lessonShort: 'Lektion', moveShort: 'Zug', reviewBlockShort: 'Block üben', restartShort: 'Neustart', backExerciseShort: 'Zurück {n}/5', backRepeatShort: 'Zurück Schritt {n}', reviewVariantsShort: 'Varianten', solShort: 'Lösung' },
+    hi: { daily: 'आज का पज़ल', dailySub: 'हर दिन एक नई चुनौती', reviewed: 'अभ्यास दोहराया गया: प्रगति में नहीं गिना जाएगा।', alternative: 'एक और मज़बूत चाल! इंजन पुष्टि करता है कि यह भी अच्छी है।', checking: 'इंजन से जाँच हो रही है...', offlineJudge: 'इस चाल को जाँचने के लिए कनेक्शन नहीं है। पाठ वाली चाल आज़माओ या इंटरनेट के साथ वापस आओ।', title: 'गैम्बिट अध्ययन', subtitle: '10 गैम्बिट · कामार्गो के साथ पाठ · हर एक के 50 अभ्यास', back: 'गैम्बिट', previous: 'पिछला', next: 'अगला', repeat: 'अभी दोहराओ', exercises: 'अभ्यास', lesson: 'पाठ देखें', variants: 'वेरिएंट और उप-वेरिएंट', findMove: 'चाल खोजो', repeatPrompt: 'तुम्हारी बारी: सीखा क्रम दोहराओ', watch: 'देखो कैसे खेला जाता है। अगला दबाओ।', lessonDone: 'बिल्कुल सही दोहराया! अब अभ्यास।', exerciseDone: 'अभ्यास हल हो गया!', of: 'में से', exercise: 'अभ्यास', withWhite: 'सफ़ेद से', withBlack: 'काले से', move: 'चाल', learn: 'सीखो', mainLesson: 'मुख्य पाठ', seen: 'पाठ देखा गया', nextMove: 'अगली चाल', skipRepeat: 'सीधे दोहराओ', skipExercises: 'सीधे अभ्यासों पर जाओ', skipLineExercises: 'सीधे इस लाइन के अभ्यासों पर जाओ', goExercises: 'अभ्यासों पर जाओ', goLineExercises: 'इस लाइन के अभ्यासों पर जाओ', showMove: 'चाल दिखाओ', step: 'चरण', youWhite: 'तुम सफ़ेद से खेलते हो', youBlack: 'तुम काले से खेलते हो', review: 'दोहराव', ideaAfter: 'सीखी हुई लाइन की चाल खोजो। विचार पहली कोशिश के बाद दिखेगा।', continuation: 'और अब {san} लाइन जारी रखता है।', correct: 'सही', hintSquare: '{square} घर को देखो।', opponentReply: 'वह जवाब देता है', capCastle: 'कैसलिंग: राजा सुरक्षित, हाथी खेल में', capMate: 'शह-मात, जाल यहीं बंद होता है', capMateAgainst: 'तुम्हारे विरुद्ध शह-मात: यही जाल टालना था', capCapture: '{square} पर {captured} पकड़ता है', capCaptureCheck: 'शह के साथ {square} पर {captured} पकड़ता है', capCheck: 'शह देता है और जवाब मजबूर करता है', capPromotion: '{square} पर प्रमोट होता है', capDevelop: '{piece} को {square} पर विकसित करता है', capCenter: '{square} पर केंद्र लेता है', capAdvance: 'प्यादा {square} तक बढ़ाता है', capPiece: '{piece} {square} पर, मोहरा बेहतर होता है', opponentStarts: 'वह {san} से शुरू करता है।', nextLesson: 'अगला पाठ: {name}', pendingExercise: 'बचा अभ्यास: {n}/5', nextExercise: 'अगला अभ्यास', skipExercise: 'अभ्यास छोड़ें', reviewBlock: 'यह ब्लॉक दोहराएँ', reviewNext: 'दोहराव का अगला', completeGambit: 'गैम्बिट पूरा करें', gambitComplete: 'गैम्बिट पूरा!', gambitCompleteText: 'आपने {total} में से सभी {total} अभ्यास किए। योजना बनी रहती है: {plan}', nextGambit: 'अगला गैम्बिट: {name}', reviewVariants: 'वेरिएंट दोहराएँ', continueAt: 'जारी रखें: {name}', continuing: 'जारी है: {name} · {stage}', restart: 'शुरू से शुरू करें', stageLesson: 'पाठ', stageRepeat: 'दोहराना', stageExercise: 'अभ्यास', warnNotLearned: 'आपने यह लाइन अभी नहीं सीखी है। अभ्यास इसकी चाल पूछता है।', learnNow: 'अभी सीखें', exerciseAnyway: 'फिर भी अभ्यास करें', withoutLearning: 'नहीं सीखा', assisted: 'देखा गया', repeated: 'दोहराया गया', exercisesOf: '{total} में से {n} अभ्यास', whiteGroup: 'सफ़ेद से', blackGroup: 'काले से', studiesMenu: 'अध्ययन मेनू', solutionShort: 'समाधान', intro: 'परिचय', lessonWatched: 'पाठ देखा गया। अब आप दोहराएँ।', repeatToUnlock: 'अगला कदम खोलने के लिए {n} चालें दोहराएँ।', blockComplete: 'ब्लॉक पूरा!', skippedNotice: 'आपने {n}/5 छोड़ा — वह ब्लॉक के अंत में लौटेगा।', pendingNotice: 'इस ब्लॉक का अभ्यास {n}/5 बचा है।', illegalMove: 'यह चाल यहाँ वैध नहीं है।', illegalCheck: 'यह चाल वैध नहीं है: आपका राजा शह में है और उसे शह से निकलना होगा।', hintPiece: '{piece} चलाएँ।', solutionLabel: 'समाधान: {san}', nowPlayIt: 'अब आप खेलें, बिना तीर के।', alternativeBridge: 'लाइन {san} से आगे बढ़ती है; अगला अभ्यास वही पूछता है।', tapNextMove: 'जारी रखने के लिए अगली चाल दबाएँ।', tapNextExercise: 'अभ्यास हल — जारी रखने के लिए मुख्य बटन दबाएँ।', emptySelect: 'खाली खाना, अपना मोहरा चुनें', prevUnavailableRepeat: 'दोहराते समय पिछला उपलब्ध नहीं — पाठ देखें का उपयोग करें', prevUnavailableStart: 'आप पहले से ब्लॉक के पहले अभ्यास पर हैं', youAreHere: 'आप यहाँ हैं', learnVariant: '{name} सीखें', exercisesVariant: '{name} के अभ्यास, 5 में से {n}', continueTrail: 'जारी रखें', reviewMainLesson: 'मुख्य पाठ दोहराएँ', ecoCode: 'ओपनिंग कोड: {eco}', ideaAfterShortcut: 'इस लाइन की चाल खोजें। विचार पहले प्रयास के बाद दिखेगा।', endOfLine: 'सिखाई लाइन का अंत — यहाँ से योजना से खेलें।', escapeCheck: 'वह {san} से शह से निकलता है।', wrongContrast: 'आपकी चाल वह नहीं करती जो लाइन इस स्थिति में करती है।', blockProgress: 'ब्लॉक: 5 में से {done} हल, {skipped} छोड़े', backToExercise: 'अभ्यास {n}/5 पर लौटें', backToRepeat: 'दोहराने पर लौटें (कदम {n})', repeatDoneNext: 'आपने सही दोहराया! अब अगला पाठ।', prevUnavailableLesson: 'आप पहले से पाठ की शुरुआत में हैं', guideMore: 'सब पढ़ने के लिए छुएँ', guideLess: 'बंद करने के लिए छुएँ', busyReason: 'उसके जवाब का इंतज़ार करें', moveEndReason: 'आप पहले से लाइन के अंत में हैं', solutionDoneReason: 'अभ्यास पहले से हल है', menuShort: 'मेनू', trainShort: 'अभ्यास', repeatShort: 'दोहराएँ', lessonShort: 'पाठ', moveShort: 'चाल', reviewBlockShort: 'ब्लॉक दोहराएँ', restartShort: 'फिर शुरू', backExerciseShort: 'लौटें {n}/5', backRepeatShort: 'लौटें कदम {n}', reviewVariantsShort: 'वेरिएंट', solShort: 'समाधान' },
+    zh: { daily: '每日一题', dailySub: '每天一个新挑战', reviewed: '复习练习：不计入进度。', alternative: '另一个强招！引擎确认它也不错。', checking: '正在用引擎检查...', offlineJudge: '没有网络，无法检查这一步。请试课程中的走法，或联网后再来。', title: '弃兵学习', subtitle: '10 个弃兵 · Camargo 的课程 · 每个 50 个练习', back: '弃兵', previous: '上一个', next: '下一个', repeat: '立即重复', exercises: '练习', lesson: '查看课程', variants: '变化与子变化', findMove: '找出这一步', repeatPrompt: '轮到你：重复学到的次序', watch: '看它怎么下。点下一个。', lessonDone: '重复得完全正确！现在做练习。', exerciseDone: '练习完成！', of: '共', exercise: '练习', withWhite: '执白', withBlack: '执黑', move: '着法', learn: '学习', mainLesson: '主课程', seen: '已看课程', nextMove: '下一步', skipRepeat: '跳过到重复', skipExercises: '跳过到练习', skipLineExercises: '跳过到本变化的练习', goExercises: '去做练习', goLineExercises: '去做本变化的练习', showMove: '显示走法', step: '步骤', youWhite: '你执白', youBlack: '你执黑', review: '复习', ideaAfter: '找出你学过的变化中的走法。第一次尝试后会显示思路。', continuation: '现在 {san} 继续这个变化。', correct: '正确', hintSquare: '看 {square} 格。', opponentReply: '对方回应', capCastle: '王车易位：王安全，车参战', capMate: '将杀，陷阱在这里收口', capMateAgainst: '你被将杀：这正是要避开的陷阱', capCapture: '在 {square} 吃掉{captured}', capCaptureCheck: '在 {square} 吃掉{captured}并将军', capCheck: '将军，迫使对方回应', capPromotion: '在 {square} 升变', capDevelop: '把{piece}发展到 {square}', capCenter: '在 {square} 占据中心', capAdvance: '把兵推进到 {square}', capPiece: '{piece}到 {square}，改善棋子', opponentStarts: '对方以 {san} 开局。', nextLesson: '下一课：{name}', pendingExercise: '待做练习：{n}/5', nextExercise: '下一题', skipExercise: '跳过练习', reviewBlock: '复习这一组', reviewNext: '复习下一题', completeGambit: '完成弃兵', gambitComplete: '弃兵完成！', gambitCompleteText: '你做完了全部 {total}/{total} 个练习。计划是：{plan}', nextGambit: '下一个弃兵：{name}', reviewVariants: '复习变例', continueAt: '继续：{name}', continuing: '继续：{name} · {stage}', restart: '重新开始', stageLesson: '课程', stageRepeat: '复述', stageExercise: '练习', warnNotLearned: '你还没有学这一线。练习问的是这一线的着法。', learnNow: '现在学习', exerciseAnyway: '仍然练习', withoutLearning: '未学习', assisted: '已观看', repeated: '已复述', exercisesOf: '{n}/{total} 个练习', whiteGroup: '执白', blackGroup: '执黑', studiesMenu: '学习菜单', solutionShort: '答案', intro: '介绍', lessonWatched: '课程已观看。现在由你复述。', repeatToUnlock: '复述这 {n} 步以解锁下一步。', blockComplete: '这一组完成！', skippedNotice: '你跳过了 {n}/5 — 它会在组末回来。', pendingNotice: '还缺这一组的练习 {n}/5。', illegalMove: '这步在这里不合法。', illegalCheck: '这步不合法：你的王被将军，必须脱将。', hintPiece: '移动{piece}。', solutionLabel: '答案：{san}', nowPlayIt: '现在由你走，不看箭头。', alternativeBridge: '这一线以 {san} 继续；下一题问的就是它。', tapNextMove: '点“下一步”继续。', tapNextExercise: '练习已解 — 点主按钮继续。', emptySelect: '空格，请选择你的棋子', prevUnavailableRepeat: '复述时不能后退 — 请用“看课程”', prevUnavailableStart: '你已在本组第一题', youAreHere: '你在这里', learnVariant: '学习 {name}', exercisesVariant: '{name} 的练习，{n}/5', continueTrail: '继续', reviewMainLesson: '复习主课', ecoCode: '开局代码：{eco}', ideaAfterShortcut: '找出这一线的着法。想法会在第一次尝试后出现。', endOfLine: '已教线路结束 — 从这里按计划下。', escapeCheck: '他以 {san} 脱将。', wrongContrast: '你的着法没有做到这一线在此局面要做的事。', blockProgress: '本组：已解 {done}/5，跳过 {skipped}', backToExercise: '回到练习 {n}/5', backToRepeat: '回到复述（第 {n} 步）', repeatDoneNext: '你复述对了！现在下一课。', prevUnavailableLesson: '你已经在课程开头', guideMore: '点按阅读全部', guideLess: '点按收起', busyReason: '等他的回应', moveEndReason: '你已在本线末尾', solutionDoneReason: '本题已解出', menuShort: '菜单', trainShort: '练习', repeatShort: '重复', lessonShort: '课程', moveShort: '走法', reviewBlockShort: '复习本组', restartShort: '重新开始', backExerciseShort: '回到 {n}/5', backRepeatShort: '回到第{n}步', reviewVariantsShort: '复习变例', solShort: '答案' },
+    uk: { daily: 'Задача дня', dailySub: 'Щодня новий виклик', reviewed: 'Повторна вправа: у прогрес не зараховується.', alternative: 'Інший сильний хід! Движок підтверджує, що він теж добрий.', checking: 'Перевіряю движком...', offlineJudge: 'Немає з’єднання, щоб перевірити цей хід. Спробуйте хід з уроку або поверніться з інтернетом.', title: 'Вивчення гамбітів', subtitle: '10 гамбітів · урок із Камарго · по 50 вправ', back: 'Гамбіти', previous: 'Назад', next: 'Далі', repeat: 'Повторити зараз', exercises: 'Вправи', lesson: 'Переглянути урок', variants: 'Варіанти та підваріанти', findMove: 'Знайдіть хід', repeatPrompt: 'Ваш хід: повторіть вивчений порядок', watch: 'Дивіться, як це грається. Натисніть «Далі».', lessonDone: 'Повторили ідеально! Тепер вправи.', exerciseDone: 'Вправу розв’язано!', of: 'з', exercise: 'Вправа', withWhite: 'білими', withBlack: 'чорними', move: 'Хід', learn: 'Вчити', mainLesson: 'Головний урок', seen: 'Урок переглянуто', nextMove: 'Наступний хід', skipRepeat: 'Одразу повторювати', skipExercises: 'Одразу до вправ', skipLineExercises: 'Одразу до вправ цієї лінії', goExercises: 'До вправ', goLineExercises: 'До вправ цієї лінії', showMove: 'Показати хід', step: 'Крок', youWhite: 'ви граєте білими', youBlack: 'ви граєте чорними', review: 'Повторення', ideaAfter: 'Знайдіть хід із вивченої лінії. Ідея з’явиться після першої спроби.', continuation: 'А тепер {san} продовжує лінію.', correct: 'Правильно', hintSquare: 'Подивіться на клітинку {square}.', opponentReply: 'Він відповідає', capCastle: 'рокірування: король у безпеці, тура в грі', capMate: 'мат, пастка закривається тут', capMateAgainst: 'мат проти вас: саме цієї пастки треба було уникнути', capCapture: 'бере {captured} на {square}', capCaptureCheck: 'бере {captured} на {square} з шахом', capCheck: 'дає шах і змушує відповідати', capPromotion: 'перетворюється на {square}', capDevelop: 'розвиває {piece} на {square}', capCenter: 'займає центр на {square}', capAdvance: 'рухає пішак на {square}', capPiece: '{piece} на {square}, покращуючи фігуру', opponentStarts: 'Він починає з {san}.', nextLesson: 'Наступний урок: {name}', pendingExercise: 'Залишилася вправа: {n}/5', nextExercise: 'Наступна вправа', skipExercise: 'Пропустити вправу', reviewBlock: 'Повторити цей блок', reviewNext: 'Наступна в повторі', completeGambit: 'Завершити гамбіт', gambitComplete: 'Гамбіт завершено!', gambitCompleteText: 'Ви виконали всі {total} з {total} вправ. План лишається: {plan}', nextGambit: 'Наступний гамбіт: {name}', reviewVariants: 'Повторити варіанти', continueAt: 'Продовжити: {name}', continuing: 'Продовжуємо: {name} · {stage}', restart: 'Почати спочатку', stageLesson: 'урок', stageRepeat: 'повторення', stageExercise: 'вправа', warnNotLearned: 'Ви ще не вивчили цю лінію. Вправа запитує її хід.', learnNow: 'Вчити зараз', exerciseAnyway: 'Все одно вправлятися', withoutLearning: 'не вивчено', assisted: 'Переглянуто', repeated: 'Повторено', exercisesOf: '{n} з {total} вправ', whiteGroup: 'За білих', blackGroup: 'За чорних', studiesMenu: 'Меню навчання', solutionShort: 'Розв’язання', intro: 'Вступ', lessonWatched: 'Урок переглянуто. Тепер повторіть ви.', repeatToUnlock: 'Повторіть {n} ходів, щоб відкрити наступний крок.', blockComplete: 'Блок завершено!', skippedNotice: 'Ви пропустили {n}/5 — вона повернеться наприкінці блока.', pendingNotice: 'Бракує вправи {n}/5 цього блока.', illegalMove: 'Цей хід тут неможливий.', illegalCheck: 'Цей хід неможливий: ваш король під шахом і має вийти з-під шаху.', hintPiece: 'Ходіть: {piece}.', solutionLabel: 'Розв’язання: {san}', nowPlayIt: 'Тепер зіграйте ви, без стрілки.', alternativeBridge: 'Лінія триває ходом {san}; саме його запитує наступна вправа.', tapNextMove: 'Натисніть «Наступний хід», щоб продовжити.', tapNextExercise: 'Вправу розв’язано — натисніть головну кнопку, щоб продовжити.', emptySelect: 'порожнє поле, виберіть свою фігуру', prevUnavailableRepeat: '«Назад» недоступне під час повторення — скористайтеся «Дивитися урок»', prevUnavailableStart: 'Ви вже на першій вправі блока', youAreHere: 'ви тут', learnVariant: 'Вчити: {name}', exercisesVariant: 'Вправи: {name}, {n} з 5', continueTrail: 'Продовжити', reviewMainLesson: 'Повторити головний урок', ecoCode: 'код дебюту: {eco}', ideaAfterShortcut: 'Знайдіть хід цієї лінії. Ідея з’явиться після першої спроби.', endOfLine: 'Кінець вивченої лінії — далі грайте за планом.', escapeCheck: 'Він виходить з-під шаху ходом {san}.', wrongContrast: 'Ваш хід не робить того, що робить лінія в цій позиції.', blockProgress: 'Блок: розв’язано {done} з 5, пропущено {skipped}', backToExercise: 'Повернутися до вправи {n}/5', backToRepeat: 'Повернутися до повторення (крок {n})', repeatDoneNext: 'Ви повторили правильно! Тепер наступний урок.', prevUnavailableLesson: 'Ви вже на початку уроку', guideMore: 'натисніть, щоб прочитати все', guideLess: 'натисніть, щоб згорнути', busyReason: 'Зачекайте його відповіді', moveEndReason: 'Ви вже в кінці лінії', solutionDoneReason: 'Вправу вже розв’язано', menuShort: 'Меню', trainShort: 'Вправи', repeatShort: 'Повтор', lessonShort: 'Урок', moveShort: 'Хід', reviewBlockShort: 'Повтор блоку', restartShort: 'Спочатку', backExerciseShort: 'Назад {n}/5', backRepeatShort: 'Назад крок {n}', reviewVariantsShort: 'Варіанти', solShort: 'Рішення' },
+    tr: { daily: 'Günün sorusu', dailySub: 'Her gün yeni bir meydan okuma', reviewed: 'Gözden geçirme alıştırması: ilerlemeye sayılmaz.', alternative: 'Güçlü başka bir hamle! Motor da iyi olduğunu onaylıyor.', checking: 'Motorla kontrol ediliyor...', offlineJudge: 'Bu hamleyi kontrol etmek için bağlantı yok. Ders hamlesini dene veya internetle geri dön.', title: 'Gambit çalışmaları', subtitle: '10 gambit · Camargo ile ders · her birinde 50 alıştırma', back: 'Gambitler', previous: 'Önceki', next: 'Sonraki', repeat: 'Şimdi tekrarla', exercises: 'Alıştırmalar', lesson: 'Dersi gör', variants: 'Varyantlar ve alt varyantlar', findMove: 'Hamleyi bul', repeatPrompt: 'Sıra sende: öğrendiğin sırayı tekrarla', watch: 'Nasıl oynandığına bak. Sonrakine dokun.', lessonDone: 'Tam doğru tekrarladın! Şimdi alıştırmalar.', exerciseDone: 'Alıştırma çözüldü!', of: 'içinden', exercise: 'Alıştırma', withWhite: 'beyazla', withBlack: 'siyahla', move: 'Hamle', learn: 'Öğren', mainLesson: 'Ana ders', seen: 'Ders görüldü', nextMove: 'Sonraki hamle', skipRepeat: 'Tekrara geç', skipExercises: 'Alıştırmalara geç', skipLineExercises: 'Bu hattın alıştırmalarına geç', goExercises: 'Alıştırmalara git', goLineExercises: 'Bu hattın alıştırmalarına git', showMove: 'Hamleyi göster', step: 'Adım', youWhite: 'beyazla oynuyorsun', youBlack: 'siyahla oynuyorsun', review: 'Tekrar', ideaAfter: 'Öğrendiğin hattaki hamleyi bul. Fikir ilk denemeden sonra görünür.', continuation: 'Şimdi {san} hattı sürdürüyor.', correct: 'Doğru', hintSquare: '{square} karesine bak.', opponentReply: 'O cevap veriyor', capCastle: 'rok: şah güvende, kale oyunda', capMate: 'mat, tuzak burada kapanıyor', capMateAgainst: 'sana mat: kaçınılması gereken tuzak buydu', capCapture: '{square} karesinde {captured} alır', capCaptureCheck: 'şah çekerek {square} karesinde {captured} alır', capCheck: 'şah çeker ve cevabı zorlar', capPromotion: '{square} karesinde terfi eder', capDevelop: '{piece} taşını {square} karesine geliştirir', capCenter: '{square} ile merkezi alır', capAdvance: 'piyonu {square} karesine ilerletir', capPiece: '{piece} {square} karesine, taş iyileşiyor', opponentStarts: 'O {san} ile başlıyor.', nextLesson: 'Sonraki ders: {name}', pendingExercise: 'Bekleyen alıştırma: {n}/5', nextExercise: 'Sonraki alıştırma', skipExercise: 'Alıştırmayı atla', reviewBlock: 'Bu bloğu tekrarla', reviewNext: 'Tekrarda sonraki', completeGambit: 'Gambiti bitir', gambitComplete: 'Gambit tamam!', gambitCompleteText: '{total} alıştırmadan {total} tanesini yaptın. Plan kalıyor: {plan}', nextGambit: 'Sonraki gambit: {name}', reviewVariants: 'Varyantları tekrarla', continueAt: 'Devam: {name}', continuing: 'Devam ediliyor: {name} · {stage}', restart: 'Baştan başla', stageLesson: 'ders', stageRepeat: 'tekrar', stageExercise: 'alıştırma', warnNotLearned: 'Bu hattı henüz öğrenmedin. Alıştırma onun hamlesini soruyor.', learnNow: 'Şimdi öğren', exerciseAnyway: 'Yine de alıştırma yap', withoutLearning: 'öğrenilmedi', assisted: 'İzlendi', repeated: 'Tekrarlandı', exercisesOf: '{total} alıştırmadan {n} tanesi', whiteGroup: 'Beyazla', blackGroup: 'Siyahla', studiesMenu: 'Çalışmalar menüsü', solutionShort: 'Çözüm', intro: 'Giriş', lessonWatched: 'Ders izlendi. Şimdi sen tekrarla.', repeatToUnlock: 'Sonraki adımı açmak için {n} hamleyi tekrarla.', blockComplete: 'Blok tamam!', skippedNotice: '{n}/5 alıştırmasını atladın — bloğun sonunda geri gelecek.', pendingNotice: 'Bu bloğun {n}/5 alıştırması eksik.', illegalMove: 'Bu hamle burada yasal değil.', illegalCheck: 'Bu hamle yasal değil: şahın tehdit altında ve çıkması gerekiyor.', hintPiece: '{piece} oyna.', solutionLabel: 'Çözüm: {san}', nowPlayIt: 'Şimdi oku görmeden sen oyna.', alternativeBridge: 'Hat {san} ile devam ediyor; sonraki alıştırma onu soruyor.', tapNextMove: 'Devam etmek için Sonraki hamle düğmesine dokun.', tapNextExercise: 'Alıştırma çözüldü — devam etmek için ana düğmeye dokun.', emptySelect: 'boş kare, taşlarından birini seç', prevUnavailableRepeat: 'Tekrar sırasında Önceki yok — Dersi gör düğmesini kullan', prevUnavailableStart: 'Zaten bloğun ilk alıştırmasındasın', youAreHere: 'buradasın', learnVariant: '{name} öğren', exercisesVariant: '{name} alıştırmaları, 5 taneden {n}', continueTrail: 'Devam', reviewMainLesson: 'Ana dersi tekrarla', ecoCode: 'açılış kodu: {eco}', ideaAfterShortcut: 'Bu hattın hamlesini bul. Fikir ilk denemeden sonra görünür.', endOfLine: 'Öğretilen hattın sonu — buradan plana göre oyna.', escapeCheck: 'Şahtan {san} ile çıkıyor.', wrongContrast: 'Hamlen, hattın bu konumda yaptığını yapmıyor.', blockProgress: 'Blok: 5 taneden {done} çözüldü, {skipped} atlandı', backToExercise: 'Alıştırma {n}/5 bölümüne dön', backToRepeat: 'Tekrara dön (adım {n})', repeatDoneNext: 'Doğru tekrarladın! Şimdi sonraki ders.', prevUnavailableLesson: 'Zaten dersin başındasın', guideMore: 'tamamını okumak için dokun', guideLess: 'kapatmak için dokun', busyReason: 'Onun cevabını bekle', moveEndReason: 'Zaten hattın sonundasın', solutionDoneReason: 'Alıştırma zaten çözüldü', menuShort: 'Menü', trainShort: 'Çalış', repeatShort: 'Tekrar', lessonShort: 'Ders', moveShort: 'Hamle', reviewBlockShort: 'Blok tekrarı', restartShort: 'Baştan', backExerciseShort: 'Dön {n}/5', backRepeatShort: 'Dön adım {n}', reviewVariantsShort: 'Varyantlar', solShort: 'Çözüm' },
+    ar: { daily: 'مشكلة اليوم', dailySub: 'تحدٍّ جديد كل يوم', reviewed: 'تمرين مراجعة: لا يُحسب في التقدم.', alternative: 'نقلة قوية أخرى! يؤكد المحرك أنها جيدة أيضًا.', checking: 'يتم التحقق بالمحرك...', offlineJudge: 'لا يوجد اتصال للتحقق من هذه النقلة. جرّب نقلة الدرس أو عد مع الإنترنت.', title: 'دراسات الغامبت', subtitle: '10 غامبت · درس مع كامارغو · 50 تمرينًا لكلٍّ منها', back: 'الغامبت', previous: 'السابق', next: 'التالي', repeat: 'كرّر الآن', exercises: 'التمارين', lesson: 'عرض الدرس', variants: 'التفرعات والتفرعات الفرعية', findMove: 'ابحث عن النقلة', repeatPrompt: 'دورك: كرّر الترتيب الذي تعلمته', watch: 'شاهد كيف تُلعب. اضغط التالي.', lessonDone: 'كرّرتها بإتقان! الآن التمارين.', exerciseDone: 'تم حل التمرين!', of: 'من', exercise: 'التمرين', withWhite: 'بالأبيض', withBlack: 'بالأسود', move: 'نقلة', learn: 'تعلّم', mainLesson: 'الدرس الرئيسي', seen: 'تمت مشاهدة الدرس', nextMove: 'النقلة التالية', skipRepeat: 'تخطَّ إلى التكرار', skipExercises: 'تخطَّ إلى التمارين', skipLineExercises: 'تخطَّ إلى تمارين هذا الخط', goExercises: 'إلى التمارين', goLineExercises: 'إلى تمارين هذا الخط', showMove: 'إظهار النقلة', step: 'خطوة', youWhite: 'تلعب بالأبيض', youBlack: 'تلعب بالأسود', review: 'مراجعة', ideaAfter: 'ابحث عن نقلة الخط الذي تعلمته. تظهر الفكرة بعد المحاولة الأولى.', continuation: 'والآن {san} يكمل الخط.', correct: 'صحيح', hintSquare: 'انظر إلى مربع {square}.', opponentReply: 'يردّ هو', capCastle: 'تبييت: الملك آمن والقلعة في اللعب', capMate: 'كش مات، يُغلق الفخ هنا', capMateAgainst: 'كش مات ضدك: هذا هو الفخ الذي كان يجب تجنبه', capCapture: 'يأخذ {captured} في {square}', capCaptureCheck: 'يأخذ {captured} في {square} مع كش', capCheck: 'يعطي كشًا ويجبر الرد', capPromotion: 'يترقى في {square}', capDevelop: 'يطور {piece} إلى {square}', capCenter: 'يحتل المركز في {square}', capAdvance: 'يقدم البيدق إلى {square}', capPiece: '{piece} إلى {square}، فيتحسن وضعه', opponentStarts: 'يبدأ هو بـ {san}.', nextLesson: 'الدرس التالي: {name}', pendingExercise: 'تمرين متبقٍ: {n}/5', nextExercise: 'التمرين التالي', skipExercise: 'تخطي التمرين', reviewBlock: 'مراجعة هذه المجموعة', reviewNext: 'التالي في المراجعة', completeGambit: 'إنهاء الغامبت', gambitComplete: 'اكتمل الغامبت!', gambitCompleteText: 'أنجزت كل التمارين {total} من {total}. تبقى الخطة: {plan}', nextGambit: 'الغامبت التالي: {name}', reviewVariants: 'مراجعة المتغيرات', continueAt: 'متابعة: {name}', continuing: 'نواصل: {name} · {stage}', restart: 'البدء من جديد', stageLesson: 'درس', stageRepeat: 'تكرار', stageExercise: 'تمرين', warnNotLearned: 'لم تتعلم هذا الخط بعد. التمرين يطلب نقلته.', learnNow: 'تعلم الآن', exerciseAnyway: 'تمرن على أي حال', withoutLearning: 'غير متعلم', assisted: 'شوهد', repeated: 'كُرر', exercisesOf: '{n} من {total} تمارين', whiteGroup: 'بالأبيض', blackGroup: 'بالأسود', studiesMenu: 'قائمة الدراسات', solutionShort: 'الحل', intro: 'مقدمة', lessonWatched: 'شوهد الدرس. الآن كرر أنت.', repeatToUnlock: 'كرر النقلات {n} لفتح الخطوة التالية.', blockComplete: 'اكتملت المجموعة!', skippedNotice: 'تخطيت {n}/5 — سيعود في نهاية المجموعة.', pendingNotice: 'ينقص التمرين {n}/5 من هذه المجموعة.', illegalMove: 'هذه النقلة غير قانونية هنا.', illegalCheck: 'هذه النقلة غير قانونية: ملكك في كش ويجب أن يخرج منه.', hintPiece: 'حرك {piece}.', solutionLabel: 'الحل: {san}', nowPlayIt: 'الآن العب أنت، دون السهم.', alternativeBridge: 'يستمر الخط بـ {san}؛ وهذا ما يطلبه التمرين التالي.', tapNextMove: 'اضغط النقلة التالية للمتابعة.', tapNextExercise: 'حُل التمرين — اضغط الزر الرئيسي للمتابعة.', emptySelect: 'مربع فارغ، اختر إحدى قطعك', prevUnavailableRepeat: 'السابق غير متاح أثناء التكرار — استخدم عرض الدرس', prevUnavailableStart: 'أنت بالفعل في أول تمرين بالمجموعة', youAreHere: 'أنت هنا', learnVariant: 'تعلم {name}', exercisesVariant: 'تمارين {name}، {n} من 5', continueTrail: 'متابعة', reviewMainLesson: 'مراجعة الدرس الرئيسي', ecoCode: 'رمز الافتتاح: {eco}', ideaAfterShortcut: 'جد نقلة هذا الخط. تظهر الفكرة بعد المحاولة الأولى.', endOfLine: 'نهاية الخط المُدرَّس — من هنا العب حسب الخطة.', escapeCheck: 'يخرج من الكش بـ {san}.', wrongContrast: 'نقلتك لا تفعل ما يفعله الخط في هذا الوضع.', blockProgress: 'المجموعة: حُل {done} من 5، تُخطي {skipped}', backToExercise: 'العودة إلى التمرين {n}/5', backToRepeat: 'العودة إلى التكرار (خطوة {n})', repeatDoneNext: 'كررت بشكل صحيح! الآن الدرس التالي.', prevUnavailableLesson: 'أنت بالفعل في بداية الدرس', guideMore: 'المس لقراءة الكل', guideLess: 'المس للطي', busyReason: 'انتظر رده', moveEndReason: 'أنت بالفعل في نهاية الخط', solutionDoneReason: 'التمرين محلول بالفعل', menuShort: 'القائمة', trainShort: 'تدرب', repeatShort: 'كرر', lessonShort: 'الدرس', moveShort: 'النقلة', reviewBlockShort: 'مراجعة', restartShort: 'من جديد', backExerciseShort: 'عودة {n}/5', backRepeatShort: 'عودة خطوة {n}', reviewVariantsShort: 'المتغيرات', solShort: 'الحل' },
   };
 
   // Beta 142 (300#290): seletor de promocao dos Estudos nos 7 idiomas.
@@ -104,6 +104,18 @@
   var exerciseAttempted = false;  // ideia do exercício só após a 1ª tentativa
   var exerciseDone = false;  // aceito: tabuleiro trava, continuação aparece
   var repeatWrongCount = 0;
+  // Beta 349: trilha sequencial lição->lição. gambitReview só entra por
+  // escolha explícita; gambitReturn guarda de onde "Ver lição" veio;
+  // gambitWarnVariant é o atalho sem aprender aguardando confirmação.
+  var gambitReview = false;
+  var gambitReturn = null;
+  var gambitWarnVariant = null;
+  var gambitWarnExerciseIndex = null;  // retomada via atalho (volta 2)
+  var exerciseWrongCount = 0;
+  var solutionStep = 0;
+  var gambitShortcut = false;  // entrou sem repetir (guia não mente)
+  var variantsSignature = '';
+  var gambitShowRestart = false;
   // Cada exercício novo ganha um número; respostas do motor de um exercício antigo são ignoradas.
   var exerciseToken = 0;
 
@@ -198,7 +210,8 @@
     if (!value || typeof value !== 'object' || Array.isArray(value)) value = {};
     ['indexByTheme', 'solved', 'revealed', 'elapsedById', 'attemptsById',
      'gambitIndexById', 'gambitSolved', 'gambitLessonDone', 'gambitRevealed',
-     'gambitVariantLessonDone'].forEach(function (field) {
+     'gambitVariantLessonDone', 'gambitVariantRepeated', 'gambitStageById',
+     'gambitSkipped', 'gambitRepeatedMigration'].forEach(function (field) {
       var fieldValue = value[field];
       value[field] = (fieldValue && typeof fieldValue === 'object' && !Array.isArray(fieldValue)) ? fieldValue : {};
     });
@@ -233,7 +246,9 @@
   function mergeDiskState(disk, navigation) {
     if (!state || !disk) return false;
     var changed = false;
-    ['solved', 'gambitSolved', 'gambitLessonDone', 'gambitVariantLessonDone'].forEach(function (field) {
+    ['solved', 'gambitSolved', 'gambitLessonDone', 'gambitVariantLessonDone',
+     'gambitVariantRepeated', 'gambitSkipped',
+     'gambitRepeatedMigration'].forEach(function (field) {
       Object.keys(disk[field]).forEach(function (id) {
         if (disk[field][id] && !state[field][id]) { state[field][id] = true; changed = true; }
       });
@@ -1333,7 +1348,9 @@
   // Nome da variante no idioma atual (Beta 119: names nos 7 idiomas;
   // variant.name segue sendo a chave que liga exercicio e variante).
   function variantName(variant) {
-    return (variant && variant.names && localized(variant.names)) || (variant && variant.name) || '';
+    return sanTextLocalized(
+      (variant && variant.names && localized(variant.names)) ||
+      (variant && variant.name) || '');
   }
   function exerciseVariantName(exercise) {
     var variant = currentGambit.variants.filter(function (v) { return v.name === exercise.variant; })[0];
@@ -1349,18 +1366,24 @@
   // exercício direto só pelo botão Exercícios, escolha explícita.
   function mainLine() {
     return { variantIndex: -1, title: gambitName(currentGambit),
-      idea: currentGambit.idea, lesson: currentGambit.lesson,
-      notes: currentGambit.notes, teachUntil: currentGambit.lesson.length,
-      trap: false };
+      idea: currentGambit.idea, plan: currentGambit.plan,
+      recognition: null, lesson: currentGambit.lesson,
+      notes: currentGambit.notes,
+      replyNotes: currentGambit.reply_notes || null,
+      teachUntil: currentGambit.lesson.length,
+      trap: false, trapAvoid: false };
   }
   function variantLine(index) {
     var variant = currentGambit.variants[index];
     if (!variant || !variant.lesson || !variant.lesson.length) return mainLine();
     return { variantIndex: index, title: variantName(variant),
-      idea: variant.idea, lesson: variant.lesson, notes: variant.notes || null,
+      idea: variant.idea, plan: variant.plan || currentGambit.plan,
+      recognition: variant.recognition || null,
+      lesson: variant.lesson, notes: variant.notes || null,
+      replyNotes: variant.reply_notes || null,
       teachUntil: Math.min(variant.teach_until || variant.lesson.length,
         variant.lesson.length),
-      trap: !!variant.trap };
+      trap: !!variant.trap, trapAvoid: !!variant.trap_avoid };
   }
   function lineTitle() {
     return currentLine ? currentLine.title : gambitName(currentGambit);
@@ -1386,6 +1409,164 @@
       .filter(function (e) { return state.gambitSolved[e.id]; }).length;
   }
   function variantSeenKey(index) { return currentGambit.id + ':' + index; }
+  // ---- Beta 349: trilha sequencial (S1-S7) ----
+  function fillText(tpl, values) {
+    var out = String(tpl || '');
+    Object.keys(values || {}).forEach(function (key) {
+      out = out.split('{' + key + '}').join(values[key]);
+    });
+    return out;
+  }
+  // Status com tipo visual honesto (S27): erro nunca verde.
+  function setGambitStatus(textValue, kind) {
+    var el = $('gambit-status');
+    if (!el) return;
+    el.textContent = textValue || '';
+    el.classList.remove('gambit-status-ok', 'gambit-status-erro',
+      'gambit-status-info');
+    el.classList.add('gambit-status-' + (kind || 'info'));
+  }
+  function variantRepeated(index) {
+    return !!(state.gambitVariantRepeated &&
+      state.gambitVariantRepeated[variantSeenKey(index)]);
+  }
+  function variantSeen(index) {
+    return !!(state.gambitVariantLessonDone &&
+      state.gambitVariantLessonDone[variantSeenKey(index)]);
+  }
+  // Migração S5 (volta 2, J1-5): a inferência "bloco com resolvidos
+  // => repetida" vale SÓ para estado antigo, uma única vez por
+  // gambito (flag gravada na 1ª abertura). Progresso novo via atalho
+  // nunca gera "Repetida": o selo só nasce no fim do repetir.
+  function migrateVariantStates() {
+    if (!currentGambit) return;
+    if (!state.gambitVariantRepeated) state.gambitVariantRepeated = {};
+    if (!state.gambitRepeatedMigration) {
+      state.gambitRepeatedMigration = {};
+    }
+    if (state.gambitRepeatedMigration[currentGambit.id]) return;
+    state.gambitRepeatedMigration[currentGambit.id] = true;
+    currentGambit.variants.forEach(function (variant, index) {
+      if (variantSolvedCount(variant) > 0 &&
+          !variantRepeated(index)) {
+        state.gambitVariantRepeated[variantSeenKey(index)] = true;
+        state.gambitVariantLessonDone[variantSeenKey(index)] = true;
+      }
+    });
+    saveState();
+  }
+  function blockState(block) {
+    var solved = 0;
+    var skipped = 0;
+    var firstPending = -1;
+    for (var i = block.start; i < block.end; i++) {
+      var exercise = currentGambit.exercises[i];
+      if (state.gambitSolved[exercise.id]) solved += 1;
+      else {
+        if (firstPending < 0) firstPending = i;
+        if (state.gambitSkipped && state.gambitSkipped[exercise.id]) {
+          skipped += 1;
+        }
+      }
+    }
+    return { solved: solved, skipped: skipped,
+      complete: solved >= block.end - block.start,
+      firstPending: firstPending };
+  }
+  function variantBlock(index) {
+    return exerciseBlock(currentGambit.variants[index].first_exercise);
+  }
+  // Próximo passo da trilha a partir de uma variante (inclusive ela):
+  // lição se não repetida e bloco não iniciado; senão exercício pendente.
+  function trailFromVariant(fromIndex) {
+    migrateVariantStates();
+    for (var i = Math.max(0, fromIndex);
+         i < currentGambit.variants.length; i++) {
+      var block = variantBlock(i);
+      var info = blockState(block);
+      if (info.complete) continue;
+      if (!variantRepeated(i)) {
+        return { type: 'variant-lesson', variantIndex: i };
+      }
+      return { type: 'exercise', variantIndex: i,
+        exerciseIndex: info.firstPending };
+    }
+    // Buraco em variante anterior também fecha antes da conclusão.
+    for (var j = 0; j < Math.min(fromIndex, currentGambit.variants.length); j++) {
+      var earlier = blockState(variantBlock(j));
+      if (!earlier.complete) {
+        if (!variantRepeated(j)) {
+          return { type: 'variant-lesson', variantIndex: j };
+        }
+        return { type: 'exercise', variantIndex: j,
+          exerciseIndex: earlier.firstPending };
+      }
+    }
+    return { type: 'complete', variantIndex: -1 };
+  }
+  function saveStage(mode, variantIndex, step, exerciseIndex) {
+    if (!currentGambit) return;
+    if (!state.gambitStageById) state.gambitStageById = {};
+    state.gambitStageById[currentGambit.id] = {
+      variantIndex: variantIndex, mode: mode, step: step || 0,
+      exerciseIndex: exerciseIndex || 0, review: !!gambitReview,
+    };
+    saveState(true);
+  }
+  function groupedGambits() {
+    var list = gambits();
+    return list.filter(function (g) { return g.side === 'white'; })
+      .concat(list.filter(function (g) { return g.side !== 'white'; }));
+  }
+  function focusGambitTitle() {
+    var title = $('gambit-title');
+    if (title && title.focus) {
+      try { title.focus({ preventScroll: true }); }
+      catch (e) { try { title.focus(); } catch (e2) { /* opcional */ } }
+    }
+  }
+  // Glossário inline na 1ª ocorrência (S22, só PT).
+  function glossaryPt(value) {
+    if (!value || appState().language !== 'pt') return value || '';
+    var terms = {
+      'cravada': 'cravada (peça que não pode sair sem expor outra)',
+      'minoria': 'minoria (ataque com menos peões naquele lado)',
+      'fianchetto': 'fianchetto (bispo no canto, na diagonal longa)',
+      'ruptura': 'ruptura (avanço de peão que abre o centro)',
+      'peão isolado': 'peão isolado (sem peão amigo ao lado para defender)',
+    };
+    var out = String(value);
+    // Volta 2 (J1-7): "tempo" explicado na 1ª ocorrência com sentido
+    // de xadrez (não em "ao mesmo tempo").
+    out = out.replace(/(ganham|ganha|ganhar|ganhando|com) tempo\b/,
+      '$1 tempo (atacar uma peça dele e ele gastar um lance fugindo)');
+    out = out.replace(/sem perder tempo\b/,
+      'sem perder tempo (sem gastar um lance à toa)');
+    Object.keys(terms).forEach(function (term) {
+      if (out.indexOf(term) >= 0 && out.indexOf(terms[term]) < 0) {
+        out = out.replace(term, terms[term]);
+      }
+    });
+    return out;
+  }
+  function exerciseHintText(exercise) {
+    var hint = exercise.hint && localized(exercise.hint);
+    return glossaryPt(sanTextLocalized(hint || localized(exercise.idea)));
+  }
+  function linePlanText() {
+    var plan = (currentLine && currentLine.plan) ||
+      (currentGambit && currentGambit.plan);
+    return glossaryPt(sanTextLocalized(localized(plan)));
+  }
+  function lineRecognitionText() {
+    if (!currentLine || !currentLine.recognition) return '';
+    return glossaryPt(sanTextLocalized(localized(currentLine.recognition)));
+  }
+  function recapText() {
+    var parts = [linePlanText(), lineRecognitionText()]
+      .filter(function (part) { return !!part; });
+    return parts.join(' ');
+  }
   // SAN em português: K->R, Q->D, R->T, B->B, N->C (o chess.js fala inglês).
   function sanLocalized(san) {
     if (!san || appState().language !== 'pt') return san;
@@ -1408,7 +1589,7 @@
         })
       .replace(/=([QRBN])\b/g, function (m, p) { return '=' + map[p]; });
   }
-  function localizedIdea(obj) { return sanTextLocalized(localized(obj)); }
+  function localizedIdea(obj) { return glossaryPt(sanTextLocalized(localized(obj))); }
   function moveOf(game, uci) {
     if (!game || !uci) return null;
     var probe = new Chess(game.fen());
@@ -1491,7 +1672,8 @@
     var notes = (currentLine.notes &&
       (currentLine.notes[appState().language] || currentLine.notes.en)) || [];
     var note = notes[stepIndex]
-      ? sanTextLocalized(notes[stepIndex]) : autoCaption(move, true);
+      ? glossaryPt(sanTextLocalized(notes[stepIndex]))
+      : autoCaption(move, true);
     var caption = gambitText().move + ' ' + (stepIndex + 1) + '/' +
       plies.length + ': ' + (move ? sanLocalized(move.san) : uci) +
       ' — ' + sentence(note);
@@ -1501,15 +1683,24 @@
         promotion: uci[4] || 'q' });
       var replyMove = moveOf(game, reply);
       if (replyMove) {
+        var replyNotes = (currentLine.replyNotes &&
+          (currentLine.replyNotes[appState().language] ||
+           currentLine.replyNotes.en)) || [];
+        var replyNote = replyNotes[stepIndex]
+          ? glossaryPt(sanTextLocalized(replyNotes[stepIndex]))
+          : autoCaption(replyMove, false);
         caption += ' ' + gambitText().opponentReply + ' ' +
-          sanLocalized(replyMove.san) + ' — ' +
-          sentence(autoCaption(replyMove, false));
+          sanLocalized(replyMove.san) + ' — ' + sentence(replyNote);
       }
     }
     return caption;
   }
   function lessonIntro() {
-    var intro = localizedIdea(currentLine.idea) + ' ' + gambitText().watch;
+    // S13: plano em palavras (sem notação) + sinal de reconhecimento;
+    // a ideia com notação fica no card e entra durante os lances.
+    var intro = [linePlanText(), lineRecognitionText(),
+      gambitText().watch].filter(function (part) { return !!part; })
+      .join(' ');
     // Gambito de pretas: o tabuleiro já abre após o 1º lance branco;
     // dizer qual foi, em vez de ele aparecer sem explicação.
     if (currentGambit.side === 'black' && currentLine.lesson[0]) {
@@ -1518,9 +1709,18 @@
     }
     return intro;
   }
+  // Volta 3 (F2): prompt curto sem cortar a 320px — nome sem o
+  // parentese (o nome inteiro segue no card/guia) e cor na forma
+  // curta; numero do exercicio e cor sempre visiveis por inteiro.
+  function promptName(name) {
+    return String(name || '').replace(/\s*\([^)]*\)\s*$/, '');
+  }
+  function promptSide() {
+    return currentGambit.side === 'white'
+      ? gambitText().withWhite : gambitText().withBlack;
+  }
   function linePrompt() {
-    return lineTitle() + ' · ' + (currentGambit.side === 'white'
-      ? gambitText().youWhite : gambitText().youBlack);
+    return promptName(lineTitle()) + ' · ' + promptSide();
   }
   // Cria o tabuleiro do gambito orientado para o lado que joga.
   function createGambitBoard() {
@@ -1577,84 +1777,371 @@
     void capy.offsetWidth;
     capy.classList.add('gambit-walking');
   }
-  // Rótulos dizem o que o botão faz em cada modo (Beta 348: no repetir,
-  // o botão de dica não se chama mais "Exercícios"; pular é explícito).
+  // Destino do botão principal em cada estado (S3): o rótulo sempre
+  // nomeia para onde o toque leva; nunca "Próximo" sozinho no fim de
+  // bloco, nunca revisão silenciosa.
+  function primaryDestination() {
+    var gt = gambitText();
+    var total = playerPlies().length;
+    if (gambitMode === 'warn') return { label: gt.learnNow };
+    if (gambitMode === 'complete') {
+      var grouped = groupedGambits();
+      var at = grouped.indexOf(currentGambit);
+      var next = at >= 0 ? grouped[at + 1] : null;
+      return { label: next
+        ? fillText(gt.nextGambit, { name: gambitName(next) }) : gt.back,
+        nextGambit: next || null };
+    }
+    if (gambitMode === 'lesson') {
+      return { label: lessonStep >= total ? gt.repeat : gt.nextMove };
+    }
+    if (gambitMode === 'repeat') {
+      if (currentLine && currentLine.variantIndex >= 0) {
+        return { label: gt.goLineExercises };
+      }
+      var trail = trailFromVariant(0);
+      if (trail.type === 'variant-lesson') {
+        return { label: fillText(gt.nextLesson, {
+          name: variantName(currentGambit.variants[trail.variantIndex]) }),
+          trail: trail };
+      }
+      if (trail.type === 'complete') {
+        return { label: gt.completeGambit, trail: trail };
+      }
+      return { label: gt.goExercises, trail: trail };
+    }
+    // Exercício
+    if (gambitReview) return { label: gt.reviewNext };
+    var index = safeIndex(state.gambitIndexById[currentGambit.id]);
+    var block = exerciseBlock(index);
+    var exercise = currentGambit.exercises[index];
+    var done = exerciseDone || state.gambitSolved[exercise.id] ||
+      state.gambitRevealed[exercise.id];
+    if (!done) return { label: gt.skipExercise };
+    var info = blockState(block);
+    if (info.complete) {
+      var after = trailFromVariant(block.variantIndex + 1);
+      if (after.type === 'complete') return { label: gt.completeGambit };
+      if (after.type === 'variant-lesson') {
+        return { label: fillText(gt.nextLesson, {
+          name: variantName(currentGambit.variants[after.variantIndex]) }) };
+      }
+      var pendingBlock = variantBlock(after.variantIndex);
+      return { label: fillText(gt.pendingExercise, {
+        n: after.exerciseIndex - pendingBlock.start + 1 }) };
+    }
+    for (var i = index + 1; i < block.end; i++) {
+      if (!state.gambitSolved[currentGambit.exercises[i].id]) {
+        return { label: gt.nextExercise };
+      }
+    }
+    return { label: fillText(gt.pendingExercise, {
+      n: info.firstPending - block.start + 1 }) };
+  }
+  function secondaryAction() {
+    var gt = gambitText();
+    if (gambitMode === 'warn') {
+      return { label: gt.exerciseAnyway, action: 'exercise-anyway' };
+    }
+    if (gambitMode === 'lesson' && gambitReturn) {
+      // Volta 4 (F1): visível curto (<=2 linhas a 320px), destino
+      // completo no aria-label/title.
+      return { label: gambitReturn.mode === 'exercise'
+          ? fillText(gt.backExerciseShort,
+              { n: gambitReturn.exerciseInBlock })
+          : fillText(gt.backRepeatShort, { n: gambitReturn.step }),
+        full: gambitReturn.mode === 'exercise'
+          ? fillText(gt.backToExercise,
+              { n: gambitReturn.exerciseInBlock })
+          : fillText(gt.backToRepeat, { n: gambitReturn.step }),
+        action: 'return' };
+    }
+    if (gambitMode === 'exercise' && !gambitReview) {
+      var index = safeIndex(state.gambitIndexById[currentGambit.id]);
+      var block = exerciseBlock(index);
+      if (blockState(block).complete && exerciseDone) {
+        return { label: gt.reviewBlockShort, full: gt.reviewBlock,
+          action: 'review-block' };
+      }
+    }
+    if (gambitShowRestart && gambitMode !== 'complete') {
+      return { label: gt.restartShort, full: gt.restart,
+        action: 'restart' };
+    }
+    return null;
+  }
+  // Guia expansível SÓ quando o clamp corta de verdade (volta 3,
+  // F6/S27): mede scrollHeight > clientHeight do texto clampado e
+  // só então liga tabindex/role=button/aria-expanded/dica. Texto
+  // curto não é focável nem anuncia expansão. Reavalia ao trocar o
+  // texto (MutationObserver), de idioma e em resize/rotação.
+  function guideClamped() {
+    var text = $('gambit-guide-text');
+    if (!text || !text.clientHeight) return false;
+    return text.scrollHeight > text.clientHeight + 1;
+  }
+  function updateGuideToggle() {
+    var guide = $('gambit-guide');
+    if (!guide) return;
+    var expanded = guide.classList.contains('gambit-guide-expanded');
+    var expandable;
+    if (expanded) {
+      // Mede sem o expandido para saber se ainda há clamp; se o
+      // texto/idioma encurtou, recolhe e deixa de ser botão.
+      guide.classList.remove('gambit-guide-expanded');
+      expandable = guideClamped();
+      if (expandable) guide.classList.add('gambit-guide-expanded');
+      else expanded = false;
+    } else {
+      expandable = guideClamped();
+    }
+    guide.classList.toggle('gambit-guide-expandable', expandable);
+    var more = $('gambit-guide-more');
+    if (expandable) {
+      guide.setAttribute('tabindex', '0');
+      guide.setAttribute('role', 'button');
+      guide.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+      guide.setAttribute('aria-controls', 'gambit-guide-text');
+      if (more) {
+        more.textContent = (expanded ? gambitText().guideLess
+          : gambitText().guideMore) + (expanded ? ' ⌃' : ' ⌄');
+      }
+    } else {
+      guide.removeAttribute('tabindex');
+      guide.removeAttribute('role');
+      guide.removeAttribute('aria-expanded');
+      guide.removeAttribute('aria-controls');
+      if (more) more.textContent = '';
+    }
+  }
+  function toggleGuide() {
+    var guide = $('gambit-guide');
+    if (!guide || !guide.classList.contains('gambit-guide-expandable')) {
+      return;
+    }
+    guide.classList.toggle('gambit-guide-expanded');
+    updateGuideToggle();
+  }
+  // Desabilitado visível sempre com motivo específico (volta 3):
+  // title + aria-label nomeando o porquê; habilitado limpa os dois.
+  // Volta 4 (F1): rótulo visível curto, destino completo guardado
+  // em dataset.fullLabel p/ aria-label (e p/ o motivo, se
+  // desabilitado). Sem aria-describedby p/ status: o motivo não
+  // mora lá, apontar p/ ele era enganoso.
+  function setBarLabel(el, short, full) {
+    if (!el) return;
+    el.textContent = short;
+    el.dataset.fullLabel = full || short;
+  }
+  function setDisabledReason(el, disabled, reason) {
+    if (!el) return;
+    el.disabled = !!disabled;
+    var base = el.dataset.fullLabel || el.textContent || '';
+    if (disabled && reason) {
+      el.title = reason;
+      el.setAttribute('aria-label', base + ' — ' + reason);
+    } else {
+      el.title = '';
+      if (base && base !== el.textContent) {
+        el.setAttribute('aria-label', base);
+      } else {
+        el.removeAttribute('aria-label');
+      }
+    }
+    el.removeAttribute('aria-describedby');
+  }
   function renderGambitHeader() {
     var gt = gambitText();
-    $('gambit-title').textContent = gambitName(currentGambit) + ' · ' + currentGambit.eco;  // Beta 141: titulo sem glifo
-    $('gambit-progress').textContent = gambitSolvedCount(currentGambit) + '/' + exerciseTotal(currentGambit) + ' ✓';
-    $('gambit-back-button').textContent = gt.back;
-    var _gbt = $('gambit-back-top'); if (_gbt) _gbt.textContent = gt.back;  // Beta 290: voltar no topo
-    $('gambit-prev-button').textContent = gt.previous;
+    migrateVariantStates();
+    $('gambit-title').textContent = gambitName(currentGambit);
+    $('gambit-progress').textContent = fillText(gt.exercisesOf, {
+      n: gambitSolvedCount(currentGambit),
+      total: exerciseTotal(currentGambit) }) + ' · ' +
+      fillText(gt.ecoCode, { eco: currentGambit.eco });
+    setBarLabel($('gambit-back-button'), gt.menuShort, gt.studiesMenu);
+    var _gbt = $('gambit-back-top'); if (_gbt) _gbt.textContent = gt.back;
+    setBarLabel($('gambit-prev-button'), gt.previous, gt.previous);
     var total = playerPlies().length;
     var isVariant = !!(currentLine && currentLine.variantIndex >= 0);
     var stepEl = $('gambit-step');
+    var destination = primaryDestination();
+    setBarLabel($('gambit-next-button'), destination.label,
+      destination.label);
+    // Volta 2 (F5): aviso/conclusão sem botão morto/duplicado.
+    var hidePrev = gambitMode === 'warn' || gambitMode === 'complete';
+    $('gambit-prev-button').classList.toggle('hidden', hidePrev);
+    $('gambit-exercises-button').classList.toggle('hidden', hidePrev);
+    $('gambit-repeat-button').classList.toggle(
+      'hidden', gambitMode === 'warn');
+    updateGuideToggle();
+    // Volta 3: nenhum desabilitado visível sem motivo (matriz de
+    // estados abaixo passa tudo por setDisabledReason).
+    setDisabledReason($('gambit-back-button'), false, '');
+    setDisabledReason($('gambit-back-top'), false, '');
     if (gambitMode === 'lesson') {
-      if (stepEl) stepEl.textContent = gt.step + ' ' + lessonStep + '/' + total;
-      $('gambit-prev-button').disabled = gambitBusy || lessonStep <= 0;
-      $('gambit-next-button').textContent = lessonStep >= total ? gt.repeat : gt.nextMove;
-      $('gambit-next-button').disabled = gambitBusy;
-      $('gambit-repeat-button').textContent = gt.skipRepeat;
-      $('gambit-exercises-button').textContent = isVariant ? gt.skipLineExercises : gt.skipExercises;
+      if (stepEl) {
+        stepEl.textContent = lessonStep <= 0 ? gt.intro
+          : gt.step + ' ' + lessonStep + '/' + total;
+        stepEl.setAttribute('aria-label', stepEl.textContent);
+      }
+      setDisabledReason($('gambit-prev-button'),
+        gambitBusy || lessonStep <= 0,
+        lessonStep <= 0 ? gt.prevUnavailableLesson : gt.busyReason);
+      setDisabledReason($('gambit-next-button'), gambitBusy,
+        gt.busyReason);
+      setBarLabel($('gambit-repeat-button'), gt.repeatShort,
+        gt.skipRepeat);
+      setDisabledReason($('gambit-repeat-button'), gambitBusy,
+        gt.busyReason);
+      setBarLabel($('gambit-exercises-button'), gt.trainShort,
+        isVariant ? gt.skipLineExercises : gt.skipExercises);
+      setDisabledReason($('gambit-exercises-button'), gambitBusy,
+        gt.busyReason);
     } else if (gambitMode === 'repeat') {
-      if (stepEl) stepEl.textContent = gt.step + ' ' + repeatStep + '/' + total;
-      $('gambit-prev-button').disabled = true;
-      $('gambit-next-button').textContent = isVariant ? gt.goLineExercises : gt.goExercises;
-      $('gambit-next-button').disabled = gambitBusy || repeatStep < total;
-      $('gambit-repeat-button').textContent = gt.lesson;
-      $('gambit-exercises-button').textContent = gt.showMove;
-    } else {
+      if (stepEl) {
+        stepEl.textContent = repeatStep <= 0 ? gt.intro
+          : gt.step + ' ' + repeatStep + '/' + total;
+        stepEl.setAttribute('aria-label', stepEl.textContent);
+      }
+      setDisabledReason($('gambit-prev-button'), true,
+        gt.prevUnavailableRepeat);
+      setDisabledReason($('gambit-next-button'),
+        gambitBusy || repeatStep < total,
+        repeatStep < total
+          ? fillText(gt.repeatToUnlock, { n: total }) : gt.busyReason);
+      setBarLabel($('gambit-repeat-button'), gt.lessonShort, gt.lesson);
+      setDisabledReason($('gambit-repeat-button'), gambitBusy,
+        gt.busyReason);
+      setBarLabel($('gambit-exercises-button'), gt.moveShort,
+        gt.showMove);
+      setDisabledReason($('gambit-exercises-button'),
+        gambitBusy || repeatStep >= total,
+        repeatStep >= total ? gt.moveEndReason : gt.busyReason);
+    } else if (gambitMode === 'exercise') {
       var index = safeIndex(state.gambitIndexById[currentGambit.id]);
       var block = exerciseBlock(index);
+      var info = blockState(block);
       if (stepEl) {
-        stepEl.textContent = gt.exercise + ' ' + (index - block.start + 1) +
-          '/' + (block.end - block.start);
+        var dots = '';
+        for (var i = block.start; i < block.end; i++) {
+          var ex = currentGambit.exercises[i];
+          dots += state.gambitSolved[ex.id] ? '●'
+            : (state.gambitSkipped && state.gambitSkipped[ex.id] ? '◐' : '○');
+          if (i < block.end - 1) dots += ' ';
+        }
+        stepEl.textContent = dots;
+        stepEl.setAttribute('aria-label', fillText(gt.blockProgress, {
+          done: info.solved, skipped: info.skipped }));
       }
-      $('gambit-prev-button').disabled = gambitBusy;
-      $('gambit-next-button').textContent = gt.next;
-      $('gambit-next-button').disabled = gambitBusy;
-      $('gambit-repeat-button').textContent = gt.lesson;
-      $('gambit-exercises-button').textContent = text().solution;
-      $('gambit-exercises-button').disabled = gambitBusy || exerciseDone;
+      var atStart = index <= block.start;
+      setDisabledReason($('gambit-prev-button'),
+        gambitBusy || (atStart && !gambitReview),
+        atStart && !gambitReview
+          ? gt.prevUnavailableStart : gt.busyReason);
+      setDisabledReason($('gambit-next-button'), gambitBusy,
+        gt.busyReason);
+      setBarLabel($('gambit-repeat-button'), gt.lessonShort, gt.lesson);
+      setDisabledReason($('gambit-repeat-button'), gambitBusy,
+        gt.busyReason);
+      setBarLabel($('gambit-exercises-button'), gt.solShort,
+        gt.solutionShort);
+      setDisabledReason($('gambit-exercises-button'),
+        gambitBusy || exerciseDone,
+        exerciseDone ? gt.solutionDoneReason : gt.busyReason);
+    } else {
+      // complete / warn: sem passo, sem anterior/solução.
+      if (stepEl) {
+        stepEl.textContent = gambitMode === 'complete'
+          ? fillText(gt.exercisesOf, {
+              n: gambitSolvedCount(currentGambit),
+              total: exerciseTotal(currentGambit) }) : '';
+        stepEl.setAttribute('aria-label', stepEl.textContent);
+      }
+      setDisabledReason($('gambit-prev-button'), true,
+        gt.prevUnavailableStart);
+      setDisabledReason($('gambit-next-button'), gambitBusy,
+        gt.busyReason);
+      setBarLabel($('gambit-repeat-button'),
+        gambitMode === 'complete' ? gt.reviewVariantsShort : gt.learnNow,
+        gambitMode === 'complete' ? gt.reviewVariants : gt.learnNow);
+      setDisabledReason($('gambit-repeat-button'), gambitBusy,
+        gt.busyReason);
+      setBarLabel($('gambit-exercises-button'), gt.solShort,
+        gt.solutionShort);
+      setDisabledReason($('gambit-exercises-button'), true,
+        gt.solutionDoneReason);
     }
-    if (gambitMode !== 'exercise') $('gambit-exercises-button').disabled = false;
+    var secondary = secondaryAction();
+    var secondaryEl = $('gambit-secondary-button');
+    if (secondaryEl) {
+      setBarLabel(secondaryEl, secondary ? secondary.label : '',
+        secondary ? (secondary.full || secondary.label) : '');
+      setDisabledReason(secondaryEl, !secondary || gambitBusy,
+        gt.busyReason);
+      secondaryEl.classList.toggle('hidden', !secondary);
+      secondaryEl.dataset.action = secondary ? secondary.action : '';
+    }
     renderVariants();
   }
-  // Cards das linhas abaixo dos controles: nome, ideia, progresso x/5,
-  // lição vista e duas ações claras. Clicar no card = Aprender (ensina
-  // antes do exercício); Exercícios é o atalho explícito.
   function renderVariants() {
     var wrap = $('gambit-variants');
     if (!wrap || !currentGambit) return;
     var gt = gambitText();
+    migrateVariantStates();
+    // S26: não reconstruir os cards a cada passo; só quando o estado
+    // de algum card muda. Se reconstruir, o foco volta ao mesmo botão.
+    var signature = appState().language + '|' + currentGambit.id + '|' +
+      (currentLine ? currentLine.variantIndex : 'x') + '|' +
+      gambitSolvedCount(currentGambit) + '|' +
+      (state.gambitLessonDone[currentGambit.id] ? '1' : '0') + '|' +
+      currentGambit.variants.map(function (variant, index) {
+        return variantSolvedCount(variant) +
+          (variantRepeated(index) ? 'r' : variantSeen(index) ? 's' : '-');
+      }).join(',');
+    if (signature === variantsSignature && wrap.children.length) return;
+    variantsSignature = signature;
+    var activeEl = document.activeElement;
+    var focusKey = activeEl && activeEl.dataset
+      ? activeEl.dataset.focusKey : null;
     wrap.innerHTML = '';
     var label = document.createElement('span');
     label.className = 'w-full text-xs font-bold text-slate-300';
     label.textContent = gt.variants + ':';
     wrap.appendChild(label);
-    function card(title, idea, meta, active, onLearn, onExercises) {
+    function card(title, idea, meta, active, learnLabel, exercisesLabel,
+                  learnAria, exercisesAria, focusBase, onLearn, onExercises) {
       var el = document.createElement('div');
-      el.className = 'gambit-variant-card' + (active ? ' gambit-variant-active' : '');
+      el.className = 'gambit-variant-card' +
+        (active ? ' gambit-variant-active' : '');
+      // Volta 2 (F6): card é contêiner, não botão aninhado; teclado/
+      // leitor usam Aprender/Exercícios. Toque no corpo abre a lição.
+      if (active) el.setAttribute('aria-current', 'true');
+      el.dataset.focusKey = focusBase + ':card';
       var strong = document.createElement('strong');
       strong.textContent = title;
       var small = document.createElement('small');
+      small.className = 'gambit-variant-subtitle';
       small.textContent = idea;
       var metaEl = document.createElement('span');
       metaEl.className = 'gambit-variant-meta';
-      metaEl.textContent = meta;
+      metaEl.textContent = meta + (active ? ' · ' + gt.youAreHere : '');
       var actions = document.createElement('span');
       actions.className = 'gambit-variant-actions';
       var learn = document.createElement('button');
       learn.type = 'button';
       learn.className = 'gambit-card-btn btn btn-primary';
-      learn.textContent = gt.learn;
+      learn.textContent = learnLabel;
+      learn.setAttribute('aria-label', learnAria);
+      learn.dataset.focusKey = focusBase + ':learn';
       learn.addEventListener('click', function (event) {
         event.stopPropagation(); onLearn();
       });
       var exercises = document.createElement('button');
       exercises.type = 'button';
       exercises.className = 'gambit-card-btn btn btn-secondary';
-      exercises.textContent = gt.exercises + ' ' + meta.split(' ')[0];
+      exercises.textContent = exercisesLabel;
+      exercises.setAttribute('aria-label', exercisesAria);
+      exercises.dataset.focusKey = focusBase + ':exercises';
       exercises.addEventListener('click', function (event) {
         event.stopPropagation(); onExercises();
       });
@@ -1667,87 +2154,268 @@
       el.addEventListener('click', onLearn);
       wrap.appendChild(el);
     }
-    function focusNext() {
-      var next = $('gambit-next-button');
-      if (next && next.focus) { try { next.focus(); } catch (e) { /* foco opcional */ } }
-    }
     card(gt.mainLesson + ' — ' + gambitName(currentGambit),
       localizedIdea(currentGambit.idea),
-      gambitSolvedCount(currentGambit) + '/' + exerciseTotal(currentGambit) +
-        ' ✓' + (state.gambitLessonDone[currentGambit.id] ? ' · ' + gt.seen : ''),
+      fillText(gt.exercisesOf, { n: gambitSolvedCount(currentGambit),
+        total: exerciseTotal(currentGambit) }) +
+        (state.gambitLessonDone[currentGambit.id]
+          ? ' · ' + gt.repeated + ' ✓' : ''),
       !!(currentLine && currentLine.variantIndex < 0),
-      function () { startLesson(mainLine()); focusNext(); },
-      function () { currentLine = mainLine(); startExercises(); });
+      gt.continueTrail, gt.reviewMainLesson,
+      gt.continueTrail + ': ' + gambitName(currentGambit),
+      gt.reviewMainLesson, 'main',
+      function () { continueTrail(); },
+      function () { gambitReturn = null; startLesson(mainLine()); });
     currentGambit.variants.forEach(function (variant, index) {
+      var solved = variantSolvedCount(variant);
+      var status = variantRepeated(index) ? gt.repeated + ' ✓'
+        : variantSeen(index) ? gt.assisted
+        : (solved === 0 ? gt.withoutLearning : '');
       card(variantName(variant), localizedIdea(variant.idea),
-        variantSolvedCount(variant) + '/5 ✓' +
-          (state.gambitVariantLessonDone[variantSeenKey(index)]
-            ? ' · ' + gt.seen : ''),
+        fillText(gt.exercisesOf, { n: solved, total: 5 }) +
+          (status ? ' · ' + status : ''),
         !!(currentLine && currentLine.variantIndex === index),
-        function () { startLesson(variantLine(index)); focusNext(); },
+        gt.learn, gt.exercises + ' ' + solved + '/5',
+        fillText(gt.learnVariant, { name: variantName(variant) }),
+        fillText(gt.exercisesVariant, { name: variantName(variant),
+          n: solved }),
+        'variant-' + index,
+        function () {
+          gambitReturn = null; gambitReview = false;
+          startLesson(variantLine(index));
+        },
         function () { startExercises(index); });
     });
+    if (focusKey) {
+      var restored = null;
+      (function walk(node) {
+        if (restored || !node) return;
+        if (node.dataset && node.dataset.focusKey === focusKey) {
+          restored = node; return;
+        }
+        (node.children || []).forEach(walk);
+      })(wrap);
+      if (restored && restored.focus) {
+        try { restored.focus({ preventScroll: true }); }
+        catch (e) { /* foco opcional */ }
+      }
+    }
   }
-  // Lista os 10 gambitos com o progresso (x/50) de cada um.
+  // Lista os 10 gambitos agrupados por cor (S31), com progresso em
+  // palavras (S22) e "Continuar: <variante>" quando há etapa salva.
   function showGambits() {
     loadState();
     currentLine = null;
+    variantsSignature = '';
     pauseTimer();
     puzzleActive = false;
     cancelStudyTimer('reply');
     cancelStudyTimer('gambit');
     var gt = gambitText();
-    $('study-gambits-heading').textContent = gt.title;  // Beta 141: titulo sem glifo
-    $('study-gambits-back').textContent = text().menu;
+    $('study-gambits-heading').textContent = gt.title;
+    $('study-gambits-back').textContent = gt.studiesMenu;
     var list = $('study-gambit-list');
     list.innerHTML = '';
-    gambits().forEach(function (gambit) {
-      var button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'study-gambit-card';
-      button.innerHTML = '<span class="study-theme-icon" aria-hidden="true">' + pieceIcon(gambit.side === 'black' ? 'bP' : 'wP') + '</span>' +  // Beta 141: peao SVG da cor do gambito
-        '<strong></strong><small>' + gambitSolvedCount(gambit) + '/' + exerciseTotal(gambit) + ' ✓</small>' +
-        '<small class="gambit-side">' + (gambit.side === 'white' ? gt.withWhite : gt.withBlack) + ' · ' + gambit.eco + '</small>';
-      button.querySelector('strong').textContent = gambitName(gambit);
-      button.addEventListener('click', function () { openGambit(gambit.id); });
-      list.appendChild(button);
-    });
+    [['white', gt.whiteGroup], ['black', gt.blackGroup]]
+      .forEach(function (group) {
+        var heading = document.createElement('h4');
+        heading.className = 'study-gambit-group';
+        heading.textContent = group[1];
+        list.appendChild(heading);
+        groupedGambits().filter(function (gambit) {
+          return gambit.side === group[0];
+        }).forEach(function (gambit) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'study-gambit-card';
+          var stage = state.gambitStageById &&
+            state.gambitStageById[gambit.id];
+          var stageVariant = stage && gambit.variants[stage.variantIndex];
+          var continueText = stage &&
+            gambitSolvedCount(gambit) < exerciseTotal(gambit)
+            ? fillText(gt.continueAt, {
+                name: stageVariant ? variantName(stageVariant)
+                  : gt.mainLesson }) : '';
+          button.innerHTML = '<span class="study-theme-icon" aria-hidden="true">' + pieceIcon(gambit.side === 'black' ? 'bP' : 'wP') + '</span>' +
+            '<strong></strong><small>' + fillText(gt.exercisesOf, {
+              n: gambitSolvedCount(gambit),
+              total: exerciseTotal(gambit) }) + '</small>' +
+            '<small class="gambit-side">' +
+            (gambit.side === 'white' ? gt.withWhite : gt.withBlack) +
+            (continueText ? ' · ' + continueText : '') + '</small>';
+          button.querySelector('strong').textContent = gambitName(gambit);
+          button.setAttribute('aria-label', gambitName(gambit) + ', ' +
+            fillText(gt.exercisesOf, { n: gambitSolvedCount(gambit),
+              total: exerciseTotal(gambit) }) +
+            (continueText ? ', ' + continueText : ''));
+          button.addEventListener('click', function () {
+            openGambit(gambit.id);
+          });
+          list.appendChild(button);
+        });
+      });
     $('study-menu-view').classList.add('hidden');
     $('study-puzzle-view').classList.add('hidden');
     $('study-gambit-view').classList.add('hidden');
     $('study-gambits-view').classList.remove('hidden');
   }
-  // Abre um gambito pela lição principal; as linhas ficam nos cards
-  // abaixo dos controles, cada uma com Aprender/Exercícios x/5.
+  function goTrail(trail) {
+    gambitReview = false;
+    gambitReturn = null;
+    gambitShowRestart = false;
+    if (trail.type === 'variant-lesson') {
+      startLesson(variantLine(trail.variantIndex));
+    } else if (trail.type === 'exercise') {
+      startExerciseAt(trail.exerciseIndex);
+    } else {
+      showComplete();
+    }
+  }
+  function continueTrail() {
+    if (gambitSolvedCount(currentGambit) >= exerciseTotal(currentGambit)) {
+      showComplete();
+      return;
+    }
+    if (!state.gambitLessonDone[currentGambit.id] &&
+        gambitSolvedCount(currentGambit) === 0 &&
+        !currentGambit.variants.some(function (variant, index) {
+          return variantRepeated(index);
+        })) {
+      startLesson(mainLine());
+      return;
+    }
+    goTrail(trailFromVariant(0));
+  }
+  function showComplete() {
+    cancelStudyTimer('gambit');
+    gambitMode = 'complete';
+    gambitBusy = false;
+    gambitReview = false;
+    gambitReturn = null;
+    gambitShowRestart = false;
+    if (!currentLine) currentLine = mainLine();
+    if (!gambitGame) gambitGame = lessonGameAfter(0);
+    hideGambitArrow();
+    renderGambitHeader();
+    var gt = gambitText();
+    $('gambit-guide-text').textContent = gt.gambitComplete + ' ' +
+      fillText(gt.gambitCompleteText, {
+        total: exerciseTotal(currentGambit),
+        plan: localized(currentGambit.plan) });
+    $('gambit-prompt').textContent = gambitName(currentGambit) + ' · ' +
+      promptSide();
+    setGambitStatus('✓ ' + fillText(gt.exercisesOf, {
+      n: gambitSolvedCount(currentGambit),
+      total: exerciseTotal(currentGambit) }), 'ok');
+    createGambitBoard();
+    walkCapy();
+    saveStage('complete', -1, 0, 0);
+    focusGambitTitle();
+  }
+  // Abre um gambito retomando onde parou (S6): etapa salva válida >
+  // próxima pendente da trilha > lição principal (conta nova);
+  // 50/50 abre na conclusão (S7), nunca como novo.
   function openGambit(id) {
     loadState();
     currentGambit = gambits().filter(function (g) { return g.id === id; })[0];
     if (!currentGambit) return;
+    variantsSignature = '';
+    migrateVariantStates();
     $('study-gambits-view').classList.add('hidden');
     $('study-gambit-view').classList.remove('hidden');
-    startLesson(mainLine());
+    if (gambitSolvedCount(currentGambit) >= exerciseTotal(currentGambit)) {
+      currentLine = mainLine();
+      gambitGame = null;
+      showComplete();
+      return;
+    }
+    var stage = state.gambitStageById &&
+      state.gambitStageById[currentGambit.id];
+    var stageValid = stage && typeof stage === 'object' &&
+      ['lesson', 'repeat', 'exercise'].indexOf(stage.mode) >= 0 &&
+      Number.isInteger(stage.variantIndex) &&
+      stage.variantIndex >= -1 &&
+      stage.variantIndex < currentGambit.variants.length;
+    if (stageValid) {
+      var line = stage.variantIndex >= 0
+        ? variantLine(stage.variantIndex) : mainLine();
+      gambitReview = !!stage.review && stage.mode === 'exercise';
+      gambitShowRestart = true;
+      if (stage.mode === 'lesson') {
+        startLesson(line, { step: safeIndex(stage.step) });
+      } else if (stage.mode === 'repeat') {
+        currentLine = line;
+        startRepeat({ step: safeIndex(stage.step) });
+      } else {
+        var index = safeIndex(stage.exerciseIndex);
+        if (index >= exerciseTotal(currentGambit)) {
+          continueTrail();
+          return;
+        }
+        // Volta 2 (J1-5): retomar exercício de variante não repetida
+        // reabre o aviso do atalho (nunca direto no exercício);
+        // "Exercitar mesmo assim" retoma o exercício salvo.
+        var resumeBlock = exerciseBlock(index);
+        if (!gambitReview && resumeBlock.variantIndex >= 0 &&
+            !variantRepeated(resumeBlock.variantIndex) &&
+            !blockState(resumeBlock).complete) {
+          gambitShowRestart = false;
+          showWarn(resumeBlock.variantIndex, index);
+          setGambitStatus(fillText(gambitText().continuing, {
+            name: line.title,
+            stage: gambitText().stageExercise }), 'info');
+          renderGambitHeader();
+          return;
+        }
+        startExerciseAt(index);
+      }
+      var gt = gambitText();
+      var stageName = stage.mode === 'lesson' ? gt.stageLesson
+        : stage.mode === 'repeat' ? gt.stageRepeat : gt.stageExercise;
+      setGambitStatus(fillText(gt.continuing, {
+        name: line.title, stage: stageName }), 'info');
+      renderGambitHeader();
+      return;
+    }
+    continueTrail();
   }
   // Lição da linha atual: o Camargo mostra os lances um a um, com
-  // legenda curta e a resposta do adversário também legendada.
-  function startLesson(line) {
+  // nota autoral e a resposta do adversário também explicada.
+  function startLesson(line, opts) {
     cancelStudyTimer('gambit');
     currentLine = line || currentLine || mainLine();
     gambitMode = 'lesson';
     gambitBusy = false;
-    lessonStep = 0;
+    gambitWarnVariant = null;
+    gambitWarnExerciseIndex = null;
+    solutionStep = 0;
+    var total = playerPlies().length;
+    lessonStep = Math.min(safeIndex(opts && opts.step), total);
     gambitSelected = null;
-    gambitCursor = defaultCursor(gambitOrientation());  // Beta 120
-    gambitGame = lessonGameAfter(0);
+    gambitCursor = defaultCursor(gambitOrientation());
+    gambitGame = lessonGameAfter(lessonStep);
     hideGambitArrow();
     renderGambitHeader();
-    $('gambit-guide-text').textContent = lessonIntro();
+    $('gambit-guide-text').textContent = lessonStep <= 0
+      ? lessonIntro() : lessonCaption(lessonStep - 1, true);
     $('gambit-prompt').textContent = linePrompt();
-    $('gambit-status').textContent = '';
+    setGambitStatus(lessonStep >= total && total > 0
+      ? gambitText().lessonWatched : '', 'info');
     createGambitBoard();
     walkCapy();
+    saveStage('lesson', currentLine.variantIndex, lessonStep, 0);
+    focusGambitTitle();
   }
   function markVariantSeen() {
     if (currentLine && currentLine.variantIndex >= 0) {
+      state.gambitVariantLessonDone[variantSeenKey(currentLine.variantIndex)] = true;
+      saveState();
+    }
+  }
+  function markVariantRepeated() {
+    if (currentLine && currentLine.variantIndex >= 0) {
+      if (!state.gambitVariantRepeated) state.gambitVariantRepeated = {};
+      state.gambitVariantRepeated[variantSeenKey(currentLine.variantIndex)] = true;
       state.gambitVariantLessonDone[variantSeenKey(currentLine.variantIndex)] = true;
       saveState();
     }
@@ -1775,9 +2443,12 @@
         gambitBusy = false;
         if (lessonStep >= plies.length) {
           markVariantSeen();
-          $('gambit-status').textContent = '✓ ' + gambitText().repeat;
+          setGambitStatus(gambitText().lessonWatched, 'ok');
+          // Recap de fim de lição (S19): plano + sinal, antes de repetir.
+          $('gambit-guide-text').textContent += ' ' + recapText();
         }
         renderGambitHeader();
+        saveStage('lesson', currentLine.variantIndex, lessonStep, 0);
       }
       if (reply && ply + 1 < currentLine.teachUntil) {
         scheduleStudyTimer('gambit', function () {
@@ -1798,28 +2469,36 @@
     hideGambitArrow();
     $('gambit-guide-text').textContent = lessonStep <= 0
       ? lessonIntro() : lessonCaption(lessonStep - 1, true);
-    $('gambit-status').textContent = '';
+    setGambitStatus('', 'info');
     renderGambitHeader();
     createGambitBoard();
+    saveStage('lesson', currentLine.variantIndex, lessonStep, 0);
   }
-  function startRepeat() {
+  function startRepeat(opts) {
     cancelStudyTimer('gambit');
     if (!currentLine) currentLine = mainLine();
     gambitMode = 'repeat';
     gambitBusy = false;
-    repeatStep = 0;
+    gambitWarnVariant = null;
+    gambitWarnExerciseIndex = null;
+    solutionStep = 0;
+    repeatStep = Math.min(safeIndex(opts && opts.step),
+      playerPlies().length);
     repeatWrongCount = 0;
     gambitSelected = null;
-    gambitCursor = defaultCursor(gambitOrientation());  // Beta 120
-    gambitGame = lessonGameAfter(0);
+    gambitCursor = defaultCursor(gambitOrientation());
+    gambitGame = lessonGameAfter(repeatStep);
     hideGambitArrow();
     renderGambitHeader();
     $('gambit-guide-text').textContent = gambitText().repeatPrompt +
-      ' (' + playerPlies().length + ').';
+      ' (' + playerPlies().length + '). ' + linePlanText();
     $('gambit-prompt').textContent = linePrompt();
-    $('gambit-status').textContent = '';
+    setGambitStatus(repeatStep >= playerPlies().length
+      ? gambitText().lessonDone : '', 'info');
     createGambitBoard();
     walkCapy();
+    saveStage('repeat', currentLine.variantIndex, repeatStep, 0);
+    focusGambitTitle();
   }
   function currentExercise() {
     var total = exerciseTotal(currentGambit);
@@ -1844,101 +2523,224 @@
     var block = exerciseBlock(index);
     var variant = block.variantIndex >= 0
       ? currentGambit.variants[block.variantIndex] : null;
-    return (variant ? variantName(variant) : gambitName(currentGambit)) +
+    return promptName(variant ? variantName(variant)
+        : gambitName(currentGambit)) +
       ' · ' + gambitText().exercise + ' ' + (index - block.start + 1) +
-      '/' + (block.end - block.start) + ' · ' +
-      (currentGambit.side === 'white'
-        ? gambitText().youWhite : gambitText().youBlack);
+      '/' + (block.end - block.start) + ' · ' + promptSide();
   }
   function exerciseIdeaText(exercise) {
-    return exerciseVariantName(exercise) + ' — ' + localizedIdea(exercise.idea);
+    // S12: dica da posição, não cópia da ideia da variante.
+    return exerciseVariantName(exercise) + ' — ' +
+      exerciseHintText(exercise);
   }
-  // Carrega um exercício específico do bloco. A ideia só aparece depois
-  // da 1ª tentativa (ou na revisão de exercício já resolvido/revelado).
   function startExerciseAt(index) {
     cancelStudyTimer('gambit');
     gambitMode = 'exercise';
+    gambitWarnVariant = null;
     exerciseToken += 1;
     gambitBusy = false;
     exerciseStep = 0;
     exerciseAttempted = false;
+    exerciseWrongCount = 0;
+    solutionStep = 0;
     exerciseDone = false;
     gambitSelected = null;
-    gambitCursor = defaultCursor(gambitOrientation());  // Beta 120
+    gambitCursor = defaultCursor(gambitOrientation());
     state.gambitIndexById[currentGambit.id] = index;
     var block = exerciseBlock(index);
     if (block.variantIndex >= 0) currentLine = variantLine(block.variantIndex);
+    migrateVariantStates();
+    gambitShortcut = block.variantIndex >= 0 &&
+      !variantRepeated(block.variantIndex);
     var exercise = currentExercise();
     gambitGame = new Chess(exercise.fen);
     hideGambitArrow();
     var known = !!(state.gambitSolved[exercise.id] ||
       state.gambitRevealed[exercise.id]);
     $('gambit-guide-text').textContent = known
-      ? exerciseIdeaText(exercise) : gambitText().ideaAfter;
+      ? exerciseIdeaText(exercise)
+      : (gambitShortcut ? gambitText().ideaAfterShortcut
+         : gambitText().ideaAfter);
     $('gambit-prompt').textContent = exercisePromptText(index);
-    var blockDone = firstUnsolvedInBlock(block, block.start) === block.start &&
-      !!state.gambitSolved[currentGambit.exercises[block.start].id] &&
-      currentGambit.exercises.slice(block.start, block.end)
-        .every(function (e) { return state.gambitSolved[e.id]; });
-    $('gambit-status').textContent = state.gambitSolved[exercise.id]
-      ? '✓ ' + gambitText().exerciseDone +
-        (blockDone ? ' · ' + gambitText().review : '')
-      : '';
+    var info = blockState(block);
+    if (state.gambitSolved[exercise.id]) {
+      setGambitStatus('✓ ' + gambitText().exerciseDone +
+        (gambitReview || info.complete
+          ? ' · ' + gambitText().review : ''), 'ok');
+    } else if (gambitReview) {
+      setGambitStatus(gambitText().review, 'info');
+    } else {
+      setGambitStatus('', 'info');
+    }
     renderGambitHeader();
     createGambitBoard();
     if (state.gambitRevealed[exercise.id] && !state.gambitSolved[exercise.id]) {
       drawGambitArrow(exercise.moves[0]);
     }
-    saveState(true);  // navegação explícita dentro do bloco
+    saveStage('exercise', block.variantIndex, 0, index);
+    focusGambitTitle();
   }
-  // Exercícios sempre dentro do bloco da variante: a do card, a da linha
-  // em ensino ou, vindo da lição principal, a do índice atual.
-  function startExercises(variantIndex) {
-    var block;
+  // Atalho sem aprender (S4): aviso na própria tela, Aprender é o
+  // principal; exercitar mesmo assim continua possível em 2 toques.
+  function showWarn(variantIndex, exerciseIndex) {
+    cancelStudyTimer('gambit');
+    gambitMode = 'warn';
+    gambitWarnVariant = variantIndex;
+    gambitWarnExerciseIndex = (typeof exerciseIndex === 'number')
+      ? exerciseIndex : null;
+    gambitBusy = false;
+    currentLine = variantLine(variantIndex);
+    gambitGame = lessonGameAfter(0);
+    hideGambitArrow();
+    renderGambitHeader();
+    $('gambit-guide-text').textContent = gambitText().warnNotLearned +
+      ' ' + linePlanText();
+    $('gambit-prompt').textContent = linePrompt();
+    setGambitStatus('', 'info');
+    createGambitBoard();
+    focusGambitTitle();
+  }
+  function startExercises(variantIndex, opts) {
+    opts = opts || {};
+    migrateVariantStates();
     if (typeof variantIndex === 'number' &&
         currentGambit.variants[variantIndex]) {
-      block = exerciseBlock(
-        currentGambit.variants[variantIndex].first_exercise);
-    } else if (currentLine && currentLine.variantIndex >= 0) {
-      block = exerciseBlock(
-        currentGambit.variants[currentLine.variantIndex].first_exercise);
-    } else {
-      block = exerciseBlock(safeIndex(state.gambitIndexById[currentGambit.id]));
+      var block = variantBlock(variantIndex);
+      var info = blockState(block);
+      if (!opts.force && !variantRepeated(variantIndex) &&
+          info.solved === 0) {
+        showWarn(variantIndex);
+        return;
+      }
+      gambitReview = info.complete;
+      startExerciseAt(info.complete ? block.start : info.firstPending);
+      return;
     }
-    startExerciseAt(firstUnsolvedInBlock(block, block.start));
+    if (currentLine && currentLine.variantIndex >= 0) {
+      startExercises(currentLine.variantIndex, opts);
+      return;
+    }
+    // Vindo da lição principal (S1): a trilha ensina a próxima variante
+    // antes de cobrar; atalho explícito passa pelo aviso (S4).
+    var trail = trailFromVariant(0);
+    if (opts.explicitShortcut && trail.type === 'variant-lesson') {
+      showWarn(trail.variantIndex);
+      return;
+    }
+    goTrail(trail);
   }
-  // Próximo exercício sem sair do bloco: resolvido pula para o próximo
-  // pendente do bloco; pular sem resolver anda um; bloco feito revisa.
+  // Botão principal no exercício (S2/S20): resolvido avança na trilha
+  // (pendente -> próxima lição -> conclusão); sem resolver, pula
+  // marcando pendente; revisão só quando explícita.
   function nextExercise() {
     if (gambitBusy || gambitMode !== 'exercise') return;
     var index = safeIndex(state.gambitIndexById[currentGambit.id]);
     var block = exerciseBlock(index);
+    var size = block.end - block.start;
+    if (gambitReview) {
+      startExerciseAt(block.start + ((index - block.start + 1) % size));
+      return;
+    }
     var exercise = currentGambit.exercises[index];
-    if (exerciseDone || state.gambitSolved[exercise.id] ||
-        state.gambitRevealed[exercise.id]) {
-      var pending = firstUnsolvedInBlock(block, index + 1);
-      if (!state.gambitSolved[currentGambit.exercises[pending].id] &&
-          pending !== index) {
-        startExerciseAt(pending);
+    var done = exerciseDone || state.gambitSolved[exercise.id] ||
+      state.gambitRevealed[exercise.id];
+    if (!done) {
+      if (!state.gambitSkipped) state.gambitSkipped = {};
+      state.gambitSkipped[exercise.id] = true;
+      saveState(true);
+      var target = -1;
+      for (var i = index + 1; i < block.end; i++) {
+        if (!state.gambitSolved[currentGambit.exercises[i].id]) {
+          target = i; break;
+        }
+      }
+      if (target < 0) {
+        var infoSkip = blockState(block);
+        if (infoSkip.firstPending >= 0 &&
+            infoSkip.firstPending !== index) {
+          target = infoSkip.firstPending;
+        }
+      }
+      if (target < 0) {
+        setGambitStatus(fillText(gambitText().pendingNotice, {
+          n: index - block.start + 1 }), 'info');
+        renderGambitHeader();
+        return;
+      }
+      startExerciseAt(target);
+      $('gambit-guide-text').textContent =
+        fillText(gambitText().skippedNotice, {
+          n: index - block.start + 1 }) + ' ' +
+        exerciseHintText(currentGambit.exercises[target]);
+      return;
+    }
+    var info = blockState(block);
+    if (info.complete) {
+      goTrail(trailFromVariant(block.variantIndex + 1));
+      return;
+    }
+    for (var j = index + 1; j < block.end; j++) {
+      if (!state.gambitSolved[currentGambit.exercises[j].id]) {
+        startExerciseAt(j);
         return;
       }
     }
-    startExerciseAt(block.start +
-      ((index - block.start + 1) % (block.end - block.start)));
+    startExerciseAt(info.firstPending);
+    setGambitStatus(fillText(gambitText().pendingNotice, {
+      n: info.firstPending - block.start + 1 }), 'info');
   }
   function previousExercise() {
     if (gambitBusy || gambitMode !== 'exercise') return;
     var index = safeIndex(state.gambitIndexById[currentGambit.id]);
     var block = exerciseBlock(index);
     var size = block.end - block.start;
-    startExerciseAt(block.start + ((index - block.start - 1 + size) % size));
+    if (gambitReview) {
+      startExerciseAt(block.start +
+        ((index - block.start - 1 + size) % size));
+    } else if (index > block.start) {
+      startExerciseAt(index - 1);
+    }
   }
   function gambitWrong() {
-    $('gambit-status').textContent = text().wrong;
+    setGambitStatus(text().wrong, 'erro');
     var wrap = $('gambit-board-wrap');
     wrap.classList.remove('study-shake');
     void wrap.offsetWidth;
     wrap.classList.add('study-shake');
+  }
+  // Ilegal não é errado (S17): mensagem própria, sem avançar a escada.
+  function gambitIllegal() {
+    var inCheck = gambitGame && gambitGame.in_check &&
+      gambitGame.in_check();
+    setGambitStatus(inCheck ? gambitText().illegalCheck
+      : gambitText().illegalMove, 'erro');
+    var wrap = $('gambit-board-wrap');
+    wrap.classList.remove('study-shake');
+    void wrap.offsetWidth;
+    wrap.classList.add('study-shake');
+  }
+  // Escada de dica (S16): plano -> peça -> casa+seta -> lance+nota.
+  // A camada 1 nunca nomeia o SAN da solução.
+  function hintLadder(level, expectedUci, planText, noteText) {
+    var gt = gambitText();
+    if (level <= 1) {
+      $('gambit-guide-text').textContent = planText;
+    } else if (level === 2) {
+      var piece = gambitGame.get(expectedUci.slice(0, 2));
+      var pieceName = piece
+        ? (text().pieces[piece.type] || piece.type) : '';
+      $('gambit-guide-text').textContent = planText + ' ' +
+        fillText(gt.hintPiece, { piece: pieceName });
+    } else if (level === 3) {
+      drawGambitArrow(expectedUci);
+      $('gambit-guide-text').textContent = planText + ' ' +
+        gt.hintSquare.replace('{square}', expectedUci.slice(2, 4));
+    } else {
+      drawGambitArrow(expectedUci);
+      $('gambit-guide-text').textContent =
+        fillText(gt.solutionLabel, {
+          san: sanOf(gambitGame, expectedUci) }) + ' — ' + noteText;
+    }
   }
   function applyGambitMove(uci) {
     var move = gambitGame.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || 'q' });
@@ -1947,9 +2749,9 @@
   }
   // Confere o lance do aluno: aceita o lance da linha ou outro lance que o motor julgar forte.
   function tryGambitMove(from, to, promotion) {
-    if (!currentGambit || gambitBusy || gambitMode === 'lesson') return;
+    if (!currentGambit || gambitBusy || gambitMode === 'lesson' ||
+        gambitMode === 'complete' || gambitMode === 'warn') return;
     if (gambitMode === 'exercise' && exerciseDone) return;
-    // Beta 142 (300#290): idem no gambito (repeticao e exercicio).
     if (!promotion && isPromotionMove(gambitGame, from, to)) {
       askPromotion(gambitGame.turn(), function (piece) {
         if (piece) tryGambitMove(from, to, piece);
@@ -1958,6 +2760,7 @@
       return;
     }
     var uci = from + to + (promotion || '');
+    if (!moveOf(gambitGame, uci)) { gambitIllegal(); return; }
     if (gambitMode === 'repeat') {
       var plies = playerPlies();
       if (repeatStep >= plies.length) return;
@@ -1965,13 +2768,8 @@
       if (uci !== expected && !promotion && uci + 'q' !== expected) {
         repeatWrongCount += 1;
         gambitWrong();
-        // Errar ensina: a ideia volta e, na 2ª vez, a casa certa acende.
-        $('gambit-guide-text').textContent = localizedIdea(currentLine.idea);
-        if (repeatWrongCount >= 2) {
-          drawGambitArrow(expected);
-          $('gambit-status').textContent = text().wrong + ' ' +
-            gambitText().hintSquare.replace('{square}', expected.slice(2, 4));
-        }
+        hintLadder(Math.min(repeatWrongCount, 4), expected,
+          linePlanText(), lessonCaption(repeatStep, false));
         return;
       }
       hideGambitArrow();
@@ -1979,24 +2777,27 @@
       applyGambitMove(expected);
       repeatStep += 1;
       repeatWrongCount = 0;
+      solutionStep = 0;
       $('gambit-guide-text').textContent = lessonCaption(stepIndex, false);
-      $('gambit-status').textContent = '✓ ' + repeatStep + '/' + plies.length;
+      setGambitStatus('✓ ' + repeatStep + '/' + plies.length, 'ok');
       var reply = currentLine.lesson[plies[stepIndex] + 1];
       var hasReply = !!(reply && plies[stepIndex] + 1 < currentLine.teachUntil);
       function finishRepeat() {
         gambitBusy = false;
         if (repeatStep >= plies.length) {
-          if (currentLine.variantIndex >= 0) markVariantSeen();
+          if (currentLine.variantIndex >= 0) markVariantRepeated();
           else state.gambitLessonDone[currentGambit.id] = true;
           saveState();
-          // Armadilha: a legenda do mate fica junto do parabéns.
-          $('gambit-guide-text').textContent = currentLine.trap
-            ? lessonCaption(plies.length - 1, true) + ' ' +
-              gambitText().lessonDone
-            : gambitText().lessonDone;
+          // Recap (S19) + destino nomeado no botão principal (S3).
+          var doneText = currentLine.variantIndex >= 0
+            ? gambitText().lessonDone : gambitText().repeatDoneNext;
+          $('gambit-guide-text').textContent = (currentLine.trap
+            ? lessonCaption(plies.length - 1, true) + ' ' : '') +
+            doneText + ' ' + recapText();
           walkCapy();
         }
         renderGambitHeader();
+        saveStage('repeat', currentLine.variantIndex, repeatStep, 0);
       }
       if (hasReply) {
         gambitBusy = true;
@@ -2015,73 +2816,91 @@
     }
     var exercise = currentExercise();
     exerciseAttempted = true;
-    // Lance ilegal nem chama o motor: erra, treme e a ideia aparece.
-    if (!moveOf(gambitGame, uci)) {
-      $('gambit-guide-text').textContent = exerciseIdeaText(exercise);
-      gambitWrong();
-      return;
-    }
-    // O exercício pede UM lance: o da posição. O lance da linha sempre vale; outro lance vale se o motor o achar forte.
     var expectedMove = exercise.moves[0];
     if (uci === expectedMove || (!promotion && uci + 'q' === expectedMove)) {
       acceptExerciseMove(exercise, uci, true, null);
       return;
     }
-    // Lance diferente da linha: o motor do servidor decide se ele também é forte nesta posição.
     var token = exerciseToken;
     gambitBusy = true;
     renderGambitHeader();
-    $('gambit-status').textContent = gambitText().checking;
+    setGambitStatus(gambitText().checking, 'info');
     judgeGambitAlternative(gambitGame.fen(), uci, function (verdict) {
-      if (token !== exerciseToken || gambitMode !== 'exercise') return; // o aluno já trocou de exercício
+      if (token !== exerciseToken || gambitMode !== 'exercise') return;
       if (verdict && verdict.accepted === null) {
-        // Ciclo 6 (P2-5): motor indisponivel (offline/erro) nao e
-        // lance errado -- mensagem honesta, sem shake de erro.
         gambitBusy = false;
         $('gambit-guide-text').textContent = exerciseIdeaText(exercise);
-        $('gambit-status').textContent = gambitText().offlineJudge;
+        setGambitStatus(gambitText().offlineJudge, 'info');
         renderGambitHeader();
         return;
       }
       if (!verdict || !verdict.accepted) {
         gambitBusy = false;
-        $('gambit-guide-text').textContent = exerciseIdeaText(exercise);
-        $('gambit-status').textContent = '';
+        exerciseWrongCount += 1;
         renderGambitHeader();
         gambitWrong();
+        // Contraste (S17) + escada (S16), sem entregar de cara.
+        hintLadder(Math.min(exerciseWrongCount, 4), expectedMove,
+          gambitText().wrongContrast + ' ' + exerciseHintText(exercise),
+          exerciseHintText(exercise));
         return;
       }
       acceptExerciseMove(exercise, uci, false, verdict.reply);
     });
   }
-  // Lance aceito: marca o exercício (exceto se foi revelado) e mostra a
-  // continuação completa que já está nos dados — resposta do adversário
-  // e o próximo lance da linha com seta e legenda — antes de liberar o
-  // Próximo. Não exige o 2º lance para contar como resolvido.
+  // Lance aceito: marca (exceto revelado) e mostra a continuação da
+  // linha — resposta, próximo lance e saída do xeque quando houver —
+  // antes de liberar o principal. Alternativo aceito também mostra a
+  // continuação da linha (S18): é ela que o próximo exercício cobra.
   function acceptExerciseMove(exercise, uci, fromLine, engineReply) {
     var token = exerciseToken;
     exerciseDone = true;
     exerciseAttempted = true;
     hideGambitArrow();
-    var playerMove = applyGambitMove(fromLine ? exercise.moves[0] : uci);
     var revealed = !!state.gambitRevealed[exercise.id];
+    if (!fromLine) {
+      // Volta à posição do exercício e joga a linha para mostrar a ponte.
+      gambitGame = new Chess(exercise.fen);
+      if (gambitBoard) gambitBoard.position(gambitGame.fen(), false);
+    }
+    var playerMove = applyGambitMove(exercise.moves[0]);
+    if (state.gambitSkipped) delete state.gambitSkipped[exercise.id];
     if (!revealed) {
       state.gambitSolved[exercise.id] = true;
       saveState();
       syncStudyProgress(true);
     } else saveState();
-    if (revealed) $('gambit-status').textContent = '↺ ' + gambitText().reviewed;
-    else $('gambit-status').textContent = '✓ ' + (fromLine ? gambitText().exerciseDone : gambitText().alternative);
+    if (revealed) {
+      setGambitStatus('↺ ' + gambitText().reviewed, 'info');
+    } else {
+      setGambitStatus('✓ ' + (fromLine
+        ? gambitText().exerciseDone : gambitText().alternative), 'ok');
+    }
+    var bridge = '';
+    if (!fromLine && exercise.moves[2]) {
+      var bridgeGame = new Chess(exercise.fen);
+      bridgeGame.move({ from: exercise.moves[0].slice(0, 2),
+        to: exercise.moves[0].slice(2, 4),
+        promotion: exercise.moves[0][4] || 'q' });
+      if (exercise.moves[1]) {
+        bridgeGame.move({ from: exercise.moves[1].slice(0, 2),
+          to: exercise.moves[1].slice(2, 4),
+          promotion: exercise.moves[1][4] || 'q' });
+      }
+      bridge = ' ' + fillText(gambitText().alternativeBridge, {
+        san: sanOf(bridgeGame, exercise.moves[2]) });
+    }
     $('gambit-guide-text').textContent = gambitText().correct + ': ' +
       (playerMove ? sanLocalized(playerMove.san) : uci) + ' — ' +
-      sentence(autoCaption(playerMove, true)) + ' ' +
-      exerciseIdeaText(exercise);
+      exerciseHintText(exercise) + bridge;
     walkCapy();
     var steps = [];
-    var reply = fromLine ? exercise.moves[1] : engineReply;
-    if (reply) steps.push({ uci: reply, kind: 'reply' });
-    if (fromLine && exercise.moves[2]) {
+    if (exercise.moves[1]) steps.push({ uci: exercise.moves[1], kind: 'reply' });
+    if (exercise.moves[2]) {
       steps.push({ uci: exercise.moves[2], kind: 'continuation' });
+    }
+    if (exercise.moves[3]) {
+      steps.push({ uci: exercise.moves[3], kind: 'escape' });
     }
     gambitBusy = steps.length > 0;
     renderGambitHeader();
@@ -2089,6 +2908,18 @@
       if (token !== exerciseToken || gambitMode !== 'exercise') return;
       if (index >= steps.length) {
         gambitBusy = false;
+        if (exercise.moves.length < 3 &&
+            !(gambitGame.in_checkmate && gambitGame.in_checkmate())) {
+          $('gambit-guide-text').textContent += ' ' +
+            gambitText().endOfLine;
+        }
+        // Recap ao fechar o bloco (S19), junto da transição (S2).
+        var block = exerciseBlock(
+          safeIndex(state.gambitIndexById[currentGambit.id]));
+        if (blockState(block).complete && !gambitReview) {
+          $('gambit-guide-text').textContent =
+            gambitText().blockComplete + ' ' + recapText();
+        }
         renderGambitHeader();
         return;
       }
@@ -2100,7 +2931,7 @@
         $('gambit-guide-text').textContent =
           gambitText().continuation.replace('{san}', sanLocalized(move.san)) +
           ' ' + sentence(autoCaption(move, true)) + ' ' +
-          exerciseIdeaText(exercise);
+          exerciseIdeaText(exercise) + bridge;
         scheduleStudyTimer('gambit', function () {
           if (token !== exerciseToken) return;
           applyGambitMove(step.uci);
@@ -2112,9 +2943,11 @@
       scheduleStudyTimer('gambit', function () {
         if (token !== exerciseToken) return;
         applyGambitMove(step.uci);
-        $('gambit-guide-text').textContent += ' ' +
-          gambitText().opponentReply + ' ' + sanLocalized(move.san) +
-          ' — ' + sentence(autoCaption(move, false));
+        $('gambit-guide-text').textContent += ' ' + (step.kind === 'escape'
+          ? fillText(gambitText().escapeCheck, {
+              san: sanLocalized(move.san) })
+          : gambitText().opponentReply + ' ' + sanLocalized(move.san) +
+            ' — ' + sentence(autoCaption(move, false)));
         playStep(index + 1);
       }, 550);
     }
@@ -2179,14 +3012,25 @@
   }
   // Beta 120: seleção de casa compartilhada por clique e teclado.
   function selectGambitSquare(square) {
-    if (!currentGambit || gambitMode === 'lesson' || gambitBusy) return;
-    if (gambitMode === 'exercise' && exerciseDone) return;
+    if (!currentGambit || gambitBusy) return;
+    // Toque no tabuleiro travado responde (S27), nunca silêncio.
+    if (gambitMode === 'lesson') {
+      setGambitStatus(gambitText().tapNextMove, 'info');
+      return;
+    }
+    if (gambitMode === 'complete' || gambitMode === 'warn') return;
+    if (gambitMode === 'exercise' && exerciseDone) {
+      setGambitStatus(gambitText().tapNextExercise, 'info');
+      return;
+    }
     if (!gambitSelected) {
       var piece = gambitGame.get(square);
       if (piece && piece.color === gambitGame.turn()) {
         gambitSelected = square;
         paintSelection('gambit-board', square);
         announce('gambit-status', text().selected + ' ' + describeSquare(gambitGame, square));
+      } else {
+        announce('gambit-status', square + ', ' + gambitText().emptySelect);
       }
       return;
     }
@@ -2196,9 +3040,6 @@
       announce('gambit-status', text().selectionCleared);
       return;
     }
-    // Beta 119: tocar em outra peca propria troca a selecao (igual ao
-    // puzzle desde a Beta 97). Antes contava erro no repeat e, no
-    // exercicio, disparava o juiz do motor para um lance ilegal obvio.
     var targetPiece = gambitGame.get(square);
     if (targetPiece && targetPiece.color === gambitGame.turn()) {
       gambitSelected = square;
@@ -2214,31 +3055,71 @@
   function onGambitBoardClick(event) {
     var el = event.target.closest('#gambit-board [data-square]');
     if (!el) return;
-    gambitCursor = el.dataset.square;  // clique também ancora o cursor
+    gambitCursor = el.dataset.square;
     paintCursor('gambit-board', gambitCursor);
     selectGambitSquare(el.dataset.square);
   }
-  // Mostra o lance certo. Exercício revelado é revisado e não conta no progresso.
+  // Solução em etapas (S18): plano -> peça -> casa -> lance aplicado
+  // com resposta/continuação; depois o aluno joga sem seta (revisado,
+  // não resolvido). Status sempre rotulado "Solução: Ce5".
   function showGambitSolution() {
     if (!currentGambit || gambitBusy) return;
     if (gambitMode === 'repeat') {
       var plies = playerPlies();
       if (repeatStep >= plies.length) return;
       var expected = currentLine.lesson[plies[repeatStep]];
-      drawGambitArrow(expected);
-      $('gambit-guide-text').textContent = localizedIdea(currentLine.idea);
-      $('gambit-status').textContent = '' + sanOf(gambitGame, expected);
+      solutionStep = Math.min(solutionStep + 1, 4);
+      hintLadder(solutionStep, expected, linePlanText(),
+        lessonCaption(repeatStep, false));
+      if (solutionStep >= 4) {
+        setGambitStatus(fillText(gambitText().solutionLabel, {
+          san: sanOf(gambitGame, expected) }), 'info');
+      }
       return;
     }
     if (gambitMode !== 'exercise' || exerciseDone) return;
     var exercise = currentExercise();
     exerciseAttempted = true;
+    solutionStep = Math.min(solutionStep + 1, 4);
+    var move = exercise.moves[0];
+    if (solutionStep < 4) {
+      hintLadder(solutionStep, move, exerciseHintText(exercise),
+        exerciseHintText(exercise));
+      return;
+    }
     state.gambitRevealed[exercise.id] = true;
     saveState();
-    var move = exercise.moves[0];
-    drawGambitArrow(move);
-    $('gambit-guide-text').textContent = exerciseIdeaText(exercise);
-    $('gambit-status').textContent = '' + sanOf(gambitGame, move);
+    var token = exerciseToken;
+    var san = sanOf(gambitGame, move);
+    hintLadder(4, move, exerciseHintText(exercise),
+      exerciseHintText(exercise));
+    setGambitStatus(fillText(gambitText().solutionLabel, { san: san }),
+      'info');
+    gambitBusy = true;
+    renderGambitHeader();
+    var steps = exercise.moves.slice(0, 4);
+    function playSolution(stepIndex) {
+      if (token !== exerciseToken || gambitMode !== 'exercise') return;
+      if (stepIndex >= steps.length) {
+        // Volta à posição e pede para o aluno jogar sem a seta.
+        gambitGame = new Chess(exercise.fen);
+        if (gambitBoard) gambitBoard.position(gambitGame.fen(), false);
+        hideGambitArrow();
+        gambitBusy = false;
+        exerciseDone = false;
+        setGambitStatus(fillText(gambitText().solutionLabel, {
+          san: san }) + ' ' + gambitText().nowPlayIt, 'info');
+        renderGambitHeader();
+        return;
+      }
+      scheduleStudyTimer('gambit', function () {
+        if (token !== exerciseToken) return;
+        applyGambitMove(steps[stepIndex]);
+        if (stepIndex === 0) hideGambitArrow();
+        playSolution(stepIndex + 1);
+      }, 600);
+    }
+    playSolution(0);
   }
 
   var pulledForUser = '';
@@ -2447,11 +3328,12 @@
     var gambitBoardEl = $('gambit-board');
     if (gambitBoardEl) { gambitBoardEl.addEventListener('click', onGambitBoardClick); gambitBoardEl.addEventListener('keydown', onGambitKeyDown); }  // Beta 120
     updateBoardLabels();
+    // S29: topo volta à lista de gambitos; base vai ao menu de Estudos.
     var gambitBack = $('gambit-back-button');
-    if (gambitBack) gambitBack.addEventListener('click', showGambits);
-    var gambitBackTop = $('gambit-back-top');  // Beta 290
+    if (gambitBack) gambitBack.addEventListener('click', showMenu);
+    var gambitBackTop = $('gambit-back-top');
     if (gambitBackTop) gambitBackTop.addEventListener('click', showGambits);
-    var studyMenuTop = $('study-menu-top');  // Beta 290
+    var studyMenuTop = $('study-menu-top');
     if (studyMenuTop) studyMenuTop.addEventListener('click', showMenu);
     var gambitPrev = $('gambit-prev-button');
     if (gambitPrev) gambitPrev.addEventListener('click', function () {
@@ -2460,23 +3342,117 @@
     });
     var gambitNext = $('gambit-next-button');
     if (gambitNext) gambitNext.addEventListener('click', function () {
+      gambitShowRestart = false;
       if (gambitMode === 'lesson') lessonNext();
       else if (gambitMode === 'exercise') nextExercise();
-      else startExercises();  // repetir completo: exercícios da linha
+      else if (gambitMode === 'repeat') startExercises();
+      else if (gambitMode === 'warn') {
+        var index = gambitWarnVariant;
+        gambitWarnVariant = null;
+        startLesson(variantLine(index));
+      } else if (gambitMode === 'complete') {
+        var destination = primaryDestination();
+        if (destination.nextGambit) openGambit(destination.nextGambit.id);
+        else showGambits();
+      }
     });
     var gambitRepeat = $('gambit-repeat-button');
     if (gambitRepeat) gambitRepeat.addEventListener('click', function () {
-      // Na lição: pular para repetir. Depois: ver a lição DA LINHA atual.
-      if (gambitMode === 'lesson') startRepeat();
-      else startLesson(currentLine);
+      if (gambitMode === 'lesson') { gambitReturn = null; startRepeat(); }
+      else if (gambitMode === 'complete') {
+        var variants = $('gambit-variants');
+        if (variants && variants.scrollIntoView) {
+          variants.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } else if (gambitMode === 'warn') {
+        var index = gambitWarnVariant;
+        gambitWarnVariant = null;
+        startLesson(variantLine(index));
+      } else {
+        // Ver lição guarda o retorno exato (S21).
+        var exerciseIndex = safeIndex(
+          state.gambitIndexById[currentGambit.id]);
+        var block = exerciseBlock(exerciseIndex);
+        gambitReturn = {
+          mode: gambitMode,
+          variantIndex: currentLine ? currentLine.variantIndex : -1,
+          step: gambitMode === 'repeat' ? repeatStep : 0,
+          exerciseIndex: exerciseIndex,
+          exerciseInBlock: exerciseIndex - block.start + 1,
+          wrongCount: exerciseWrongCount,
+          repeatWrongCount: repeatWrongCount,
+        };
+        startLesson(currentLine);
+      }
     });
     var gambitExercises = $('gambit-exercises-button');
     if (gambitExercises) gambitExercises.addEventListener('click', function () {
-      // Exercício: mostrar solução. Repetir: mostrar lance (dica).
-      // Lição: pular para os exercícios, escolha explícita.
-      if (gambitMode === 'lesson') startExercises();
-      else showGambitSolution();
+      if (gambitMode === 'lesson') {
+        startExercises(null, { explicitShortcut: true });
+      } else showGambitSolution();
     });
+    var gambitSecondary = $('gambit-secondary-button');
+    if (gambitSecondary) {
+      gambitSecondary.addEventListener('click', function () {
+        var action = gambitSecondary.dataset.action;
+        if (action === 'exercise-anyway') {
+          var index = gambitWarnVariant;
+          var resumeIndex = gambitWarnExerciseIndex;
+          gambitWarnVariant = null;
+          gambitWarnExerciseIndex = null;
+          if (typeof resumeIndex === 'number') {
+            gambitReview = false;
+            startExerciseAt(resumeIndex);
+          } else {
+            startExercises(index, { force: true });
+          }
+        } else if (action === 'return' && gambitReturn) {
+          var back = gambitReturn;
+          gambitReturn = null;
+          currentLine = back.variantIndex >= 0
+            ? variantLine(back.variantIndex) : mainLine();
+          if (back.mode === 'exercise') {
+            startExerciseAt(back.exerciseIndex);
+            exerciseWrongCount = back.wrongCount || 0;
+            exerciseAttempted = exerciseWrongCount > 0;
+          } else {
+            startRepeat({ step: back.step });
+            repeatWrongCount = back.repeatWrongCount || 0;
+          }
+        } else if (action === 'review-block') {
+          var current = safeIndex(state.gambitIndexById[currentGambit.id]);
+          gambitReview = true;
+          startExerciseAt(exerciseBlock(current).start);
+        } else if (action === 'restart') {
+          gambitShowRestart = false;
+          gambitReview = false;
+          gambitReturn = null;
+          startLesson(mainLine());
+        }
+      });
+    }
+    var gambitGuide = $('gambit-guide');
+    if (gambitGuide) {
+      gambitGuide.addEventListener('click', toggleGuide);
+      gambitGuide.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          toggleGuide();
+        }
+      });
+      updateGuideToggle();
+      // Volta 3: texto do guia muda em muitos fluxos; o observer
+      // reavalia o clamp sem cada fluxo precisar lembrar.
+      if (typeof MutationObserver !== 'undefined' &&
+          $('gambit-guide-text')) {
+        new MutationObserver(function () {
+          if (typeof requestAnimationFrame !== 'undefined') {
+            requestAnimationFrame(updateGuideToggle);
+          } else updateGuideToggle();
+        }).observe($('gambit-guide-text'),
+          { childList: true, characterData: true, subtree: true });
+      }
+    }
     // Beta 142 (300#285): sem intervalos eternos no init; eles
     // nascem em ensureStudyTimers quando um puzzle comeca a contar
     // e morrem em stopStudyTimers ao pausar/concluir/sair.
@@ -2514,6 +3490,7 @@
         paintSelection('study-board', selectedSquare);
       } else if (gambitBoard && gambitView && !gambitView.classList.contains('hidden')
           && gambitEl && gambitEl.clientWidth > 0) {
+        updateGuideToggle();
         gambitBoard.resize();
         paintCursor('gambit-board', gambitCursor);
         paintSelection('gambit-board', gambitSelected);
@@ -2529,10 +3506,13 @@
     updateBoardLabels();  // Beta 120
     if (!$('study-gambit-view').classList.contains('hidden') && currentGambit) {
       // Beta 348: título/ideia da linha são refeitos no idioma novo.
+      variantsSignature = '';
       if (currentLine) {
         currentLine = currentLine.variantIndex >= 0
           ? variantLine(currentLine.variantIndex) : mainLine();
       }
+      if (gambitMode === 'complete') { showComplete(); return; }
+      if (gambitMode === 'warn') { showWarn(gambitWarnVariant, gambitWarnExerciseIndex); return; }
       if (gambitMode === 'exercise') {
         // Beta 119: trocar idioma nao reinicia exercicio em andamento
         // (startExercises zerava tabuleiro e descartava o veredito do
@@ -2546,7 +3526,9 @@
           var known = exerciseAttempted || exerciseDone ||
             state.gambitSolved[exercise.id] || state.gambitRevealed[exercise.id];
           $('gambit-guide-text').textContent = known
-            ? exerciseIdeaText(exercise) : gambitText().ideaAfter;
+            ? exerciseIdeaText(exercise)
+            : (gambitShortcut ? gambitText().ideaAfterShortcut
+               : gambitText().ideaAfter);
           $('gambit-prompt').textContent = exercisePromptText(idx);
           renderGambitHeader();
         }

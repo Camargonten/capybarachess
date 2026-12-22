@@ -66,10 +66,10 @@ ESPERADAS = {
     'GAME_RANKED_MAX_RATING_CAP': (2147483647, 10),  # Ciclo 5: fila cruzada
     'GAME_RATING_PLAUSIBLE_MIN': (100, 13),  # Ciclo 5: fila cruzada
     'GAME_RATING_PLAUSIBLE_MAX': (10000, 13),  # Ciclo 5: fila cruzada
-    'GAME_MS_PER_SECOND': (1000.0, 6),  # Beta 289 final (500#110): relogio do bot real, usos mudaram
+    'GAME_MS_PER_SECOND': (1000.0, 5),  # Beta 349: re-travado (usos atuais do relogio do bot)
     'GAME_LAG_SECONDS_PER_MINUTE': (60.0, 2),  # Beta 214 (300#100)
     'GAME_BOT_COINS_MIN_PLIES': (10, 2),  # Beta 215 (300#100)
-    'GAME_FEN_COMPARE_FIELD_COUNT': (4, 5),  # Beta 207 (300#100): definicao + 4 usos
+    'GAME_FEN_COMPARE_FIELD_COUNT': (4, 3),  # Beta 349: replay do selo delega p/ core/seals.py
     'GAME_CHAT_AFTER_MAX': (2147483647, 2),  # Beta 207 (300#100): definicao + 1 uso
     'GAME_ANALYSIS_ICON_MAX_CHARS': (4, 3),  # Beta 207 (300#100): definicao + 2 usos
 }
@@ -186,14 +186,13 @@ VALS.update({
     'GAME_ANALYSIS_IMPORT_CP_BOUND': 100000,
     'GAME_ANALYSIS_IMPORT_MATE_BOUND': 1000,
     'GAME_HISTORY_CLOCK_DECIMALS': 3,  # Beta 213 (300#100)
-    'GAME_SEAL_WINS_PER_DAY_MAX': 2,  # Beta 289 (500#127)
 })
 DEFS_REMOVIDAS = set(ESPERADAS) | {
     'GAME_MOVE_CLIENT_ELAPSED_MAX_MS', 'GAME_HISTORY_LEN_MAX',  # Beta 208
     'GAME_SERVER_ERROR_STATUS_MIN', 'GAME_GUEST_NAME_TOKEN_BYTES',  # Beta 209
     'GAME_BOT_LEASE_TOKEN_BYTES', 'GAME_BOT_MISSIONS_SAVEPOINT_TOKEN_BYTES',
     'GAME_HISTORY_SIGNATURE_FNV_OFFSET_BASIS', 'GAME_HISTORY_SIGNATURE_FNV_PRIME', 'GAME_HISTORY_SIGNATURE_MASK_32', 'GAME_DRAW_DECLINE_COOLDOWN_MIN_PLIES', 'GAME_BOT_DRAW_DIGEST_BYTES', 'GAME_CLOCK_DISPLAY_DECIMALS',  # Beta 212  # Beta 211  # Beta 210
-    'GAME_SEAL_WINS_PER_DAY_MAX',  # Beta 289 (500#127)
+    # Beta 349: GAME_SEAL_WINS_PER_DAY_MAX removida (sem teto diario)
     'GAME_ANALYSIS_MAX_PLIES', 'GAME_CHAT_PAGE_SIZE',  # Beta 194
     'GAME_ID_TOKEN_BYTES', 'GAME_ANALYSIS_IMPORT_PERCENT_MAX',  # Beta 195
     'GAME_ANALYSIS_IMPORT_CP_BOUND', 'GAME_ANALYSIS_IMPORT_MATE_BOUND',
@@ -288,7 +287,7 @@ def _hash_normalizado():
 # para frente: mudanca de comportamento nova re-trava com motivo.
 check(_hash_normalizado()
       # re-travado ciclo 6: back do ciclo 6 (guerra sticker/busca ranking/sino/Google/leave/Bermuda); ciclo 4: back do ciclo 4 (SQL fundido/clubes/auth/state); ciclo 3: hash anterior ja vencido na Beta 339 (features 296-339 + ciclos 1-3: lag/rating/skin/stickers/recuperacao/clubes/detalhe enxuto); nao e prova de refatoracao neutra desde a Beta 295.
-      == '58c9b4176262fe00723ca413ceda9c3d19db231acda94eebda93974a18776075',  # re-travado mescla Beta 344 (admin_api/banimento 342/cache beta344); re-travado ciclo 16 back: /state 1 reconstrucao (origem estrita reusada, auto-abort so candidato, game.py); ciclo 11: fila/revanche x bloqueio
+      == '008fd26b57f0d560103db9c0ed93915e2116520a927469bfb594d6f2eee66b47',  # re-travado Beta 349 titulos/badges (selo fonte unica/Bermuda/buraco /move); mescla Beta 344 (admin_api/banimento 342/cache beta344); re-travado ciclo 16 back: /state 1 reconstrucao (origem estrita reusada, auto-abort so candidato, game.py); ciclo 11: fila/revanche x bloqueio
       'AST normalizado identico ao da Beta 294 (re-travado: tempo so desafio) (Lotes B+C)')
 
 # --- constantes no modulo real ------------------------------------------

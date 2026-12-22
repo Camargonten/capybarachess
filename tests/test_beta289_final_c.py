@@ -3,8 +3,8 @@
 Prova, em banco descartavel:
 - 500#120 fila ranqueada so aceita ritmo pronto (custom obscuro nao
   e canal privado de contas combinadas); vaga legada custom nao pareia.
-- 500#127 selo: no maximo 2 vitorias contadas por dia (analise
-  externa e indetectavel; o farm nao fecha o selo numa sessao).
+- 500#127 selo: Beta 349 tirou o teto de 2/dia (pedido do Gabriel):
+  3 vitorias limpas no mesmo dia fecham o selo.
 - 500#275 desafio de clube: ranqueado so em ritmo pronto e ate 3
   partidas do par/dia; depois nasce amistoso, sem recusar o jogo.
 - 500#312 guerra amistosa nao paga XP nem trofeu (e nao consome a
@@ -111,7 +111,7 @@ with get_db() as conn:
 check(cand is None, '120: vaga legada custom nao pareia nem pelo cruzado')
 sql("DELETE FROM ranked_queue WHERE username = 'ana289c'")
 
-# --- 500#127: selo max 2 vitorias contadas/dia -----------------------------
+# --- 500#127: selo sem teto diario (Beta 349) ------------------------------
 from blueprints.game import award_bot_seal_if_earned  # noqa: E402
 bot_number, _name, _rating, seal = OFFICIAL_BOTS[0]
 moves = ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1b5', 'a7a6', 'b5a4', 'g8f6',
@@ -128,11 +128,10 @@ for i in range(3):
         (f'seal289-{i}', history, board.fen(), bot_number, seal))
 with get_db() as conn:
     earned = award_bot_seal_if_earned(conn, 'ana289c', seal)
-check(earned is False, '127: 3 vitorias no mesmo dia nao fecham o selo (teto 2/dia)')
-sql("UPDATE games SET updated_at = datetime('now', '-1 day') WHERE id = 'seal289-2'")
+check(earned is True, '127: 3 vitorias limpas no mesmo dia fecham o selo')
 with get_db() as conn:
     earned = award_bot_seal_if_earned(conn, 'ana289c', seal)
-check(earned is True, '127: vitoria em outro dia completa o selo')
+check(earned is False, '127: segunda chamada nao duplica o selo')
 
 # --- 500#275: desafio de clube ranqueado com teto do par -------------------
 bia = register(client(), 'bia289c', google=True)
@@ -311,8 +310,8 @@ for asset in ('capybara-learning.css', 'capybara-kids.js', 'capybara-abc.js'):
 check("classic-player-entry')?.scrollIntoView" not in html
       and 'bar.scrollIntoView' not in html,
       'rolagem: ranking e proposta de empate nao rolam a tela sozinhos')
-check(html.count('scrollIntoView') == 5,  # re-travado ciclo 3  # Beta 321: +2 guardados do fim de partida/timeout (nearest, try/catch)
-      f"rolagem: restam 5 scrollIntoView, todos por acao do usuario "
+check(html.count('scrollIntoView') == 8,  # Beta 349: re-travado (conversar/analise/loja/config por acao do usuario)
+      f"rolagem: restam 8 scrollIntoView, todos por acao do usuario "
       f"({html.count('scrollIntoView')})")
 manifest = json.loads(read('static', 'manifest.webmanifest'))
 check(manifest.get('lang') == 'pt-BR' and manifest.get('dir') == 'ltr'

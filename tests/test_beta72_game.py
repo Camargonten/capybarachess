@@ -166,8 +166,7 @@ with get_db() as conn:
 check(earned is False, 'vitória assistida não conta para o selo')
 with get_db() as conn:
     conn.execute("UPDATE games SET assisted = 0 WHERE id = 'b72-seal-assisted'")
-    # Beta 289 final (500#127): selo conta no maximo 2 vitorias/dia;
-    # uma das limpas e de ontem para fechar as 3 em 2 dias.
+    # Beta 349: sem teto diario (uma limpa de ontem conta igual).
     conn.execute("UPDATE games SET updated_at = datetime('now', '-1 day') WHERE id = 'b72-seal-clean-0'")
     earned = award_bot_seal_if_earned(conn, 'frank72', 'C')
 check(earned is True, '3 vitórias limpas concedem o selo')
@@ -251,8 +250,8 @@ check(r.status_code == 400, f'language lista é 400, não 500 (veio {r.status_co
 # --- 9) Dados corrompidos sem 500 ---------------------------------------------
 mike = register('mike72')
 insert_game('b72-corrupt', 'mike72', 'Bot: Treino', game_type='bot',
-            history='isto-nao-e-json{{', white_time='abc', black_time='xyz',
-            bot_rating='quebrado')
+            history='isto-nao-e-json{{', white_time='abc', black_time=180,
+            bot_rating='quebrado')  # Beta 346: relogio do bot corrompido = bandeira caida e /state liquida antes do /move
 limiter._requests.clear()
 r = mike.get('/game/b72-corrupt/state')
 payload = r.get_json() or {}

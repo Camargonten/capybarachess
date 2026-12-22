@@ -29,11 +29,11 @@
     <meta name="description" content="Jogue xadrez no Capybara Chess Beta: tabuleiro fluido no celular, pré-lances por toque e sessão salva.">
     <link rel="manifest" href="/static/manifest.webmanifest">
     <!-- Beta 136 (500#58): sem preconnect p/ CDNs (privacidade/conexoes). -->
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta348">
-    <script src="/static/capybara-beta.js?v=beta348"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta349">
+    <script src="/static/capybara-beta.js?v=beta349"></script>
     <!-- Beta 134 (500#472): puzzles/gambitos/estudos carregam sob
          demanda na primeira abertura de Estudos (loader abaixo). -->
-    <link rel="icon" href="/static/capybara-icon-small.svg?v=beta348" type="image/svg+xml">  <!-- Ciclo 6: versao pequena legivel a 16/32px -->
+    <link rel="icon" href="/static/capybara-icon-small.svg?v=beta349" type="image/svg+xml">  <!-- Ciclo 6: versao pequena legivel a 16/32px -->
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <!-- Beta 293 (item 5): Tailwind estatico no fim do head -->
     <!-- Beta 288 (500#56): revisao EOL das libs de CDN (ver SEGURANCA.md,
@@ -347,13 +347,13 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta348">  <!-- Ciclo 12: molduras classicas/capas refeitas -->
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta349">  <!-- Ciclo 12: molduras classicas/capas refeitas -->
     <!-- Beta 230: estilos do Modo Kids e do ABC do Xadrez -->
-    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta348">
+    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta349">
     <!-- Beta 293 (item 5): CSS estatico gerado pelo CLI do Tailwind v3;
          fica no fim do head, mesma posicao do CSS que o CDN injetava,
          sem compilar no aparelho nem observar o DOM na partida. -->
-    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta348">
+    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta349">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><span>Carregando Capybara Chess…</span><button type="button" class="btn btn-secondary" onclick="location.reload()">Recarregar</button></div>
@@ -418,7 +418,7 @@
             <option value="pt">Português</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="hi">हिन्दी</option><option value="zh">中文（简体）</option><option value="uk">Українська</option><option value="tr">Türkçe</option><option value="ar">العربية</option>
         </select>
         <div class="relative"><button id="auth-language-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="auth-language-menu" onclick="toggleLanguageMenu('auth')" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-sm text-left"><span class="picker-label">Português</span><span class="picker-chevron" aria-hidden="true">▾</span></button><div id="auth-language-menu" class="hidden absolute z-20 mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg overflow-hidden" role="listbox"><button role="option" aria-selected="true" onclick="setLanguage('pt')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Português</button><button role="option" aria-selected="false" onclick="setLanguage('en')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">English</button><button role="option" aria-selected="false" onclick="setLanguage('es')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Español</button><button role="option" aria-selected="false" onclick="setLanguage('fr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Français</button><button role="option" aria-selected="false" onclick="setLanguage('ru')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Русский</button><button role="option" aria-selected="false" onclick="setLanguage('de')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Deutsch</button><button role="option" aria-selected="false" onclick="setLanguage('hi')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">हिन्दी</button><button role="option" aria-selected="false" onclick="setLanguage('zh')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">中文（简体）</button><button role="option" aria-selected="false" onclick="setLanguage('uk')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Українська</button><button role="option" aria-selected="false" onclick="setLanguage('tr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Türkçe</button><button role="option" aria-selected="false" onclick="setLanguage('ar')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">العربية</button></div></div>
-        <img class="auth-mascot" src="/static/avatars/capivara_king.svg?v=beta348" alt="" aria-hidden="true">
+        <img class="auth-mascot" src="/static/avatars/capivara_king.svg?v=beta349" alt="" aria-hidden="true">
         <h2 class="text-2xl font-bold text-center text-amber-400">Capybara Chess <span class="align-middle text-xs font-extrabold uppercase tracking-wider text-emerald-300">Beta</span></h2>
         <!-- Beta 157 (500#499): notas/rodapes fora da partida sobem de 11px p/ 12px (text-xs); bloco quebra linha, sem estourar. -->
         <p id="auth-note" class="text-xs text-slate-400 text-center">O nick é grátis uma única vez. Contas inativas por mais de 1 mês são deletadas conforme os termos.</p>
@@ -473,7 +473,7 @@
                     <span id="lbl-coins">100</span>
                 </div>
                 <div class="flex items-center gap-1 bg-slate-900 px-3 py-1.5 rounded-lg border border-violet-700 font-bold text-amber-200" title="Pentacoin">
-                    <img src="/static/pentacoin.svg?v=beta348" alt="Pentacoin" class="h-5 w-5">
+                    <img src="/static/pentacoin.svg?v=beta349" alt="Pentacoin" class="h-5 w-5">
                     <span id="lbl-pentacoins">0</span>
                 </div>
                 <select id="language-select" onchange="setLanguage(this.value)" class="hidden">
@@ -832,7 +832,7 @@
                                     <button onclick="createClubChallengePrompt()" class="min-h-[44px] btn btn-primary px-2.5 py-1 rounded-lg text-white">+ Criar Desafio</button>
                                 </div>
                                 <div id="club-challenges-list" class="max-h-32 overflow-y-auto flex flex-col gap-1.5 text-xs">
-                                    <span class="beta-empty beta-empty--inline"><img src="/static/empty/empty_tabuleiro.svg?v=beta348" alt="" loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>
+                                    <span class="beta-empty beta-empty--inline"><img src="/static/empty/empty_tabuleiro.svg?v=beta349" alt="" loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>
                                 </div>
                             </div>
                             <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800 flex flex-col gap-2 flex-1">
@@ -955,32 +955,40 @@
                     <div id="study-gambit-list" class="study-gambit-list"></div>
                 </div>
                 <div id="study-gambit-view" class="hidden">
-                    <div class="flex items-center justify-between gap-2">
+                    <div class="gambit-header-row flex items-center justify-between gap-2">
                         <button id="gambit-back-top" type="button" class="min-h-[44px] shrink-0 rounded-lg px-3 btn btn-secondary">Gambitos</button>
-                        <h3 id="gambit-title" class="text-base font-bold text-amber-400"></h3>
+                        <h3 id="gambit-title" class="text-base font-bold text-amber-400" tabindex="-1"></h3>
                         <span id="gambit-progress" class="text-xs font-bold text-emerald-300"></span>
                     </div>
                     <div id="gambit-guide" class="gambit-guide">
-                        <img id="gambit-guide-capy" src="/static/camargo-bust.svg?v=beta348" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
-                        <p id="gambit-guide-text-wrap"><strong class="capybara-guide-name">Camargo</strong><span id="gambit-guide-text"></span></p>
+                        <img id="gambit-guide-capy" src="/static/camargo-bust.svg?v=beta349" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
+                        <p id="gambit-guide-text-wrap"><strong class="capybara-guide-name">Camargo</strong><span id="gambit-guide-text" aria-live="polite"></span><span id="gambit-guide-more" class="gambit-guide-more"></span></p>
                     </div>
-                    <p id="gambit-prompt" class="text-sm text-slate-200 mt-2"></p>
+                    <div class="gambit-prompt-row">
+                        <p id="gambit-prompt" class="text-sm text-slate-200" aria-live="polite"></p>
+                        <span id="gambit-step" class="gambit-step" role="status"></span>
+                    </div>
                     <div id="gambit-board-wrap" class="study-board-wrap">
                         <div id="gambit-board" tabindex="0" role="application" aria-label="Tabuleiro de gambitos. Use as setas para mover o cursor, Enter ou Espaço para selecionar a casa e Esc para limpar a seleção."></div>
                         <svg id="gambit-arrow" class="hidden" viewBox="0 0 800 800" aria-hidden="true"></svg>
                     </div>
-                    <p id="gambit-status" class="min-h-6 text-center text-sm font-bold text-emerald-300" role="status" aria-live="polite"></p>
+                    <p id="gambit-status" class="gambit-status min-h-6 text-center text-sm font-bold" role="status" aria-live="polite"></p>
                     <!-- Beta 348: controles logo abaixo do tabuleiro (sem rolar
                          para avançar o lance); cards das linhas vêm depois. -->
-                    <div class="gambit-controls grid grid-cols-3 gap-2 mt-2">
-                        <button id="gambit-prev-button" type="button" class="min-h-[48px] rounded-lg px-2 btn btn-secondary">Anterior</button>
-                        <span id="gambit-step" class="gambit-step" role="status"></span>
-                        <button id="gambit-next-button" type="button" class="min-h-[48px] rounded-lg px-2 btn btn-primary">Próximo lance</button>
+                    <!-- Volta 2 (F1/F2): principal largo na 1ª linha
+                         (Anterior ao lado), secundários na 2ª linha;
+                         barra grudada acima da nav inferior. -->
+                    <div class="gambit-action-bar">
+                    <div class="gambit-controls">
+                        <button id="gambit-prev-button" type="button" class="gambit-prev-btn rounded-lg px-2 btn btn-secondary">Anterior</button>
+                        <button id="gambit-next-button" type="button" class="gambit-next-main rounded-lg px-2 btn btn-primary">Próximo lance</button>
                     </div>
-                    <div class="grid grid-cols-3 gap-2 mt-2">
-                        <button id="gambit-back-button" type="button" class="min-h-[48px] rounded-lg px-2 btn btn-secondary">Gambitos</button>
-                        <button id="gambit-repeat-button" type="button" class="min-h-[48px] rounded-lg px-2 btn btn-secondary">Pular para repetir</button>
-                        <button id="gambit-exercises-button" type="button" class="min-h-[48px] rounded-lg px-2 btn btn-secondary">Pular para os exercícios</button>
+                    <div class="gambit-subcontrols">
+                        <button id="gambit-back-button" type="button" class="rounded-lg px-2 btn btn-secondary">Menu</button>
+                        <button id="gambit-repeat-button" type="button" class="rounded-lg px-2 btn btn-secondary">Repetir</button>
+                        <button id="gambit-exercises-button" type="button" class="rounded-lg px-2 btn btn-secondary">Treinar</button>
+                        <button id="gambit-secondary-button" type="button" class="hidden rounded-lg px-2 btn btn-secondary"></button>
+                    </div>
                     </div>
                     <div id="gambit-variants" class="gambit-variants"></div>
                 </div>
@@ -1063,8 +1071,8 @@
                 </div>
                 <div class="h-2 overflow-hidden rounded bg-slate-800" aria-hidden="true"><div id="achievements-progress-bar" class="h-full bg-amber-500" style="width: 0%"></div></div>
                 <div class="section-action-bar grid grid-cols-3 gap-2" role="tablist">
-                    <button id="achievements-tab-titles" type="button" role="tab" aria-selected="true" aria-controls="achievements-seals" tabindex="0" onclick="showAchievementsTab('titles')" class="rd-tab min-h-[44px] rounded-lg px-2 btn btn-chip"><svg class="rd-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="M8.8 13.5L7 21l5-2.6L17 21l-1.8-7.5"/></svg><span>Títulos</span></button>
-                    <button id="achievements-tab-diplomas" type="button" role="tab" aria-selected="false" aria-controls="achievements-diplomas" tabindex="-1" onclick="showAchievementsTab('diplomas')" class="rd-tab min-h-[44px] rounded-lg px-2 btn btn-chip"><svg class="rd-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h8l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M15 3v4h4M9.5 12h5M9.5 15.5h5"/></svg><span>Diplomas</span></button>
+                    <button id="achievements-tab-titles" type="button" role="tab" aria-selected="true" aria-controls="achievements-seals" tabindex="0" onclick="showAchievementsTab('titles')" class="rd-tab relative min-h-[44px] rounded-lg px-2 btn btn-chip"><svg class="rd-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5.5"/><path d="M8.8 13.5L7 21l5-2.6L17 21l-1.8-7.5"/></svg><span>Títulos</span><span id="achievements-tab-titles-badge" class="menu-badge hidden" aria-hidden="true">0</span></button>
+                    <button id="achievements-tab-diplomas" type="button" role="tab" aria-selected="false" aria-controls="achievements-diplomas" tabindex="-1" onclick="showAchievementsTab('diplomas')" class="rd-tab relative min-h-[44px] rounded-lg px-2 btn btn-chip"><svg class="rd-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h8l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M15 3v4h4M9.5 12h5M9.5 15.5h5"/></svg><span>Diplomas</span><span id="achievements-tab-diplomas-badge" class="menu-badge hidden" aria-hidden="true">0</span></button>
                     <button id="achievements-tab-showcase" type="button" role="tab" aria-selected="false" aria-controls="achievements-showcase" tabindex="-1" onclick="showAchievementsTab('showcase')" class="rd-tab min-h-[44px] rounded-lg px-2 btn btn-chip"><svg class="rd-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M5 20v-6M12 20v-6M19 20v-6M3.5 14h17M12 4l8.5 6h-17z"/></svg><span>Vitrine</span></button>
                 </div>
                 <div id="achievements-seals" role="tabpanel" aria-labelledby="achievements-tab-titles" class="rd-titles-grid grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
@@ -1139,7 +1147,7 @@
             </svg>
         </div>
         <section id="guide-panel" role="dialog" aria-label="Camargo, seu guia">
-            <div class="guide-panel-head"><span class="guide-identity"><img src="/static/camargo-bust.svg?v=beta348" alt="" aria-hidden="true"><strong id="guide-identity-name">Camargo · seu guia</strong></span><span id="guide-badge" aria-hidden="true"></span><span id="guide-step"></span></div>
+            <div class="guide-panel-head"><span class="guide-identity"><img src="/static/camargo-bust.svg?v=beta349" alt="" aria-hidden="true"><strong id="guide-identity-name">Camargo · seu guia</strong></span><span id="guide-badge" aria-hidden="true"></span><span id="guide-step"></span></div>
             <div class="guide-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span id="guide-progress-fill"></span></div>
             <h2 id="guide-title"></h2>
             <p id="guide-text"></p>
@@ -1660,7 +1668,7 @@
         <div id="shop-panel" class="hidden flex flex-col gap-3 md:col-span-2">
             <div class="flex items-center justify-between border-b border-slate-700 pb-2">
                 <h4 class="font-bold text-sm text-amber-400">Loja de Cosméticos</h4>
-                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-amber-200 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta348" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
+                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-amber-200 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta349" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
             </div>
 
             <!-- Preview Visual Interativo de Item -->
@@ -2014,9 +2022,9 @@
             try { saved = localStorage.getItem('capybara-language'); } catch (e) { saved = null; }
             var active = (saved || navigator.language || 'pt').slice(0, 2).toLowerCase();
             if (langs.indexOf(active) < 0) active = 'pt';
-            document.write('<script src="/static/i18n/en.js?v=beta348"><\/script>');
+            document.write('<script src="/static/i18n/en.js?v=beta349"><\/script>');
             if (active !== 'en' && active !== 'pt') {
-                document.write('<script src="/static/i18n/' + active + '.js?v=beta348"><\/script>');
+                document.write('<script src="/static/i18n/' + active + '.js?v=beta349"><\/script>');
             }
         })();
     </script>
@@ -2326,7 +2334,21 @@ let clockExpiredShown = false;
             achievementsFetchOwner = '';
             missionsFetchInFlight = null;
             missionsFetchOwner = '';
-            lastUnlockedAchievementIds = [];
+            // Beta 349: badge/cache da conta que sai nao vaza p/ a
+            // proxima (logout e troca de conta passam por aqui).
+            badgeState = { missions: 0, daily: 0, diplomas: 0, gifts: 0, seals_unseen: 0 };
+            lastMissionsClaimable = null;
+            badgeFetchInFlight = null;
+            badgeFetchOwner = '';
+            titlesSeenInFlight = null;
+            titlesSeenOwner = '';
+            paintBadges();
+            const bellCount = document.getElementById('notifications-count');
+            if (bellCount) { bellCount.textContent = '0'; bellCount.classList.add('hidden'); }
+            const bellBtn = document.getElementById('notifications-toggle');
+            if (bellBtn) bellBtn.setAttribute('aria-label', localizeStaticPhrase('Notificações'));
+            const notifList = document.getElementById('notifications-list');
+            if (notifList) { notifList.innerHTML = ''; delete notifList.dataset.markup; }
             claimBusyKey = '';
             showcaseBusy = false;
             missionClaimBusy = false;
@@ -2552,7 +2574,7 @@ let clockExpiredShown = false;
         function safeColorHex(value) { return /^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value) : '#64748b'; } // Beta 132 (500#429)
         function skinPieceUrl(skinId, piece) {
             const folder = pieceSkinFolder(skinId);
-            const safePiece = /^[wb][KQRBNP]$/.test(String(piece || '')) ? piece : 'wP'; return folder ? `${skinAssetBase}${folder}/${safePiece}.svg?v=beta348` : `${pieceAssetBase}${safePiece}.svg`; // Beta 132 (500#428); Ciclo 8: skin meme refeita + junina, cache novo
+            const safePiece = /^[wb][KQRBNP]$/.test(String(piece || '')) ? piece : 'wP'; return folder ? `${skinAssetBase}${folder}/${safePiece}.svg?v=beta349` : `${pieceAssetBase}${safePiece}.svg`; // Beta 132 (500#428); Ciclo 8: skin meme refeita + junina, cache novo
         }
         function pieceSrc(piece) { return skinPieceUrl(userData.active_piece_skin, piece); }
         // Ciclo 2: cada cor com a skin do dono (online, padrao ligado).
@@ -2688,11 +2710,11 @@ let clockExpiredShown = false;
 
         function shopItemImageUrl(itemId) {
             itemId = String(itemId || '');  // id corrompido não quebra o startsWith
-            if (itemId.startsWith('frame_')) return `${avatarAssetBase}capivara_king.svg?v=beta348`;  // Ciclo 7: focinho novo
+            if (itemId.startsWith('frame_')) return `${avatarAssetBase}capivara_king.svg?v=beta349`;  // Ciclo 7: focinho novo
             if (itemId.startsWith('skin_')) return skinPieceUrl(itemId, 'wN');
             const assetPath = bannerArtFiles[itemId] || 'pieces/wQ.svg';
             if (assetPath.startsWith('banners/')) {
-                return `${bannerAssetBase}${assetPath.slice('banners/'.length)}?v=beta348`;  // Ciclo 15: capas refeitas
+                return `${bannerAssetBase}${assetPath.slice('banners/'.length)}?v=beta349`;  // Ciclo 15: capas refeitas
             }
             return assetPath.startsWith('avatars/')
                 ? `${avatarAssetBase}${assetPath.slice('avatars/'.length)}`
@@ -2983,7 +3005,7 @@ let clockExpiredShown = false;
             if (!_i18nLoading[lang]) {
                 _i18nLoading[lang] = new Promise(resolve => {
                     const script = document.createElement('script');
-                    script.src = '/static/i18n/' + lang + '.js?v=beta348';
+                    script.src = '/static/i18n/' + lang + '.js?v=beta349';
                     script.onload = () => { applyI18nData(); resolve(true); };
                     // Offline sem o arquivo: mantem o idioma atual/reserva.
                     script.onerror = () => { delete _i18nLoading[lang]; resolve(false); };
@@ -4724,9 +4746,9 @@ let clockExpiredShown = false;
             // executa e a proxima abertura tenta de novo, igual ao
             // caminho sequencial -- sem modulo meio-carregado.
             const sources = [
-                '/static/capybara-puzzles.js?v=beta348',
-                '/static/capybara-gambits.js?v=beta348',
-                '/static/capybara-studies.js?v=beta348',  // Ciclo 9: re-fatia do teto desconta fast
+                '/static/capybara-puzzles.js?v=beta349',
+                '/static/capybara-gambits.js?v=beta349',
+                '/static/capybara-studies.js?v=beta349',  // Ciclo 9: re-fatia do teto desconta fast
             ];
             studiesLoadPromise = Promise.all(sources.map(src =>
                 fetch(src).then(response => {
@@ -4831,7 +4853,7 @@ let clockExpiredShown = false;
             if (window.CapybaraKids) { try { window.CapybaraKids.open(); } catch (e) { learningAreaState('kids-root', 'kids'); learningAreaError('kids-root'); } return; }
             learningAreaState('kids-root', 'kids');
             if (!kidsLoadPromise) {
-                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta348')
+                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta349')
                     .then(() => { if (!window.CapybaraKids) throw new Error('kids'); })
                     .catch(error => { kidsLoadPromise = null; throw error; });
             }
@@ -4848,7 +4870,7 @@ let clockExpiredShown = false;
             if (window.CapybaraAbc) { try { window.CapybaraAbc.open(); } catch (e) { learningAreaState('abc-root', 'abc'); learningAreaError('abc-root'); } return; }
             learningAreaState('abc-root', 'abc');
             if (!abcLoadPromise) {
-                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta348')
+                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta349')
                     .then(() => { if (!window.CapybaraAbc) throw new Error('abc'); })
                     .catch(error => { abcLoadPromise = null; throw error; });
             }
@@ -5510,14 +5532,14 @@ let clockExpiredShown = false;
         // Ciclo 2: adesivos SVG do chat (stickers_penta ativo). Token
         // reservado montado pelo servidor; src sempre do mapa fechado.
         const STICKERS = {
-            capivara: ['/static/stickers/capivara.svg?v=beta348', 'Olá!'],
-            camargo: ['/static/stickers/camargo.svg?v=beta348', 'Pensando…'],
-            cavalo: ['/static/stickers/cavalo.svg?v=beta348', 'Boa jogada!'],
-            dama: ['/static/stickers/dama.svg?v=beta348', 'Xeque-mate!'],
-            rei: ['/static/stickers/rei.svg?v=beta348', 'GG'],  // Ciclo 9: adesivo refeito
-            peao: ['/static/stickers/peao.svg?v=beta348', 'Ops!'],
-            torre: ['/static/stickers/torre.svg?v=beta348', 'Defendi!'],
-            penta: ['/static/stickers/penta.svg?v=beta348', 'Premium']
+            capivara: ['/static/stickers/capivara.svg?v=beta349', 'Olá!'],
+            camargo: ['/static/stickers/camargo.svg?v=beta349', 'Pensando…'],
+            cavalo: ['/static/stickers/cavalo.svg?v=beta349', 'Boa jogada!'],
+            dama: ['/static/stickers/dama.svg?v=beta349', 'Xeque-mate!'],
+            rei: ['/static/stickers/rei.svg?v=beta349', 'GG'],  // Ciclo 9: adesivo refeito
+            peao: ['/static/stickers/peao.svg?v=beta349', 'Ops!'],
+            torre: ['/static/stickers/torre.svg?v=beta349', 'Defendi!'],
+            penta: ['/static/stickers/penta.svg?v=beta349', 'Premium']
         };
         function stickerIdOf(content) {
             const match = /^\[sticker:([a-z0-9_]{1,32})\]$/.exec(String(content ?? '').trim());
@@ -6021,7 +6043,7 @@ let clockExpiredShown = false;
                 results.innerHTML = users.length ? users.map(user => {
                         const isSelfSearch = user.username === userData.username;
                         return `<div${bannerRowStyle(user.active_banner)} class="bg-slate-900 border border-slate-700 rounded-lg p-2 flex flex-wrap items-center justify-between gap-2"><button onclick="openPlayerProfile('${inlineArg(user.username)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: playerDisplayName(user)}))}" class="min-h-[44px] min-w-0 flex-1 truncate text-left text-xs"><span class="text-sky-300">${escapeHtml(user.formatted_id)}</span> ${escapeHtml(playerDisplayName(user))} <small class="text-slate-300">${safeNum(user.rating)} Elo</small></button><span class="text-xs shrink-0 ${user.online ? 'text-emerald-300' : 'text-slate-400'}">${user.online ? localizeStaticPhrase('Online') : localizeStaticPhrase('Offline')}  <!-- Beta 87 (E7) --></span>${isSelfSearch ? `<span class="text-xs px-1 rounded bg-amber-600/60 text-amber-200 font-bold shrink-0">${escapeHtml(localizeStaticPhrase('Você'))}</span>` : `<button onclick="sendFriendRequest('${inlineArg(user.username)}')" class="text-xs text-amber-300 hover:text-amber-100">${localizeStaticPhrase('Adicionar')}</button>  <!-- Beta 100 -->`}</div>`;
-                    }).join('') : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta348', 'Nenhum usuário encontrado.', '', '', true);
+                    }).join('') : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta349', 'Nenhum usuário encontrado.', '', '', true);
                 })
                 .catch(() => {  // Beta 121: sem catch, falha de rede era rejeição muda
                     if (seq !== userSearchSeq) return;
@@ -6165,8 +6187,14 @@ let clockExpiredShown = false;
                     const notifications = friends.length + rematches.length + gifts.length + adminGifts.length + clubGames.length + clubChallenges.length + directChallenges.length;
                     const count = document.getElementById('notifications-count');
                     const list = document.getElementById('notifications-list');
-                    count.innerText = notifications;
+                    count.innerText = notifications > 99 ? '99+' : notifications;
                     count.classList.toggle('hidden', notifications === 0);
+                    // Beta 349: sino anuncia o total (presente ja entra).
+                    const bellBtn = document.getElementById('notifications-toggle');
+                    if (bellBtn) bellBtn.setAttribute('aria-label',
+                        localizeStaticPhrase('Notificações') + (notifications > 0
+                            ? ` · ${translateFeaturePhrase('{n} pendentes', { n: notifications })}` : ''));
+                    paintBadges({ gifts: gifts.length + adminGifts.length });
                     const friendMarkup = friends.map(notification => `
                         <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-2">
                             <button onclick="openPlayerProfile('${inlineArg(notification.sender)}')" class="min-h-[44px] min-w-0 truncate text-left text-slate-200 hover:text-amber-300">${escapeHtml(translateFeaturePhrase('{name} enviou pedido', {name: notification.display_name || notification.sender}))}</button>
@@ -6212,10 +6240,18 @@ let clockExpiredShown = false;
                             <div class="flex justify-end"><button onclick="claimAdminGift(${safeId(ag.id)}, this)" class="min-h-[44px] rounded bg-amber-600 hover:bg-amber-500 px-3 py-1 font-bold text-white">${escapeHtml(localizeStaticPhrase('Resgatar'))}</button></div>
                         </div>`;
                     }).join('');
-                    const markup = adminGiftMarkup + directMarkup + clubMarkup + clubChallengeMarkup + friendMarkup + rematchMarkup + giftMarkup + updateMarkup;
+                    // Beta 349: presentes juntos sob cabecalho proprio
+                    // com badge da secao (antes admin no topo e amigo
+                    // no fim, sem sinal de presente).
+                    const giftsTotal = gifts.length + adminGifts.length;
+                    const giftsSection = giftsTotal
+                        ? `<div class="relative flex items-center gap-2"><strong class="text-xs text-fuchsia-200">${escapeHtml(localizeStaticPhrase('Presentes'))}</strong><span id="notifications-gifts-badge" class="menu-badge" aria-hidden="true">${giftsTotal > 99 ? '99+' : giftsTotal}</span></div>`
+                            + adminGiftMarkup + giftMarkup
+                        : '';
+                    const markup = giftsSection + directMarkup + clubMarkup + clubChallengeMarkup + friendMarkup + rematchMarkup + updateMarkup;
                     // Beta 44: só troca o conteúdo se ele mudou (antes os botões eram
                     // recriados sob o dedo a cada consulta, a cada 60 s).
-                    const newMarkup = markup || emptyStateHtml('/static/empty/empty_dormindo.svg?v=beta348', 'Nenhuma notificação nova.', '', '', true);  // Beta 85: traduzido
+                    const newMarkup = markup || emptyStateHtml('/static/empty/empty_dormindo.svg?v=beta349', 'Nenhuma notificação nova.', '', '', true);  // Beta 85: traduzido
                     if (list.dataset.markup !== newMarkup) { list.dataset.markup = newMarkup; list.innerHTML = newMarkup; }
                     for (const update of updates) {
                         const alreadyLaunched = update.game_id && (
@@ -6305,7 +6341,7 @@ let clockExpiredShown = false;
                 const selected = giftSelectedItem === id
                     && giftSelectedCurrency === currency;
                 const priceHtml = premium
-                    ? `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta348" alt="" class="h-4 w-4">${price} Pentacoin</span>`
+                    ? `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta349" alt="" class="h-4 w-4">${price} Pentacoin</span>`
                     : `<span class="text-xs font-bold text-amber-400">${price} Camarcoins</span>`;
                 return `<button type="button" onclick="selectGiftItem('${id}', '${currency}')" aria-pressed="${selected}" class="flex min-h-[44px] flex-col gap-1 rounded-xl border p-2 text-left ${selected ? 'border-amber-400 bg-amber-950/40 ring-1 ring-amber-400' : 'border-slate-700 bg-slate-900/80'}">
                     <span class="flex h-16 items-center justify-center overflow-hidden rounded bg-slate-800">${giftItemPreviewHtml(id)}</span>
@@ -6427,6 +6463,7 @@ let clockExpiredShown = false;
                     refreshStickerButtons();
                     uiToast(localizeStaticPhrase('Presente resgatado com sucesso!'), 'success');
                     refreshNotifications();
+                    refreshMenuBadges();  // Beta 349: badge de presente apaga
                     fetch(authMeUrl(), { cache: 'no-store' })
                         .then(res => res.ok ? res.json() : null)
                         .then(me => {
@@ -6469,6 +6506,7 @@ let clockExpiredShown = false;
             .then(data => {
                 if (!sessionStillCurrent(owner, generation)) return;  // Ciclo 15
                 refreshNotifications();
+                refreshMenuBadges();  // Beta 349: badge de presente apaga
                 if (!data.success || data.status !== 'accepted') return;
                 if (!inventory.includes(data.item_id)) inventory.push(data.item_id);
                 const item = shopCatalog.find(entry => entry[0] === data.item_id);
@@ -6591,7 +6629,7 @@ let clockExpiredShown = false;
                             <button onclick="openChat('${inlineArg(friend)}')" class="min-h-[44px] shrink-0 rounded-lg bg-slate-800/80 px-3 text-xs font-bold text-sky-300 hover:bg-slate-700">${escapeHtml(localizeStaticPhrase('Conversar'))}</button>
                             <button onclick="removeFriend('${inlineArg(friend)}')" aria-label="${escapeHtml(localizeStaticPhrase('Desfazer amizade'))}" class="min-h-[44px] min-w-[44px] shrink-0 rounded-lg bg-slate-800/80 px-2 text-xs font-bold text-red-300 hover:bg-slate-700">${escapeHtml(localizeStaticPhrase('Desfazer'))}</button>
                         </div>`;
-                    }).join('') : emptyStateHtml('/static/empty/empty_amigos.svg?v=beta348', 'Você ainda não tem amigos por aqui.', 'Buscar', "document.getElementById('friend-search').focus()", false);
+                    }).join('') : emptyStateHtml('/static/empty/empty_amigos.svg?v=beta349', 'Você ainda não tem amigos por aqui.', 'Buscar', "document.getElementById('friend-search').focus()", false);
                     const incomingDetails = {};
                     safeArray(data && data.incoming_details).forEach(detail => {
                         if (detail && typeof detail.username === 'string') incomingDetails[detail.username] = detail;
@@ -6600,7 +6638,7 @@ let clockExpiredShown = false;
                         const detail = incomingDetails[sender] || {};
                         const label = detail.display_name || sender;
                         return `<div${bannerRowStyle(detail.active_banner)} class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs"><button onclick="openPlayerProfile('${inlineArg(sender)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: label}))}" class="min-h-[44px] break-all text-left font-bold text-slate-100 hover:text-amber-300">${escapeHtml(label)}</button><div class="flex flex-wrap gap-2 mt-2"><button onclick="respondToRequest('${inlineArg(sender)}', true)" class="min-h-[44px] px-2 text-emerald-300">${escapeHtml(localizeStaticPhrase('Aceitar'))}</button><button onclick="respondToRequest('${inlineArg(sender)}', false)" class="min-h-[44px] px-2 text-red-400">${escapeHtml(localizeStaticPhrase('Recusar'))}</button><button onclick="toggleBlockUser('${inlineArg(sender)}')" class="min-h-[44px] px-2 text-red-300">${escapeHtml(localizeStaticPhrase('Bloquear'))}</button></div></div>`;  <!-- Beta 80 -->
-                    }).join('') : emptyStateHtml('/static/empty/empty_caixa.svg?v=beta348', 'Sem pedidos pendentes.', '', '', true);
+                    }).join('') : emptyStateHtml('/static/empty/empty_caixa.svg?v=beta349', 'Sem pedidos pendentes.', '', '', true);
                     return Promise.all([refreshNotifications(), loadFriendActiveGames()]);
                 })
                 .catch(error => {  // Beta 121: fallback localizado sem apagar lista boa
@@ -6637,7 +6675,7 @@ let clockExpiredShown = false;
                     container.replaceChildren();
                     if (!games.length) {
                         container.appendChild(emptyStateNode(
-                            '/static/empty/empty_dormindo.svg?v=beta348',
+                            '/static/empty/empty_dormindo.svg?v=beta349',
                             'Nenhuma partida ao vivo agora.'));
                         return;
                     }
@@ -6838,7 +6876,7 @@ let clockExpiredShown = false;
                 list.replaceChildren();
                 if (!names.length) {
                     list.appendChild(emptyStateNode(
-                        '/static/empty/empty_amigos.svg?v=beta348',
+                        '/static/empty/empty_amigos.svg?v=beta349',
                         'Ninguém bloqueado.'));
                 }
                 names.forEach(name => {
@@ -7218,7 +7256,7 @@ let clockExpiredShown = false;
                         list.appendChild(empty);
                     } else {
                         list.appendChild(emptyStateNode(
-                            '/static/empty/empty_dormindo.svg?v=beta348',
+                            '/static/empty/empty_dormindo.svg?v=beta349',
                             'Ninguém silenciado.'));
                     }
                 }
@@ -7605,7 +7643,7 @@ let clockExpiredShown = false;
             if (!accountSessionsKnown) return;  // aviso acima explica
             if (!accountSessions.length) {
                 list.appendChild(emptyStateNode(
-                    '/static/empty/empty_dormindo.svg?v=beta348',
+                    '/static/empty/empty_dormindo.svg?v=beta349',
                     'Nenhum aparelho conectado encontrado.'));
                 return;
             }
@@ -7942,7 +7980,7 @@ let clockExpiredShown = false;
                     history.innerHTML = data.history.length
                         ? data.history.map(profileHistoryRowHtml).join('')
                             + (data.history.length >= 25 ? profileHistoryMoreButtonHtml() : '')
-                        : emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta348', 'Nenhuma partida concluída.', '', '', true);  // Beta 80
+                        : emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta349', 'Nenhuma partida concluída.', '', '', true);  // Beta 80
                     showTranslated('player-profile-modal');
                 })
                 .catch(error => {
@@ -8158,7 +8196,7 @@ let clockExpiredShown = false;
                 'excelente', 'melhor', 'bom', 'ok', 'imprecisao',
                 'erro', 'gafe', 'capivara'];
             const id = known.includes(category) ? category : 'ok';
-            return `<img src="/static/minerals/mineral_${id}.svg?v=beta348" width="22" height="22" alt="" aria-hidden="true" loading="lazy">`;
+            return `<img src="/static/minerals/mineral_${id}.svg?v=beta349" width="22" height="22" alt="" aria-hidden="true" loading="lazy">`;
         }
 
         
@@ -8250,7 +8288,7 @@ let clockExpiredShown = false;
             const mineralRows = MINERAL_ORDER.map(cat =>
                 `<button type="button" onclick="showMineralMeaning('${cat}')" aria-label="${escapeHtml(catLabel(cat))}" class="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-slate-800"><span class="flex items-center gap-2">${mineralSvg(cat)}<span>${escapeHtml(catLabel(cat))}</span></span><span class="w-14 text-right font-bold tabular-nums">${data.counts.white[cat]}</span><span class="w-14 text-right font-bold tabular-nums">${data.counts.black[cat]}</span></button>`).join('');
             summary.innerHTML =
-                `<div class="flex items-center gap-3"><img src="/static/camargo-bust.svg?v=beta348" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
+                `<div class="flex items-center gap-3"><img src="/static/camargo-bust.svg?v=beta349" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
                 + `<div class="mt-3 grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 border-b border-slate-700 pb-1 text-xs font-bold text-slate-300"><span>${escapeHtml(text.precision)}</span><span class="w-14 truncate text-right">${escapeHtml(whiteName)}</span><span class="w-14 truncate text-right">${escapeHtml(blackName)}</span></div>`
                 + phaseRow(text.phases.opening, data.phases.white.opening, data.phases.black.opening)
                 + phaseRow(text.phases.middle, data.phases.white.middle, data.phases.black.middle)
@@ -8916,7 +8954,7 @@ let clockExpiredShown = false;
             activeClubId = null;  // Ciclo 13: paginacao da conta que sai nao anexa na seguinte
             viewedPlayerName = null; profileHistoryOffset = 0;  // Ciclo 14: perfil modal da conta que sai fecha (busy libera no finally da geracao velha)
             document.getElementById('player-profile-modal').classList.add('hidden');
-            ['menu-missions-badge', 'menu-achievements-badge', 'notifications-count', 'game-chat-unread-badge'].forEach(id => {
+            ['menu-missions-badge', 'menu-achievements-badge', 'achievements-tab-titles-badge', 'achievements-tab-diplomas-badge', 'beta-more-badge', 'beta-more-missions-badge', 'beta-more-achievements-badge', 'notifications-count', 'game-chat-unread-badge'].forEach(id => {
                 const badge = document.getElementById(id);
                 if (badge) { badge.textContent = '0'; badge.classList.add('hidden'); }
             });
@@ -9010,51 +9048,51 @@ let clockExpiredShown = false;
         function getBotAvatar(botNumber, botName = '', seal = '') {
             const num = Number(botNumber) || 0;
             const nameLower = (botName || '').toLowerCase();
-            if (BONUS_BOT_AVATARS[num]) return `/static/avatars/${BONUS_BOT_AVATARS[num]}.svg?v=beta348`;  // Ciclo 8: avatares refeitos
+            if (BONUS_BOT_AVATARS[num]) return `/static/avatars/${BONUS_BOT_AVATARS[num]}.svg?v=beta349`;  // Ciclo 8: avatares refeitos
 
             if (num === 1 || nameLower.includes('capivarão') || nameLower.includes('capivarao')) {
-                return '/static/avatars/capivara_king.svg?v=beta348';
+                return '/static/avatars/capivara_king.svg?v=beta349';
             }
             if (num === 2 || nameLower.includes('pirata')) {
-                return '/static/avatars/pirate.svg?v=beta348';
+                return '/static/avatars/pirate.svg?v=beta349';
             }
             if (num === 3 || nameLower.includes('marinheiro')) {
-                return '/static/avatars/sailor.svg?v=beta348';
+                return '/static/avatars/sailor.svg?v=beta349';
             }
             if (num === 4 || nameLower.includes('governador')) {
-                return '/static/avatars/governor.svg?v=beta348';
+                return '/static/avatars/governor.svg?v=beta349';
             }
             if (num === 5 || nameLower.includes('imperador')) {
-                return '/static/avatars/emperor.svg?v=beta348';
+                return '/static/avatars/emperor.svg?v=beta349';
             }
             if (num === 6 || nameLower.includes('pedro')) {
-                return '/static/avatars/pedro.svg?v=beta348';
+                return '/static/avatars/pedro.svg?v=beta349';
             }
             if (num === 7 || nameLower.includes('dill')) {
-                return '/static/avatars/dill.svg?v=beta348';
+                return '/static/avatars/dill.svg?v=beta349';
             }
             if (num === 8 || nameLower.includes('erick')) {
-                return '/static/avatars/erick.svg?v=beta348';
+                return '/static/avatars/erick.svg?v=beta349';
             }
             if (num === 9 || nameLower.includes('anonimus')) {
-                return '/static/avatars/anonimus.svg?v=beta348';
+                return '/static/avatars/anonimus.svg?v=beta349';
             }
             if (num === 10 || nameLower.includes('camargo')) {
-                return '/static/avatars/camargo.svg?v=beta348';  // Ciclo 7: busto sem texto
+                return '/static/avatars/camargo.svg?v=beta349';  // Ciclo 7: busto sem texto
             }
             if (num === 11 || nameLower.includes('fish') || nameLower.includes('stockfish')) {
-                return '/static/avatars/fish.svg?v=beta348';
+                return '/static/avatars/fish.svg?v=beta349';
             }
             if (num === 12 || nameLower.includes('rafachess')) {
-                return '/static/avatars/rafachess.svg?v=beta348';
+                return '/static/avatars/rafachess.svg?v=beta349';
             }
             if (num === 13 || nameLower.includes('mendes')) {
-                return '/static/avatars/mendes.svg?v=beta348';
+                return '/static/avatars/mendes.svg?v=beta349';
             }
             if (num > 0 && num <= 30) {
-                return '/static/avatars/gm_legend.svg?v=beta348';
+                return '/static/avatars/gm_legend.svg?v=beta349';
             }
-            return '/static/avatars/bot_generic.svg?v=beta348';
+            return '/static/avatars/bot_generic.svg?v=beta349';
         }
 
         // Beta 51: ranking clássico com uma consulta por vez (o timer de 15 s e o
@@ -9592,7 +9630,7 @@ let clockExpiredShown = false;
         function sealMedalHtml(seal, unlocked, extraClass) {
             const meta = SEAL_MEDAL[seal] || ['capivara_king', 'bronze'];
             return `<span class="rd-medal rd-medal--${meta[1]}${unlocked ? '' : ' is-locked'}${extraClass ? ' ' + extraClass : ''}">` +
-                `<img src="/static/avatars/${meta[0]}.svg?v=beta348" alt="" loading="lazy" draggable="false">` +
+                `<img src="/static/avatars/${meta[0]}.svg?v=beta349" alt="" loading="lazy" draggable="false">` +
                 (unlocked ? '' : `<span class="rd-medal-lock">${rdIcon('lock', 'rd-medal-lock-icon')}</span>`) +
                 `</span>`;
         }
@@ -9704,7 +9742,7 @@ let clockExpiredShown = false;
                 if (el) el.classList.toggle('hidden', name !== tab);
                 const btn = document.getElementById('achievements-tab-' + name);
                 if (btn) {
-                    btn.className = 'rd-tab btn btn-chip' + (name === tab ? ' is-active' : '');
+                    btn.className = 'rd-tab relative btn btn-chip' + (name === tab ? ' is-active' : '');  // Beta 349: relative segura o badge da aba
                     btn.setAttribute('aria-selected', String(name === tab));
                 }
             });
@@ -9712,6 +9750,13 @@ let clockExpiredShown = false;
             // Beta 337: trocar de sub-aba monta so a nova (se os dados
             // ja chegaram); skipRender evita recursao com o render.
             if (changed && !skipRender && achievementsLoadedOnce) renderAchievementsArea(true);
+            paintBadges();
+            // Beta 349: titulo novo apaga ao abrir a aba Titulos (nao
+            // ao abrir Conquistas em outra aba).
+            if (tab === 'titles' && achievementsLoadedOnce &&
+                !document.getElementById('achievements-area').classList.contains('hidden')) {
+                markTitlesSeen();
+            }
         }
         const DIPLOMA_RARITY_BY_KEY = {
             abc_start:'comum', kids_start:'comum', study_50:'comum', games_50:'comum', friends_5:'comum', club_member:'comum',
@@ -9902,8 +9947,11 @@ let clockExpiredShown = false;
                         const claimedLocal = safeArray(achievementsData.diplomas).find(d => d.key === key);
                         if (claimedLocal) claimedLocal.claimed = 1;
                         renderAchievementsArea();
+                        // Beta 349: badge de diploma apaga na hora.
+                        paintBadges({ diplomas: Math.max(0, badgeState.diplomas - 1) });
                         if (typeof uiToast === 'function') uiToast(`+${safeNum(data.reward)} ${localizeStaticPhrase('moedas')}${data.pentacoins_granted ? ` (+${safeNum(data.pentacoins_granted)} Pentacoin)` : ''}`, 'success');
                         loadAchievementsArea();
+                        refreshMenuBadges();
                     } else if (typeof uiToast === 'function') {
                         // Beta 337: motivo do servidor (incompleto, ja
                         // resgatado...), nao 'Nao foi possivel' generico.
@@ -9919,7 +9967,11 @@ let clockExpiredShown = false;
             const texts = diplomaText();
             [['titles', 'medal'], ['diplomas', 'book'], ['showcase', 'pin']].forEach(([name, iconName], index) => {
                 const btn = document.getElementById('achievements-tab-' + name);
-                if (btn) btn.innerHTML = rdIcon(iconName, 'rd-tab-icon') + `<span>${escapeHtml(texts.tabs[index])}</span>`;
+                // Beta 349: badge da aba renasce junto do rotulo
+                // (innerHTML apagava o span) e paintBadges pinta.
+                const tabBadge = name === 'showcase' ? ''
+                    : `<span id="achievements-tab-${name}-badge" class="menu-badge hidden" aria-hidden="true">0</span>`;
+                if (btn) btn.innerHTML = rdIcon(iconName, 'rd-tab-icon') + `<span>${escapeHtml(texts.tabs[index])}</span>` + tabBadge;
             });
             const unlockedSeals = new Set(safeStringArray(achievementsData.seals));
             const sealEntries = Object.entries(sealDescriptions);
@@ -9947,8 +9999,11 @@ let clockExpiredShown = false;
                 const nextHtml = nextSeal
                     ? `<div class="rd-next-title"><span class="rd-next-title-label">${rdIcon('target', 'rd-status-icon')}${escapeHtml(localizeStaticPhrase('Próximo título'))}</span>${sealCard(nextSeal)}</div>`
                     : '';
+                // Beta 349: regra na tela (antes o 2/3 sem explicacao
+                // parecia bug): 3 limpas, qualquer dia, liberam.
+                const cleanWinNote = `<p class="text-xs text-slate-300 sm:col-span-2">${escapeHtml(localizeStaticPhrase('Vitória limpa: sem dica, sem voltar lance e em partida de verdade. Três vitórias limpas contra o mesmo bot, em qualquer dia, liberam o título.'))}</p>`;
                 document.getElementById('achievements-seals').innerHTML =
-                    nextHtml + sealEntries.filter(entry => entry !== nextSeal).map(sealCard).join('');
+                    cleanWinNote + nextHtml + sealEntries.filter(entry => entry !== nextSeal).map(sealCard).join('');
             } else if (achievementsTab === 'diplomas') {
                 document.getElementById('achievements-diplomas').innerHTML = diplomas.slice().sort((a,b)=>((b.completed&&!b.claimed)?1:0)-((a.completed&&!a.claimed)?1:0)).map(diploma => { // Beta 347: resgatavel primeiro
                     let action = '';
@@ -9987,7 +10042,7 @@ let clockExpiredShown = false;
                 const shelfHtml = `<div class="rd-shelf-head"><span class="rd-shelf-count">${escapeHtml(translateFeaturePhrase('{pinned} de {limit} fixados', { pinned: pinnedItems.length, limit: showcaseLimit }))}</span><span class="rd-shelf-hint">${escapeHtml(texts.showcaseHint.replace('3', String(showcaseLimit)))}</span></div>` +
                     `<div class="rd-shelf">${niches.join('')}</div>` +
                     (pinnedItems.length ? ''
-                        : `<div class="rd-showcase-empty"><img src="/static/empty/empty_caixa.svg?v=beta348" alt="" loading="lazy"><p>${escapeHtml(localizeStaticPhrase('Fixe uma conquista para ela aparecer aqui no seu perfil.'))}</p></div>`);
+                        : `<div class="rd-showcase-empty"><img src="/static/empty/empty_caixa.svg?v=beta349" alt="" loading="lazy"><p>${escapeHtml(localizeStaticPhrase('Fixe uma conquista para ela aparecer aqui no seu perfil.'))}</p></div>`);
                 const diplomaByItem = item => item.startsWith('diploma:')
                     ? diplomas.find(d => d.key === item.slice(8)) : null;
                 const claimableFirst = earnedItems.slice().sort((a, b) => {
@@ -10019,59 +10074,93 @@ let clockExpiredShown = false;
             document.getElementById('achievements-summary').textContent = ({pt:`${done} de ${total} conquistas`,en:`${done} of ${total} achievements`,es:`${done} de ${total} logros`,fr:`${done} succès sur ${total}`,ru:`${done} из ${total} достижений`,de:`${done} von ${total} Erfolgen`,hi:`${total} में से ${done} उपलब्धियाँ`,zh:`${done} 项成就，共 ${total} 项`,uk:`${done} з ${total} досягнень`,tr:`${done} / ${total} başarı`,ar:`${done} من ${total} إنجاز`})[currentLanguage] || `${done} of ${total} achievements`;
             document.getElementById('achievements-progress-bar').style.width = `${total ? Math.round(done * 100 / total) : 0}%`;
             if (!skipTabSync) showAchievementsTab(achievementsTab, true);
+            paintBadges();
         }
 
-        // Bolinha vermelha no menu: missões prontas para resgatar e conquistas novas ainda não vistas.
-        let lastUnlockedAchievementIds = [];
+        // Beta 349: badge vermelho em cada lugar, uma pintura so.
+        // Contagens vem do servidor (/missions?badge=1, mesmo poll de
+        // 12 s): missoes+diarias no menu Missoes, titulo nao visto+
+        // diploma em Conquistas, cada aba com o seu, Mais do celular
+        // somando missoes+conquistas (presente fica no sino, p/ nao
+        // contar duas vezes). "Visto" do titulo mora no servidor
+        // (seen_at), nao mais no localStorage deste aparelho.
+        let badgeState = { missions: 0, daily: 0, diplomas: 0, gifts: 0, seals_unseen: 0 };
+        let lastMissionsClaimable = null;  // Ciclo 8: ultimo claimable do badge
         function setMenuBadge(id, count) {
             const badge = document.getElementById(id);
             if (!badge) return;
             badge.textContent = count > 99 ? '99+' : String(count);
             badge.classList.toggle('hidden', !(count > 0));
         }
-
-        function seenAchievementsKey() { return `capybara-seen-achievements:${userData.username}`; }
-        function loadSeenAchievements() {
-            try {
-                const raw = localStorage.getItem(seenAchievementsKey());
-                return raw === null ? null : new Set(JSON.parse(raw));
-            } catch (error) { return null; }
+        function paintBadge(id, count, label) {
+            setMenuBadge(id, count);
+            const badge = document.getElementById(id);
+            const button = badge && badge.parentElement;
+            if (!button || !label) return;
+            if (count > 0) {
+                button.setAttribute('aria-label',
+                    `${label} · ${translateFeaturePhrase('{n} pendentes', { n: count })}`);
+            } else {
+                button.removeAttribute('aria-label');
+            }
         }
-        function saveSeenAchievements(ids) {
-            try { localStorage.setItem(seenAchievementsKey(), JSON.stringify(Array.from(ids))); } catch (error) {}
+        function paintBadges(partial) {
+            if (partial && typeof partial === 'object') {
+                Object.keys(badgeState).forEach(key => {
+                    if (partial[key] != null) {
+                        badgeState[key] = Math.max(0, Math.floor(safeNum(partial[key])));
+                    }
+                });
+            }
+            const missions = badgeState.missions + badgeState.daily;
+            const achievementsCount = badgeState.seals_unseen + badgeState.diplomas;
+            const tabs = diplomaText().tabs;
+            paintBadge('menu-missions-badge', missions, localizeStaticPhrase('Missões'));
+            paintBadge('menu-achievements-badge', achievementsCount, localizeStaticPhrase('Conquistas'));
+            paintBadge('achievements-tab-titles-badge', badgeState.seals_unseen, tabs[0]);
+            paintBadge('achievements-tab-diplomas-badge', badgeState.diplomas, tabs[1]);
+            paintBadge('beta-more-badge', missions + achievementsCount, localizeStaticPhrase('Mais'));
+            paintBadge('beta-more-missions-badge', missions, localizeStaticPhrase('Missões'));
+            paintBadge('beta-more-achievements-badge', achievementsCount, localizeStaticPhrase('Conquistas'));
         }
-
-        function markAchievementsSeen() {
-            // Ciclo 7: uniao com o disco -- aba velha nao desmarca o
-            // visto da outra aba.
-            const seen = loadSeenAchievements() || new Set();
-            lastUnlockedAchievementIds.forEach(id => seen.add(id));
-            saveSeenAchievements(seen);
-            setMenuBadge('menu-achievements-badge', 0);
+        let titlesSeenInFlight = null;
+        let titlesSeenOwner = '';
+        function markTitlesSeen(force) {
+            if (!userData || !userData.username) return Promise.resolve();
+            if (!force && badgeState.seals_unseen <= 0) return Promise.resolve();
+            const owner = userData.username;
+            if (titlesSeenInFlight && titlesSeenOwner === owner) return titlesSeenInFlight;
+            const generation = sessionGeneration;
+            titlesSeenOwner = owner;
+            titlesSeenInFlight = fetch('/achievements/titles/seen', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}'
+            }).then(async response => {
+                if (!response.ok) throw new Error('seen');
+                if (!sessionStillCurrent(owner, generation)) return;
+                paintBadges({ seals_unseen: 0 });
+            }).catch(() => {}).finally(() => {
+                if (titlesSeenOwner === owner) {
+                    titlesSeenInFlight = null;
+                    titlesSeenOwner = '';
+                }
+            });
+            return titlesSeenInFlight;
         }
-
-        let lastMissionsClaimable = null;  // Ciclo 8: ultimo claimable do badge
-        function updateMenuBadges(missions, claimableOverride) {
+        function updateMenuBadges(missions, claimableOverride, partial) {
             if (!userData || !userData.username) return;
             if (Number.isFinite(claimableOverride)) {
                 lastMissionsClaimable = claimableOverride;
             }
-            const list = safeArray(missions);  // Beta 121: nulos fora das contas
-            setMenuBadge('menu-missions-badge', Number.isFinite(claimableOverride)
-                ? claimableOverride
-                : list.filter(mission => mission.completed && !mission.claimed).length);
-            // Beta 294: badge de conquistas so selos/diplomas (missao fora).
-            const unlocked = Array.from(new Set(achievements || [])).map(seal => `seal:${seal}`)
-                .concat(safeArray(achievementsData.diplomas).filter(d => d.completed).map(d => `diploma:${d.key}`));
-            lastUnlockedAchievementIds = unlocked;
-            let seen = loadSeenAchievements();
-            if (seen === null) { // primeira vez neste aparelho: o que já existia não conta como novidade
-                saveSeenAchievements(unlocked);
-                seen = new Set(unlocked);
+            if (partial && typeof partial === 'object') {
+                paintBadges(partial);
+            } else if (missions) {
+                // Lista classica na mao: so ela muda aqui; diaria/
+                // diploma/titulo seguem do ultimo poll/resumo.
+                paintBadges({ missions: safeArray(missions)
+                    .filter(mission => mission.completed && !mission.claimed).length });
+            } else {
+                paintBadges();
             }
-            const viewing = !document.getElementById('achievements-area').classList.contains('hidden');
-            if (viewing) markAchievementsSeen();
-            else setMenuBadge('menu-achievements-badge', unlocked.filter(id => !seen.has(id)).length);
         }
 
         // Beta 83: uma busca só ao /missions por vez, compartilhada entre
@@ -10108,20 +10197,53 @@ let clockExpiredShown = false;
             return previous ? previous.catch(() => {}).then(start) : start();
         }
 
+        let badgeFetchInFlight = null;
+        let badgeFetchOwner = '';
         function refreshMenuBadges() {
             if (!userData || !userData.username) return Promise.resolve();
             // Ciclo 2: poll leve de badge (contagem), sem baixar a lista
-            // inteira de missoes a cada 12 s.
+            // inteira de missoes a cada 12 s. Beta 349: mesmo poll e
+            // mesmo endpoint, agora com as parcelas separadas; um em
+            // voo por conta (resposta velha nao pinta na conta nova).
             const badgeOwner = userData.username;  // Ciclo 7
-            const badgeGeneration = sessionGeneration;
-            return fetch(`/missions?badge=1&username=${encodeURIComponent(badgeOwner)}`, { cache: 'no-store' })
-                .then(async response => {
-                    const data = await response.json();
-                    if (!response.ok) throw new Error(data.error || 'badge');
-                    if (!sessionStillCurrent(badgeOwner, badgeGeneration)) return;
-                    updateMenuBadges(null, data.claimable);
-                })
-                .catch(() => {});
+            if (badgeFetchInFlight && badgeFetchOwner === badgeOwner) {
+                return badgeFetchInFlight;
+            }
+            const previous = badgeFetchInFlight;
+            const start = () => {
+                if (!userData || userData.username !== badgeOwner) return Promise.resolve();
+                const badgeGeneration = sessionGeneration;
+                badgeFetchOwner = badgeOwner;
+                badgeFetchInFlight = fetch(`/missions?badge=1&username=${encodeURIComponent(badgeOwner)}`, { cache: 'no-store' })
+                    .then(async response => {
+                        const data = await response.json();
+                        if (!response.ok) throw new Error(data.error || 'badge');
+                        if (!sessionStillCurrent(badgeOwner, badgeGeneration)) return;
+                        if (data && data.missions != null) {
+                            updateMenuBadges(null, safeNum(data.claimable), data);
+                        } else {
+                            // Servidor antigo so manda claimable.
+                            updateMenuBadges(null, safeNum(data && data.claimable),
+                                { missions: safeNum(data && data.claimable), daily: 0 });
+                        }
+                        // Titulo novo com a aba Titulos ja aberta: visto
+                        // na hora, sem acender sobre a tela do jogador.
+                        if (badgeState.seals_unseen > 0 && achievementsLoadedOnce &&
+                            achievementsTab === 'titles' &&
+                            !document.getElementById('achievements-area').classList.contains('hidden')) {
+                            markTitlesSeen();
+                        }
+                    })
+                    .catch(() => {})
+                    .finally(() => {
+                        if (badgeFetchOwner === badgeOwner) {
+                            badgeFetchInFlight = null;
+                            badgeFetchOwner = '';
+                        }
+                    });
+                return badgeFetchInFlight;
+            };
+            return previous ? previous.catch(() => {}).then(start) : start();
         }
 
         function loadAchievementsArea() {
@@ -10173,18 +10295,20 @@ let clockExpiredShown = false;
                     achievementsLoadedOnce = true;
                     achievements = achievementsData.seals;
                     if (document.getElementById('achievements-area').classList.contains('hidden')) {
-                        // Ciclo 8: badge de conquistas atualiza em
-                        // segundo plano (diploma do dreno acende sem
-                        // abrir a area), sem zerar o de missoes.
+                        // Ciclo 8: badge atualiza em segundo plano sem
+                        // zerar o de missoes (contagens do servidor).
                         if (Number.isFinite(lastMissionsClaimable)) {
-                            updateMenuBadges(null, lastMissionsClaimable);
+                            paintBadges();
                         } else {
                             refreshMenuBadges();
                         }
                         return;
                     }
                     renderAchievementsArea();
-                    markAchievementsSeen();
+                    // Beta 349: so a aba Titulos marca titulo visto;
+                    // abrir em Diplomas/Vitrine nao apaga o badge.
+                    if (achievementsTab === 'titles') markTitlesSeen(true);
+                    else paintBadges();
                 })
                 .catch(() => {
                     if (!sessionStillCurrent(owner, generation)) return;
@@ -10379,11 +10503,11 @@ let clockExpiredShown = false;
                     document.getElementById('missions-daily-title').textContent = dailyText.daily;
                     const mainMissions = sortMissionsForDisplay(missions);
                     list.innerHTML = mainMissions.map(missionRow).join('')
-                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta348', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
+                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta349', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
                     const doneList = document.getElementById('missions-done-list');
                     const doneMissions = missions.filter(mission => mission && mission.claimed);
                     doneList.innerHTML = doneMissions.map(missionRow).join('')
-                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta348', dailyText.emptyDone, '', '', true, true);
+                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta349', dailyText.emptyDone, '', '', true, true);
                     const dailyList = document.getElementById('missions-daily-list');
                     const dailyMissions = safeArray(data && data.daily && data.daily.missions).slice().sort((a,b)=>((b.completed&&!b.claimed)?1:0)-((a.completed&&!a.claimed)?1:0)); // Beta 347: diaria pronta primeiro
                     dailyList.innerHTML = dailyMissions.map(mission => {
@@ -10396,7 +10520,7 @@ let clockExpiredShown = false;
                             claimed: !!mission.claimed,
                             claimOnclick: `claimDailyMission('${escapeHtml(mission.key)}', this)`
                         });
-                    }).join('') || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta348', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
+                    }).join('') || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta349', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
                     setMissionSectionCount('missions-daily-count', dailyMissions.length);
                     setMissionSectionCount('missions-main-count', mainMissions.length);
                     setMissionSectionCount('missions-done-count', doneMissions.length);
@@ -10411,12 +10535,21 @@ let clockExpiredShown = false;
                             doneSection.classList.contains('is-open')));
                     }
                     updateClaimAllButton(missions, data.claim_all_summary);  // Ciclo 7: classicas+diarias+diplomas
-                    // Beta 345 (juiz): badge do menu = numero do Coletar
-                    // tudo (resumo do servidor). Antes contava so as
-                    // classicas aqui e mostrava 3 com Resgatar tudo (5).
+                    // Beta 349: badge Missoes = classicas+diarias
+                    // prontas; diploma sai daqui e acende em
+                    // Conquistas/aba Diplomas (claimable do Coletar
+                    // tudo segue somando os tres).
+                    const classicReady = missions
+                        .filter(mission => mission.completed && !mission.claimed).length;
+                    const dailyReady = dailyMissions
+                        .filter(mission => mission.completed && !mission.claimed).length;
+                    const summaryCount = data.claim_all_summary && typeof data.claim_all_summary === 'object'
+                        ? safeNum(data.claim_all_summary.count) : null;
                     updateMenuBadges(missions,
-                        data.claim_all_summary && typeof data.claim_all_summary === 'object'
-                            ? safeNum(data.claim_all_summary.count) : undefined);
+                        summaryCount === null ? undefined : summaryCount,
+                        { missions: classicReady, daily: dailyReady,
+                          ...(summaryCount === null ? {}
+                              : { diplomas: Math.max(0, summaryCount - classicReady - dailyReady) }) });
                 })
                 .catch(error => {
                     if (!sessionStillCurrent(missionsOwner, missionsGeneration)) return;
@@ -10738,7 +10871,7 @@ let clockExpiredShown = false;
             return '<span class="rounded-2xl bg-violet-700 px-3 py-2 text-sm font-black text-white">Xeque-mate!</span>';
         }
         function pentaBadgeHtml(price) {
-            return `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta348" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
+            return `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta349" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
         }
 
         const SHOP_PACKS_FALLBACK = [
@@ -11092,7 +11225,7 @@ let clockExpiredShown = false;
                         `<button type="button" onclick="openPlayerProfile('${inlineArg(r.username)}')" class="flex min-h-[44px] items-center justify-between gap-2 rounded-lg border border-slate-700 px-3 py-2 text-left text-sm"${bannerRowStyle(r.active_banner)}>
                             <span class="font-bold text-slate-100">#${safeNum(r.rank)} ${escapeHtml(r.display_name || r.username)}</span>
                             <span class="font-mono text-amber-300">${safeNum(r.rating)} Elo</span></button>`).join('')
-                        : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta348', 'Nenhum jogador com esse nick.', '', '', true);
+                        : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta349', 'Nenhum jogador com esse nick.', '', '', true);
                 })
                 .catch(() => {
                     box.innerHTML = `<p class="text-xs text-red-300">${escapeHtml(localizeStaticPhrase('Erro de conexão. Tente novamente.'))}</p>`;
@@ -11238,7 +11371,7 @@ let clockExpiredShown = false;
                     }).join('');
                     // Beta 121: assinatura do markup — poll de 15 s sem mudança
                     // não recria os botões nem rouba o foco de quem navega.
-                    const finalOnlineMarkup = onlineRankingMarkup || emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta348', 'Nenhum jogador na classificação ainda.', 'Jogar uma partida', "showLobbyArea('play', true)", false);
+                    const finalOnlineMarkup = onlineRankingMarkup || emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta349', 'Nenhum jogador na classificação ainda.', 'Jogar uma partida', "showLobbyArea('play', true)", false);
                     onlineRankCache[onlineMode] = finalOnlineMarkup;
                     onlineRankCacheOwner[onlineMode] = username;
                     if (!modeIsCurrent) return;
@@ -13692,6 +13825,9 @@ let clockExpiredShown = false;
             const gameOverKey = `${currentGameId}:${winner}`;
             if (gameOverKey === lastGameOverKey) return;
             lastGameOverKey = gameOverKey;
+            // Beta 349: titulo/missao/diploma da partida acende sem
+            // esperar o poll (1 request no fim, nao poll novo).
+            refreshMenuBadges();
             refreshCalibrationState();
             hideClockExpiredState();
             document.getElementById('draw-offer-bar').classList.add('hidden');
@@ -16178,7 +16314,7 @@ let clockExpiredShown = false;
                 .then(data => {
                     if (seq !== clubsListSeq) return;  // Beta 87 (E4)
                     if (!data || !data.success || !Array.isArray(data.clubs) || !data.clubs.length) {  // Beta 115
-                        container.innerHTML = emptyStateHtml('/static/empty/empty_procurando.svg?v=beta348', 'Nenhum clube encontrado. Seja o primeiro a fundar um!', 'Recomendados', "loadClubs('', 'recommended')", false);  // Beta 80
+                        container.innerHTML = emptyStateHtml('/static/empty/empty_procurando.svg?v=beta349', 'Nenhum clube encontrado. Seja o primeiro a fundar um!', 'Recomendados', "loadClubs('', 'recommended')", false);  // Beta 80
                         return;
                     }
                     container.innerHTML = data.clubs.map(c => `
@@ -16466,7 +16602,7 @@ let clockExpiredShown = false;
                     </div>
                 `).join('');
             } else {
-                chContainer.innerHTML = emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta348', 'Nenhum desafio aberto no momento.', '', '', true);  // Ciclo 6: vazio ilustrado
+                chContainer.innerHTML = emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta349', 'Nenhum desafio aberto no momento.', '', '', true);  // Ciclo 6: vazio ilustrado
             }
 
             // Chat
@@ -18000,6 +18136,7 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
             if (typeof renderAccountSessions === 'function') renderAccountSessions();
             // Beta 113 (300#273): barra inferior/sheet Mais releem o idioma.
             if (window.CapybaraBeta && CapybaraBeta.refreshNavLabels) CapybaraBeta.refreshNavLabels();
+            paintBadges();  // Beta 349: aria dos badges no idioma novo
             // Beta 348: rotulo das capturadas acompanha o idioma.
             if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
             try {

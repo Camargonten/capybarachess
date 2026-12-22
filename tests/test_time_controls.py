@@ -255,8 +255,8 @@ def has_seal(seal):
 
 for number in (1, 2, 3):
     if number == 3:
-        # Beta 289 final (500#127): selo conta no maximo 2 vitorias/dia;
-        # as duas primeiras passam a ser de ontem.
+        # Beta 349: sem teto diario; as duas primeiras de ontem
+        # contam igual as de hoje.
         with get_db() as conn:
             conn.execute("UPDATE games SET updated_at = datetime('now', '-1 day') WHERE bot_seal = 'P'")
     result = mate_the_bot(2)

@@ -531,10 +531,16 @@
     logout: svgIcon('<path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M15 8l4 4-4 4M19 12H9"/>'),
     config: svgIcon('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/>')
   };
-  function navButton(kind, target, label, wide) {
+  function navButton(kind, target, label, wide, badgeId) {
+    // Beta 349: badge vermelho absoluto (classe .menu-badge do
+    // template) no item da folha Mais; relative inline p/ nao
+    // empurrar layout nem mexer no CSS contado pelos testes.
     return '<button type="button"' + (wide ? ' class="beta-more-wide"' : '') +
+      (badgeId ? ' style="position:relative"' : '') +
       ' data-beta-' + kind + '="' + target + '"><span class="beta-nav-icon" aria-hidden="true">' +
-      NAV_ICONS[target] + '</span>' + label + '</button>';
+      NAV_ICONS[target] + '</span>' + label +
+      (badgeId ? '<span id="' + badgeId + '" class="menu-badge hidden" aria-hidden="true">0</span>' : '') +
+      '</button>';
   }
 
   /* Rótulos da navegação em cada língua: o botão diz a função sem esforço. */
@@ -571,7 +577,7 @@
       navButton('nav', 'studies', navLabels().studies) +
       navButton('nav', 'shop', navLabels().shop) +
       navButton('nav', 'friends', navLabels().friends) +
-      '<button type="button" data-beta-nav="more" aria-haspopup="dialog" aria-expanded="false" aria-controls="beta-more-card"><span class="beta-nav-icon" aria-hidden="true">' + NAV_ICONS.more + '</span>' + navLabels().more + '</button>' +
+      '<button type="button" data-beta-nav="more" style="position:relative" aria-haspopup="dialog" aria-expanded="false" aria-controls="beta-more-card"><span class="beta-nav-icon" aria-hidden="true">' + NAV_ICONS.more + '</span>' + navLabels().more + '<span id="beta-more-badge" class="menu-badge hidden" aria-hidden="true">0</span></button>' +
       '</div>';
     document.body.appendChild(nav);
 
@@ -582,8 +588,8 @@
       '<h3>Capybara Chess Beta</h3><div class="beta-more-grid">' +
       navButton('more', 'ranks', navLabels().ranks) +
       navButton('more', 'clubs', navLabels().clubs) +
-      navButton('more', 'missions', navLabels().missions) +
-      navButton('more', 'achievements', navLabels().achievements) +
+      navButton('more', 'missions', navLabels().missions, false, 'beta-more-missions-badge') +
+      navButton('more', 'achievements', navLabels().achievements, false, 'beta-more-achievements-badge') +
       navButton('more', 'guide', navLabels().guide) +
       navButton('more', 'access', navLabels().access) +
       navButton('more', 'support', navLabels().support) +
@@ -777,7 +783,7 @@
     el.id = 'capybara-guide';
     el.setAttribute('role', 'status');
     el.setAttribute('data-guide-bot', '10');  // Beta 346: guia = Camargo, bot 10
-    el.innerHTML = '<img src="/static/camargo-bust.svg?v=beta348" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"><strong class="capybara-guide-name">Camargo</strong><span class="capybara-guide-text"></span></div>';
+    el.innerHTML = '<img src="/static/camargo-bust.svg?v=beta349" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"><strong class="capybara-guide-name">Camargo</strong><span class="capybara-guide-text"></span></div>';
     el.addEventListener('click', hide);
     document.body.appendChild(el);
     return el;
