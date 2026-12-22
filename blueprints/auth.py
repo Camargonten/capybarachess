@@ -21,7 +21,7 @@ from core.config import APP_NAME, APP_VERSION, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_S
 from core.auth_sessions import end_session_response as _end_session_response, establish_authenticated_session, list_user_sessions, next_auth_version, remember_cookie_from_request, revoke_remember_token, revoke_remember_token_and_predecessors, revoke_rotated_predecessors, revoke_session_family, revoke_user_session, revoke_user_sessions  # Beta 121: next_auth_version saneado; Beta 142 (500#23): familia
 from core.security import DUMMY_PASSWORD_HASH, PasswordHashBusy, check_password_limited, confusable_skeleton, username_fold, country_from_accept_language, google_sub_sane, hash_password, is_reserved_name, login_throttle, password_meets_policy, recovery_throttle, rate_limit, validate_username, verify_password  # Beta 99: método de hash pinado; Beta 120: esqueleto confusável; Beta 135: semáforo do scrypt (500#22); Beta 137: is_reserved_name único (300#152)
 from core.sanitize import as_text as _as_text, json_dict as _json_dict, text_field as _text_field  # Beta 95/97: helpers únicos; Beta 98: text_field
-from core.constants import BOT_SEALS, NEW_ACCOUNT_COINS, NEW_ACCOUNT_RATING, mark_new_account_welcome  # Beta 137 (300#153): conta nova numa fonte só
+from core.constants import BOT_SEALS, NAME_EFFECT_ITEMS, NEW_ACCOUNT_COINS, NEW_ACCOUNT_RATING, mark_new_account_welcome  # Beta 137 (300#153): conta nova numa fonte só
 
 # Beta 181 (300#100, parcial): numeros de regra da autenticacao numa
 # fonte so — antes viviam soltos nos decoradores e nas rotas deste
@@ -47,9 +47,6 @@ AUTH_STATE_FLAG_FUTURE_TOLERANCE_SECONDS = 300  # marca/aceite ate 5 min no futu
 AUTH_ACHIEVEMENTS_PAYLOAD_LIMIT = 100  # selos recentes no payload do /auth/me
 AUTH_PAYLOAD_NUMBER_SANE_CAP = 1000000000000000  # |numero| acima disso e corrompido: volta ao padrao
 AUTH_AVATAR_HASH_LENGTH = 16  # caracteres do hash curto do avatar (so igualdade)
-AUTH_BGM_MIN = 1  # musica de fundo: opcoes 1..4 no payload
-AUTH_BGM_MAX = 4  # idem (teto da faixa)
-AUTH_BGM_DEFAULT = 1  # padrao quando o gravado e ilegivel/ausente
 AUTH_RECOVERY_RETRY_FALLBACK_SECONDS = 60  # Ciclo 4: Retry-After se o throttle da recuperacao nao souber
 RECOVERY_FRESH_WINDOW_SECONDS = 600  # Ciclo 6: janela do Google fresco p/ gerar/revogar codigo (mesmo 600 de sempre, agora nomeado e exposto no contrato)
 
@@ -285,7 +282,7 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
     with get_db() as conn:
         user = conn.execute("""
                  SELECT id, username, display_name, display_name_changes, bio, coins, rating, inventory, avatar_hash, google_sub, google_email, country_code, country_locked, is_admin,  -- Beta 144 (300#36): calibrated nao era lido (payload devolve True fixo)
-                     active_frame, active_banner, active_piece_skin, calibration_games, colorblind_mode, skip_animation, bgm_choice, confirm_moves, show_seal, show_opponent_piece_skin, recovery_code_created_at, pentacoins
+                     active_frame, active_banner, active_piece_skin, active_name_effect, calibration_games, colorblind_mode, skip_animation, confirm_moves, show_seal, show_opponent_piece_skin, recovery_code_created_at, pentacoins
             FROM users WHERE CAST(username AS TEXT) = ?
         """, (username,)).fetchone()  # Beta 110: username em BLOB não derruba o /auth/me
         # Beta 307: a consulta principal le so o avatar_hash gravado
@@ -452,7 +449,12 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
             "active_piece_skin": _as_text(user['active_piece_skin']),  # Beta 92
             "colorblind_mode": bool(_safe_number(user['colorblind_mode'])),
             "skip_animation": bool(_safe_number(user['skip_animation'])),
-            "bgm_choice": max(AUTH_BGM_MIN, min(AUTH_BGM_MAX, _safe_number(user['bgm_choice'], AUTH_BGM_DEFAULT) or AUTH_BGM_DEFAULT)),  # Beta 87 (C8): texto corrompido saneado
+            # Rodada 350: slot de nome equipado (allowlist + posse;
+            # valor legado/corrompido ou sem posse nao vaza).
+            "active_name_effect": (_as_text(user['active_name_effect'])
+                if _as_text(user['active_name_effect']) in NAME_EFFECT_ITEMS
+                and _as_text(user['active_name_effect']) in _inventory
+                else ''),
             "confirm_moves": bool(_safe_number(user['confirm_moves'])),
             "show_seal": bool(_safe_number(user['show_seal'])),
             # Ciclo 2: NULL legado = ligado (so 0 explicito desliga)

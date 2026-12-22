@@ -1,11 +1,11 @@
-"""Beta 296: busca de amigos, boot resiliente, musica premium.
+"""Beta 296: busca de amigos, boot resiliente (musica removida na rodada 350).
 
 1. Busca acha por username e display, caixa diferente, espacos,
    trecho do meio; bloqueador nao aparece; inexistente vazio.
 2. Boot: segundo init_db com coluna ja existente e statement
    quebrado isolado nao derrubam (503 da 295/rollback 294).
-3. Itens music_match_penta (6P) e playlist_penta (10P): compra
-   no servidor, saldo insuficiente recusa, player local sem upload.
+3. Rodada 350: music_match_penta/playlist_penta fora do catalogo,
+   compra recusada sem debitar, sem player/BGM no front.
 """
 import os
 import sys
@@ -81,31 +81,31 @@ with get_db() as conn:
     cur.execute("SELECT username FROM users WHERE username = 'buscador296'")
     check(cur.fetchone() is not None, 'statement seguinte funciona apos erro')
 
-# Musica premium.
-check(PENTACOIN_ITEMS.get('music_match_penta') == 6, 'music_match_penta = 6P')
-check(PENTACOIN_ITEMS.get('playlist_penta') == 10, 'playlist_penta = 10P')
-limiter._requests.clear()
-r = a.post('/purchase', json={'item': 'playlist_penta'})
-check(r.status_code == 400, 'sem pentacoin: compra recusada')
+# Musica/playlist removidas (rodada 350).
+check('music_match_penta' not in PENTACOIN_ITEMS
+      and 'playlist_penta' not in PENTACOIN_ITEMS,
+      'itens de musica fora do catalogo pentacoin')
 with get_db() as conn:
     conn.execute("UPDATE users SET pentacoins = 20 WHERE username = 'buscador296'")
 for item in ('music_match_penta', 'playlist_penta'):
     limiter._requests.clear()
     r = a.post('/purchase', json={'item': item})
-    check(r.status_code == 200, f'compra {item} ok')
+    check(r.status_code == 400, f'compra {item} recusada')
 with get_db() as conn:
     row = conn.execute("SELECT pentacoins, inventory FROM users WHERE username = 'buscador296'").fetchone()
-check(row['pentacoins'] == 4, 'saldo 20-6-10=4')
-check('music_match_penta' in row['inventory'] and 'playlist_penta' in row['inventory'],
-      'inventario com os dois itens')
+check(row['pentacoins'] == 20, 'saldo intacto apos recusas')
+check('music_match_penta' not in row['inventory']
+      and 'playlist_penta' not in row['inventory'],
+      'inventario sem os itens removidos')
 
 html = open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                          'templates', 'index.html', 'index.html'), encoding='utf-8').read()
-check('accept="audio/*"' in html and 'URL.createObjectURL' in html,
-      'playlist: seletor de audio local via object URL')
-check('musicAllowedNow()' in html and "ownsPremium('music_match_penta')" in html,
-      'trilha na partida so com desbloqueio')
-check('mediaSession' in html, 'Media Session API quando disponivel')
+check('accept="audio/*"' not in html and 'musicAllowedNow' not in html
+      and 'playlist-box' not in html and 'toggle-music' not in html,
+      'front sem playlist/BGM')
+check('function sfxMove' in html and 'function sfxCapture' in html
+      and 'function sfxCheck' in html and 'id="toggle-sound"' in html,
+      'sons do jogo intactos')
 
 print(f'\n{len(errors)} FALHA(S)' if errors else '\nTODOS OK')
 sys.exit(1 if errors else 0)

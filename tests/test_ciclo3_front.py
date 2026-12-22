@@ -38,7 +38,7 @@ class Ciclo3FrontTest(unittest.TestCase):
 
     def test_preferencias_sem_username_e_com_aviso(self):
         self.assertNotIn("postProfileSettings({ username:", HTML)
-        for field in ("bgm_choice", "colorblind_mode", "skip_animation",
+        for field in ("colorblind_mode", "skip_animation",
                       "confirm_moves"):
             self.assertIn(f"postProfileSettings({{ {field}", HTML)
         body = function_body("postProfileSettings")
@@ -103,9 +103,11 @@ class Ciclo3FrontTest(unittest.TestCase):
 
     def test_restaurar_preferencias_completo(self):
         body = function_body("resetLocalPreferences")
-        for chave in ("capybara-music-volume", "capybara-animations",
-                      "capybara-playlist-names"):
+        for chave in ("capybara-animations",):
             self.assertIn(chave, body)
+        # Rodada 350: chaves de musica limpas no boot, nao no restaurar.
+        self.assertNotIn("capybara-music", body)
+        self.assertIn("capybara-playlist-names", HTML)
 
     def test_acessibilidade_foco_aria(self):
         self.assertIn('id="notifications-panel" role="dialog" tabindex="-1"', HTML)

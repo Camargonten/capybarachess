@@ -610,9 +610,9 @@ check(len(data_nomes) >= 50 and all(
 check(tpl.count('escapeHtml(') > 200,
       'escapeHtml presente (%d usos)' % tpl.count('escapeHtml('))
 ids_lista = re.findall(r' id="([^"]+)"', tpl)
-check(len(ids_lista) == 603  # Ciclo 13: +club-utilities-wrap  # Beta 298: faixa do link  # Beta 296: +playlist
+check(len(ids_lista) == 611  # Ciclo 13: +club-utilities-wrap  # Beta 298: faixa do link  # Beta 296: +playlist
       and len(ids_lista) == len(set(ids_lista)),
-      '603 IDs no index.html (Beta 345: +6 redesign; Ciclo 13: +1 painel adiado; Ciclo 6: +5 guerra/Google), sem duplicar (achou %d)'
+      '611 IDs no index.html (rodada 350: -8 musica/playlist; (Beta 345: +6 redesign; Ciclo 13: +1 painel adiado; Ciclo 6: +5 guerra/Google), sem duplicar (achou %d)'
       % len(ids_lista))
 
 print()

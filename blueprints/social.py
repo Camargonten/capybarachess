@@ -22,11 +22,15 @@ from core.db import begin_scoped_transaction, get_db, sql_placeholders, cleanup_
 from blueprints.auth import is_user_admin  # Beta 146 (500#258): fila de denuncias so p/ admin
 from core.audit import record_security_event  # Beta 346: exclusao de clube auditada fora do clube
 from core.engine import categorize_time_control
-from core.constants import BOT_SEALS, CLASSIC_MODES, CLAN_BADGES, SHOP_ITEMS, DEFAULT_TIME_CONTROL, TIME_CONTROLS, parse_time_control, canonical_time_control, is_preset_time_control  # Beta 292
+from core.constants import BOT_SEALS, CLASSIC_MODES, CLAN_BADGES, NAME_EFFECT_ITEMS, SHOP_ITEMS, DEFAULT_TIME_CONTROL, TIME_CONTROLS, parse_time_control, canonical_time_control, is_preset_time_control  # Beta 292
 from core.security import PASSWORD_HASH_METHOD, verify_password, club_join_failures, confusable_skeleton, username_fold, name_has_unsafe_chars, is_reserved_name, message_has_unsafe_chars as _message_has_unsafe_chars, rate_limit, parse_bounded_integer, google_account_is_linked, google_sub_sane  # Beta 99: hash pinado; Beta 120: esqueleto confusável; Beta 134: lockout de entrada em clube
 from core.sanitize import safe_int as _safe_int, as_text as _as_text, text_field as _text_field, json_dict as _json_dict, gift_refund_amount as _gift_refund_amount, gift_paid_with_pentacoins as _gift_paid_penta  # Beta 95: helpers únicos (antes copiados em 6 módulos)
 from core.identity import player_identities, display_name_of, banner_of, frame_of  # Beta 294: nome/capa/moldura atuais
 from core.pentacoin import DUAL_PRICE_ITEM_NAMES, PENTACOIN_ITEMS, is_reserved_sticker_text, parse_sticker_token, resolve_sticker  # Beta 294; Ciclo 2 adesivos; Ciclo 5 nome dual
+from core.utilities import (  # Rodada 350 frente extra
+    NON_INVENTORY_ITEMS, PROFILE_BG_CHOICES, UTILITY_NAMES,
+    can_grant, charges_of, consume_charge, grant_utility,
+    restore_charge, utility_active)
 
 social_bp = Blueprint('social', __name__)
 
@@ -44,11 +48,16 @@ _CLUB_JOIN_FAILURE_WINDOW = 15 * 60
 # novo nasce zerado); este balde conta TODAS as falhas de codigo do
 # IP: 20 em 15 min travam novas tentativas, e acerto NAO zera.
 _CLUB_CODE_IP_MAX_FAILURES = 20
-# Beta 140 (500#266): tetos de participacao/fundacao de clubes.
-# Quem ja passa do teto (legado) mantem os clubes (grandfather);
-# so entrada/fundacao nova e barrada.
-CLUB_MAX_PARTICIPATIONS = 20
+# Rodada 350 (pedido do Gabriel 2026-12-22): cla UNICO. Quem ja
+# esta num clube nao entra em outro nem funda outro, por nenhum
+# caminho (direto, senha, codigo/link, convite, pedido aprovado).
+# Legado em varios clubes mantem todos (grandfather, transicao em
+# core/db.py); so entrada/fundacao nova e barrada ate sair de
+# todos menos um. Fundados historicos seguem com teto proprio.
+CLUB_MAX_PARTICIPATIONS = 1
 CLUB_MAX_FOUNDED = 5
+CLUB_SINGLE_MESSAGE = ("Você já está em um clube. Saia do clube "
+                       "atual para entrar em outro.")
 # Beta 140 (500#295/#296): tetos diarios de XP via cofre, por clube.
 CLUB_DONATE_XP_DAILY_CAP = 500
 CLUB_XP_UPGRADES_PER_DAY = 3
@@ -1044,6 +1053,16 @@ def _refund_gift_to_sender(conn, gift, sender=None) -> int:
         "WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
         (refunded, refunded, _as_text(sender) if sender is not None
          else _as_text(gift['sender'])))
+    # Volta 1 da 350: presente de camarcoins com fee=0 só nasce
+    # usando o Vale Presente sem Taxa (send_gift; o próprio vale e
+    # presente pentacoin pagam taxa normal). Se o presente não foi
+    # aceito — recusa, cancelamento, expiração, duplicata, bloqueio,
+    # todos passam por aqui com a transição já reivindicada — o
+    # benefício nunca se realizou e a carga volta ao remetente.
+    # Não cunha nada: a taxa de 50 nunca foi cobrada nem estornada.
+    if (not _penta and _safe_int(gift['fee'], -1) == 0
+            and _as_text(gift['item_id']) != 'util_gift_fee_voucher'):
+        restore_charge(conn, sender_name, 'util_gift_fee_voucher')
     return refunded
 
 
@@ -1683,7 +1702,9 @@ def player_profile(username):
         _player_cols = ('id, username, display_name' if _light else
                         f"id, username, display_name, bio, rating, "
                         f"{_avatar_col}, country_code, active_banner, "
-                        f"active_frame, inventory{_online_col}")
+                        f"active_frame, active_name_effect, inventory, "
+                        f"util_status_text, util_title_text, "
+                        f"util_profile_bg{_online_col}")
         player = conn.execute(
             # Beta 116 (S12): CAST casa username gravado em BLOB (era 404).
             f"SELECT {_player_cols} FROM users WHERE CAST(username AS TEXT) = ?",
@@ -1751,6 +1772,18 @@ def player_profile(username):
                   not presence_invisible_value(
                       player['presence_invisible'])
                   and bool(_safe_int(player['_online_present'])))
+        # Rodada 350: status so aparece com validade vigente;
+        # titulo/fundo so com a posse no inventario.
+        _util_status = (_as_text(player['util_status_text'])
+                        if not _light and utility_active(
+                            conn, username, 'util_status_30d') else '')
+        _util_inv = _as_text(player['inventory']) if not _light else ''
+        _util_title = (_as_text(player['util_title_text'])
+                       if '"util_title_custom"' in _util_inv else '')
+        _util_bg = (_as_text(player['util_profile_bg'])
+                    if '"util_profile_bg"' in _util_inv
+                    and _as_text(player['util_profile_bg'])
+                    in PROFILE_BG_CHOICES else '')
         # Ciclo 13 (payload): vitrine na mesma conexao (antes um
         # segundo get_db); modal limita a 4 no SQL.
         showcase = [] if _light else [r[0] for r in conn.execute(
@@ -1807,6 +1840,12 @@ def player_profile(username):
 
     if _history_only:
         return jsonify({"success": True, "history": history})
+    # Rodada 350: efeito de nome equipado (allowlist + posse, sem
+    # expor inventario); name_effect booleano derivado p/ compat.
+    _active_name = _as_text(player['active_name_effect'])
+    if (_active_name not in NAME_EFFECT_ITEMS
+            or f'"{_active_name}"' not in _as_text(player['inventory'])):
+        _active_name = ''
     # Beta 157 (300#149): perfil aceita o mapa das listas e tambem o
     # ?avatar_hash= unico do /auth/me; sem nenhum dos dois, payload
     # identico ao de antes. Vitrine lida acima (Ciclo 13).
@@ -1817,14 +1856,18 @@ def player_profile(username):
         "username": _as_text(player['username']),  # Beta 93
         "display_name": _as_text(player['display_name']) or _as_text(player['username']),  # Beta 93
         "bio": _as_text(player['bio']),  # Beta 93: BLOB derrubava o perfil com 500
+        "status_text": _util_status,
+        "title_text": _util_title,
+        "profile_bg": _util_bg,
         "rating": _safe_int(player['rating'], 400),  # Beta 86: rating saneado no payload
         "country_code": _as_text(player['country_code']),  # Beta 93
         **avatar_fields,  # Beta 93/157 (300#149); Beta 306: hash gravado/fase 2 resolvidos acima
         "active_banner": _as_text(player['active_banner']),  # Beta 93
         "active_frame": _as_text(player['active_frame']),  # Beta 93
-        # Beta 295: nome brilhante/aura premium no perfil publico
-        # (posse no inventario; sem expor o inventario inteiro).
-        "name_effect": '"name_effect_penta"' in _as_text(player['inventory']),
+        # Rodada 350: nome equipado no perfil publico (id do slot);
+        # name_effect segue como booleano do brilho equipado.
+        "active_name_effect": _active_name,
+        "name_effect": _active_name == 'name_effect_penta',
         "aura": '"aura_penta"' in _as_text(player['inventory']),
         "online": online,
         "stats": {
@@ -2529,6 +2572,12 @@ def send_gift():
         recipient_inventory = {i for i in _safe_json_list(recipient_row['inventory']) if isinstance(i, str)}
         if item_id in recipient_inventory:
             return jsonify({"error": "Seu amigo já possui este item."}), 409
+        # Rodada 350: consumivel/temporario presenteia carga/
+        # validade; destinatario no teto recusa ANTES de debitar
+        # (presente nao vira moeda travada nem efeito duplicado).
+        if item_id in NON_INVENTORY_ITEMS and not can_grant(
+                conn, recipient, item_id):
+            return jsonify({"error": "Seu amigo já tem o máximo deste item."}), 409
         # Beta 121: 1 pendente por (remetente, destinatário, item) e
         # teto de pendentes por remetente (20) e por destinatário (50,
         # o tamanho da caixa em /notifications) — sem isso, repetir o
@@ -2562,6 +2611,16 @@ def send_gift():
         # Beta 121: moeda inicial de conta nova não presenteia nas
         # primeiras 24 h (farm de alts); a guarda do débito abaixo
         # repete a conta no SQL.
+        # Rodada 350: vale presente sem taxa cobre a taxa de 50
+        # camarcoins (presente pentacoin e o proprio vale pagam a
+        # taxa normal). So espia a carga aqui; consome depois do
+        # debito confirmado, na mesma transacao.
+        _use_fee_voucher = (
+            not _penta and item_id != 'util_gift_fee_voucher'
+            and charges_of(conn, sender, 'util_gift_fee_voucher') > 0)
+        if _use_fee_voucher:
+            fee = 0
+            total = item_price
         locked = 0 if _penta else _welcome_coins_locked(conn, sender)
         _balance = _safe_int(sender_row['pentacoins'] if _penta else sender_row['coins'], 0)
         if _balance < total + locked:
@@ -2586,6 +2645,10 @@ def send_gift():
         if debit.rowcount != 1:
             conn.rollback()
             return jsonify({"error": "Saldo insuficiente para o item e a taxa de emissão."}), 400
+        if _use_fee_voucher and not consume_charge(
+                conn, sender, 'util_gift_fee_voucher'):
+            conn.rollback()
+            return jsonify({"error": "Saldo insuficiente para o item e a taxa de emissão."}), 400
         # Beta 134 (500#249): id do presente na resposta, para o
         # remetente poder cancelar (POST /gifts/cancel) sem depender
         # da caixa de notificacoes do destinatario.
@@ -2607,7 +2670,7 @@ def send_gift():
                     # resposta — front confirma moeda+total+nome sem
                     # derivar do id; item_name null = nome local da tela.
                     "item_id": item_id,
-                    "item_name": DUAL_PRICE_ITEM_NAMES.get(item_id),
+                    "item_name": DUAL_PRICE_ITEM_NAMES.get(item_id) or UTILITY_NAMES.get(item_id),
                     "item_price": item_price, "fee": fee})
 
 def _refund_duplicate_gifts(conn, recipient, item_id, exclude_id):
@@ -2728,6 +2791,12 @@ def respond_gift():
         # mesmo caminho do já-possui, ANTES de reivindicar como aceito.
         is_coin_gift = item_id in ('__camarcoins__', '__pentacoins__')
         is_valid_gift_item = is_coin_gift or (item_id in SHOP_ITEMS) or (item_id in PENTACOIN_ITEMS)
+        # Rodada 350: destinatario encheu o teto entre envio e
+        # aceite: presente FICA pendente (remetente pode cancelar
+        # com estorno), sem reivindicar nem duplicar efeito.
+        if (is_valid_gift_item and item_id in NON_INVENTORY_ITEMS
+                and not can_grant(conn, recipient, item_id)):
+            return jsonify({"error": "Você já tem o máximo deste item. Use o que tem e aceite depois."}), 409
         if not is_valid_gift_item or (not is_coin_gift and item_id in inventory):
             # Beta 59: idem — estorno só com a reivindicação confirmada.
             claimed_owned = conn.execute("""
@@ -2780,6 +2849,21 @@ def respond_gift():
                 "sender": gift['sender'],
                 "sender_display_name": sender_display_name,
             })
+        if item_id in NON_INVENTORY_ITEMS:
+            # Rodada 350: concede carga/validade; duplicatas
+            # pendentes NAO sao estornadas (podem empilhar ate o
+            # teto, conferido em cada aceite).
+            if not grant_utility(conn, recipient, item_id):
+                conn.rollback()
+                return jsonify({"error": "Você já tem o máximo deste item. Use o que tem e aceite depois."}), 409
+            sender_display_name = display_name_of(
+                player_identities(conn, [gift['sender']]), gift['sender'])
+            return jsonify({
+                "success": True, "status": "accepted",
+                "item_id": item_id,
+                "sender": _as_text(gift['sender']),
+                "sender_display_name": sender_display_name,
+                "message": _as_text(gift['message'])})
         raw_inventory = user['inventory']
         applied_inv = False
         # Beta 81: 10 tentativas guardadas (eram 3) antes do último recurso
@@ -3786,7 +3870,8 @@ def clubs_create():
             "FROM club_members WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
             (username,)).fetchone()['n']
         if _safe_int(_parts) >= CLUB_MAX_PARTICIPATIONS:
-            return jsonify({"error": "Você já participa do limite de 20 clubes. Saia de um clube para entrar em outro."}), 409
+            return jsonify({"error": CLUB_SINGLE_MESSAGE,
+                            "error_code": "club_single"}), 409
         # LOWER() do SQLite só dobra ASCII ('Clube É' e 'CLUBE É' ou a
         # forma decomposta coexistiam); NFC+casefold em Python, como no
         # cadastro/perfil. Já dentro do BEGIN IMMEDIATE, sem corrida.
@@ -3957,7 +4042,14 @@ def _club_members_window(conn, club_id, members_limit,
         SELECT cm.username, cm.role, cm.nickname, cm.title, u.id,
                COALESCE(u.rating, {CLUB_RATING_FALLBACK}) AS rating,
                {_avatar_col}, u.active_frame,
-               u.display_name, u.active_banner
+               u.display_name, u.active_banner,
+               (SELECT MAX(CAST(su.expires_at AS REAL))
+                FROM shop_utilities su
+                WHERE CAST(su.username AS TEXT) =
+                      CAST(cm.username AS TEXT)
+                  AND CAST(su.item_id AS TEXT) =
+                      'util_club_highlight_30d')
+               AS util_highlight_expires
         FROM club_members cm
         JOIN users u ON CAST(cm.username AS TEXT) = CAST(u.username AS TEXT)
         WHERE cm.club_id = ?
@@ -3998,7 +4090,11 @@ def _club_members_window(conn, club_id, members_limit,
             "nickname": _as_text(r['nickname']),
             "title": _as_text(r['title']),
             **_fields,
-            "active_frame": _as_text(r['active_frame'])
+            "active_frame": _as_text(r['active_frame']),
+            # Rodada 350: destaque temporario vigente na lista.
+            "club_highlight": bool(
+                isinstance(r['util_highlight_expires'], (int, float))
+                and r['util_highlight_expires'] > time.time())
         })
     _fill_pending_avatars(conn, member_list, _pending_avatar,
                           known_hashes)  # Beta 306
@@ -8640,17 +8736,19 @@ def _club_can_join(conn, club, username, allow_closed=False):  # Beta 129 (500#2
     min_rating = _safe_int(club['min_rating'], 0)  # Beta 80
     if _safe_int(user['rating'], CLUB_RATING_FALLBACK) < min_rating:
         return jsonify({"error": f"Rating mínimo de {min_rating} necessário."}), 403
-    # Beta 140 (500#266): teto de participacoes neste gargalo cobre
-    # join direto, codigo, convite aceito e pedido aprovado. Conta
-    # clubes DISTINTOS (linha gemea TEXT/BLOB do mesmo clube nao
-    # conta duas vezes); quem ja passa do teto mantem os clubes e
-    # so nao entra em outro (grandfather, ja-membro saiu acima).
+    # Rodada 350: cla unico neste gargalo cobre join direto,
+    # senha, codigo/link, convite aceito e pedido aprovado (o
+    # pedido nem nasce: clubs_join chama aqui antes). Conta clubes
+    # DISTINTOS (gemea TEXT/BLOB do mesmo clube nao conta duas
+    # vezes); legado em varios mantem os clubes e so nao entra em
+    # outro ate sair de todos menos um (ja-membro saiu acima).
     _participations = conn.execute(
         "SELECT COUNT(DISTINCT CAST(club_id AS TEXT)) AS n "
         "FROM club_members WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
         (username,)).fetchone()['n']
     if _safe_int(_participations) >= CLUB_MAX_PARTICIPATIONS:
-        return jsonify({"error": "Você já participa do limite de 20 clubes. Saia de um clube para entrar em outro."}), 409
+        return jsonify({"error": CLUB_SINGLE_MESSAGE,
+                        "error_code": "club_single"}), 409
     return None
 
 @social_bp.route('/clubs/<int:club_id>/follow', methods=['POST'])
@@ -8722,6 +8820,14 @@ def clubs_invite_user(club_id):
             return jsonify({"error": "Jogador não encontrado."}), 404
         if _club_role(conn, club_id, invitee):
             return jsonify({"error": "Esse jogador já é membro."}), 400
+        # Rodada 350: cla unico tambem no envio do convite (quem ja
+        # esta num clube nao recebe convite acionavel p/ outro).
+        if conn.execute(
+                "SELECT 1 FROM club_members "
+                "WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+                (invitee,)).fetchone():
+            return jsonify({"error": "Esse jogador já está em um clube. Ele precisa sair do clube atual para entrar em outro.",
+                            "error_code": "club_single"}), 409
         if conn.execute("SELECT 1 FROM club_bans WHERE club_id = ? AND CAST(username AS TEXT) = ?",
                         (club_id, invitee)).fetchone():  # Beta 99 (300#108)
             return jsonify({"error": "Esse jogador está banido do clube."}), 403

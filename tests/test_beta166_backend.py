@@ -258,7 +258,7 @@ check(r.status_code == 200 and bot_row is not None
       and bot_row['turn'] == 'w' and bot_row['fen'] == INITIAL_FEN
       and bot_row['history'] == '[]' and bot_row['bot_number'] == 2
       and bot_row['bot_rating'] == 1000 and bot_row['bot_seal'] == 'P'
-      and bot_row['classic_mode'] in ('bullet','blitz','rapid') and bot_row['classic_bot_number'] == 2  # Beta 294: oficial vale Bermuda
+      and bot_row['classic_mode'] in ('bullet','blitz','rapid') and bot_row['classic_bot_number'] == 32  # Volta 1 da 350: oficial 2 = classico 32 canonico
       and bot_row['rated'] == 0 and bot_row['restored'] == 0,
       f'criar contra bot grava a mesma linha de antes ({r.status_code})')
 db.execute("UPDATE games SET status = 'aborted' WHERE id = ?", (body.get('game_id'),))

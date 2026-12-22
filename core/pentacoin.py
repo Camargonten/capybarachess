@@ -47,9 +47,6 @@ PENTACOIN_ITEMS = {
     'aura_penta': 5,            # aura animada no perfil
     'showcase_slot_penta': 8,   # 4º slot da Vitrine
     'stickers_penta': 4,        # adesivos SVG no chat
-    # Beta 296: musica premium (precos na faixa 4-15P)
-    'music_match_penta': 6,     # trilha do jogo durante a partida
-    'playlist_penta': 10,       # playlist de arquivos do aparelho
     # Ciclo 2 (contrato Beta 341): colecao brasileira preco duplo
     # (tambem camarcoins em core/constants.py, razao 90:1). Estar
     # aqui faz o presente do painel ser so do dono/co-dono e o
@@ -63,6 +60,11 @@ PENTACOIN_ITEMS = {
     'frame_junina': 5, 'banner_junina': 6, 'skin_junina': 7,
     # Ciclo 9 (arte): Sakura (810/900/990 camarcoins, a confirmar)
     'frame_sakura': 9, 'banner_sakura': 10, 'skin_sakura': 11,
+    # Rodada 350 (frente extra): utilidades premium
+    # (core/utilities.py), sem pay-to-win.
+    'util_title_custom': 5, 'util_showcase_slot2': 6,
+    'util_country_change': 2, 'util_club_highlight_30d': 3,
+    'util_profile_bg': 4,
 }
 
 # Ciclo 5: nome completo (PT, chave i18n do front) dos itens de
@@ -196,7 +198,8 @@ def grant_admin_premium(conn, username, inventory):
                       if isinstance(i, str)}
         except (TypeError, ValueError):
             stored = set()
-        missing = set(PENTACOIN_ITEMS) - stored
+        from core.utilities import NON_INVENTORY_ITEMS
+        missing = (set(PENTACOIN_ITEMS) - NON_INVENTORY_ITEMS) - stored
         if not missing:
             return sorted(stored)
         raw_text = raw.decode('utf-8', 'replace') if isinstance(raw, bytes) else raw

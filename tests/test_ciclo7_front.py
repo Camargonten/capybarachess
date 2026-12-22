@@ -422,7 +422,6 @@ class Ciclo7AdversarialTest(unittest.TestCase):
           return userData.username === u && sessionGeneration === g; }
         function updateLobbyUI(){} function loadMissions(){}
         function normalizeInventory(v){ return v; }
-        function renderPlaylist(){}
         global.fetch = () => Promise.resolve({ok:true, json: async () => ({
           coins: 1100, count:2, reward:1100, pentacoins:2,
           pentacoins_granted:2, items:[]})});
@@ -502,40 +501,40 @@ class Ciclo7AdversarialTest(unittest.TestCase):
 class Ciclo7ArteTest(unittest.TestCase):
     def test_12_fiacao_c7(self):
         for marker in (
-                "/static/avatars/capivara_king.svg?v=beta349",
-                "capivara_king.svg?v=beta349",
-                "?v=beta349`;  // Ciclo 15: capas refeitas",
-                "/static/camargo-bust.svg?v=beta349",
+                "/static/avatars/capivara_king.svg?v=beta350",
+                "capivara_king.svg?v=beta350",
+                "?v=beta350`;  // Ciclo 15: capas refeitas",
+                "/static/camargo-bust.svg?v=beta350",
                 "object-cover object-right",
-                "/static/capybara-beta.js?v=beta349",
-                "/static/capybara-beta.css?v=beta349",  # Ciclo 12: molduras classicas/capas
-                "/static/capybara-studies.js?v=beta349",  # Ciclo 9 front
-                "/static/capybara-kids.js?v=beta349",
-                "/static/capybara-abc.js?v=beta349",
-                "/static/i18n/en.js?v=beta349"):
+                "/static/capybara-beta.js?v=beta350",
+                "/static/capybara-beta.css?v=beta350",  # Ciclo 12: molduras classicas/capas
+                "/static/capybara-studies.js?v=beta350",  # Ciclo 9 front
+                "/static/capybara-kids.js?v=beta350",
+                "/static/capybara-abc.js?v=beta350",
+                "/static/i18n/en.js?v=beta350"):
             self.assertIn(marker, HTML, marker)
         for name in ("capivara_king", "pirate", "sailor", "governor",
                      "emperor", "pedro", "erick", "rafachess", "camargo",
                      "gm_legend", "bot_generic"):
-            self.assertIn(f"/static/avatars/{name}.svg?v=beta349", HTML,
+            self.assertIn(f"/static/avatars/{name}.svg?v=beta350", HTML,
                           name)
         # paleta inline unificada; Kids mantem corpo inteiro
         self.assertNotIn('fill="#748da3"', HTML)
         self.assertNotIn('fill="#7f97ab"', HTML)
         self.assertIn('fill="#5b84ad" stroke="#33506e"', HTML)
         self.assertIn('fill="#6d97bd" stroke="#33506e"', HTML)
-        self.assertIn("camargo-guide.svg?v=beta349", KIDS)
-        self.assertIn("camargo-bust.svg?v=beta349", BETA_JS)
+        self.assertIn("camargo-guide.svg?v=beta350", KIDS)
+        self.assertIn("camargo-bust.svg?v=beta350", BETA_JS)
         self.assertIn(".object-right { object-position: right; }", BETA_CSS)
         # precache SW
-        for marker in ("'/static/camargo-bust.svg?v=beta349'",
-                       "`/static/avatars/${id}.svg?v=beta349`",
+        for marker in ("'/static/camargo-bust.svg?v=beta350'",
+                       "`/static/avatars/${id}.svg?v=beta350`",
                        "'banner_rook','banner_king','banner_grandmaster'",
-                       "`/static/banners/${id}.svg?v=beta349`",  # Ciclo 15: capas refeitas
-                       "'/static/capybara-beta.js?v=beta349'",
-                       "'/static/capybara-kids.js?v=beta349'",
-                       "'/static/i18n/en.js?v=beta349'",
-                       "'/static/camargo-guide.svg?v=beta349'"):
+                       "`/static/banners/${id}.svg?v=beta350`",  # Ciclo 15: capas refeitas
+                       "'/static/capybara-beta.js?v=beta350'",
+                       "'/static/capybara-kids.js?v=beta350'",
+                       "'/static/i18n/en.js?v=beta350'",
+                       "'/static/camargo-guide.svg?v=beta350'"):
             self.assertIn(marker, SW, marker)
         self.assertTrue((ROOT / "static" / "camargo-bust.svg").exists())
 

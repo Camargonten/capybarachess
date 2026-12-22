@@ -68,8 +68,6 @@ ESPERADAS = {
     'PROFILE_BIO_MAX_LENGTH': '30',
     'PROFILE_TEXT_CONTROL_CHAR_LIMIT': '32',
     'PROFILE_NAME_CHANGE_COST_COINS': '100',
-    'PROFILE_BGM_MIN': '1',
-    'PROFILE_BGM_MAX': '4',
     'PROFILE_AVATAR_RATE_LIMIT': '10',
     'PROFILE_NAME_RATE_LIMIT': '10',
     'PROFILE_BIO_RATE_LIMIT': '10',
@@ -83,7 +81,6 @@ for nome, valor in ESPERADAS.items():
 # Usos alem da definicao (contagem de ocorrencias do nome no modulo).
 USOS = {
     'AVATAR_MAX_DIMENSION': 7, 'PROFILE_TEXT_CONTROL_CHAR_LIMIT': 3,  # Beta 228: +2 usos no teto do helper Pillow (largura/altura)
-    'PROFILE_BGM_MIN': 5, 'PROFILE_BGM_MAX': 3,
     'PROFILE_RATE_WINDOW_SECONDS': 6,
 }
 for nome, n in USOS.items():
@@ -94,7 +91,6 @@ for literal in ("len(idat) > 1_400_000", "width <= 4096", "height <= 4096",
                 "dimensions[1] <= 4096", "len(display_name) > 30",
                 "len(bio) > 30", "ord(char) < 32",
                 "charged = 0 if changes == 0 else 100",
-                "parse_bounded_integer(data.get('bgm_choice'), 1, 4)",
                 "max(1, min(4,"):
     check(literal not in user_src, f'literal antigo fora do dominio: {literal}')
 
@@ -209,19 +205,12 @@ check(alice.post('/profile/bio', json={
 check(alice.post('/profile/bio', json={'bio': 42}).status_code == 400,
     'bio nao-texto recusada')
 
-# Musica de fundo: faixa 1..4 nas bordas, fora e lixo recusados.
-for valor, esperado in ((1, 200), (4, 200), (0, 400), (5, 400),
-                        ('lixo', 400), (True, 400), (None, 400)):
-    check(alice.post('/profile/settings', json={
-        'bgm_choice': valor}).status_code == esperado,
-        f'bgm_choice {valor!r} -> {esperado}')
-# Gravado corrompido/fora da faixa volta saneado na resposta (1..4).
-for podre, esperado in (('lixo', 1), (sqlite3.Binary(b'lixo'), 1),
-                        (None, 1), (0, 1), (-5, 1), (99, 4)):
-    ex("UPDATE users SET bgm_choice=? WHERE username='alice171'", (podre,))
-    r = alice.post('/profile/settings', json={'show_seal': True})
-    check(r.status_code == 200 and r.get_json()['bgm_choice'] == esperado,
-          f'bgm gravado {podre!r} volta como {esperado}')
+# Musica removida (rodada 350): bgm_choice de cliente antigo e
+# ignorado em silencio (200, sem gravar, sem voltar na resposta).
+for valor in (1, 4, 0, 5, 'lixo', True, None):
+    r = alice.post('/profile/settings', json={'bgm_choice': valor})
+    check(r.status_code == 200 and 'bgm_choice' not in r.get_json(),
+          f'bgm_choice legado {valor!r} ignorado')
 
 # Avatar: dimensao 4096 aceita, 4097 recusada; 1 MiB exato aceito,
 # 1 byte alem recusado; data URL gigante e nao-texto recusados.

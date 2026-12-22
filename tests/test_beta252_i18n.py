@@ -72,8 +72,8 @@ def main ():
         entradas =re .findall (r"^                '(.*?)': '(.*?)',?$",# Beta 293: helper
         bloco ,re .M )
         pares [lang ]=dict (entradas )
-        check (len (entradas )==1592 ,# Ciclo 7: +1 frase multi-aba; Ciclo 6: +4 frases;  Ciclo 4: 1423+122+8+12+2+8 ciclo5 +3 capas ciclo5-final
-        'additionalPagePhrases %s: 1592 frases (Ciclo 9: +3 nomes Sakura; Ciclo 8: +3 avisos Estudos +3 Junina) (%d)'
+        check (len (entradas )==1649 ,# Ciclo 7: +1 frase multi-aba; Ciclo 6: +4 frases;  Ciclo 4: 1423+122+8+12+2+8 ciclo5 +3 capas ciclo5-final
+        'additionalPagePhrases %s: 1649 frases (rodada 350) (Ciclo 9: +3 nomes Sakura; Ciclo 8: +3 avisos Estudos +3 Junina) (%d)'
         %(lang ,len (entradas )))
         ruins =[k for k ,v in entradas 
         if not v .strip ()or placeholders (k )!=placeholders (v )]
@@ -100,7 +100,6 @@ def main ():
     "Código Promocional:",
     "1ª confirmação: continuar",
     "Prévia da aparência das peças no tabuleiro",
-    "Testar Trilha",
     "Testar Som",
     "Sons de Lances e Capturas",
     "Prévia da skin de peças",
@@ -108,11 +107,10 @@ def main ():
     "Nome de perfil",
     "Foto de Perfil",
     "Selos Conquistados (Badges):",
-    "Efeitos Sonoros & Trilha Sonora (BGM)",
+    "Efeitos Sonoros",
     "Acessibilidade & Tabuleiro",
     "Atendimento & Conta",
-    "Escolha a Trilha Sonora (4 opções):",
-    "Áudio & BGM",
+    "Áudio",
     "Acessibilidade",
     "Suporte",
     "Capa de perfil",
@@ -169,7 +167,7 @@ def main ():
     "Este jogador ainda não adicionou uma bio.",
     "Configurações"
     ]
-    check (len (novas )==72 ,'fatia 13 com 72 chaves listadas')
+    check (len (novas )==70 ,'fatia 13 com 70 chaves listadas')
     for chave in novas :
         for lang in ('zh','uk','tr','ar'):
             check (chave in pares [lang ],

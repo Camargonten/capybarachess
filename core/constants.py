@@ -120,7 +120,43 @@ SHOP_ITEMS = {
     # Ciclo 5 (arte): capas novas so em camarcoins (admin pode
     # enviar no presente do painel).
     'banner_caramelo': 720, 'banner_oceano': 540, 'banner_estacoes': 810,
+    # Rodada 350: 15 conjuntos novos (moldura/capa/pecas) + 3 nomes
+    # coloridos, SO camarcoins (nada em PENTACOIN_ITEMS: presente do
+    # painel liberado p/ admin). Degrau de 60: moldura X, capa X+60,
+    # pecas X+120; conjuntos de 120 a 960 na moldura.
+    'frame_jardim': 120, 'banner_jardim': 180, 'skin_jardim': 240,
+    'frame_biblioteca': 180, 'banner_biblioteca': 240, 'skin_biblioteca': 300,
+    'frame_farol': 240, 'banner_farol': 300, 'skin_farol': 360,
+    'frame_varzea': 300, 'banner_varzea': 360, 'skin_varzea': 420,
+    'frame_cerrado': 360, 'banner_cerrado': 420, 'skin_cerrado': 480,
+    'frame_serra': 420, 'banner_serra': 480, 'skin_serra': 540,
+    'frame_sertao': 480, 'banner_sertao': 540, 'skin_sertao': 600,
+    'frame_capoeira': 540, 'banner_capoeira': 600, 'skin_capoeira': 660,
+    'frame_maria_fumaca': 600, 'banner_maria_fumaca': 660, 'skin_maria_fumaca': 720,
+    'frame_lencois': 660, 'banner_lencois': 720, 'skin_lencois': 780,
+    'frame_frevo': 720, 'banner_frevo': 780, 'skin_frevo': 840,
+    'frame_boi_bumba': 780, 'banner_boi_bumba': 840, 'skin_boi_bumba': 900,
+    'frame_egito': 840, 'banner_egito': 900, 'skin_egito': 960,
+    'frame_estrelada': 900, 'banner_estrelada': 960, 'skin_estrelada': 1020,
+    'frame_amazonia': 960, 'banner_amazonia': 1020, 'skin_amazonia': 1080,
+    # Nome colorido (slot name, active_name_effect): cor solida.
+    'name_color_mata': 300, 'name_color_atlantico': 450, 'name_color_ipe': 600,
+    # Rodada 350 (frente extra): utilidades em camarcoins
+    # (core/utilities.py). Consumivel/temporario nao entra no
+    # inventario; permanente entra como o resto da loja.
+    'util_name_voucher': 80, 'util_gift_fee_voucher': 40,
+    'util_bio_long': 300, 'util_status_30d': 150,
+    'util_notebook': 250, 'util_favorite_games': 200,
+    'util_vault': 180,
 }
+
+# Rodada 350: slot de nome (active_name_effect). Cor solida nova
+# (camarcoins) + brilho penta no mesmo slot: equipar um troca o
+# outro; desequipar volta ao nome comum sem perder posse.
+NAME_EFFECT_ITEMS = frozenset({
+    'name_effect_penta', 'name_color_mata',
+    'name_color_atlantico', 'name_color_ipe',
+})
 
 # Ritmos de jogo aceitos pelo servidor: "inicial,incremento" (segundos) -> (inicial, incremento).
 # Fonte única: criação de partida, fila rankeada, desafios, clubes e restauração leem esta tabela.

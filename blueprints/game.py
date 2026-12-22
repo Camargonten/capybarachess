@@ -53,6 +53,10 @@ from core.sanitize import safe_float as _safe_float, safe_int as _safe_int, as_t
 from core.identity import display_name_of, banner_of, frame_of  # Beta 294: nome/capa/moldura atuais (Beta 330: player_identities saiu — ultimo uso era o /game/active, agora fundido na SELECT)
 from core.daily_missions import add_daily_progress  # Beta 294: missoes do dia
 from core.pentacoin import is_reserved_sticker_text, resolve_sticker  # Ciclo 2: adesivos no chat da partida
+from core.bot_tournament import (  # Torneio contra bots: avanco idempotente + travas
+    advance_tournament_for_game, is_active_tournament_game,
+    tournament_for_game,
+)
 from core.seals import (  # Beta 349: selo numa fonte so (core/seals.py)
     SEAL_FINISHED_STATUSES, SEAL_REAL_GAME_MIN_PLIES,
     award_bot_seal_if_earned as _award_bot_seal_if_earned,
@@ -2243,6 +2247,139 @@ def update_bot_missions_for_result(
             pass  # transação externa já condenada; o erro original sobe
         raise
 
+def _creation_limit_error(conn, username):
+    """Tetos de criação (Beta 72): 3 ativas; ativas + waiting <= 10.
+
+    A leitura rápida fora da transação é só atalho; a conferência que
+    vale é a de dentro da transação escopada, junto do INSERT.
+    Devolve (resposta, status) ou None.
+    """
+    # Beta 317 (latencia): as duas contagens fundidas numa SELECT so.
+    counts = conn.execute(
+        "SELECT COALESCE(SUM(CASE WHEN CAST(status AS TEXT) = 'active' "
+        "AND (CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ?) THEN 1 ELSE 0 END), 0) AS active_n, "
+        "COALESCE(SUM(CASE WHEN CAST(status AS TEXT) = 'waiting' "
+        "AND (CAST(creator_user AS TEXT) = ? OR CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ?) THEN 1 ELSE 0 END), 0) AS waiting_n "
+        "FROM games WHERE CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ? OR CAST(creator_user AS TEXT) = ?",
+        (username, username, username, username, username, username, username, username)
+    ).fetchone()
+    active_count = counts['active_n']
+    if active_count >= GAME_ACTIVE_GAMES_MAX:
+        return jsonify({"error": "Conclua uma das suas partidas ativas antes de criar outra."}), 409
+    waiting_count = counts['waiting_n']
+    if active_count + waiting_count >= GAME_CREATION_PENDING_MAX:
+        return jsonify({"error": "Você já tem desafios aguardando demais. Cancele um antes de criar outro."}), 409
+    return None
+
+
+def create_bot_game_record(username, *, bot_name, bot_number, bot_rating,
+                           seal, classic_mode, classic_bot_number,
+                           player_color, creator_color, time_initial,
+                           time_increment, rated, white_time=None,
+                           black_time=None):
+    """Miolo único de criação de partida contra bot (rota e torneio).
+
+    Recebe bot/cor/ritmo já validados pelo servidor — o cliente nunca
+    manda rating, cor nem ritmo da partida de torneio. white_time/
+    black_time permitem relógio assimétrico (Armagedom do torneio:
+    brancas tempo cheio, pretas 60%, sem incremento). Devolve
+    (payload, None) ou (None, (resposta, status)).
+    """
+    game_id = secrets.token_urlsafe(GAME_ID_TOKEN_BYTES)
+    if player_color == 'white':
+        white_user, black_user = username, bot_name
+    else:
+        white_user, black_user = bot_name, username
+    board = chess.Board()
+    history = []
+    turn = 'w'
+    status = 'active'
+    created_winner = None
+    created_reason = None
+    last_move_time = time.time()
+    created_white_time = float(time_initial if white_time is None else white_time)
+    created_black_time = float(time_initial if black_time is None else black_time)
+
+    if white_user == bot_name:
+        # Beta 72: o primeiro lance do bot (até ~4 s de pensamento) é
+        # calculado FORA da transação escopada. Motor ocupado vira 503
+        # sem criar a partida; falha real mantém o fallback de lance
+        # legal só para bot fraco (Beta 290).
+        # Volta do juiz 348 (J1): devolve a conexão antes de pensar.
+        release_request_db()
+        bot_think_start = time.time()
+        try:
+            bot_uci, bot_think_ms = _validated_bot_result(board, _bot_move_strict(
+                board, bot_rating,
+                remaining_time=created_white_time if created_white_time > 0 else None))
+        except EngineBusyError:
+            return None, (jsonify({"error": "O motor de xadrez está temporariamente indisponível."}), 503)
+        except Exception as _exc:
+            if bot_rating >= 1320 or not _engine_unavailable(_exc):
+                return None, (jsonify({"error": "O motor de xadrez está temporariamente indisponível."}), 503)
+            bot_uci = random.choice(list(board.legal_moves)).uci()
+            bot_think_ms = 0
+        if bot_uci:
+            # Beta 346 (juiz): estourou pensando na criação, o lance não
+            # entra e a partida nasce encerrada por timeout.
+            _created_left = None
+            if created_white_time > 0:
+                elapsed = _bot_clock_elapsed(bot_think_start, bot_think_ms)
+                _created_left = created_white_time - elapsed
+            if _created_left is not None and bot_clock_expired(_created_left):
+                created_white_time = 0.0
+                status = 'timeout'
+                created_winner, created_reason = check_timeout_fide(
+                    board, 'white')
+            else:
+                bot_move_obj = chess.Move.from_uci(bot_uci)
+                san = board.san(bot_move_obj)
+                board.push(bot_move_obj)
+                if _created_left is not None:
+                    created_white_time = _created_left + time_increment
+                history.append({"uci": bot_uci, "san": san, "turn": 'w',
+                                "white_time": round(created_white_time, GAME_HISTORY_CLOCK_DECIMALS),
+                                "black_time": round(created_black_time, GAME_HISTORY_CLOCK_DECIMALS)})
+                turn = 'b'
+                last_move_time = time.time()
+
+    with get_db() as conn:
+        # Beta 61: trava por usuário; só o INSERT e a reconferência
+        # dos tetos ficam dentro da transação.
+        begin_scoped_transaction(conn, f"user-games:{username}")
+        limit_error = _creation_limit_error(conn, username)
+        if limit_error:
+            return None, limit_error
+        insert_game(conn, game_id=game_id, white_user=white_user,
+                    black_user=black_user, creator_user=username,
+                    creator_color=creator_color, game_type='bot',
+                    time_initial=time_initial,
+                    time_increment=time_increment,
+                    white_time=created_white_time,
+                    black_time=created_black_time,
+                    last_move_time=last_move_time, fen=board.fen(),
+                    history=json.dumps(history), turn=turn,
+                    status=status, bot_number=bot_number,
+                    bot_rating=bot_rating, bot_seal=seal,
+                    classic_mode=classic_mode,
+                    classic_bot_number=classic_bot_number,
+                    rated=rated)
+        if status == 'timeout':
+            conn.execute(
+                "UPDATE games SET winner = ?, termination_reason = ? "
+                "WHERE CAST(id AS TEXT) = ?",
+                (created_winner, created_reason, game_id))
+    return {
+        "game_id": game_id, "white_user": white_user,
+        "black_user": black_user, "player_color": player_color,
+        "fen": board.fen(), "history": history, "turn": turn,
+        "status": status, "winner": created_winner,
+        "termination_reason": created_reason,
+        "white_time": created_white_time,
+        "black_time": created_black_time,
+    }, None
+
+
 @game_bp.route('/game/create', methods=['POST'])
 @rate_limit(max_requests=GAME_CREATE_RATE_LIMIT, window_seconds=GAME_RATE_WINDOW_SECONDS)
 def game_create():
@@ -2333,42 +2470,8 @@ def game_create():
         if pvp_classic_mode not in CLASSIC_MODES:
             return jsonify({"error": "Este ritmo não vale para o rating Bermuda. Use Bullet, Blitz ou Rápida."}), 400
 
-    game_id = secrets.token_urlsafe(GAME_ID_TOKEN_BYTES)
-
-    # Beta 72: tetos de criação num lugar só. Mantém o limite de 3 ativas
-    # e soma os desafios 'waiting' do criador: active + waiting <= 10
-    # (antes dava para empilhar desafios waiting sem limite). A leitura
-    # rápida fora da transação é só atalho; a conferência que vale é a de
-    # dentro da transação escopada, junto do INSERT (padrão do restore).
-    def _creation_limit_error(conn):
-        # Beta 317 (latencia): as duas contagens dos tetos de criacao
-        # fundidas numa SELECT so (SUM(CASE...)). Esta funcao e chamada
-        # 2x por criacao (pre-checagem fora da transacao + reconferencia
-        # dentro dela, nas linhas do bot e do PvP), entao eram 4 COUNTs
-        # por criacao; agora sao 2 leituras. Os predicados CAST, os
-        # limites e as mensagens sao exatamente os mesmos: ativa conta
-        # so white/black; waiting conta creator/white/black (linha so
-        # com creator e status active nao entra em nenhuma das duas,
-        # como antes). Sem linha do usuario, SUM vira 0 pelo COALESCE
-        # (o COUNT antigo devolvia 0 numa linha so).
-        counts = conn.execute(
-            "SELECT COALESCE(SUM(CASE WHEN CAST(status AS TEXT) = 'active' "
-            "AND (CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ?) THEN 1 ELSE 0 END), 0) AS active_n, "
-            "COALESCE(SUM(CASE WHEN CAST(status AS TEXT) = 'waiting' "
-            "AND (CAST(creator_user AS TEXT) = ? OR CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ?) THEN 1 ELSE 0 END), 0) AS waiting_n "
-            "FROM games WHERE CAST(white_user AS TEXT) = ? OR CAST(black_user AS TEXT) = ? OR CAST(creator_user AS TEXT) = ?",
-            (username, username, username, username, username, username, username, username)
-        ).fetchone()
-        active_count = counts['active_n']
-        if active_count >= GAME_ACTIVE_GAMES_MAX:
-            return jsonify({"error": "Conclua uma das suas partidas ativas antes de criar outra."}), 409
-        waiting_count = counts['waiting_n']
-        if active_count + waiting_count >= GAME_CREATION_PENDING_MAX:
-            return jsonify({"error": "Você já tem desafios aguardando demais. Cancele um antes de criar outro."}), 409
-        return None
-
     with get_db() as conn:
-        limit_error = _creation_limit_error(conn)
+        limit_error = _creation_limit_error(conn, username)
     if limit_error:
         return limit_error
 
@@ -2381,6 +2484,10 @@ def game_create():
         if not isinstance(classic_mode, str):
             return jsonify({"error": "Adversário clássico inválido para este ritmo."}), 400
         classic_opponent = None
+        # Volta 1 da 350: numero classico canonico da partida.
+        # Oficial 1-11 = classico 31-41 (mesmo bot do torneio/serie);
+        # catalogo Bermuda grava o proprio numero; 12/13 amistoso = 0.
+        classic_bot_number = 0
         bonus_index = bot_number - GAME_BOT_BONUS_MIN_NUMBER
         if bot_number == 0:
             # Beta 295: barrinha de forca = Stockfish generico no Elo
@@ -2437,6 +2544,7 @@ def game_create():
             # classic_bot_number continuam o classico (rating Bermuda
             # intacto); a contagem aceita os dois numeros do mesmo bot.
             seal = CLASSIC_SEAL_BY_NUMBER.get(bot_number, '')
+            classic_bot_number = bot_number
             opponent_country = classic_bot_country(bot_number)
         else:
             official_ratings = OFFICIAL_BOT_RATINGS  # Beta 138 (500#216)
@@ -2453,120 +2561,36 @@ def game_create():
                 # Beta 294 (19:31): bot oficial vale rating Bermuda
                 # do ritmo (10+5 = Rapidas) mesmo fora da aba Bermuda;
                 # antes classic_mode vazio nao liquidava nada.
+                # Volta 1 da 350: identidade canonica 1-11 -> 31-41
+                # (antes gravava 1-11, a lenda de mesmo numero, e a
+                # rivalidade trocava o oficial pela lenda);
+                # Rafachess/Mendes (12/13) sao amistosos, sem
+                # classic_mode e sem liquidar Bermuda.
                 _mode = categorize_time_control(time_initial, time_increment)
-                if _mode in CLASSIC_MODES:
+                if bot_number <= 11 and _mode in CLASSIC_MODES:
                     classic_mode = _mode
                     classic_opponent = True
+                    classic_bot_number = bot_number + 30
 
         assigned_color = color_choice
         if assigned_color == 'random':
             assigned_color = random.choice(['white', 'black'])
 
-        if assigned_color == 'white':
-            white_user = username
-            black_user = bot_name
-        else:
-            white_user = bot_name
-            black_user = username
-
-        board = chess.Board()
-        history = []
-        turn = 'w'
-        status = 'active'
-        created_winner = None
-        created_reason = None
-        last_move_time = time.time()
-        created_white_time = float(time_initial)
-        created_black_time = float(time_initial)
-
-        if white_user == bot_name:
-            # Beta 72: o primeiro lance do bot (até ~4 s de pensamento) é
-            # calculado FORA da transação escopada — antes a transação de
-            # escrita ficava aberta durante todo o pensamento, segurando
-            # as demais escritas. Motor ocupado vira 503 sem criar a
-            # partida (nada de lance aleatório disfarçado); falha real do
-            # motor mantém o fallback de lance legal.
-            # Volta do juiz 348 (J1): fora da transacao nao basta --
-            # com a conexao unica ela seguiria em flask.g segurando
-            # vaga do pool durante o pensamento. Devolve antes; o
-            # INSERT abaixo abre outra e grava igual.
-            release_request_db()
-            bot_think_start = time.time()
-            try:
-                # Beta 77: sem relógio (time_initial=0) o bot pensa normal;
-                # resultado inválido/ilegal cai no fallback legal, sem 500.
-                bot_uci, bot_think_ms = _validated_bot_result(board, _bot_move_strict(
-                    board, bot_rating,
-                    remaining_time=float(time_initial) if time_initial > 0 else None))
-            except EngineBusyError:
-                return jsonify({"error": "O motor de xadrez está temporariamente indisponível."}), 503
-            except Exception as _exc:
-                # Beta 132 (500#182): lance aleatorio disfarcado nao entra
-                # em partida que vale selo/Bermuda/rating; so treino casual.
-                # Beta 290: bot fraco (<1320) sem motor joga lance
-                # legal -- forca compativel e nao trava a partida;
-                # bot forte/selo forte nunca aleatorio.
-                if bot_rating >= 1320 or not _engine_unavailable(_exc):
-                    return jsonify({"error": "O motor de xadrez está temporariamente indisponível."}), 503
-                bot_uci = random.choice(list(board.legal_moves)).uci()
-                bot_think_ms = 0
-            if bot_uci:
-                # Beta 346 (juiz): confere a bandeira ANTES de gravar o
-                # lance -- estourou pensando na criacao, o lance nao
-                # entra e a partida nasce encerrada por timeout (nunca
-                # ativa com relogio do bot zerado esperando o poll).
-                _created_left = None
-                if time_initial > 0:
-                    elapsed = _bot_clock_elapsed(bot_think_start, bot_think_ms)  # Beta 289 (500#110)
-                    _created_left = float(time_initial) - elapsed
-                if _created_left is not None and bot_clock_expired(_created_left):
-                    created_white_time = 0.0
-                    status = 'timeout'
-                    created_winner, created_reason = check_timeout_fide(
-                        board, 'white')
-                else:
-                    bot_move_obj = chess.Move.from_uci(bot_uci)
-                    san = board.san(bot_move_obj)
-                    board.push(bot_move_obj)
-                    if _created_left is not None:
-                        created_white_time = _created_left + time_increment
-                    history.append({"uci": bot_uci, "san": san, "turn": 'w',
-                                    "white_time": round(created_white_time, GAME_HISTORY_CLOCK_DECIMALS),
-                                    "black_time": round(created_black_time, GAME_HISTORY_CLOCK_DECIMALS)})
-                    turn = 'b'
-                    last_move_time = time.time()
-
-        with get_db() as conn:
-            # Beta 61: trava por usuário; Beta 72: só o INSERT e a
-            # reconferência dos tetos ficam dentro da transação.
-            begin_scoped_transaction(conn, f"user-games:{username}")
-            limit_error = _creation_limit_error(conn)
-            if limit_error:
-                return limit_error
-            # Beta 166 (300#41/#95): INSERT unico (core/db.insert_game).
-            insert_game(conn, game_id=game_id, white_user=white_user,
-                        black_user=black_user, creator_user=username,
-                        creator_color=color_choice, game_type='bot',
-                        time_initial=time_initial,
-                        time_increment=time_increment,
-                        white_time=created_white_time,
-                        black_time=created_black_time,
-                        last_move_time=last_move_time, fen=board.fen(),
-                        history=json.dumps(history), turn=turn,
-                        status=status, bot_number=bot_number,
-                        bot_rating=bot_rating, bot_seal=seal,
-                        classic_mode=classic_mode if classic_opponent else '',
-                        classic_bot_number=bot_number if classic_opponent else 0,
-                        rated=rated)
-            if status == 'timeout':
-                conn.execute(
-                    "UPDATE games SET winner = ?, termination_reason = ? "
-                    "WHERE CAST(id AS TEXT) = ?",
-                    (created_winner, created_reason, game_id))
-
+        # Miolo unico de criacao (create_bot_game_record): a rota e o
+        # torneio contra bots chamam o mesmo caminho.
+        created, create_error = create_bot_game_record(
+            username, bot_name=bot_name, bot_number=bot_number,
+            bot_rating=bot_rating, seal=seal,
+            classic_mode=classic_mode if classic_opponent else '',
+            classic_bot_number=classic_bot_number if classic_opponent else 0,
+            player_color=assigned_color, creator_color=color_choice,
+            time_initial=time_initial, time_increment=time_increment,
+            rated=rated)
+        if create_error:
+            return create_error
         return jsonify({
             "success": True,
-            "game_id": game_id,
+            "game_id": created["game_id"],
             "game_type": "bot",
             "time_initial": time_initial,
             "bot_number": bot_number,
@@ -2575,18 +2599,18 @@ def game_create():
             "bot_seal": seal,
             "opponent_country": opponent_country,
             "classic_mode": classic_mode if classic_opponent else '',
-            "white_user": white_user,
-            "black_user": black_user,
+            "white_user": created["white_user"],
+            "black_user": created["black_user"],
             "player_color": assigned_color,
-            "fen": board.fen(),
-            "history": history,
-            "turn": turn,
-            "status": status,
-            "winner": created_winner,
-            "termination_reason": created_reason,
-            "game_over": status != 'active',
-            "white_time": created_white_time,
-            "black_time": created_black_time,
+            "fen": created["fen"],
+            "history": created["history"],
+            "turn": created["turn"],
+            "status": created["status"],
+            "winner": created["winner"],
+            "termination_reason": created["termination_reason"],
+            "game_over": created["status"] != 'active',
+            "white_time": created["white_time"],
+            "black_time": created["black_time"],
             "time_increment": time_increment
         })
 
@@ -2597,10 +2621,11 @@ def game_create():
     # linha legada/corrompida, como defesa.
     white_user = None
     black_user = None
+    game_id = secrets.token_urlsafe(GAME_ID_TOKEN_BYTES)
 
     with get_db() as conn:
         begin_scoped_transaction(conn, f"user-games:{username}")
-        limit_error = _creation_limit_error(conn)
+        limit_error = _creation_limit_error(conn, username)
         if limit_error:
             return limit_error
         # Beta 166 (300#41/#95): INSERT unico; fen/history/turn sao os
@@ -4561,18 +4586,22 @@ def request_rematch(game_id):
         return jsonify({"error": "Entre na sua conta para solicitar uma revanche."}), 401
     with get_db() as conn:
         begin_scoped_transaction(conn, f"game:{game_id}")
-        if not google_account_is_linked(conn, username):
-            return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil.", "error_code": "google_required"}), 403
         game = conn.execute(
             "SELECT white_user, black_user, game_type, status FROM games WHERE CAST(id AS TEXT) = ?",
             (game_id,)
         ).fetchone()
         if not game:
             return jsonify({"error": "Partida não encontrada."}), 404
-        if _as_text(game['game_type']) != 'pvp' or _as_text(game['status']) not in FINISHED_STATUSES:  # Beta 115 fail-closed
-            return jsonify({"error": "A revanche só está disponível após uma partida online encerrada."}), 409
         if username not in (_as_text(game['white_user']), _as_text(game['black_user'])):  # participante em BLOB casa
             return jsonify({"error": "Você não participou desta partida."}), 403
+        # Torneio contra bots: sem revanche dentro do torneio (a
+        # mensagem certa mesmo sem Google vinculado).
+        if is_active_tournament_game(conn, game_id):
+            return jsonify({"error": "Não há revanche dentro do torneio. Volte ao torneio para a próxima partida."}), 409
+        if not google_account_is_linked(conn, username):
+            return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil.", "error_code": "google_required"}), 403
+        if _as_text(game['game_type']) != 'pvp' or _as_text(game['status']) not in FINISHED_STATUSES:  # Beta 115 fail-closed
+            return jsonify({"error": "A revanche só está disponível após uma partida online encerrada."}), 409
 
         opponent = _as_text(game['black_user']) if username == _as_text(game['white_user']) else _as_text(game['white_user'])
         if not opponent:
@@ -4758,23 +4787,39 @@ def attach_rating_summary(response):
         if not isinstance(payload, dict):
             return response
         finished = bool(payload.get('game_over')) or payload.get('status') not in (None, 'active', 'waiting')
-        if not finished:
-            return response
-        body = request.get_json(silent=True) if request.is_json else None
         username = session.get('username') or session.get('guest_username')
         username = str(username or '').strip()
-        if not username:
-            return response
+        changed = False
         with get_db() as conn:
-            row = conn.execute("SELECT classic_mode FROM games WHERE CAST(id AS TEXT) = ?", (game_id,)).fetchone()
-            prefer = 'bermuda' if row and _as_text(row['classic_mode']) else 'online'  # Beta 100
-            summary = get_rating_summary(conn, game_id, username, prefer)
-        if not summary:
-            return response
-        payload['rating_summary'] = summary
-        payload['rating_change'] = summary['delta']
-        payload['new_rating'] = summary['new_rating']
-        response.set_data(json.dumps(payload))
+            # Torneio contra bots: partida vinculada avanca o torneio
+            # aqui (funil unico pos-liquidacao, idempotente) e o
+            # payload avisa a tela p/ esconder dica/voltar lance/
+            # revanche e trocar o pos-partida por "Voltar ao torneio".
+            tournament_info = tournament_for_game(conn, game_id)
+            if tournament_info:
+                if finished:
+                    begin_scoped_transaction(
+                        conn, f"tournament:{tournament_info['tournament_id']}")
+                    payload['tournament'] = advance_tournament_for_game(
+                        conn, game_id)
+                else:
+                    payload['tournament'] = {
+                        'tournament_id': tournament_info['tournament_id'],
+                        'status': tournament_info['tournament_status'],
+                        'stage': tournament_info['stage'],
+                    }
+                changed = True
+            if finished and username:
+                row = conn.execute("SELECT classic_mode FROM games WHERE CAST(id AS TEXT) = ?", (game_id,)).fetchone()
+                prefer = 'bermuda' if row and _as_text(row['classic_mode']) else 'online'  # Beta 100
+                summary = get_rating_summary(conn, game_id, username, prefer)
+                if summary:
+                    payload['rating_summary'] = summary
+                    payload['rating_change'] = summary['delta']
+                    payload['new_rating'] = summary['new_rating']
+                    changed = True
+        if changed:
+            response.set_data(json.dumps(payload))
     except Exception:
         # Beta 136 (300#49): falha aqui nao derruba a resposta, mas
         # deixa rastro (antes era except pass silencioso).
@@ -7365,6 +7410,18 @@ def analysis_position():
     except (ValueError, AssertionError):
         return jsonify({"error": "Posição inválida."}), 400
     with get_db() as conn:
+        # Torneio contra bots: analise de posicao durante a partida do
+        # torneio e oraculo (a trava generica ja cobre rated/classica;
+        # esta cobre tambem linha corrompida sem essas marcas).
+        if conn.execute(
+                "SELECT 1 FROM bot_tournament_fixtures f "
+                "JOIN bot_tournaments t ON t.id = f.tournament_id "
+                "JOIN games g ON CAST(g.id AS TEXT) = CAST(f.game_id AS TEXT) "
+                "WHERE CAST(t.owner AS TEXT) = ? "
+                "AND CAST(t.status AS TEXT) IN ('ativo', 'partida_em_andamento') "
+                "AND CAST(g.status AS TEXT) = 'active' LIMIT 1",
+                (username,)).fetchone():
+            return jsonify({"error": "Análise indisponível durante partida de torneio."}), 409
         # Beta 139 (500#103): sucessora/antecessora de partida ativa
         # que vale algo tambem e oraculo (antes so a exata bloqueava
         # na analise; o restore ja fechava a vizinha na Beta 138).
@@ -7787,6 +7844,11 @@ def game_takeback(game_id):
         if expired_response:
             return expired_response
 
+        # Torneio contra bots: voltar lance desligado (ajuda nao pode
+        # decidir classificacao nem premio, nem queimar selo/rating).
+        if is_active_tournament_game(conn, game_id):
+            return jsonify({"error": "Voltar lance não é permitido em partida de torneio."}), 403
+
         # --- Contra bot: desfaz na hora (2 lances: o do bot e o seu) ---
         if game_type == 'bot':
             # Beta 95: cancel/decline contra bot não desfazem lance algum
@@ -8106,6 +8168,10 @@ def bot_move():
     bot_rating = _safe_int(game['bot_rating'], GAME_BOT_RATING_DEFAULT)
     if not BOT_RATING_MIN <= bot_rating <= BOT_RATING_MAX:
         bot_rating = GAME_BOT_RATING_DEFAULT
+    # Torneio contra bots: dica desligada na partida do torneio.
+    with get_db() as conn:
+        if is_active_tournament_game(conn, game_id):
+            return jsonify({"error": "Dica não é permitida em partida de torneio."}), 403
     # Espelha a regra da tela (currentGameHintAllowed): só treino contra bot,
     # sem valer rating e sem ser partida clássica/Bermuda.
     # Beta 346: a dica e do Camargo (guia); contra ele mesmo, sem dica.

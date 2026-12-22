@@ -243,7 +243,7 @@ check(r.status_code == 200
 # Ciclo 16: c999 saiu da lista immutable — sufixo futuro/forjado
 # (acima do ciclo atual) nao ganha 7 dias; re-travado so neste
 # delta, coberto em test_ciclo16_back.
-for _v in ('beta349',):  # Beta 349: so o uniforme ganha immutable
+for _v in ('beta350',):  # Beta 350: so o uniforme ganha immutable
     r = get(client(), f'/static/capybara-beta.css?v={_v}')
     check(r.headers.get('Cache-Control')
           == 'public, max-age=604800, immutable',

@@ -85,9 +85,6 @@ ESPERADAS = {
     'AUTH_ACHIEVEMENTS_PAYLOAD_LIMIT': (100, 2),
     'AUTH_PAYLOAD_NUMBER_SANE_CAP': (1000000000000000, 2),
     'AUTH_AVATAR_HASH_LENGTH': (16, 3),  # Beta 307: +1 uso (len do hash gravado na fase 1)
-    'AUTH_BGM_MIN': (1, 2),
-    'AUTH_BGM_MAX': (4, 2),
-    'AUTH_BGM_DEFAULT': (1, 3),
 }
 for nome, (valor, usos) in ESPERADAS.items():
     check(f'{nome} = {valor}  #' in auth_src,
@@ -186,7 +183,7 @@ def _hash_ast_normalizado(fonte):
 
 check(_hash_ast_normalizado(auth_src) ==
       # re-travado ciclo 3: hash anterior ja vencido na Beta 339 (features 296-339 + ciclos 1-3: lag/rating/skin/stickers/recuperacao/clubes/detalhe enxuto); nao e prova de refatoracao neutra desde a Beta 295.
-      'a99802eb7716d1e6da4ff9ccb524ab9c8815859763a787707343e55a02947d13',  # re-travado mescla Beta 344 (admin_api/banimento 342/cache beta344); Ciclo 8/9 idem + Ciclo 10 back (recovery por username_fold)
+      '9fda80dd9f839c9dbbef3426b8b038208a0ae4bc013632a41bd69153f76973bb',  # re-travado rodada 350 (bgm fora do /auth/me, active_name_effect no payload)
       'AST normalizado re-travado no Ciclo 4 (/auth/me fundido; hash travado)')
 _backup = '/tmp/auth-beta180-original.py'
 if os.path.exists(_backup):
@@ -269,9 +266,10 @@ r = alice.post('/register', json={
 check(r.status_code == 200 and r.get_json()['rating'] == 400,
       'registro alice181 com rating inicial 400')
 me = alice.get('/auth/me').get_json()
-check(me['rating'] == 400 and me['bgm_choice'] == 1
+check(me['rating'] == 400 and 'bgm_choice' not in me
+      and me['active_name_effect'] == ''
       and me['achievements'] == [] and me['avatar_hash'] == '',
-      'payload inicial: rating 400, bgm 1, sem selos/avatar')
+      'payload inicial: rating 400, sem bgm, sem selos/avatar')
 
 # Selos acima do teto: 105 gravados, payload traz os 100 recentes.
 for i in range(105):
@@ -305,17 +303,12 @@ for coluna, gravado, esperado in (
         ('rating', 'lixo', 400),
         ('rating', 10 ** 15, 10 ** 15),
         ('rating', 10 ** 15 + 1, 400),
-        ('coins', -(10 ** 15) - 1, 0),
-        ('bgm_choice', 0, 1),
-        ('bgm_choice', 99, 4),
-        ('bgm_choice', 'lixo', 1),
-        ('bgm_choice', 3, 3)):
+        ('coins', -(10 ** 15) - 1, 0)):
     ex(f"UPDATE users SET {coluna} = ? WHERE username = 'alice181'",
        (gravado,))
-    campo = 'bgm_choice' if coluna == 'bgm_choice' else coluna
-    check(alice.get('/auth/me').get_json()[campo] == esperado,
+    check(alice.get('/auth/me').get_json()[coluna] == esperado,
           f'{coluna}={gravado!r} saneado -> {esperado}')
-ex("UPDATE users SET rating = 400, coins = 100, bgm_choice = 1 "
+ex("UPDATE users SET rating = 400, coins = 100 "
    "WHERE username = 'alice181'")
 
 # Marca de troca de senha: tolerancia futura de 300 s.

@@ -2,8 +2,8 @@ CAPYBARA — ARQUITETURA (JOGO + PAINEL)
 ====================================
 
 Versões desta arquitetura:
-- Jogo:   Capybara Chess 0.9.0-beta.349
-- Painel: Capybara Admin Beta 350
+- Jogo:   Capybara Chess 0.9.0-beta.350
+- Painel: Capybara Admin Beta 351
 
 Este arquivo é igual nos dois projetos de propósito. Ele explica, em
 linguagem simples, como o jogo e o painel funcionam juntos.
@@ -11,7 +11,7 @@ linguagem simples, como o jogo e o painel funcionam juntos.
 REGRA MAIS IMPORTANTE DESTA VERSÃO
 ----------------------------------
 O jogo e o painel novos precisam subir JUNTOS, na mesma janela:
-Admin Beta 350 + Chess Beta 349 (deploy conjunto, seção 7).
+Admin Beta 351 + Chess Beta 350 (deploy conjunto, seção 7).
 
 Nesta versão, o painel assina cada chamada para o jogo. A versão antiga
 de um lado não conversa com a versão nova do outro. Se só um lado for
@@ -217,11 +217,14 @@ Limites que valem para todos
     - Reenviar o mesmo presente que expirou não conta duas vezes, mas
       o valor dele conta contra o teto do dia junto com os outros
       presentes enviados naquele dia.
-  - Catálogo de presentes: 113 entradas no total
-    (49 entradas camarcoin + 54 entradas pentacoin + 10 itens
-    de missão) para 95 IDs únicos, idêntico ao jogo. Item de
+  - Catálogo de presentes: 171 entradas no total
+    (104 entradas camarcoin + 57 entradas pentacoin + 10 itens
+    de missão) para 153 IDs únicos, idêntico ao jogo. Item de
     missão só o dono envia (admin é recusado no painel e na
-    API interna).
+    API interna). As 12 utilidades da Beta 350 (7 camarcoin +
+    5 pentacoin) também são enviáveis; no resgate, consumível
+    vira carga e temporária vira validade, com teto conferido
+    antes de conceder (acima do teto, o presente espera).
     Os 18 IDs de preço duplo (coleção brasileira, Festa Junina e
     Sakura: moldura, capa e skin de cada) existem nas duas moedas.
     Como o presente não carrega moeda, item de preço duplo só
@@ -456,7 +459,7 @@ Resumo do que precisa bater nos dois lados:
 
 Como a chamada agora é assinada, jogo e painel novos só conversam
 entre si. Versão antiga de um lado não fala com a versão nova do outro.
-Então o deploy é conjunto — Admin Beta 350 + Chess Beta 349, na mesma
+Então o deploy é conjunto — Admin Beta 351 + Chess Beta 350, na mesma
 janela — nesta ordem:
 
   1. Configurar as variáveis de ambiente dos dois lados (seção 6),
@@ -472,7 +475,7 @@ janela — nesta ordem:
      Durante essa janela é esperado o painel falhar até os dois lados
      estarem na versão nova. Isso não é erro: é a troca acontecendo.
   3. Conferir o /health dos dois (jogo e painel) e confirmar a
-     versão nova nos dois: jogo 0.9.0-beta.349, painel Beta 350. Atenção ao que cada um prova:
+     versão nova nos dois: jogo 0.9.0-beta.350, painel Beta 351. Atenção ao que cada um prova:
      - /health do JOGO testa o banco: se o banco não responde, ele
        devolve erro (503). É vida + banco.
      - /health do PAINEL é só vida do processo + versão: ele
@@ -488,14 +491,14 @@ janela — nesta ordem:
 
 Renumeração e cache da tela do painel
   Os arquivos da tela do painel (portal.css e portal.js) são
-  chamados com um "?v=" no endereço (hoje ?v=350 no painel e
-  ?v=beta349 no jogo, com CACHE_NAME do service worker junto) e o navegador
+  chamados com um "?v=" no endereço (hoje ?v=351 no painel e
+  ?v=beta350 no jogo, com CACHE_NAME do service worker junto) e o navegador
   pode guardar esses arquivos por 1 hora. Sempre que a tela mudar
   — e sempre que a versão for renumerada — esse "?v=" precisa
   mudar junto, senão o navegador pode rodar a tela nova com o
   arquivo velho guardado. Conferir isso faz parte do deploy.
 
-  Checklist da próxima renumeração (painel 351 + jogo 350, quando
+  Checklist da próxima renumeração (painel 352 + jogo 351, quando
   o Gabriel mandar): trocar
   juntos, nos dois projetos, (1) a versão que o /health responde
   e as constantes de versão do código; (2) este arquivo
@@ -503,7 +506,7 @@ Renumeração e cache da tela do painel
   e seção 10); (3) README do painel (seção nova no topo, sem
   reescrever o histórico) e README do jogo; (4) o comentário de
   versão dos dois .env.example e do render.yaml do jogo; (5) o
-  "?v=" da tela (?v=350 no painel, ?v=beta349 no jogo) e o
+  "?v=" da tela (?v=351 no painel, ?v=beta350 no jogo) e o
   CACHE_NAME do service worker. Depois: empacotar pelos
   scripts/package_beta.py dos dois lados e deploy conjunto.
 
@@ -714,4 +717,38 @@ mudam posicao de alguns, progresso por ID intacto). Painel:
 so renumeracao; catalogo 113 entradas/95 IDs identico ao jogo.
 Numeracao e cache (?v=beta349 + CACHE_NAME v349 no jogo;
 ?v=350 no painel) subiram juntos. Compra com dinheiro real
+segue desligada; painel segue so local.
+
+Beta 350 (jogo) + Admin Beta 351 (painel): playlist/musica
+removidas dos dois lados (itens music_match_penta e
+playlist_penta saem do catalogo; quem tinha recebe reembolso
+integral em pentacoins na subida, presente pendente desses
+itens e encerrado/convertido sem perda; BGM e controles de
+musica fora, sons do jogo ficam). 48 itens novos so em
+camarcoins: 15 conjuntos (moldura+capa+pecas) e 3 nomes
+coloridos equipaveis no slot de nome. Torneio contra bots:
+mata-mata 4/8/16, grupos+mata-mata 8/16 e liga 6/8/10, um
+ativo por conta, bot x bot simulado no servidor sem reroll e
+revelado por rodada, premio em camarcoins com teto diario,
+sem dica/voltar lance/revanche na partida de torneio.
+Central de imersao com 19 funcoes (Hoje/Meu jogo/Treinar/
+Jogar): rivalidade, grafico de rating, problema do dia,
+corrida, onde eu errei, abertura, estatisticas, calendario,
+meta semanal, relatorio do Camargo, serie melhor de 3/5,
+jogar esta posicao, finais, vantagem de peca, repertorio,
+importar/exportar PGN, cartao de posicao, dois no mesmo
+aparelho e partida sem relogio -- treino nao paga moeda nem
+mexe em rating/selo. 12 utilidades novas na loja (7 em
+camarcoins, 5 em pentacoins; consumivel/temporario com
+carga/validade e teto, permanente no inventario, presente
+entre jogadores e do painel, sem vantagem em partida).
+Cla unico: quem ja esta num clube nao entra em outro nem
+funda outro por nenhum caminho; legado em varios clubes
+mantem todos, mas nao entra em outro ate sair de todos
+menos um (transicao registrada uma vez no boot, convite/
+pedido pendente de quem ja esta em clube expira). Catalogo
+final 171 entradas/153 IDs (104 camarcoin + 57 pentacoin
++ 10 missao), identico jogo = painel.
+Numeracao e cache (?v=beta350 + CACHE_NAME v350 no jogo;
+?v=351 no painel) subiram juntos. Compra com dinheiro real
 segue desligada; painel segue so local.

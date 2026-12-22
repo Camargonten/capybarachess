@@ -1373,6 +1373,216 @@ def _resync_admin_serial_sequences(cursor) -> None:
             (str(seq), int(max_id)))
 
 
+# Rodada 350: musica/playlist removidos do catalogo. Precos legados
+# fixos so p/ reembolso/estorno da migracao (item nao vende mais).
+REMOVED_MUSIC_ITEMS = {'music_match_penta': 6, 'playlist_penta': 10}
+_MUSIC_REMOVAL_MARKER = 'beta350_removed_music_refund_v1'
+
+
+def _boot_exec(cursor, sql, params=()):
+    """Statement da migracao: falha nao passa em silencio.
+
+    O _BootCursor isola cada statement e marca cursor.failed; sem
+    conferir, marcador gravaria com reembolso pela metade. Levantar
+    aqui desfaz o passo inteiro no savepoint do _optional_boot_step
+    e o proximo boot tenta de novo, sem pagar em dobro."""
+    cursor.execute(sql, params)
+    if getattr(cursor, 'failed', False):
+        raise RuntimeError('migracao musica/nome: statement falhou')
+    return cursor
+
+
+def _credit_pentacoins_boot(cursor, username, amount):
+    if not amount:
+        return 0
+    _boot_exec(
+        cursor,
+        "UPDATE users SET pentacoins = CASE WHEN "
+        "COALESCE(CAST(pentacoins AS INTEGER), 0) > 2147483647 - ? "
+        "THEN 2147483647 ELSE "
+        "COALESCE(CAST(pentacoins AS INTEGER), 0) + ? END "
+        "WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
+        (amount, amount, username))
+    return cursor.rowcount
+
+
+def _migrate_removed_music_and_name_effect(cursor):
+    """Reembolso integral + presentes pendentes + backfill do nome.
+
+    Uma vez so (schema_migrations): quem tinha music_match_penta
+    (6P) e/ou playlist_penta (10P) recebe os pentacoins de volta e
+    os ids saem do inventario; presente entre jogadores pendente
+    desses itens encerra com estorno preco+taxa EM PENTACOINS ao
+    remetente (sem isto o estorno pos-remocao cairia em camarcoins);
+    presente do painel pendente converte em credito de 6/10P ao
+    destinatario (sem presente irresgatavel). Na mesma varredura,
+    dono do name_effect_penta sem slot ganha
+    active_name_effect='name_effect_penta' (nada muda visualmente;
+    depois ele pode trocar pela cor solida). Inventario corrompido/
+    nao-lista e pulado intacto (id ilegivel, nada a reembolsar).
+    Rodar de novo nao paga em dobro: marcador + ids ja removidos."""
+    import json as _json
+    from core.sanitize import as_text as _as_text
+    from core.sanitize import gift_refund_amount as _refund_amount
+    counts = {'users_refunded': 0, 'pentacoins_refunded': 0,
+              'gifts_refunded': 0, 'panel_gifts_converted': 0,
+              'name_backfilled': 0, 'corrupt_inventories': 0}
+    if _boot_exec(cursor,
+                  "SELECT 1 FROM schema_migrations WHERE version = ?",
+                  (_MUSIC_REMOVAL_MARKER,)).fetchone():
+        return counts
+    # 1) Presente entre jogadores pendente: encerra + estorna em P.
+    for gift in _boot_exec(
+            cursor,
+            "SELECT id, sender, item_id, item_price, fee "
+            "FROM gift_requests WHERE CAST(status AS TEXT) = 'pending' "
+            "AND CAST(item_id AS TEXT) IN (?, ?)",
+            tuple(REMOVED_MUSIC_ITEMS)).fetchall():
+        _boot_exec(
+            cursor,
+            "UPDATE gift_requests SET status = 'declined', "
+            "responded_at = CURRENT_TIMESTAMP WHERE id = ? "
+            "AND CAST(status AS TEXT) = 'pending'", (gift['id'],))
+        if cursor.rowcount != 1:
+            continue
+        sender = _as_text(gift['sender'])
+        if sender and sender != 'Capybara Chess':
+            refund = _refund_amount(gift['item_id'], gift['item_price'],
+                                    gift['fee'], REMOVED_MUSIC_ITEMS,
+                                    fee_cap=1)
+            _credit_pentacoins_boot(cursor, sender, refund)
+        counts['gifts_refunded'] += 1
+    # 2) Presente do painel pendente: converte em pentacoins.
+    for gift in _boot_exec(
+            cursor,
+            "SELECT id, recipient, item_id FROM player_gifts "
+            "WHERE CAST(status AS TEXT) = 'pending' "
+            "AND CAST(gift_type AS TEXT) = 'item' "
+            "AND CAST(item_id AS TEXT) IN (?, ?)",
+            tuple(REMOVED_MUSIC_ITEMS)).fetchall():
+        _boot_exec(
+            cursor,
+            "UPDATE player_gifts SET status = 'claimed', "
+            "claimed_at = CURRENT_TIMESTAMP WHERE id = ? "
+            "AND CAST(status AS TEXT) = 'pending'", (gift['id'],))
+        if cursor.rowcount != 1:
+            continue
+        recipient = _as_text(gift['recipient'])
+        if recipient:
+            _credit_pentacoins_boot(
+                cursor, recipient,
+                REMOVED_MUSIC_ITEMS[_as_text(gift['item_id'])])
+        counts['panel_gifts_converted'] += 1
+    # 3) Inventario: reembolso + remocao + backfill do nome.
+    for row in _boot_exec(
+            cursor,
+            "SELECT username, inventory, active_name_effect "
+            "FROM users").fetchall():
+        raw = row['inventory']
+        raw_text = (raw.decode('utf-8', 'replace')
+                    if isinstance(raw, bytes) else raw)
+        try:
+            inventory = _json.loads(raw_text or '[]')
+        except (TypeError, ValueError):
+            inventory = None
+        if not isinstance(inventory, list):
+            counts['corrupt_inventories'] += 1
+            continue
+        owned = [item for item in inventory if isinstance(item, str)]
+        refund = sum(price for item, price in REMOVED_MUSIC_ITEMS.items()
+                     if item in owned)
+        active = _as_text(row['active_name_effect'])
+        backfill = ('name_effect_penta' in owned
+                    and active not in ('name_effect_penta',
+                                       'name_color_mata',
+                                       'name_color_atlantico',
+                                       'name_color_ipe'))
+        if not refund and not backfill:
+            continue
+        username = _as_text(row['username'])
+        kept = [item for item in inventory
+                if item not in REMOVED_MUSIC_ITEMS]
+        _boot_exec(
+            cursor,
+            "UPDATE users SET inventory = ?, active_name_effect = ? "
+            "WHERE CAST(username AS TEXT) = CAST(? AS TEXT) "
+            "AND COALESCE(CAST(inventory AS TEXT), '') = "
+            "COALESCE(?, '')",
+            (_json.dumps(kept),
+             'name_effect_penta' if backfill else active,
+             username, raw_text))
+        if cursor.rowcount != 1:
+            raise RuntimeError(
+                'migracao musica/nome: inventario mudou no boot')
+        if refund:
+            if _credit_pentacoins_boot(cursor, username, refund) != 1:
+                raise RuntimeError(
+                    'migracao musica/nome: conta sumiu no boot')
+            counts['users_refunded'] += 1
+            counts['pentacoins_refunded'] += refund
+        if backfill:
+            counts['name_backfilled'] += 1
+    _boot_exec(cursor,
+               "INSERT INTO schema_migrations (version) VALUES (?)",
+               (_MUSIC_REMOVAL_MARKER,))
+    return counts
+
+
+_CLUB_SINGLE_MARKER = 'beta350_club_single_transition_v1'
+
+
+def _migrate_club_single_transition(cursor):
+    """Cla unico (pedido do Gabriel 2026-12-22): transicao segura.
+
+    Quem ja esta em mais de um clube NAO e expulso de nenhum
+    (perfil/guerra/eventos intactos); so nao entra/funda outro ate
+    sair de todos menos um -- a trava vive em _club_can_join e na
+    fundacao. Aqui, uma vez so: convite/pedido pendente de quem ja
+    esta em algum clube expira (aceitar depois nao fura a regra
+    nem fica acionavel esquecido) e a contagem de legados em
+    varios clubes fica registrada em server_state p/ auditoria.
+    """
+    if _boot_exec(cursor,
+                  "SELECT 1 FROM schema_migrations WHERE version = ?",
+                  (_CLUB_SINGLE_MARKER,)).fetchone():
+        return {}
+    multi = _boot_exec(
+        cursor,
+        "SELECT COUNT(*) AS n FROM (SELECT CAST(username AS TEXT) AS u "
+        "FROM club_members GROUP BY CAST(username AS TEXT) "
+        "HAVING COUNT(DISTINCT CAST(club_id AS TEXT)) > 1) AS multi"
+    ).fetchone()['n']
+    _boot_exec(
+        cursor,
+        "UPDATE club_invites SET status = 'expired' "
+        "WHERE CAST(status AS TEXT) = 'pending' AND EXISTS ("
+        "SELECT 1 FROM club_members cm "
+        "WHERE CAST(cm.username AS TEXT) = "
+        "CAST(club_invites.invitee AS TEXT))")
+    invites = cursor.rowcount
+    _boot_exec(
+        cursor,
+        "UPDATE club_join_requests SET status = 'expired' "
+        "WHERE CAST(status AS TEXT) = 'pending' AND EXISTS ("
+        "SELECT 1 FROM club_members cm "
+        "WHERE CAST(cm.username AS TEXT) = "
+        "CAST(club_join_requests.username AS TEXT))")
+    requests = cursor.rowcount
+    _boot_exec(
+        cursor,
+        "INSERT INTO server_state (key, value) VALUES (?, ?) "
+        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        ('club_single_transition_v1',
+         f'multi_club_users={int(multi)};invites_expired={int(invites)};'
+         f'join_requests_expired={int(requests)}'))
+    _boot_exec(cursor,
+               "INSERT INTO schema_migrations (version) VALUES (?)",
+               (_CLUB_SINGLE_MARKER,))
+    return {'multi_club_users': int(multi),
+            'invites_expired': int(invites),
+            'join_requests_expired': int(requests)}
+
+
 def init_db():
     with get_db() as conn:
         cursor = _BootCursor(conn.cursor())  # Beta 296: boot resiliente
@@ -1396,7 +1606,7 @@ def init_db():
                 calibration_games INTEGER DEFAULT 0,
                 colorblind_mode INTEGER DEFAULT 0,
                 skip_animation INTEGER DEFAULT 0,
-                bgm_choice INTEGER DEFAULT 1,
+                bgm_choice INTEGER DEFAULT 1,  -- Rodada 350: coluna morta (musica removida; nao dropar, nao ler/escrever)
                 confirm_moves INTEGER DEFAULT 0,
                 show_seal INTEGER DEFAULT 0,
                 show_opponent_piece_skin INTEGER DEFAULT 1,
@@ -1413,6 +1623,7 @@ def init_db():
                 active_frame TEXT DEFAULT '',
                 active_banner TEXT DEFAULT '',
                 active_piece_skin TEXT DEFAULT '',
+                active_name_effect TEXT DEFAULT '',
                 direct_challenges_opt_out INTEGER DEFAULT 0,
                 presence_invisible INTEGER DEFAULT 0
             )
@@ -1451,6 +1662,7 @@ def init_db():
             'active_frame': "TEXT DEFAULT ''",
             'active_banner': "TEXT DEFAULT ''",
             'active_piece_skin': "TEXT DEFAULT ''",
+            'active_name_effect': "TEXT DEFAULT ''",  # Rodada 350: slot de nome colorido/brilhante
             # Beta 148 (500#244): opt-out de desafio direto (0 aceita,
             # 1 nao recebe); base antiga nasce aceitando, como antes.
             'direct_challenges_opt_out': "INTEGER DEFAULT 0",
@@ -1470,7 +1682,15 @@ def init_db():
             # gemeas legadas de esqueleto/fold continuam existindo.
             'username_skeleton': "TEXT",
             'display_skeleton': "TEXT",
-            'username_fold': "TEXT"
+            'username_fold': "TEXT",
+            # Rodada 350 (frente extra): utilidades da loja
+            # (core/utilities.py). Texto so vale com a posse/validade
+            # conferida na leitura; cofre e saldo separado sem juros.
+            'util_status_text': "TEXT DEFAULT ''",
+            'util_title_text': "TEXT DEFAULT ''",
+            'util_profile_bg': "TEXT DEFAULT ''",
+            'util_notebook': "TEXT DEFAULT ''",
+            'util_vault_coins': "INTEGER DEFAULT 0"
         }
         for col, col_def in columns_to_add.items():
             if col not in existing_columns:
@@ -1496,6 +1716,15 @@ def init_db():
             "UPDATE users SET active_banner = '' WHERE active_banner IS NOT NULL "
             "AND CAST(active_banner AS TEXT) <> '' "
             "AND CAST(active_banner AS TEXT) NOT LIKE 'banner_%'")
+        # Rodada 350: efeito de nome fora da allowlist limpa no boot
+        # (legado/corrompido nao vira classe CSS inventada no front).
+        cursor.execute(
+            "UPDATE users SET active_name_effect = '' "
+            "WHERE active_name_effect IS NOT NULL "
+            "AND CAST(active_name_effect AS TEXT) <> '' "
+            "AND CAST(active_name_effect AS TEXT) NOT IN "
+            "('name_effect_penta', 'name_color_mata', "
+            "'name_color_atlantico', 'name_color_ipe')")
         # Beta 72: coins/auth_version NULL (dado corrompido) são curados no
         # boot para nenhum fluxo precisar tratar NULL em coluna inteira.
         cursor.execute("UPDATE users SET coins = 0 WHERE coins IS NULL")
@@ -2153,6 +2382,26 @@ def init_db():
                 amount INTEGER NOT NULL DEFAULT 0,
                 granted_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 PRIMARY KEY (username, grant_key)
+            )
+        ''')
+        # Rodada 350 (frente extra): cargas/validade das utilidades
+        # consumiveis/temporarias + partidas favoritas.
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS shop_utilities (
+                username TEXT NOT NULL,
+                item_id TEXT NOT NULL,
+                charges INTEGER NOT NULL DEFAULT 0,
+                expires_at REAL NOT NULL DEFAULT 0,
+                updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (username, item_id)
+            )
+        ''')
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS user_favorite_games (
+                username TEXT NOT NULL,
+                game_id TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (username, game_id)
             )
         ''')
         cursor.execute('''
@@ -2815,6 +3064,14 @@ def init_db():
                 cursor.execute("ROLLBACK TO SAVEPOINT beta135_index")
                 logger.warning("Indice de expressao pulado no boot: %s", statement)
             cursor.execute("RELEASE SAVEPOINT beta135_index")
+        # Torneio contra bots (modo competicao): tabelas do torneio,
+        # participantes com snapshot, confrontos (bot x bot simulado
+        # oculto ate a revelacao) e livro de premio do dia. DDL numa
+        # fonte so em core/bot_tournament.py; idempotente nos dois
+        # bancos pelo tradutor (AUTOINCREMENT/indice parcial).
+        from core.bot_tournament import TOURNAMENT_DDL
+        for _tournament_statement in TOURNAMENT_DDL:
+            cursor.execute(_tournament_statement)
         # Beta 296: saneamentos opcionais com savepoint (ver
         # _optional_boot_step) — falha aqui nao derruba o worker.
         _optional_boot_step(cursor, 'revoke_unearned_seals',
@@ -2853,6 +3110,24 @@ def init_db():
             logger.info("Backfill de titulos Beta 349: %d selos reparados.",
                         _granted)
         _optional_boot_step(cursor, 'backfill de titulos', _seal_backfill)
+        # Rodada 350: reembolso musica/playlist + presentes pendentes
+        # + backfill do slot de nome (uma vez, marcador proprio; ver
+        # _migrate_removed_music_and_name_effect). Falha desfaz no
+        # savepoint e tenta no proximo boot, sem derrubar o worker.
+        def _music_removal():
+            _counts = _migrate_removed_music_and_name_effect(cursor)
+            if any(_counts.values()):
+                logger.info(
+                    "Remocao musica/playlist: %s", _counts)
+        _optional_boot_step(cursor, 'remocao musica/playlist',
+                            _music_removal)
+        # Rodada 350 (frente extra): cla unico, transicao registrada
+        # (legado em varios clubes mantem os clubes; ver funcao).
+        def _club_single():
+            _counts = _migrate_club_single_transition(cursor)
+            if _counts:
+                logger.info("Cla unico transicao: %s", _counts)
+        _optional_boot_step(cursor, 'cla unico transicao', _club_single)
         # Ciclo 9 (latencia): backfill username_skeleton/
         # display_skeleton/username_fold em lotes com orcamento por
         # boot (ver constantes no topo). Escritores novos ja gravam

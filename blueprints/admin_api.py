@@ -46,6 +46,7 @@ from core.config import ADMIN_USERS, APP_NAME, APP_VERSION, USING_POSTGRES
 from core.constants import MISSION_ITEMS, SHOP_ITEMS
 from core.db import begin_scoped_transaction, get_db
 from core.pentacoin import PENTACOIN_ITEMS
+from core.utilities import NON_INVENTORY_ITEMS, can_grant, grant_utility
 from core.sanitize import as_text as _as_text  # BLOB legado nos scans de equipe
 from core.security import (
     PasswordHashBusy, check_password_limited, confusable_skeleton,
@@ -2793,9 +2794,17 @@ def player_gifts_claim(gift_id: int):
                 inv0 = json.loads(u0['inventory'] or '[]') if u0 else []
             except (TypeError, ValueError):
                 inv0 = []
-            if isinstance(inv0, list) and str(gift['item_id']) in inv0:
+            if (item_id not in NON_INVENTORY_ITEMS
+                    and isinstance(inv0, list)
+                    and str(gift['item_id']) in inv0):
                 conn.rollback()
                 return jsonify({'error': 'Você já tem este item.'}), 409
+            # Rodada 350: consumivel/temporario no teto nao resgata
+            # (presente fica pendente, sem perder nem duplicar).
+            if (item_id in NON_INVENTORY_ITEMS
+                    and not can_grant(conn, username, item_id)):
+                conn.rollback()
+                return jsonify({'error': 'Você já tem o máximo deste item. Use o que tem e resgate depois.'}), 409
         # Reivindica atomicamente ANTES de creditar (clique duplo nunca duplica)
         claimed = conn.execute(
             "UPDATE player_gifts SET status = 'claimed', claimed_at = CURRENT_TIMESTAMP WHERE id = ? AND CAST(recipient AS TEXT) = ? AND CAST(status AS TEXT) = 'pending'",
@@ -2827,7 +2836,12 @@ def player_gifts_claim(gift_id: int):
         if creditado is not None and creditado.rowcount != 1:
             conn.rollback()
             return jsonify({'error': 'Saldo no limite máximo permitido. O presente continua pendente; fale com a administração.'}), 409
-        if gtype == 'item' and item_id:
+        if gtype == 'item' and item_id in NON_INVENTORY_ITEMS:
+            # Rodada 350: concede carga/validade, nao inventario.
+            if not grant_utility(conn, username, item_id):
+                conn.rollback()
+                return jsonify({'error': 'Você já tem o máximo deste item. Use o que tem e resgate depois.'}), 409
+        elif gtype == 'item' and item_id:
             u = conn.execute("SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
             try:
                 parsed_inv = json.loads(u['inventory'] or '[]') if u else []

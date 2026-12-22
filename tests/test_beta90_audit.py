@@ -134,9 +134,9 @@ with get_db ()as conn :
     "colorblind_mode = '0', show_seal = '0' WHERE username = 'audit90a'")
 r =a .post ('/profile/settings',json ={'colorblind_mode':True })
 d =r .get_json ()
-check (r .status_code ==200 and isinstance (d .get ('bgm_choice'),int )
+check (r .status_code ==200 and 'bgm_choice'not in d
 and d .get ('skip_animation')is False and d .get ('confirm_moves')is False ,
-'backend: settings devolve bgm_choice inteiro e flags saneadas')
+'backend: settings sem bgm_choice (musica removida) e flags saneadas')
 
 # --- 5+6. Ranking online: flags saneadas e contagem com CAST -----------------
 with get_db ()as conn :

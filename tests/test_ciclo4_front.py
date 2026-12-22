@@ -567,17 +567,17 @@ class Ciclo4TailwindTest(unittest.TestCase):
         # Ciclo 12: beta.css tocado -> beta344 (molduras classicas/capas);
         # Ciclo 9: c9 (moldura Sakura/refeitas); kids/abc seguem c8;
         # tailwind/learning seguem beta344 (pin por asset).
-        self.assertIn("/static/capybara-beta.css?v=beta349", HTML)
-        self.assertIn("'/static/capybara-beta.css?v=beta349'", SW)
+        self.assertIn("/static/capybara-beta.css?v=beta350", HTML)
+        self.assertIn("'/static/capybara-beta.css?v=beta350'", SW)
         for asset in ("capybara-tailwind.css",
                       "capybara-learning.css"):
-            self.assertIn(f"/static/{asset}?v=beta349", HTML, asset)
-            self.assertIn(f"'/static/{asset}?v=beta349'", SW, asset)
+            self.assertIn(f"/static/{asset}?v=beta350", HTML, asset)
+            self.assertIn(f"'/static/{asset}?v=beta350'", SW, asset)
         for asset in ("capybara-kids.js", "capybara-abc.js"):
-            self.assertIn(f"/static/{asset}?v=beta349", HTML, asset)
-            self.assertIn(f"'/static/{asset}?v=beta349'", SW, asset)
+            self.assertIn(f"/static/{asset}?v=beta350", HTML, asset)
+            self.assertIn(f"'/static/{asset}?v=beta350'", SW, asset)
         for asset in ("admin.css", "admin.js"):
-            self.assertIn(f"/static/{asset}?v=beta349", ADMIN_HTML)
+            self.assertIn(f"/static/{asset}?v=beta350", ADMIN_HTML)
         # sem versao nova: cache do SW continua v339
         self.assertIn("capybara-beta-shell-v348'", SW)
         self.assertIn(r"beta${currentBeta}(c\\d+)?", SW)

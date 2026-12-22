@@ -34,11 +34,11 @@ SAKURA = {"frame_sakura": (810, 9, "Moldura Sakura"),
 LANGS = ["en", "es", "fr", "de", "ru", "hi", "zh", "uk", "tr", "ar"]
 # secoes i18n apos +3 nomes sakura (additional) sobre o ciclo 8
 I18N_SECTIONS = {
-    "en": (317, 188, 1159), "es": (317, 188, 1159),
-    "fr": (317, 188, 1159), "de": (20, 497, 1159),
-    "ru": (20, 497, 1159), "hi": (20, 497, 1159),
-    "zh": (22, 1609, 33), "uk": (22, 1609, 33),
-    "tr": (22, 1609, 33), "ar": (22, 1609, 33)}
+    "en": (321, 223, 1165), "es": (321, 223, 1165),
+    "fr": (321, 223, 1165), "de": (22, 534, 1165),
+    "ru": (22, 534, 1165), "hi": (22, 534, 1165),
+    "zh": (23, 1649, 37), "uk": (23, 1649, 37),
+    "tr": (23, 1649, 37), "ar": (23, 1649, 37)}
 CAPAS_REFEITAS = ["banner_sakura", "banner_penta_prism",
                   "banner_penta_storm", "banner_penta_solar",
                   "banner_knights", "banner_check"]
@@ -77,11 +77,11 @@ class Ciclo9ArteTest(unittest.TestCase):
                       .split("]);")[0])
         self.assertIn(".frame-frame_sakura::after", CSS)
         # catalogo fecha nos dois lados com o delta exato do ciclo
-        self.assertEqual(len(SHOP_ITEMS), 49)
-        self.assertEqual(len(PENTACOIN_ITEMS), 54)
+        self.assertEqual(len(SHOP_ITEMS), 97)  # rodada 350: +48
+        self.assertEqual(len(PENTACOIN_ITEMS), 52)  # rodada 350: -2 musica
         self.assertEqual(len(DUAL_PRICE_ITEM_NAMES), 18)
         catalogo = HTML.split("const shopCatalog = [")[1].split("\n        ];")[0]
-        self.assertEqual(len(re.findall(r"\['[a-z0-9_]+',", catalogo)), 95)
+        self.assertEqual(len(re.findall(r"\['[a-z0-9_]+',", catalogo)), 141)
 
     def test_2_sakura_nomes_10_idiomas_uniao_1603(self):
         for lang in LANGS:
@@ -96,7 +96,7 @@ class Ciclo9ArteTest(unittest.TestCase):
             union = set()
             for section in data.values():
                 union |= set(section)
-            self.assertEqual(len(union), 1615, lang)  # Beta 345: +6 frases do redesign
+            self.assertEqual(len(union), 1676, lang)  # Beta 345: +6 frases do redesign
             for _item, (_c, _p, nome) in SAKURA.items():
                 self.assertIn(nome, data["additional"], (lang, nome))
                 self.assertTrue(data["additional"][nome].strip(),
@@ -160,30 +160,30 @@ class Ciclo9ArteTest(unittest.TestCase):
     def test_5_cache_c9_coerente_e_precache_sem_estourar(self):
         # ciclo 10: CSS/capas/skins sobem p/ beta344; i18n,
         # molduras do ciclo 9, rei e minerais seguem beta344
-        self.assertIn("capybara-beta.css?v=beta346", HTML)  # ciclo 12
-        self.assertIn("'/static/capybara-beta.css?v=beta346'", SW)
-        self.assertIn("i18n/en.js?v=beta346", HTML)
-        self.assertIn("'/static/i18n/en.js?v=beta346'", SW)
-        self.assertIn("skins/${skin}/wN.svg?v=beta346", SW)
-        self.assertIn("${safePiece}.svg?v=beta346", HTML)
-        self.assertIn("?v=beta346`;  // Ciclo 15: capas refeitas", HTML)
-        self.assertIn("frames/frame_sakura.svg?v=beta346", CSS)
+        self.assertIn("capybara-beta.css?v=beta350", HTML)  # ciclo 12
+        self.assertIn("'/static/capybara-beta.css?v=beta350'", SW)
+        self.assertIn("i18n/en.js?v=beta350", HTML)
+        self.assertIn("'/static/i18n/en.js?v=beta350'", SW)
+        self.assertIn("skins/${skin}/wN.svg?v=beta350", SW)
+        self.assertIn("${safePiece}.svg?v=beta350", HTML)
+        self.assertIn("?v=beta350`;  // Ciclo 15: capas refeitas", HTML)
+        self.assertIn("frames/frame_sakura.svg?v=beta350", CSS)
         for name in MOLDURAS_REFEITAS:
             # ciclo 12: marble refeita de novo sobe p/ beta344
-            sufixo = "beta345"  # Beta 345: cache uniforme renumerado
+            sufixo = "beta350"  # Beta 350: cache uniforme renumerado
             self.assertIn(f"frames/{name}.svg?v={sufixo}", CSS, name)
             self.assertIn(f"'{name}'", SW, name)
-        self.assertIn("/static/stickers/rei.svg?v=beta346", HTML)
-        self.assertIn("minerals/mineral_${id}.svg?v=beta346", HTML)
-        self.assertIn("minerals/mineral_${id}.svg?v=beta346", SW)
+        self.assertIn("/static/stickers/rei.svg?v=beta350", HTML)
+        self.assertIn("minerals/mineral_${id}.svg?v=beta350", HTML)
+        self.assertIn("minerals/mineral_${id}.svg?v=beta350", SW)
         # nao tocados seguem no sufixo deles (sem bump global)
-        self.assertIn("frames/frame_junina.svg?v=beta346", CSS)
-        self.assertIn("'/static/frames/frame_junina.svg?v=beta346'", SW)
-        self.assertIn("capybara-beta.js?v=beta346", HTML)
-        self.assertIn("empty/empty_${id}.svg?v=beta346", SW)
+        self.assertIn("frames/frame_junina.svg?v=beta350", CSS)
+        self.assertIn("'/static/frames/frame_junina.svg?v=beta350'", SW)
+        self.assertIn("capybara-beta.js?v=beta350", HTML)
+        self.assertIn("empty/empty_${id}.svg?v=beta350", SW)
         # precache: conjunto novo entra (capa+moldura+par da skin),
         # as 13 capas antigas fora NAO entram por conta propria e o
-        # teto de runtime segue 220.
+        # teto de runtime 270 na Beta 350 (shell cresceu).
         start = SW.index("const APP_SHELL")
         shell = SW[start:SW.index("\n];", start)]
         self.assertIn("'banner_sakura'", shell)

@@ -25,7 +25,7 @@ from core.constants import (
     CLASSIC_MODES, MISSION_DEFINITIONS,
     MISSION_ITEMS, MISSION_ITEM_BY_MISSION,
     CLASSIC_LEGENDS, CLASSIC_OFFICIAL_BOTS, CLASSIC_BONUS_BOTS, CLASSIC_STYLES,
-    BOT_SEALS
+    BOT_SEALS, NAME_EFFECT_ITEMS
 )
 from core.bot_identity import classic_bot_country, classic_bot_identity
 from core.daily_missions import add_daily_progress, daily_payload, daily_definitions, server_today, _ensure_rows as _ensure_daily_rows  # Beta 294: missoes do dia
@@ -33,6 +33,13 @@ from core.diplomas import DIPLOMAS, diplomas_payload  # Beta 294: diplomas/vitri
 from core.seals import clean_seal_wins  # Beta 349: progresso do titulo = mesma contagem da concessao
 from core.pentacoin import DUAL_PRICE_ITEM_NAMES, PENTACOIN_ITEMS, grant_pentacoins  # Beta 294: pentacoin; Ciclo 5: nome dual
 from core.packs import PAYMENTS_ENABLED, packs_payload  # Ciclo 2: pacotes R$ desligados
+from core.utilities import (  # Rodada 350 frente extra: utilidades
+    BIO_LONG_MAX, FAVORITE_GAMES_MAX, FLAG_COUNTRY_CODES,
+    NON_INVENTORY_ITEMS,
+    NOTEBOOK_MAX_CHARS, PROFILE_BG_CHOICES, STATUS_MAX_CHARS,
+    TITLE_MAX_CHARS, UTILITY_ITEMS, UTILITY_NAMES, can_grant,
+    consume_charge,
+    grant_utility, utility_active, utility_state)
 from core.security import DUMMY_PASSWORD_HASH, check_password_limited, is_reserved_name, confusable_skeleton, username_fold, google_sub_sane, name_has_unsafe_chars, promo_failures, rate_limit, parse_bounded_integer, verify_password  # Beta 136: dummy/promo lockout  # Beta 129 (500#5); Beta 120: esqueleto confusável
 from core.engine import elo_expected
 from blueprints.auth import is_user_admin, staff_reserved_names  # Integracao 1 (B1/B2): dono/equipe reservados tambem no display
@@ -99,6 +106,7 @@ CLASSIC_RANKING_PAGE_OFFSET_MAX = 10000
 # itens.' segue o padrao traduzivel do servidor).
 SHOWCASE_LIMIT_DEFAULT = 3
 SHOWCASE_LIMIT_PREMIUM = 4
+SHOWCASE_LIMIT_MAX = 5  # + util_showcase_slot2 (rodada 350)
 SHOP_PACK_CHECKOUT_RATE_LIMIT = 30  # Ciclo 4: teto do checkout (desligado)
 SHOP_PACK_CHECKOUT_RATE_WINDOW_SECONDS = 60
 CLASSIC_MATCH_DEFAULT_MIN_OFFSET = -100  # faixa padrao do pareamento: -100..+200
@@ -142,8 +150,6 @@ PROFILE_DISPLAY_NAME_MAX_LENGTH = 30  # nome de exibicao: 1..30 caracteres
 PROFILE_BIO_MAX_LENGTH = 30  # bio: ate 30 caracteres
 PROFILE_TEXT_CONTROL_CHAR_LIMIT = 32  # ord < 32 (controle) nao entra em nome nem bio
 PROFILE_NAME_CHANGE_COST_COINS = 100  # primeira troca gratis; as seguintes custam 100 moedas
-PROFILE_BGM_MIN = 1  # musica de fundo: opcoes 1..4 (e o padrao quando o gravado e ilegivel)
-PROFILE_BGM_MAX = 4
 PROFILE_AVATAR_RATE_LIMIT = 10  # requisicoes de troca de avatar por janela
 PROFILE_NAME_RATE_LIMIT = 10  # requisicoes de troca de nome por janela
 PROFILE_BIO_RATE_LIMIT = 10  # requisicoes de troca de bio por janela
@@ -246,6 +252,10 @@ _ACCOUNT_PURGE_COMMON = (
     # dinheiro real nao some ao reiniciar) e anti-farm (resgate
     # nao rearma). So a exclusao apaga esses (DELETE_ONLY abaixo).
     ('user_showcase', 'username'),
+    # Rodada 350: utilidades (cargas/validade/favoritas) zeram no
+    # reset e saem na exclusao; cofre zera no UPDATE do reset.
+    ('shop_utilities', 'username'),
+    ('user_favorite_games', 'username'),
     # Beta 147 (500#265): bloqueios proprios saem no reset e na
     # exclusao; bloqueio de terceiro contra quem reseta FICA (reset
     # nao e desbloqueio, mesma ideia do club_bans) e so sai na
@@ -255,6 +265,13 @@ _ACCOUNT_PURGE_COMMON = (
     # mute de terceiro contra quem reseta FICA (reset nao e
     # dessilencio) e so sai na exclusao, como o bloqueio acima.
     ('user_mutes', 'muter'),
+    # Beta 350: central de imersão zera junto (sequência, recorde,
+    # meta, sessões e relatórios não ressuscitam após reset).
+    ('immersao_diario', 'username'), ('immersao_recordes', 'username'),
+    ('immersao_meta', 'username'), ('immersao_sessoes', 'username'),
+    ('immersao_relatorios', 'username'),
+    ('immersao_treinos', 'username'),
+    ('immersao_serie_partidas', 'criador'),
 )
 _ACCOUNT_PURGE_DELETE_ONLY = (
     ('club_members', 'username'), ('missions', 'username'),
@@ -265,6 +282,9 @@ _ACCOUNT_PURGE_DELETE_ONLY = (
     # conta nova com o mesmo nick herda diplomas/vitrine/diaria/grant.
     ('daily_missions', 'username'), ('diploma_claims', 'username'),
     ('pentacoin_grants', 'username'),
+    # Torneio contra bots: livro de premio do dia sai na exclusao;
+    # no reset fica (anti-farm do teto diario, como a diaria).
+    ('bot_tournament_prizes', 'username'),
 )
 # Tabelas de par (os dois lados saem juntos), identicas nos dois fluxos.
 _ACCOUNT_PURGE_PAIRS = (
@@ -273,6 +293,9 @@ _ACCOUNT_PURGE_PAIRS = (
     ('direct_challenges', 'sender', 'recipient'),
     ('gift_requests', 'sender', 'recipient'),
     ('rematch_requests', 'requester', 'opponent'),
+    # Beta 350: série da central sai dos dois lados (oponente de bot
+    # é número em texto, nunca casa com nick).
+    ('immersao_serie', 'criador', 'oponente'),
 )
 
 
@@ -300,6 +323,11 @@ def _purge_account_residue(conn, username):
         "DELETE FROM server_state WHERE key IN (?, ?)",
         (f"password_changed:{username.casefold()}",
          f"google_email_changed:{username.casefold()}"))
+    # Torneio contra bots: reset/exclusao cancelam o torneio ativo e
+    # apagam historico/trofeus junto (senao conta nova homonima herda
+    # torneio e titulo do dono anterior).
+    from core.bot_tournament import purge_user_tournaments
+    purge_user_tournaments(conn, username)
 
 
 def _purge_account_pairs(conn, username):
@@ -1388,6 +1416,13 @@ def update_profile_name():
             })
 
         charged = 0 if changes == 0 else PROFILE_NAME_CHANGE_COST_COINS
+        # Rodada 350: vale troca de nome cobre a cobranca (so gasta
+        # carga quando a troca custaria; primeira gratis nao gasta).
+        _used_name_voucher = False
+        if charged and consume_charge(conn, username,
+                                      'util_name_voucher'):
+            charged = 0
+            _used_name_voucher = True
         if _safe_int(user['coins']) < charged:  # Beta 72: coins NULL/texto
             return jsonify({"error": "São necessárias 100 moedas para alterar o nome novamente."}), 400
 
@@ -1414,7 +1449,8 @@ def update_profile_name():
         "display_name": display_name,
         "display_name_changes": changes + 1,
         "coins": remaining_coins,
-        "charged": charged
+        "charged": charged,
+        "used_name_voucher": _used_name_voucher
     })
 
 @user_bp.route('/profile/bio', methods=['POST'])
@@ -1435,7 +1471,7 @@ def update_profile_bio():
     # Beta 121: mesma regra do nome de exibição (Cf inteira, variation
     # selectors, zalgo) — a lista manual antiga deixava passar U+2060,
     # U+061C e variation selectors na bio.
-    if len(bio) > PROFILE_BIO_MAX_LENGTH or any(ord(char) < PROFILE_TEXT_CONTROL_CHAR_LIMIT for char in bio) or name_has_unsafe_chars(bio):
+    if len(bio) > BIO_LONG_MAX or any(ord(char) < PROFILE_TEXT_CONTROL_CHAR_LIMIT for char in bio) or name_has_unsafe_chars(bio):
         return jsonify({"error": "A bio deve ter no máximo 30 caracteres."}), 400
     # Beta 136 (500#323): bio nao e vitrine de link/phishing.
     # Ciclo 12 (adversarial P3): TLD curto de mensageiro/encurtador
@@ -1469,6 +1505,16 @@ def update_profile_bio():
         return jsonify({"error": "A bio não pode conter links."}), 400
 
     with get_db() as conn:
+        # Rodada 350: bio estendida (120) so com a utilidade; sem
+        # ela o teto segue 30. Bio longa ja gravada nao e apagada
+        # (utilidade e permanente; reset limpa junto do perfil).
+        if len(bio) > PROFILE_BIO_MAX_LENGTH:
+            _inv = conn.execute(
+                "SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?",
+                (username,)).fetchone()
+            if not _inv or 'util_bio_long' not in parse_inventory(
+                    _inv['inventory']):
+                return jsonify({"error": "A bio deve ter no máximo 30 caracteres."}), 400
         cursor = conn.execute("UPDATE users SET bio = ? WHERE CAST(username AS TEXT) = ?", (bio, username))
         if cursor.rowcount != 1:
             return jsonify({"error": "Conta não encontrada."}), 404
@@ -1477,7 +1523,7 @@ def update_profile_bio():
 @user_bp.route('/profile/settings', methods=['POST'])
 @rate_limit(max_requests=PROFILE_SETTINGS_RATE_LIMIT, window_seconds=PROFILE_RATE_WINDOW_SECONDS)
 def profile_settings():
-    """Grava preferencias do perfil (daltonismo, animacao, musica, selo). Acesso: logado (so a
+    """Grava preferencias do perfil (daltonismo, animacao, selo). Acesso: logado (so a
     propria conta).
     """
     data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
@@ -1491,12 +1537,9 @@ def profile_settings():
             if not isinstance(data[field], bool):
                 return jsonify({"error": "Configuração inválida."}), 400
             updates[field] = 1 if data[field] else 0
-    if 'bgm_choice' in data:
-        bgm = parse_bounded_integer(data.get('bgm_choice'), PROFILE_BGM_MIN, PROFILE_BGM_MAX)
-        if bgm is None:
-            return jsonify({"error": "Opção de música inválida."}), 400
-        updates['bgm_choice'] = bgm
-    if not updates:
+    # Rodada 350: bgm_choice (musica removida) de cliente antigo e
+    # ignorado em silencio -- nem grava, nem erro, nem volta no payload.
+    if not updates and 'bgm_choice' not in data:
         return jsonify({"error": "Nenhuma configuração enviada."}), 400
     # Beta 128 (500#324/300#148): campo desconhecido (typo) junto de
     # válido era ignorado com sucesso falso; rejeita antes de gravar.
@@ -1510,13 +1553,14 @@ def profile_settings():
         return jsonify({"error": "Configuração inválida."}), 400
 
     with get_db() as conn:
-        assignments = ', '.join(f'{field} = ?' for field in updates)
-        updated = conn.execute(f"UPDATE users SET {assignments} WHERE CAST(username AS TEXT) = ?",
-                     (*updates.values(), username))
-        if updated.rowcount < 1:
-            return jsonify({"error": "Conta não encontrada."}), 404
+        if updates:
+            assignments = ', '.join(f'{field} = ?' for field in updates)
+            updated = conn.execute(f"UPDATE users SET {assignments} WHERE CAST(username AS TEXT) = ?",
+                         (*updates.values(), username))
+            if updated.rowcount < 1:
+                return jsonify({"error": "Conta não encontrada."}), 404
         row = conn.execute(
-            "SELECT colorblind_mode, skip_animation, bgm_choice, confirm_moves, show_seal, show_opponent_piece_skin FROM users WHERE CAST(username AS TEXT) = ?",
+            "SELECT colorblind_mode, skip_animation, confirm_moves, show_seal, show_opponent_piece_skin FROM users WHERE CAST(username AS TEXT) = ?",
             (username,)).fetchone()
     if not row:
         return jsonify({"error": "Conta não encontrada."}), 404
@@ -1524,7 +1568,6 @@ def profile_settings():
         "success": True,
         "colorblind_mode": bool(_safe_int(row['colorblind_mode'], 0)),  # Beta 90: espelha /auth/me (Beta 89)
         "skip_animation": bool(_safe_int(row['skip_animation'], 0)),  # Beta 90
-        "bgm_choice": max(PROFILE_BGM_MIN, min(PROFILE_BGM_MAX, _safe_int(row['bgm_choice'], PROFILE_BGM_MIN) or PROFILE_BGM_MIN)),  # Beta 90: texto não vaza cru
         "confirm_moves": bool(_safe_int(row['confirm_moves'], 0)),  # Beta 90
         "show_seal": bool(_safe_int(row['show_seal'], 0)),  # Beta 90
         "show_opponent_piece_skin": row['show_opponent_piece_skin'] is None or _safe_int(row['show_opponent_piece_skin'], 1) != 0,
@@ -1546,7 +1589,7 @@ def profile_equip():
         # antes, equip concorrente com reset gravava item não possuído.
         conn.execute("BEGIN IMMEDIATE")
         begin_scoped_transaction(conn, f"user:{username}")
-        user = conn.execute("SELECT inventory, active_frame, active_banner, active_piece_skin FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+        user = conn.execute("SELECT inventory, active_frame, active_banner, active_piece_skin, active_name_effect FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
         if not user:
             return jsonify({"error": "Conta não encontrada."}), 404
 
@@ -1554,10 +1597,15 @@ def profile_equip():
         current_frame = _as_text(user['active_frame'])  # Beta 95: BLOB no jsonify
         current_banner = _as_text(user['active_banner'])
         current_piece_skin = _as_text(user['active_piece_skin'])
+        # Rodada 350: slot de nome so vale allowlist + posse.
+        current_name_effect = _as_text(user['active_name_effect'])
+        if (current_name_effect not in NAME_EFFECT_ITEMS
+                or current_name_effect not in inventory_items):
+            current_name_effect = ''
 
         if not item_id:
             slot = _text_field(data.get('slot', '')).strip()
-            columns = {'frame': 'active_frame', 'banner': 'active_banner', 'skin': 'active_piece_skin'}
+            columns = {'frame': 'active_frame', 'banner': 'active_banner', 'skin': 'active_piece_skin', 'name': 'active_name_effect'}
             if slot not in columns:
                 return jsonify({"error": "Informe qual item deseja desequipar."}), 400
             # Beta 93: inventory NULL nunca casava `inventory = '[]'` (NULL =
@@ -1567,15 +1615,17 @@ def profile_equip():
                 return jsonify({"error": "Seu inventário mudou; tente de novo."}), 409
             if slot == 'frame': current_frame = ''
             elif slot == 'banner': current_banner = ''
-            else: current_piece_skin = ''
-            return jsonify({"success": True, "active_frame": current_frame, "active_banner": current_banner, "active_piece_skin": current_piece_skin})
+            elif slot == 'skin': current_piece_skin = ''
+            else: current_name_effect = ''
+            return jsonify({"success": True, "active_frame": current_frame, "active_banner": current_banner, "active_piece_skin": current_piece_skin, "active_name_effect": current_name_effect})
 
         if item_id not in inventory_items or (item_id not in SHOP_ITEMS and item_id not in MISSION_ITEMS and item_id not in PENTACOIN_ITEMS):
             return jsonify({"error": "Você ainda não possui este item."}), 400
 
-        equip_column = {'frame_': 'active_frame', 'banner_': 'active_banner', 'skin_': 'active_piece_skin'}
+        equip_column = {'frame_': 'active_frame', 'banner_': 'active_banner', 'skin_': 'active_piece_skin', 'name_': 'active_name_effect'}
         equip_prefix = next((prefix for prefix in equip_column if item_id.startswith(prefix)), None)
-        if equip_prefix is None:
+        if equip_prefix is None or (equip_prefix == 'name_'
+                                    and item_id not in NAME_EFFECT_ITEMS):
             return jsonify({"error": "Item não equipável."}), 400
         # Beta 93: mesma guarda COALESCE do desequipar (inventory NULL casava).
         equipped = conn.execute(
@@ -1587,10 +1637,12 @@ def profile_equip():
             current_frame = item_id
         elif equip_prefix == 'banner_':
             current_banner = item_id
-        else:
+        elif equip_prefix == 'skin_':
             current_piece_skin = item_id
+        else:
+            current_name_effect = item_id
 
-    return jsonify({"success": True, "active_frame": current_frame, "active_banner": current_banner, "active_piece_skin": current_piece_skin})
+    return jsonify({"success": True, "active_frame": current_frame, "active_banner": current_banner, "active_piece_skin": current_piece_skin, "active_name_effect": current_name_effect})
 
 @user_bp.route('/account/reset', methods=['POST'])
 @rate_limit(max_requests=5, window_seconds=300)
@@ -1685,7 +1737,7 @@ def reset_account():
         # concessao do dono gravada na coluna (ADMIN_USERS nao
         # devolve mais); zerar aqui trancaria o dono fora ao
         # reiniciar a propria conta. Revogar e is_admin=0 no banco.
-        conn.execute("UPDATE users SET coins = ?, rating = 400, promo_count = 0, display_name = username, display_skeleton = username_skeleton, display_name_changes = 0, inventory = '[]', calibrated = 1, calibration_games = 0, avatar = '', avatar_hash = '', bio = '', active_frame = '', active_banner = '', active_piece_skin = '', recovery_code_hash = NULL, recovery_code_created_at = 0, calib1_results = '[]', calib_base_rating = 0, calib2_games = 0, auth_version = ? WHERE CAST(username AS TEXT) = ?", (reset_coins, next_auth_version(user['auth_version']), username))  # Beta 305: hash da foto zera junto  # Beta 121: saneada+1 em Python ('lixo'/gigante não revogava sessão); Beta 120: coins calculado acima
+        conn.execute("UPDATE users SET coins = ?, rating = 400, promo_count = 0, display_name = username, display_skeleton = username_skeleton, display_name_changes = 0, inventory = '[]', calibrated = 1, calibration_games = 0, avatar = '', avatar_hash = '', bio = '', active_frame = '', active_banner = '', active_piece_skin = '', active_name_effect = '', util_status_text = '', util_title_text = '', util_profile_bg = '', util_notebook = '', util_vault_coins = 0, recovery_code_hash = NULL, recovery_code_created_at = 0, calib1_results = '[]', calib_base_rating = 0, calib2_games = 0, auth_version = ? WHERE CAST(username AS TEXT) = ?", (reset_coins, next_auth_version(user['auth_version']), username))  # Beta 305: hash da foto zera junto  # Beta 121: saneada+1 em Python ('lixo'/gigante não revogava sessão); Beta 120: coins calculado acima
         # Beta 72: líder que reinicia NÃO volta ao clube no boot. A
         # liderança passa ao próximo na sucessão (vice -> colíder -> mais
         # antigo); líder único apaga o clube. Antes o reset só removia
@@ -1933,6 +1985,51 @@ def purchase():
 
     if item in MISSION_ITEMS:
         return jsonify({"error": "Este item é exclusivo de missão: complete a missão para desbloquear."}), 403
+    if item in NON_INVENTORY_ITEMS:
+        # Rodada 350: consumivel/temporario concede carga/validade
+        # (core/utilities.py), nunca entra no inventario. Teto
+        # conferido ANTES do debito: comprar alem do maximo nao
+        # cobra nada. Debito guardado por saldo + concessao na
+        # mesma transacao com a trava do usuario.
+        _penta_util = item in PENTACOIN_ITEMS
+        _util_price = (PENTACOIN_ITEMS[item] if _penta_util
+                       else SHOP_ITEMS[item])
+        _col = 'pentacoins' if _penta_util else 'coins'
+        with get_db() as conn:
+            begin_scoped_transaction(conn, f"user:{username}")
+            user = conn.execute(
+                f"SELECT {_col} AS balance, inventory FROM users "
+                "WHERE CAST(username AS TEXT) = ?",
+                (username,)).fetchone()
+            if not user:
+                return jsonify({"error": "Conta não encontrada."}), 404
+            if not can_grant(conn, username, item):
+                return jsonify({"error": "Você já tem o máximo deste item. Use o que tem antes de comprar de novo."}), 409
+            if _safe_int(user['balance']) < _util_price:
+                return jsonify({"error": "Pentacoins insuficientes." if _penta_util else "Camarcoins insuficientes."}), 400
+            debit = conn.execute(
+                f"UPDATE users SET {_col} = "
+                f"COALESCE(CAST({_col} AS INTEGER), 0) - ? "
+                "WHERE CAST(username AS TEXT) = ? "
+                f"AND COALESCE(CAST({_col} AS INTEGER), 0) >= ?",
+                (_util_price, username, _util_price))
+            if debit.rowcount != 1:
+                conn.rollback()
+                return jsonify({"error": "Pentacoins insuficientes." if _penta_util else "Camarcoins insuficientes."}), 400
+            if not grant_utility(conn, username, item):
+                conn.rollback()
+                return jsonify({"error": "Você já tem o máximo deste item. Use o que tem antes de comprar de novo."}), 409
+            _fresh = conn.execute(
+                f"SELECT {_col} AS balance FROM users "
+                "WHERE CAST(username AS TEXT) = ?",
+                (username,)).fetchone()
+            _balance = _safe_int(_fresh['balance']) if _fresh else 0
+            _state = utility_state(conn, username)
+            _inventory = sorted(parse_inventory(user['inventory']))
+        return jsonify({"success": True, _col: _balance,
+                        "inventory": _inventory,
+                        "utility": _state.get(item),
+                        "utilities": _state})
     if price is None and item in PENTACOIN_ITEMS:
         # Beta 294: catalogo premium so com pentacoin (atomico).
         penta_price = PENTACOIN_ITEMS[item]
@@ -2034,6 +2131,304 @@ def purchase():
 
     return jsonify({"success": True, "coins": remaining_coins, "inventory": sorted(inventory)})
 
+
+# --- Rodada 350 (frente extra): uso das utilidades da loja -------
+# Compra/presente concedem (core/utilities.py); aqui o dono usa.
+# Toda rota e da sessao (username do cliente nunca manda) e a
+# posse/validade e conferida no servidor em cada uso.
+
+def _utility_owned(conn, username, item_id):
+    row = conn.execute(
+        "SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?",
+        (username,)).fetchone()
+    return bool(row) and item_id in parse_inventory(row['inventory'])
+
+
+def _utilities_payload(conn, username):
+    user = conn.execute(
+        "SELECT coins, pentacoins, inventory, country_code, "
+        "util_status_text, util_title_text, util_profile_bg, "
+        "util_notebook, util_vault_coins FROM users "
+        "WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+    if not user:
+        return None
+    inventory = parse_inventory(user['inventory'])
+    state = utility_state(conn, username)
+    favorites = [r['game_id'] for r in conn.execute(
+        "SELECT CAST(game_id AS TEXT) AS game_id "
+        "FROM user_favorite_games "
+        "WHERE CAST(username AS TEXT) = ? "
+        "ORDER BY created_at DESC, game_id DESC LIMIT ?",
+        (username, FAVORITE_GAMES_MAX)).fetchall()]
+    recent = []
+    if 'util_favorite_games' in inventory:
+        recent = [{
+            'game_id': _as_text(r['id']),
+            'white_user': _as_text(r['white_user']),
+            'black_user': _as_text(r['black_user']),
+            'status': _as_text(r['status']),
+            'winner': _as_text(r['winner']),
+            'created_at': _as_text(r['created_at']),
+            'favorite': _as_text(r['id']) in favorites,
+        } for r in conn.execute(
+            "SELECT id, white_user, black_user, status, winner, "
+            "created_at FROM games "
+            "WHERE CAST(white_user AS TEXT) = ? "
+            "OR CAST(black_user AS TEXT) = ? "
+            "ORDER BY created_at DESC, id DESC LIMIT 20",
+            (username, username)).fetchall()]
+    return {
+        'success': True,
+        'coins': _safe_int(user['coins']),
+        'pentacoins': _safe_int(user['pentacoins']),
+        'owned': sorted(i for i in UTILITY_ITEMS if i in inventory),
+        'utilities': state,
+        'country_code': _as_text(user['country_code']),
+        'status_text': _as_text(user['util_status_text']),
+        'status_active': state['util_status_30d']['active'],
+        'title_text': _as_text(user['util_title_text']),
+        'profile_bg': _as_text(user['util_profile_bg']),
+        'notebook': _as_text(user['util_notebook']),
+        'vault_coins': max(0, _safe_int(user['util_vault_coins'])),
+        'favorites': favorites,
+        'recent_games': recent,
+    }
+
+
+@user_bp.route('/utilities/state', methods=['GET'])
+@rate_limit(max_requests=60, window_seconds=60)
+def utilities_state():
+    """Estado das utilidades do dono (cargas, validade, campos)."""
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    with get_db() as conn:
+        payload = _utilities_payload(conn, username)
+    if payload is None:
+        return jsonify({"error": "Conta não encontrada."}), 404
+    return jsonify(payload)
+
+
+@user_bp.route('/utilities/profile', methods=['POST'])
+@rate_limit(max_requests=20, window_seconds=60)
+def utilities_profile():
+    """Status (temporario), titulo e fundo do perfil (permanentes).
+
+    Campo enviado sem a utilidade/validade e recusado sem gravar
+    nada; texto vazio limpa o campo (sempre permitido).
+    """
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    data = _json_dict(request.get_json(silent=True))
+    if set(data) - {'status_text', 'title_text', 'profile_bg',
+                    'username'}:
+        return jsonify({"error": "Dados inválidos."}), 400
+    updates = {}
+    for field, limit in (('status_text', STATUS_MAX_CHARS),
+                         ('title_text', TITLE_MAX_CHARS)):
+        if field not in data:
+            continue
+        if not isinstance(data[field], str):
+            return jsonify({"error": "Dados inválidos."}), 400
+        text = unicodedata.normalize(
+            'NFC', _text_field(data[field]).strip())
+        if (len(text) > limit
+                or any(ord(c) < 32 for c in text)
+                or name_has_unsafe_chars(text)
+                or re.search(r'(https?://|www\.|\b[a-z0-9-]+\.[a-z]{2,}\b)', text, re.I)):
+            return jsonify({"error": "Texto inválido ou longo demais."}), 400
+        if field == 'title_text' and text and is_reserved_name(text):
+            return jsonify({"error": "Esse título não pode ser usado."}), 400
+        updates[field] = text
+    if 'profile_bg' in data:
+        if data['profile_bg'] not in PROFILE_BG_CHOICES + ('',):
+            return jsonify({"error": "Fundo inválido."}), 400
+        updates['profile_bg'] = data['profile_bg']
+    if not updates:
+        return jsonify({"error": "Nada para salvar."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if updates.get('status_text') and not utility_active(
+                conn, username, 'util_status_30d'):
+            return jsonify({"error": "Seu Status no Perfil não está ativo. Renove na loja para usar."}), 403
+        if updates.get('title_text') and not _utility_owned(
+                conn, username, 'util_title_custom'):
+            return jsonify({"error": "Você ainda não tem o Título Personalizado."}), 403
+        if updates.get('profile_bg') and not _utility_owned(
+                conn, username, 'util_profile_bg'):
+            return jsonify({"error": "Você ainda não tem o Fundo de Perfil."}), 403
+        columns = {'status_text': 'util_status_text',
+                   'title_text': 'util_title_text',
+                   'profile_bg': 'util_profile_bg'}
+        assignments = ', '.join(f"{columns[k]} = ?" for k in updates)
+        updated = conn.execute(
+            f"UPDATE users SET {assignments} "
+            "WHERE CAST(username AS TEXT) = ?",
+            (*updates.values(), username))
+        if updated.rowcount != 1:
+            conn.rollback()
+            return jsonify({"error": "Conta não encontrada."}), 404
+        payload = _utilities_payload(conn, username)
+    return jsonify(payload)
+
+
+@user_bp.route('/utilities/notebook', methods=['POST'])
+@rate_limit(max_requests=20, window_seconds=60)
+def utilities_notebook():
+    """Caderno privado do dono (so ele le; nunca vai ao perfil)."""
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    data = _json_dict(request.get_json(silent=True))
+    if not isinstance(data.get('notebook'), str):
+        return jsonify({"error": "Dados inválidos."}), 400
+    text = _text_field(data['notebook'])[:NOTEBOOK_MAX_CHARS + 1]
+    if len(text) > NOTEBOOK_MAX_CHARS:
+        return jsonify({"error": "Caderno cheio: no máximo 2.000 caracteres."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if not _utility_owned(conn, username, 'util_notebook'):
+            return jsonify({"error": "Você ainda não tem o Caderno do Enxadrista."}), 403
+        conn.execute(
+            "UPDATE users SET util_notebook = ? "
+            "WHERE CAST(username AS TEXT) = ?", (text, username))
+        payload = _utilities_payload(conn, username)
+    return jsonify(payload)
+
+
+@user_bp.route('/utilities/vault', methods=['POST'])
+@rate_limit(max_requests=20, window_seconds=60)
+def utilities_vault():
+    """Cofre: guardar/retirar camarcoins (sem juros, sem farm).
+
+    Guardado nao gasta em loja/presente/doacao (sai do saldo);
+    retirar devolve ao saldo. Debito sempre guardado por saldo.
+    """
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    data = _json_dict(request.get_json(silent=True))
+    amount = parse_bounded_integer(data.get('amount'), 1, 1_000_000)
+    direction = data.get('direction')
+    if amount is None or direction not in ('in', 'out'):
+        return jsonify({"error": "Valor inválido."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        begin_scoped_transaction(conn, f"user:{username}")
+        if not _utility_owned(conn, username, 'util_vault'):
+            return jsonify({"error": "Você ainda não tem o Cofre de Camarcoins."}), 403
+        if direction == 'in':
+            moved = conn.execute(
+                "UPDATE users SET coins = "
+                "COALESCE(CAST(coins AS INTEGER), 0) - ?, "
+                "util_vault_coins = CASE WHEN "
+                "COALESCE(CAST(util_vault_coins AS INTEGER), 0) "
+                "> 2147483647 - ? THEN 2147483647 ELSE "
+                "COALESCE(CAST(util_vault_coins AS INTEGER), 0) + ? END "
+                "WHERE CAST(username AS TEXT) = ? "
+                "AND COALESCE(CAST(coins AS INTEGER), 0) >= ? "
+                "AND COALESCE(CAST(util_vault_coins AS INTEGER), 0) "
+                "<= 2147483647 - ?",
+                (amount, amount, amount, username, amount, amount))
+        else:
+            moved = conn.execute(
+                "UPDATE users SET util_vault_coins = "
+                "COALESCE(CAST(util_vault_coins AS INTEGER), 0) - ?, "
+                "coins = CASE WHEN "
+                "COALESCE(CAST(coins AS INTEGER), 0) "
+                "> 2147483647 - ? THEN 2147483647 ELSE "
+                "COALESCE(CAST(coins AS INTEGER), 0) + ? END "
+                "WHERE CAST(username AS TEXT) = ? "
+                "AND COALESCE(CAST(util_vault_coins AS INTEGER), 0) >= ? "
+                "AND COALESCE(CAST(coins AS INTEGER), 0) "
+                "<= 2147483647 - ?",
+                (amount, amount, amount, username, amount, amount))
+        if moved.rowcount != 1:
+            conn.rollback()
+            return jsonify({"error": "Saldo insuficiente para esse valor."}), 400
+        payload = _utilities_payload(conn, username)
+    return jsonify(payload)
+
+
+@user_bp.route('/utilities/country', methods=['POST'])
+@rate_limit(max_requests=10, window_seconds=60)
+def utilities_country():
+    """Vale Troca de Bandeira: troca o pais 1x por carga."""
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    data = _json_dict(request.get_json(silent=True))
+    code = _text_field(data.get('country_code', '')).strip().upper()
+    # Volta 1 da 350: só país com bandeira no jogo; código inválido
+    # é recusado aqui, antes de consumir a carga do vale.
+    if code not in FLAG_COUNTRY_CODES:
+        return jsonify({"error": "País inválido."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        row = conn.execute(
+            "SELECT country_code FROM users "
+            "WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+        if not row:
+            return jsonify({"error": "Conta não encontrada."}), 404
+        if _as_text(row['country_code']).upper() == code:
+            return jsonify({"error": "Essa já é a sua bandeira."}), 400
+        if not consume_charge(conn, username, 'util_country_change'):
+            return jsonify({"error": "Você não tem o Vale Troca de Bandeira."}), 403
+        conn.execute(
+            "UPDATE users SET country_code = ?, country_locked = 1 "
+            "WHERE CAST(username AS TEXT) = ?", (code, username))
+        payload = _utilities_payload(conn, username)
+    return jsonify(payload)
+
+
+@user_bp.route('/utilities/favorites', methods=['POST'])
+@rate_limit(max_requests=30, window_seconds=60)
+def utilities_favorites():
+    """Favoritar/desfavoritar partida propria (teto 50)."""
+    username = session.get('username') or ''
+    if not username:
+        return jsonify({"error": "Não autenticado."}), 401
+    data = _json_dict(request.get_json(silent=True))
+    game_id = _text_field(data.get('game_id', '')).strip()
+    if not game_id or len(game_id) > 128:
+        return jsonify({"error": "Partida inválida."}), 400
+    with get_db() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        if not _utility_owned(conn, username, 'util_favorite_games'):
+            return jsonify({"error": "Você ainda não tem Partidas Favoritas."}), 403
+        game = conn.execute(
+            "SELECT id FROM games WHERE CAST(id AS TEXT) = ? AND ("
+            "CAST(white_user AS TEXT) = ? OR "
+            "CAST(black_user AS TEXT) = ?)",
+            (game_id, username, username)).fetchone()
+        if not game:
+            return jsonify({"error": "Partida não encontrada."}), 404
+        existing = conn.execute(
+            "SELECT 1 FROM user_favorite_games "
+            "WHERE CAST(username AS TEXT) = ? "
+            "AND CAST(game_id AS TEXT) = ?",
+            (username, game_id)).fetchone()
+        if existing:
+            conn.execute(
+                "DELETE FROM user_favorite_games "
+                "WHERE CAST(username AS TEXT) = ? "
+                "AND CAST(game_id AS TEXT) = ?",
+                (username, game_id))
+        else:
+            count = conn.execute(
+                "SELECT COUNT(*) AS n FROM user_favorite_games "
+                "WHERE CAST(username AS TEXT) = ?",
+                (username,)).fetchone()['n']
+            if _safe_int(count) >= FAVORITE_GAMES_MAX:
+                return jsonify({"error": "Favoritas cheias: no máximo 50 partidas."}), 409
+            conn.execute(
+                "INSERT INTO user_favorite_games (username, game_id) "
+                "VALUES (?, ?)", (username, game_id))
+        payload = _utilities_payload(conn, username)
+    return jsonify(payload)
+
+
 @user_bp.route('/redeem_promo', methods=['POST'])
 @rate_limit(max_requests=PROMO_RATE_LIMIT, window_seconds=SHOP_PROMO_RATE_WINDOW_SECONDS, by_ip=True)  # Beta 121: balde por IP (farm de alts resgatando promo)
 def redeem_promo():
@@ -2122,7 +2517,7 @@ def redeem_promo():
             base_coins = _safe_int(user['coins'])  # Beta 72
             read_inventory = _as_text(user['inventory'])  # Beta 92: BLOB não quebra a guarda
             read_coins = _safe_int(user['coins'])
-            owned_items = sorted(parse_inventory(read_inventory) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys()) | set(PENTACOIN_ITEMS.keys()))  # Beta 297: premium junto
+            owned_items = sorted((parse_inventory(read_inventory) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys()) | set(PENTACOIN_ITEMS.keys())) - NON_INVENTORY_ITEMS)  # Beta 297 premium; rodada 350: consumivel/temporario nao entra no inventario
             applied = False
             for _attempt in range(PROMO_UNLOCK_WRITE_ATTEMPTS):
                 if set_coins is not None:
@@ -2150,7 +2545,7 @@ def redeem_promo():
                     break
                 read_coins = _safe_int(fresh['coins'])
                 read_inventory = _as_text(fresh['inventory'])  # Beta 92
-                owned_items = sorted(parse_inventory(read_inventory) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys()) | set(PENTACOIN_ITEMS.keys()))  # Beta 297: premium junto
+                owned_items = sorted((parse_inventory(read_inventory) | set(SHOP_ITEMS.keys()) | set(MISSION_ITEMS.keys()) | set(PENTACOIN_ITEMS.keys())) - NON_INVENTORY_ITEMS)  # Beta 297 premium; rodada 350: consumivel/temporario nao entra no inventario
             if not applied:
                 conn.rollback()
                 return jsonify({"error": "Não foi possível aplicar o código agora; tente novamente."}), 400
@@ -3200,8 +3595,10 @@ def achievements_area():
         _inv = conn.execute(
             "SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?",
             (username,)).fetchone()
-        showcase_limit = SHOWCASE_LIMIT_PREMIUM if 'showcase_slot_penta' in parse_inventory(
-            _inv['inventory'] if _inv else '') else 3
+        _inv_set = parse_inventory(_inv['inventory'] if _inv else '')
+        showcase_limit = (SHOWCASE_LIMIT_DEFAULT
+                          + ('showcase_slot_penta' in _inv_set)
+                          + ('util_showcase_slot2' in _inv_set))
     return jsonify({'seals': seals, 'diplomas': diplomas, 'showcase': showcase,
                     'showcase_limit': showcase_limit,
                     'seal_progress': seal_progress, 'seal_required': 3})
@@ -3285,7 +3682,7 @@ def save_showcase():
         return jsonify({'error': 'Nao autenticado.'}), 401
     data = _json_dict(request.get_json(silent=True))
     items = data.get('items')
-    if not isinstance(items, list) or len(items) > SHOWCASE_LIMIT_PREMIUM:
+    if not isinstance(items, list) or len(items) > SHOWCASE_LIMIT_MAX:
         return jsonify({'error': f'Escolha ate {SHOWCASE_LIMIT_DEFAULT} itens.'}), 400
     raw_count = len(items)  # Beta 295: duplicado nao fura o teto
     items = list(dict.fromkeys(_as_text(i).strip() for i in items))
@@ -3294,8 +3691,11 @@ def save_showcase():
         _inv_row = conn.execute(
             "SELECT inventory FROM users WHERE CAST(username AS TEXT) = ?",
             (username,)).fetchone()
-        _limit = SHOWCASE_LIMIT_PREMIUM if 'showcase_slot_penta' in parse_inventory(
-            _inv_row['inventory'] if _inv_row else '') else 3
+        _inv_set = parse_inventory(
+            _inv_row['inventory'] if _inv_row else '')
+        _limit = (SHOWCASE_LIMIT_DEFAULT
+                  + ('showcase_slot_penta' in _inv_set)
+                  + ('util_showcase_slot2' in _inv_set))
         if raw_count > _limit or len(items) > _limit:
             # Beta 337: a mensagem diz o teto real da conta (3 ou 4).
             return jsonify({'error': f'Escolha ate {_limit} itens.'}), 400
@@ -3981,6 +4381,8 @@ def _shop_item_category(item_id):
         return 'banners'
     if item_id.startswith('skin_'):
         return 'pieces'
+    if item_id.startswith('util_'):
+        return 'utilities'
     return 'other'
 
 
@@ -3999,7 +4401,7 @@ def shop_catalog():
     def _catalog_entry(item_id, price):
         return {"id": item_id, "price": price,
                 "category": _shop_item_category(item_id),
-                "name": DUAL_PRICE_ITEM_NAMES.get(item_id),
+                "name": DUAL_PRICE_ITEM_NAMES.get(item_id) or UTILITY_NAMES.get(item_id),
                 "prices": {"camarcoins": SHOP_ITEMS.get(item_id),
                            "pentacoins": PENTACOIN_ITEMS.get(item_id)}}
     return jsonify({

@@ -670,7 +670,7 @@ if not USING_POSTGRES:
 # --- 3. Immutable so em 200 versionado ate o ciclo atual ----------
 _IMMUTABLE = 'public, max-age=604800, immutable'
 _SHORT = 'public, max-age=3600'
-for _v in ('beta349',):  # Beta 349: so o uniforme ganha immutable
+for _v in ('beta350',):  # Beta 350: so o uniforme ganha immutable
     r = get(client(), f'/static/capybara-beta.css?v={_v}')
     check(r.status_code == 200
           and r.headers.get('Cache-Control') == _IMMUTABLE,

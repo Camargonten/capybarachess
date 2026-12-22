@@ -316,7 +316,7 @@ with get_db ()as conn :
     conn .execute ("UPDATE users SET bgm_choice='abc' WHERE username='audit87c7'")
 limiter ._requests .clear ()
 r =c7 .get ('/auth/me')
-check ((r .get_json ()or {}).get ('bgm_choice')==1 ,'C8: bgm_choice texto vira 1 no /auth/me')
+check ('bgm_choice'not in (r .get_json ()or {}),'C8: bgm_choice fora do /auth/me (musica removida)')
 
 # --- C9: ranking clássico pelo valor saneado --------------------------------
 with get_db ()as conn :

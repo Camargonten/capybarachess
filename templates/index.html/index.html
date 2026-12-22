@@ -29,11 +29,11 @@
     <meta name="description" content="Jogue xadrez no Capybara Chess Beta: tabuleiro fluido no celular, pré-lances por toque e sessão salva.">
     <link rel="manifest" href="/static/manifest.webmanifest">
     <!-- Beta 136 (500#58): sem preconnect p/ CDNs (privacidade/conexoes). -->
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta349">
-    <script src="/static/capybara-beta.js?v=beta349"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta350">
+    <script src="/static/capybara-beta.js?v=beta350"></script>
     <!-- Beta 134 (500#472): puzzles/gambitos/estudos carregam sob
          demanda na primeira abertura de Estudos (loader abaixo). -->
-    <link rel="icon" href="/static/capybara-icon-small.svg?v=beta349" type="image/svg+xml">  <!-- Ciclo 6: versao pequena legivel a 16/32px -->
+    <link rel="icon" href="/static/capybara-icon-small.svg?v=beta350" type="image/svg+xml">  <!-- Ciclo 6: versao pequena legivel a 16/32px -->
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <!-- Beta 293 (item 5): Tailwind estatico no fim do head -->
     <!-- Beta 288 (500#56): revisao EOL das libs de CDN (ver SEGURANCA.md,
@@ -347,13 +347,16 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta349">  <!-- Ciclo 12: molduras classicas/capas refeitas -->
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta350">  <!-- Ciclo 12: molduras classicas/capas refeitas -->
     <!-- Beta 230: estilos do Modo Kids e do ABC do Xadrez -->
-    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta349">
+    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta350">
     <!-- Beta 293 (item 5): CSS estatico gerado pelo CLI do Tailwind v3;
          fica no fim do head, mesma posicao do CSS que o CDN injetava,
          sem compilar no aparelho nem observar o DOM na partida. -->
-    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta349">
+    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta350">
+    <!-- Beta 350: torneio contra bots + central de imersao -->
+    <link rel="stylesheet" href="/static/css/tournament.css?v=beta350">
+    <link rel="stylesheet" href="/static/css/immersao.css?v=beta350">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><span>Carregando Capybara Chess…</span><button type="button" class="btn btn-secondary" onclick="location.reload()">Recarregar</button></div>
@@ -418,7 +421,7 @@
             <option value="pt">Português</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="hi">हिन्दी</option><option value="zh">中文（简体）</option><option value="uk">Українська</option><option value="tr">Türkçe</option><option value="ar">العربية</option>
         </select>
         <div class="relative"><button id="auth-language-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="auth-language-menu" onclick="toggleLanguageMenu('auth')" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-sm text-left"><span class="picker-label">Português</span><span class="picker-chevron" aria-hidden="true">▾</span></button><div id="auth-language-menu" class="hidden absolute z-20 mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg overflow-hidden" role="listbox"><button role="option" aria-selected="true" onclick="setLanguage('pt')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Português</button><button role="option" aria-selected="false" onclick="setLanguage('en')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">English</button><button role="option" aria-selected="false" onclick="setLanguage('es')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Español</button><button role="option" aria-selected="false" onclick="setLanguage('fr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Français</button><button role="option" aria-selected="false" onclick="setLanguage('ru')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Русский</button><button role="option" aria-selected="false" onclick="setLanguage('de')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Deutsch</button><button role="option" aria-selected="false" onclick="setLanguage('hi')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">हिन्दी</button><button role="option" aria-selected="false" onclick="setLanguage('zh')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">中文（简体）</button><button role="option" aria-selected="false" onclick="setLanguage('uk')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Українська</button><button role="option" aria-selected="false" onclick="setLanguage('tr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Türkçe</button><button role="option" aria-selected="false" onclick="setLanguage('ar')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">العربية</button></div></div>
-        <img class="auth-mascot" src="/static/avatars/capivara_king.svg?v=beta349" alt="" aria-hidden="true">
+        <img class="auth-mascot" src="/static/avatars/capivara_king.svg?v=beta350" alt="" aria-hidden="true">
         <h2 class="text-2xl font-bold text-center text-amber-400">Capybara Chess <span class="align-middle text-xs font-extrabold uppercase tracking-wider text-emerald-300">Beta</span></h2>
         <!-- Beta 157 (500#499): notas/rodapes fora da partida sobem de 11px p/ 12px (text-xs); bloco quebra linha, sem estourar. -->
         <p id="auth-note" class="text-xs text-slate-400 text-center">O nick é grátis uma única vez. Contas inativas por mais de 1 mês são deletadas conforme os termos.</p>
@@ -473,7 +476,7 @@
                     <span id="lbl-coins">100</span>
                 </div>
                 <div class="flex items-center gap-1 bg-slate-900 px-3 py-1.5 rounded-lg border border-violet-700 font-bold text-amber-200" title="Pentacoin">
-                    <img src="/static/pentacoin.svg?v=beta349" alt="Pentacoin" class="h-5 w-5">
+                    <img src="/static/pentacoin.svg?v=beta350" alt="Pentacoin" class="h-5 w-5">
                     <span id="lbl-pentacoins">0</span>
                 </div>
                 <select id="language-select" onchange="setLanguage(this.value)" class="hidden">
@@ -510,6 +513,7 @@
             <button id="menu-missions" onclick="playMenuSound(); openMissions()" class="choice relative border p-3 rounded-lg text-left btn btn-chip"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg> <span id="menu-missions-label">Missões</span><span id="menu-missions-badge" class="menu-badge hidden" aria-hidden="true">0</span></button>
             <button id="menu-achievements" onclick="playMenuSound(); showLobbyArea('achievements', true)" class="choice relative border p-3 rounded-lg text-left btn btn-chip"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20h7"/></svg> <span id="menu-achievements-label">Conquistas</span><span id="menu-achievements-badge" class="menu-badge hidden" aria-hidden="true">0</span></button>
             <button id="menu-friends" onclick="playMenuSound(); openFriends()" class="choice border p-3 rounded-lg text-left btn btn-chip"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.3c1.8.9 3 3.1 3 5.7"/></svg> <span id="menu-friends-label">Amigos</span></button>
+            <button id="menu-imersao" onclick="playMenuSound(); if (window.CapybaraImersao) CapybaraImersao.open()" class="choice border p-3 rounded-lg text-left btn btn-chip"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="3"/></svg> <span id="menu-imersao-label">Central de imersão</span></button>
             <button id="menu-guide" onclick="playMenuSound(); showTutorial(false)" class="choice border p-3 rounded-lg text-left btn btn-chip"><svg class="menu-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 5L14.5 12L12 19L9.5 12Z"/><path d="M12 5L14.5 12H9.5Z" fill="currentColor" stroke="none"/></svg> <span id="menu-guide-label">Guia</span></button>
         </nav>
 
@@ -832,7 +836,7 @@
                                     <button onclick="createClubChallengePrompt()" class="min-h-[44px] btn btn-primary px-2.5 py-1 rounded-lg text-white">+ Criar Desafio</button>
                                 </div>
                                 <div id="club-challenges-list" class="max-h-32 overflow-y-auto flex flex-col gap-1.5 text-xs">
-                                    <span class="beta-empty beta-empty--inline"><img src="/static/empty/empty_tabuleiro.svg?v=beta349" alt="" loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>
+                                    <span class="beta-empty beta-empty--inline"><img src="/static/empty/empty_tabuleiro.svg?v=beta350" alt="" loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>
                                 </div>
                             </div>
                             <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800 flex flex-col gap-2 flex-1">
@@ -961,7 +965,7 @@
                         <span id="gambit-progress" class="text-xs font-bold text-emerald-300"></span>
                     </div>
                     <div id="gambit-guide" class="gambit-guide">
-                        <img id="gambit-guide-capy" src="/static/camargo-bust.svg?v=beta349" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
+                        <img id="gambit-guide-capy" src="/static/camargo-bust.svg?v=beta350" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
                         <p id="gambit-guide-text-wrap"><strong class="capybara-guide-name">Camargo</strong><span id="gambit-guide-text" aria-live="polite"></span><span id="gambit-guide-more" class="gambit-guide-more"></span></p>
                     </div>
                     <div class="gambit-prompt-row">
@@ -1147,7 +1151,7 @@
             </svg>
         </div>
         <section id="guide-panel" role="dialog" aria-label="Camargo, seu guia">
-            <div class="guide-panel-head"><span class="guide-identity"><img src="/static/camargo-bust.svg?v=beta349" alt="" aria-hidden="true"><strong id="guide-identity-name">Camargo · seu guia</strong></span><span id="guide-badge" aria-hidden="true"></span><span id="guide-step"></span></div>
+            <div class="guide-panel-head"><span class="guide-identity"><img src="/static/camargo-bust.svg?v=beta350" alt="" aria-hidden="true"><strong id="guide-identity-name">Camargo · seu guia</strong></span><span id="guide-badge" aria-hidden="true"></span><span id="guide-step"></span></div>
             <div class="guide-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span id="guide-progress-fill"></span></div>
             <h2 id="guide-title"></h2>
             <p id="guide-text"></p>
@@ -1231,6 +1235,7 @@
                 <button onclick="closePlayerProfile()" aria-label="Fechar perfil" title="Fechar perfil" class="rounded bg-slate-800 px-2 py-1 min-h-[44px] min-w-[44px] text-slate-300 hover:bg-slate-700">×</button>
             </div>
             <div id="player-profile-showcase" class="hidden flex flex-wrap gap-2"></div>
+            <p id="player-profile-util" data-no-translate class="hidden break-words text-sm font-bold text-emerald-300"></p>
             <section><h3 class="mb-1 text-xs font-bold text-slate-300">Bio</h3><p id="player-profile-bio" data-no-translate class="break-words text-sm text-slate-200"></p></section>
             <section><h3 class="mb-1 text-xs font-bold text-slate-300">Estatísticas</h3><p id="player-profile-stats" class="text-xs text-slate-300"></p></section>
             <div class="flex flex-wrap items-center justify-between gap-2"><span id="player-profile-friend-status" class="text-xs text-slate-400"></span><div class="flex flex-wrap gap-2"><button id="player-profile-add-friend" onclick="sendProfileFriendRequest()" class="hidden min-h-[44px] rounded px-3 py-2 btn btn-secondary">Adicionar amigo</button><button id="player-profile-send-gift" onclick="openGiftModal()" class="hidden min-h-[44px] rounded px-3 py-2 btn btn-secondary">Enviar presente</button><button id="player-profile-challenge" onclick="sendDirectChallenge(encodeURIComponent(viewedPlayerName))" class="hidden min-h-[44px] rounded px-3 py-2 btn btn-primary">Desafiar para partida</button><button id="player-profile-block-toggle" type="button" onclick="toggleBlockUser(inlineArg(viewedPlayerName))" aria-pressed="false" class="hidden min-h-[44px] rounded px-3 py-2 btn btn-danger">Bloquear</button></div></div>
@@ -1350,7 +1355,7 @@
                 <span></span> Perfil
             </button>
             <button id="cfg-tab-audio" role="tab" tabindex="-1" aria-controls="cfg-sec-audio" aria-selected="false" onclick="switchConfigSection('audio')" class="choice p-2.5 rounded-xl flex items-center justify-center gap-1.5 border btn btn-chip">
-                <img src="/static/pieces/bN.svg" alt="" aria-hidden="true" class="beta-cat-icon"> Áudio & BGM
+                <img src="/static/pieces/bN.svg" alt="" aria-hidden="true" class="beta-cat-icon"> Áudio
             </button>
             <button id="cfg-tab-access" role="tab" tabindex="-1" aria-controls="cfg-sec-access" aria-selected="false" onclick="switchConfigSection('access')" class="choice p-2.5 rounded-xl flex items-center justify-center gap-1.5 border btn btn-chip">
                 <img src="/static/pieces/bP.svg" alt="" aria-hidden="true" class="beta-cat-icon"> Acessibilidade
@@ -1431,57 +1436,18 @@
                     </div>
                 </div>
 
-                <!-- Seção 2: Áudio & BGM -->
+                <!-- Seção 2: Áudio (so sons do jogo) -->
                 <div id="cfg-sec-audio" role="tabpanel" aria-labelledby="cfg-tab-audio" class="hidden flex flex-col gap-3">
                     <div class="flex items-center gap-2 text-amber-400 font-bold text-sm">
                         <img src="/static/pieces/bN.svg" alt="" aria-hidden="true" class="beta-cat-icon">
-                        <h4>Efeitos Sonoros & Trilha Sonora (BGM)</h4>
+                        <h4>Efeitos Sonoros</h4>
                     </div>
                     <label class="flex items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="toggle-sound" checked onchange="toggleSoundPref(this.checked)" class="accent-amber-500">
                         <span>Sons de Lances e Capturas</span>
                     </label>
-                    <label class="flex items-center gap-2 text-xs text-slate-200">
-                        <input type="checkbox" id="toggle-music" onchange="toggleMusic(this.checked)" class="accent-amber-500">
-                        <span>Música de Fundo (Pausa em partida, retoma no menu)</span>
-                    </label>
-
-                    <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800 flex flex-col gap-1.5">
-                        <label for="select-bgm-track" class="text-xs font-bold text-slate-300">Escolha a Trilha Sonora (4 opções):</label>
-                        <select id="select-bgm-track" onchange="changeBgmTrack(this.value)" class="bg-slate-900 border border-slate-700 p-2 rounded-lg text-xs text-amber-300 font-semibold w-full">
-                            <option value="1">1. Capivara Serena (Lofi acústico relaxante)</option>
-                            <option value="2">2. Café & Xadrez (Piano clássico melódico)</option>
-                            <option value="3">3. Batalha Medieval (Marcha épica)</option>
-                            <option value="4">4. Sintetizador 8-Bit (Retrô arcade nostálgico)</option>
-                        </select>
-                    </div>
-
-                    <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800 flex flex-col gap-1.5">
-                        <label for="music-volume" class="text-xs font-bold text-slate-300"><span>Volume da música</span>: <span id="music-volume-label">100%</span></label>
-                        <input type="range" id="music-volume" min="0" max="100" step="1" value="100" oninput="setMusicVolume(this.value)" class="w-full accent-amber-500 min-h-[44px]" aria-label="Volume da música">
-                        <span class="text-xs text-slate-400">Vale para a trilha do jogo e para a playlist. Não altera os efeitos sonoros.</span>
-                    </div>
-
-                    <div id="playlist-box" class="hidden bg-slate-900/60 p-3 rounded-xl border border-violet-700 flex flex-col gap-2">
-                        <span class="text-xs font-bold text-amber-200">Playlist do aparelho (premium)</span>
-                        <span class="text-xs text-slate-300">Escolha músicas do seu aparelho para tocar enquanto joga. Os arquivos ficam no aparelho, sem envio para o servidor. Ao fechar o app, será preciso escolher de novo.</span>
-                        <label class="btn btn-secondary cursor-pointer">
-                            <span>Escolher músicas do aparelho</span>
-                            <input type="file" id="playlist-input" accept="audio/*" multiple class="hidden" onchange="addPlaylistFiles(this)">
-                        </label>
-                        <div id="playlist-list" class="flex flex-col gap-1"></div>
-                        <div class="grid grid-cols-5 gap-1">
-                            <button type="button" onclick="playPlaylistTrack(playlistIndex - 1)" class="min-h-[44px] rounded-lg bg-slate-700 text-xs font-bold">Anterior</button>
-                            <button type="button" onclick="togglePlaylistPlay()" class="min-h-[44px] rounded-lg bg-slate-700 text-xs font-bold">Tocar/Pausar</button>
-                            <button type="button" onclick="playPlaylistTrack(playlistIndex + 1)" class="min-h-[44px] rounded-lg bg-slate-700 text-xs font-bold">Próxima</button>
-                            <button type="button" onclick="togglePlaylistShuffle()" class="min-h-[44px] rounded-lg bg-slate-700 text-xs font-bold">Aleatório</button>
-                            <button type="button" onclick="togglePlaylistRepeat()" class="min-h-[44px] rounded-lg bg-slate-700 text-xs font-bold">Repetir</button>
-                        </div>
-                        <span id="playlist-status" class="text-xs text-slate-300"></span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2 pt-1">
+                    <div class="grid grid-cols-1 gap-2 pt-1">
                         <button onclick="testSound()" class="min-h-[44px] btn btn-secondary">Testar Som</button>
-                        <button onclick="testMusic()" class="min-h-[44px] btn btn-secondary">Testar Trilha</button>
                     </div>
                 </div>
 
@@ -1668,7 +1634,7 @@
         <div id="shop-panel" class="hidden flex flex-col gap-3 md:col-span-2">
             <div class="flex items-center justify-between border-b border-slate-700 pb-2">
                 <h4 class="font-bold text-sm text-amber-400">Loja de Cosméticos</h4>
-                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-amber-200 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta349" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
+                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-amber-200 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta350" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
             </div>
 
             <!-- Preview Visual Interativo de Item -->
@@ -1703,6 +1669,7 @@
                 <button id="tab-shop-frames" role="tab" tabindex="0" aria-controls="shop-items" aria-selected="true" onclick="switchShopCategory('frames')" class="min-h-[44px] choice active px-2.5 py-1 rounded btn btn-chip">Molduras de Avatar</button>
                 <button id="tab-shop-banners" role="tab" tabindex="-1" aria-controls="shop-items" aria-selected="false" onclick="switchShopCategory('banners')" class="min-h-[44px] choice px-2.5 py-1 rounded btn btn-chip">Capas de Perfil</button>
                 <button id="tab-shop-pieces" role="tab" tabindex="-1" aria-controls="shop-items" aria-selected="false" onclick="switchShopCategory('pieces')" class="min-h-[44px] choice px-2.5 py-1 rounded btn btn-chip">Skins de Peças</button>
+                <button id="tab-shop-utilities" role="tab" tabindex="-1" aria-controls="shop-items" aria-selected="false" onclick="switchShopCategory('utilities')" class="min-h-[44px] choice px-2.5 py-1 rounded btn btn-chip">Utilidades</button>
             </div>
 
             <div id="shop-piece-preview" class="hidden flex-col items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 p-3" aria-label="Prévia da skin de peças">
@@ -1717,6 +1684,7 @@
             </div>
 
             <div id="shop-items" role="tabpanel" aria-labelledby="tab-shop-frames" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+            <div id="utilities-panel" class="hidden rounded-xl border border-slate-700 bg-slate-900/80 p-3"></div>
         </div>
         </div>
     </div>
@@ -1804,6 +1772,11 @@
                         <button id="btn-review-game" onclick="openGameReplay(currentGameId)" class="p-2.5 rounded-lg shadow btn btn-secondary">Revisar partida</button>
                         <button id="btn-next-match" onclick="nextMatch()" class="p-2.5 rounded-lg shadow btn btn-primary">Próxima partida</button>
                         <button id="btn-rematch" onclick="startRematch()" class="p-2.5 rounded-lg shadow btn btn-secondary">Jogar Revanche</button>
+                        <button id="btn-back-tournament" onclick="backToTournament()" class="hidden p-2.5 rounded-lg shadow btn btn-primary">Voltar ao torneio</button>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="btn-imersao-quiz" onclick="if (window.CapybaraImersao) CapybaraImersao.quiz(currentGameId)" class="p-2 rounded-lg btn btn-secondary">Onde eu errei</button>
+                            <button id="btn-imersao-cartao" onclick="openImersaoCartao()" class="p-2 rounded-lg btn btn-secondary">Cartão da posição</button>
+                        </div>
                         <div class="grid grid-cols-2 gap-2">
                             <button id="btn-copy-pgn" onclick="copyPGN()" class="p-2 rounded-lg btn btn-secondary">Copiar PGN</button>
                             <button id="btn-share-summary" onclick="CapybaraBeta.shareSummary()" class="p-2 rounded-lg btn btn-secondary">Compartilhar resumo</button>
@@ -2022,9 +1995,9 @@
             try { saved = localStorage.getItem('capybara-language'); } catch (e) { saved = null; }
             var active = (saved || navigator.language || 'pt').slice(0, 2).toLowerCase();
             if (langs.indexOf(active) < 0) active = 'pt';
-            document.write('<script src="/static/i18n/en.js?v=beta349"><\/script>');
+            document.write('<script src="/static/i18n/en.js?v=beta350"><\/script>');
             if (active !== 'en' && active !== 'pt') {
-                document.write('<script src="/static/i18n/' + active + '.js?v=beta349"><\/script>');
+                document.write('<script src="/static/i18n/' + active + '.js?v=beta350"><\/script>');
             }
         })();
     </script>
@@ -2038,7 +2011,7 @@
            exibimos e enviamos intenções, sempre com guarda de
            partida/sequência para resposta fora de ordem.
            ============================================================ */
-        let userData = { user_id: 0, username: "", display_name: "", bio: "", rating: 1200, coins: 100, pentacoins: 0, seal: "", showSeal: false, active_frame: "", active_banner: "", active_piece_skin: "", is_admin: false };
+        let userData = { user_id: 0, username: "", display_name: "", bio: "", rating: 1200, coins: 100, pentacoins: 0, seal: "", showSeal: false, active_frame: "", active_banner: "", active_piece_skin: "", active_name_effect: "", is_admin: false };
         let board = null;
         let game = new Chess();
         let currentGameHistory = [];
@@ -2272,7 +2245,7 @@ let clockExpiredShown = false;
         // Beta 134 (500#431): ao sair, apaga so os dados locais da
         // conta que sai (partida salva, conquistas vistas, Estudos e
         // falas da guia) — outra conta e preferencias do aparelho
-        // (idioma, som, musica) ficam intactas.
+        // (idioma, som) ficam intactas.
         function clearUserLocalData(username) {
             const user = String(username || '');
             if (!user) return;
@@ -2416,11 +2389,11 @@ let clockExpiredShown = false;
         let currentLanguage = (['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar'].includes(_savedLang) ? _savedLang : null)  // Beta 240: +4 idiomas (fatia 1)
             || (navigator.languages || [navigator.language || 'pt']).map(_normLang)
                 .find(l => ['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar'].includes(l)) || 'pt';
-        let musicEnabled = safeStorageGet('capybara-music') === 'true';
-        document.getElementById('toggle-music').checked = musicEnabled;
+        // Rodada 350: musica/playlist removidas; limpa as chaves
+        // antigas deste aparelho uma vez no boot (sons ficam).
+        ['capybara-music', 'capybara-music-volume',
+         'capybara-playlist-names'].forEach(safeStorageRemove);
         document.getElementById('toggle-sound').checked = soundEnabled;
-        let musicTimer = null;
-        let musicStep = 0;
         let profileAvatar = '';
         // Beta 156 (300#149): hash da foto que o cliente ja tem; o
         // /auth/me repetido manda ?avatar_hash= e o servidor omite
@@ -2569,12 +2542,12 @@ let clockExpiredShown = false;
         const skinAssetBase = pieceAssetBase.replace(/pieces\/$/, 'skins/');
         // Beta 132 (500#428): allowlist das pastas reais em static/skins (skin
         // nova precisa entrar aqui); dado corrompido nao vira caminho.
-        const PIECE_SKIN_FOLDERS = new Set(['candy','capy','emerald','galaxy','gold','ice','magma','meme','neon','pixel','prism','sunset','wood','penta_aurora','penta_nebula','penta_solar','penta_ocean','penta_ember','penta_frost','penta_prism','penta_void','penta_bloom','penta_storm','rio','pantanal','cafe','carnaval','junina','sakura']);  // Beta 295 + Ciclo 2 colecao brasileira + Ciclo 8 junina + Ciclo 9 sakura
+        const PIECE_SKIN_FOLDERS = new Set(['candy','capy','emerald','galaxy','gold','ice','magma','meme','neon','pixel','prism','sunset','wood','penta_aurora','penta_nebula','penta_solar','penta_ocean','penta_ember','penta_frost','penta_prism','penta_void','penta_bloom','penta_storm','rio','pantanal','cafe','carnaval','junina','sakura','jardim','biblioteca','farol','varzea','cerrado','serra','sertao','capoeira','maria_fumaca','lencois','frevo','boi_bumba','egito','estrelada','amazonia']);  // Beta 295 + Ciclo 2 colecao brasileira + Ciclo 8 junina + Ciclo 9 sakura
         function pieceSkinFolder(skinId) { const folder = skinId ? String(skinId).replace(/^skin_/, '') : ''; return PIECE_SKIN_FOLDERS.has(folder) ? folder : ''; }
         function safeColorHex(value) { return /^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value) : '#64748b'; } // Beta 132 (500#429)
         function skinPieceUrl(skinId, piece) {
             const folder = pieceSkinFolder(skinId);
-            const safePiece = /^[wb][KQRBNP]$/.test(String(piece || '')) ? piece : 'wP'; return folder ? `${skinAssetBase}${folder}/${safePiece}.svg?v=beta349` : `${pieceAssetBase}${safePiece}.svg`; // Beta 132 (500#428); Ciclo 8: skin meme refeita + junina, cache novo
+            const safePiece = /^[wb][KQRBNP]$/.test(String(piece || '')) ? piece : 'wP'; return folder ? `${skinAssetBase}${folder}/${safePiece}.svg?v=beta350` : `${pieceAssetBase}${safePiece}.svg`; // Beta 132 (500#428); Ciclo 8: skin meme refeita + junina, cache novo
         }
         function pieceSrc(piece) { return skinPieceUrl(userData.active_piece_skin, piece); }
         // Ciclo 2: cada cor com a skin do dono (online, padrao ligado).
@@ -2705,16 +2678,31 @@ let clockExpiredShown = false;
             banner_oceano: 'banners/banner_oceano.svg',
             banner_estacoes: 'banners/banner_estacoes.svg',
             banner_junina: 'banners/banner_junina.svg',  // Ciclo 8
-            banner_sakura: 'banners/banner_sakura.svg'  // Ciclo 9
+            banner_sakura: 'banners/banner_sakura.svg',  // Ciclo 9
+            banner_jardim: 'banners/banner_jardim.svg',
+            banner_biblioteca: 'banners/banner_biblioteca.svg',
+            banner_farol: 'banners/banner_farol.svg',
+            banner_varzea: 'banners/banner_varzea.svg',
+            banner_cerrado: 'banners/banner_cerrado.svg',
+            banner_serra: 'banners/banner_serra.svg',
+            banner_sertao: 'banners/banner_sertao.svg',
+            banner_capoeira: 'banners/banner_capoeira.svg',
+            banner_maria_fumaca: 'banners/banner_maria_fumaca.svg',
+            banner_lencois: 'banners/banner_lencois.svg',
+            banner_frevo: 'banners/banner_frevo.svg',
+            banner_boi_bumba: 'banners/banner_boi_bumba.svg',
+            banner_egito: 'banners/banner_egito.svg',
+            banner_estrelada: 'banners/banner_estrelada.svg',
+            banner_amazonia: 'banners/banner_amazonia.svg'
         };
 
         function shopItemImageUrl(itemId) {
             itemId = String(itemId || '');  // id corrompido não quebra o startsWith
-            if (itemId.startsWith('frame_')) return `${avatarAssetBase}capivara_king.svg?v=beta349`;  // Ciclo 7: focinho novo
+            if (itemId.startsWith('frame_')) return `${avatarAssetBase}capivara_king.svg?v=beta350`;  // Ciclo 7: focinho novo
             if (itemId.startsWith('skin_')) return skinPieceUrl(itemId, 'wN');
             const assetPath = bannerArtFiles[itemId] || 'pieces/wQ.svg';
             if (assetPath.startsWith('banners/')) {
-                return `${bannerAssetBase}${assetPath.slice('banners/'.length)}?v=beta349`;  // Ciclo 15: capas refeitas
+                return `${bannerAssetBase}${assetPath.slice('banners/'.length)}?v=beta350`;  // Ciclo 15: capas refeitas
             }
             return assetPath.startsWith('avatars/')
                 ? `${avatarAssetBase}${assetPath.slice('avatars/'.length)}`
@@ -2748,7 +2736,22 @@ let clockExpiredShown = false;
             'frame_penta_solar', 'frame_penta_ocean', 'frame_penta_ember',
             'frame_penta_frost', 'frame_penta_prism', 'frame_penta_void',
             'frame_penta_bloom', 'frame_penta_storm', 'frame_junina',
-            'frame_sakura']);  // Ciclo 8 junina + Ciclo 9 sakura
+            'frame_sakura', 'frame_jardim', 'frame_biblioteca', 'frame_farol', 'frame_varzea', 'frame_cerrado', 'frame_serra', 'frame_sertao', 'frame_capoeira', 'frame_maria_fumaca', 'frame_lencois', 'frame_frevo', 'frame_boi_bumba', 'frame_egito', 'frame_estrelada', 'frame_amazonia']);  // Ciclo 8/9 + rodada 350
+        // Rodada 350: slot de nome (cor solida camarcoin + brilho
+        // penta). Classe por id; id fora do mapa = nome comum.
+        const NAME_EFFECT_CLASSES = {
+            name_effect_penta: 'penta-name-effect',
+            name_color_mata: 'name-color-mata',
+            name_color_atlantico: 'name-color-atlantico',
+            name_color_ipe: 'name-color-ipe'
+        };
+        function applyNameEffectClass(el, effectId) {
+            if (!el) return;
+            Object.values(NAME_EFFECT_CLASSES).forEach(cls =>
+                el.classList.remove(cls));
+            const cls = NAME_EFFECT_CLASSES[effectId];
+            if (cls) el.classList.add(cls);
+        }
         function frameClassOf(frameId) {
             return FRAME_IDS.has(frameId)
                 ? `frame-wrap frame-${frameId}` : '';
@@ -2880,7 +2883,7 @@ let clockExpiredShown = false;
             const names = { classic: 'Clássico', rapid: 'Rápida', blitz: 'Blitz', bullet: 'Bullet' };
             return names[mode] ? localizeStaticPhrase(names[mode]) : (mode || '');
         }
-        const tutorialSteps = [["Bem-vindo ao Capybara Chess", "Eu sou o Camargo, seu guia aqui — e também o bot de 2850 na grade de Bots. Primeiro eu te ensino. Depois, quando quiser, você tenta me vencer. Você só aperta Próximo."], ["Pontuação sem trava inicial", "Você começa com 400 de pontuação e já pode jogar. Nas primeiras partidas os pontos sobem e descem bastante; depois o ajuste fica normal."], ["Bots com personalidade", "Eu criei bots com personalidade: escolha um pela foto, nome e pontuação. Cada um tem jeito próprio e fala durante a partida. Bot nomeado sempre joga na força dele (tem até o Mendes, rei deles, de cavanhaque e óculos); a barrinha de força é só para jogar contra o Stockfish genérico. Ajuste cor e ritmo antes de começar."], ["Online valendo pontos", "No online as cores são sorteadas e só ele pede Google. Você pode limitar a pontuação dos adversários ou deixar qualquer pontuação para baixo e para cima."], ["Modo Bermuda", "O Bermuda é contra bots com pontuação própria por ritmo e classificação pública. Não precisa de Google: nome e senha bastam."], ["Desafio por link", "Crie um link amistoso, Bermuda ou valendo pontos e envie para quem quiser. A cor também é sorteada quando o outro entra."], ["Lances, lance antecipado e recaptura", "Toque ou arraste para mover. Fora da sua vez, deixe um lance antecipado; para recapturar, toque na sua peça e depois na peça adversária."], ["Relógio e controles", "Durante a partida ficam à mão menu, empate, desistência, foco, ameaças e reivindicar vitória quando o tempo do adversário acaba."], ["Depois da partida", "Ao terminar, você pode ir direto para a próxima partida, pedir revanche, copiar o PGN, compartilhar o resumo ou voltar ao menu."], ["Análise com minerais", "Em Revisar partida, o Stockfish mostra precisão, barrinha, seta do melhor lance e minerais sobre as peças. Dá para testar lances alternativos e sair pelo botão vermelho."], ["Estudos: 2.500 problemas", "São 250 problemas em cada tema: ataque, defesa, mate em 1, 2 e 3, peão, cavalo, bispo, dama e rei. Progresso e tempo ficam salvos. E tem Estudos de gambitos, treino de Coordenadas (de brancas e de pretas), Modo Kids e o ABC do Xadrez, tudo na aba Estudos."], ["Missões de Estudos", "Todo dia tem 5 missões do dia com recompensa, além das missões únicas de Estudos, gambitos e partidas. Resgate na aba Missões."], ["Classificação", "São 6 pontuações: online e Bermuda, cada um em bullet, blitz e rápidas. Pesquise qualquer jogador pelo nick e toque para abrir o perfil. O botão Atualizar busca a lista nova sem sair e voltar."], ["Conquistas e selos", "Três abas: Títulos (selos dos bots, vença três vezes para conquistar), Diplomas (30 marcos com recompensa para resgatar) e Vitrine (fixe até 3 conquistas para exibir no perfil)."], ["Clubes", "Entre em clubes, converse, participe de desafios ou crie sua própria comunidade."], ["Amigos e presentes", "Adicione amigos, converse, desafie direto e envie presentes da loja. Partidas de amigos também podem ser acompanhadas."], ["Loja", "Use Camarcoins em molduras, capas e skins de peças. Itens premium em Pentacoin ficam nas mesmas abas, com selo Premium e prévia real. Veja a prévia antes de comprar e equipe no perfil."], ["Acessibilidade e ajuda", "Em Configurações ficam foco, coordenadas, vibração, animações, brilho do tabuleiro, confirmar lance e o botão O que fazer?."], ["Perfil, foto e conta", "Troque foto, bio, idioma e música. Em Suporte & Conta dá para trocar a senha, sair de todos os aparelhos ou excluir a conta. Pronto, agora é com você: boas partidas! — Camargo"]];
+        const tutorialSteps = [["Bem-vindo ao Capybara Chess", "Eu sou o Camargo, seu guia aqui — e também o bot de 2850 na grade de Bots. Primeiro eu te ensino. Depois, quando quiser, você tenta me vencer. Você só aperta Próximo."], ["Pontuação sem trava inicial", "Você começa com 400 de pontuação e já pode jogar. Nas primeiras partidas os pontos sobem e descem bastante; depois o ajuste fica normal."], ["Bots com personalidade", "Eu criei bots com personalidade: escolha um pela foto, nome e pontuação. Cada um tem jeito próprio e fala durante a partida. Bot nomeado sempre joga na força dele (tem até o Mendes, rei deles, de cavanhaque e óculos); a barrinha de força é só para jogar contra o Stockfish genérico. Ajuste cor e ritmo antes de começar."], ["Online valendo pontos", "No online as cores são sorteadas e só ele pede Google. Você pode limitar a pontuação dos adversários ou deixar qualquer pontuação para baixo e para cima."], ["Modo Bermuda", "O Bermuda é contra bots com pontuação própria por ritmo e classificação pública. Não precisa de Google: nome e senha bastam."], ["Desafio por link", "Crie um link amistoso, Bermuda ou valendo pontos e envie para quem quiser. A cor também é sorteada quando o outro entra."], ["Lances, lance antecipado e recaptura", "Toque ou arraste para mover. Fora da sua vez, deixe um lance antecipado; para recapturar, toque na sua peça e depois na peça adversária."], ["Relógio e controles", "Durante a partida ficam à mão menu, empate, desistência, foco, ameaças e reivindicar vitória quando o tempo do adversário acaba."], ["Depois da partida", "Ao terminar, você pode ir direto para a próxima partida, pedir revanche, copiar o PGN, compartilhar o resumo ou voltar ao menu."], ["Análise com minerais", "Em Revisar partida, o Stockfish mostra precisão, barrinha, seta do melhor lance e minerais sobre as peças. Dá para testar lances alternativos e sair pelo botão vermelho."], ["Estudos: 2.500 problemas", "São 250 problemas em cada tema: ataque, defesa, mate em 1, 2 e 3, peão, cavalo, bispo, dama e rei. Progresso e tempo ficam salvos. E tem Estudos de gambitos, treino de Coordenadas (de brancas e de pretas), Modo Kids e o ABC do Xadrez, tudo na aba Estudos."], ["Missões de Estudos", "Todo dia tem 5 missões do dia com recompensa, além das missões únicas de Estudos, gambitos e partidas. Resgate na aba Missões."], ["Classificação", "São 6 pontuações: online e Bermuda, cada um em bullet, blitz e rápidas. Pesquise qualquer jogador pelo nick e toque para abrir o perfil. O botão Atualizar busca a lista nova sem sair e voltar."], ["Conquistas e selos", "Três abas: Títulos (selos dos bots, vença três vezes para conquistar), Diplomas (30 marcos com recompensa para resgatar) e Vitrine (fixe até 3 conquistas para exibir no perfil)."], ["Clubes", "Entre em clubes, converse, participe de desafios ou crie sua própria comunidade."], ["Amigos e presentes", "Adicione amigos, converse, desafie direto e envie presentes da loja. Partidas de amigos também podem ser acompanhadas."], ["Loja", "Use Camarcoins em molduras, capas e skins de peças. Itens premium em Pentacoin ficam nas mesmas abas, com selo Premium e prévia real. Veja a prévia antes de comprar e equipe no perfil."], ["Acessibilidade e ajuda", "Em Configurações ficam foco, coordenadas, vibração, animações, brilho do tabuleiro, confirmar lance e o botão O que fazer?."], ["Perfil, foto e conta", "Troque foto, bio e idioma. Em Suporte & Conta dá para trocar a senha, sair de todos os aparelhos ou excluir a conta. Pronto, agora é com você: boas partidas! — Camargo"]];
         const shopCatalog = [
             ['frame_oak', 'Moldura Carvalho', 90], ['frame_bronze', 'Moldura Bronze', 120], ['frame_steel', 'Moldura Aço', 200], ['frame_marble', 'Moldura Mármore', 260], ['frame_royal', 'Moldura Real', 320],
             ['frame_ruby', 'Moldura Rubi', 500], ['frame_emerald', 'Moldura Esmeralda', 600], ['frame_sapphire', 'Moldura Safira', 700], ['frame_obsidian', 'Moldura Ônix', 1020], ['frame_crown', 'Moldura Coroa', 1200],
@@ -2895,7 +2898,7 @@ let clockExpiredShown = false;
             // sem categoria natural ficam no fim da aba Molduras.
             ['frame_penta_aurora', 'Moldura Aurora Lendária', 6], ['frame_penta_nebula', 'Moldura Galáxia', 8], ['frame_penta_solar', 'Moldura Rei Coroado', 6], ['frame_penta_ocean', 'Moldura Peixe Fish', 5], ['frame_penta_ember', 'Moldura Fogo e Gelo', 5],
             ['frame_penta_frost', 'Moldura Blitz Gelado', 5], ['frame_penta_prism', 'Moldura Bullet', 10], ['frame_penta_void', 'Moldura Dragão', 10], ['frame_penta_bloom', 'Moldura Bermudas', 4], ['frame_penta_storm', 'Moldura Tempestade', 7],
-            ['name_effect_penta', 'Nome brilhante', 5], ['aura_penta', 'Aura de perfil', 5], ['showcase_slot_penta', 'Slot extra da Vitrine', 8], ['stickers_penta', 'Adesivos do chat', 4], ['music_match_penta', 'Música durante a partida', 6], ['playlist_penta', 'Playlist do aparelho', 10],
+            ['name_effect_penta', 'Nome brilhante', 5], ['aura_penta', 'Aura de perfil', 5], ['showcase_slot_penta', 'Slot extra da Vitrine', 8], ['stickers_penta', 'Adesivos do chat', 4],
             ['banner_penta_aurora', 'Capa Capivara Aurora', 8], ['banner_penta_nebula', 'Capa Galáxia da Dama', 10], ['banner_penta_solar', 'Capa Rei Coroado', 8], ['banner_penta_ocean', 'Capa Peixe Fish', 6], ['banner_penta_ember', 'Capa Fogo e Gelo', 6],
             ['banner_penta_frost', 'Capa Blitz Gelado', 6], ['banner_penta_prism', 'Capa Bullet', 12], ['banner_penta_void', 'Capa Dragão do Vazio', 12], ['banner_penta_bloom', 'Capa Triângulo das Bermudas', 5], ['banner_penta_storm', 'Capa Tempestade', 9],
             ['skin_penta_aurora', 'Peças Aurora Lendária', 10], ['skin_penta_nebula', 'Peças Galáxia', 12], ['skin_penta_solar', 'Peças Rei Coroado', 10], ['skin_penta_ocean', 'Peças Peixe Fish', 8], ['skin_penta_ember', 'Peças Fogo e Gelo', 8],
@@ -2911,7 +2914,41 @@ let clockExpiredShown = false;
             // Ciclo 8 (arte): Festa Junina preco duplo (pentacoins no PENTA_CATALOG)
             ['frame_junina', 'Moldura Festa Junina', 450], ['banner_junina', 'Capa Festa Junina', 540], ['skin_junina', 'Peças Festa Junina', 630],
             // Ciclo 9 (arte): Sakura preco duplo proposto 810/900/990 (decisao do Gabriel)
-            ['frame_sakura', 'Moldura Sakura', 810], ['banner_sakura', 'Capa Sakura', 900], ['skin_sakura', 'Peças Sakura', 990]
+            ['frame_sakura', 'Moldura Sakura', 810], ['banner_sakura', 'Capa Sakura', 900], ['skin_sakura', 'Peças Sakura', 990],
+            // Rodada 350: 15 conjuntos + 3 nomes coloridos, so
+            // camarcoins (precos iguais ao SHOP_ITEMS do servidor).
+            ['frame_jardim', 'Moldura Jardim das Abelhas', 120], ['banner_jardim', 'Capa Jardim das Abelhas', 180], ['skin_jardim', 'Peças Jardim das Abelhas', 240],
+            ['frame_biblioteca', 'Moldura Biblioteca do Clube', 180], ['banner_biblioteca', 'Capa Biblioteca do Clube', 240], ['skin_biblioteca', 'Peças Biblioteca do Clube', 300],
+            ['frame_farol', 'Moldura Farol da Costa', 240], ['banner_farol', 'Capa Farol da Costa', 300], ['skin_farol', 'Peças Farol da Costa', 360],
+            ['frame_varzea', 'Moldura Futebol de Várzea', 300], ['banner_varzea', 'Capa Futebol de Várzea', 360], ['skin_varzea', 'Peças Futebol de Várzea', 420],
+            ['frame_cerrado', 'Moldura Cerrado em Flor', 360], ['banner_cerrado', 'Capa Cerrado em Flor', 420], ['skin_cerrado', 'Peças Cerrado em Flor', 480],
+            ['frame_serra', 'Moldura Serra da Neblina', 420], ['banner_serra', 'Capa Serra da Neblina', 480], ['skin_serra', 'Peças Serra da Neblina', 540],
+            ['frame_sertao', 'Moldura Sertão do Sol', 480], ['banner_sertao', 'Capa Sertão do Sol', 540], ['skin_sertao', 'Peças Sertão do Sol', 600],
+            ['frame_capoeira', 'Moldura Roda de Capoeira', 540], ['banner_capoeira', 'Capa Roda de Capoeira', 600], ['skin_capoeira', 'Peças Roda de Capoeira', 660],
+            ['frame_maria_fumaca', 'Moldura Maria Fumaça', 600], ['banner_maria_fumaca', 'Capa Maria Fumaça', 660], ['skin_maria_fumaca', 'Peças Maria Fumaça', 720],
+            ['frame_lencois', 'Moldura Lençóis de Areia', 660], ['banner_lencois', 'Capa Lençóis de Areia', 720], ['skin_lencois', 'Peças Lençóis de Areia', 780],
+            ['frame_frevo', 'Moldura Frevo Colorido', 720], ['banner_frevo', 'Capa Frevo Colorido', 780], ['skin_frevo', 'Peças Frevo Colorido', 840],
+            ['frame_boi_bumba', 'Moldura Boi Bumbá', 780], ['banner_boi_bumba', 'Capa Boi Bumbá', 840], ['skin_boi_bumba', 'Peças Boi Bumbá', 900],
+            ['frame_egito', 'Moldura Areias do Egito', 840], ['banner_egito', 'Capa Areias do Egito', 900], ['skin_egito', 'Peças Areias do Egito', 960],
+            ['frame_estrelada', 'Moldura Noite Estrelada', 900], ['banner_estrelada', 'Capa Noite Estrelada', 960], ['skin_estrelada', 'Peças Noite Estrelada', 1020],
+            ['frame_amazonia', 'Moldura Amazônia Viva', 960], ['banner_amazonia', 'Capa Amazônia Viva', 1020], ['skin_amazonia', 'Peças Amazônia Viva', 1080],
+            ['name_color_mata', 'Nome Verde-Mata', 300],
+            ['name_color_atlantico', 'Nome Azul-Atlântico', 450],
+            ['name_color_ipe', 'Nome Roxo Ipê', 600],
+            // Rodada 350 frente extra: 12 utilidades (7 camarcoins
+            // + 5 pentacoins; preco penta igual ao PENTA_CATALOG).
+            ['util_name_voucher', 'Vale Troca de Nome', 80],
+            ['util_gift_fee_voucher', 'Vale Presente sem Taxa', 40],
+            ['util_bio_long', 'Bio Estendida', 300],
+            ['util_status_30d', 'Status no Perfil (30 dias)', 150],
+            ['util_notebook', 'Caderno do Enxadrista', 250],
+            ['util_favorite_games', 'Partidas Favoritas', 200],
+            ['util_vault', 'Cofre de Camarcoins', 180],
+            ['util_title_custom', 'Título Personalizado', 5],
+            ['util_showcase_slot2', 'Slot Extra da Vitrine II', 6],
+            ['util_country_change', 'Vale Troca de Bandeira', 2],
+            ['util_club_highlight_30d', 'Destaque no Clube (30 dias)', 3],
+            ['util_profile_bg', 'Fundo de Perfil', 4]
         ];
         const sealDescriptions = {
             C: 'Capivarão: venceu o bot de 500.', P: 'Pirata: venceu o bot de 1000.', M: 'Marinheiro: venceu o bot de 1500.', G: 'Governador: venceu o bot de 2100.',
@@ -3005,7 +3042,7 @@ let clockExpiredShown = false;
             if (!_i18nLoading[lang]) {
                 _i18nLoading[lang] = new Promise(resolve => {
                     const script = document.createElement('script');
-                    script.src = '/static/i18n/' + lang + '.js?v=beta349';
+                    script.src = '/static/i18n/' + lang + '.js?v=beta350';
                     script.onload = () => { applyI18nData(); resolve(true); };
                     // Offline sem o arquivo: mantem o idioma atual/reserva.
                     script.onerror = () => { delete _i18nLoading[lang]; resolve(false); };
@@ -4105,6 +4142,7 @@ let clockExpiredShown = false;
             userData.active_frame = typeof data.active_frame === 'string' ? data.active_frame : '';
             userData.active_banner = typeof data.active_banner === 'string' ? data.active_banner : '';
             userData.active_piece_skin = typeof data.active_piece_skin === 'string' ? data.active_piece_skin : '';
+            userData.active_name_effect = typeof data.active_name_effect === 'string' ? data.active_name_effect : '';
             userData.is_admin = Boolean(data.is_admin);
             userData.colorblind_mode = Boolean(data.colorblind_mode);
             document.getElementById('toggle-colorblind').checked = userData.colorblind_mode;
@@ -4124,13 +4162,10 @@ let clockExpiredShown = false;
             userData.seal = achievements.length ? achievements[achievements.length - 1] : '';
             // Beta 110: servidor devolve lista (string antiga ainda aceita);
             // depois do parse, só lista vale (objeto/texto corrompido vira []).
-            inventory = normalizeInventory(data.inventory); renderPlaylist(); // Beta 296
+            inventory = normalizeInventory(data.inventory);
             userData.skip_animation = Boolean(data.skip_animation);
-            userData.bgm_choice = Number(data.bgm_choice) || 1;
             const skipAnimToggle = document.getElementById('toggle-skip-anim');
             if (skipAnimToggle) skipAnimToggle.checked = userData.skip_animation;
-            const bgmSelect = document.getElementById('select-bgm-track');
-            if (bgmSelect) bgmSelect.value = String(userData.bgm_choice);
             userData.calibrated = Boolean(data.calibrated);
             userData.calibration_games = Number(data.calibration_games) || 0;
             // Beta 156 (300#149): login/restaurar trazem a foto
@@ -4321,9 +4356,10 @@ let clockExpiredShown = false;
             // Beta 295: nome brilhante/aura de quem possui aparecem
             // onde o nome/avatar proprios aparecem (lobby e partida).
             const ownInventory = (typeof inventory !== 'undefined' && Array.isArray(inventory)) ? inventory : [];
+            // Rodada 350: nome pelo slot equipado, nao mais por posse.
             ['lbl-username', 'match-player-name'].forEach(id => {
-                document.getElementById(id)?.classList.toggle(
-                    'penta-name-effect', ownInventory.includes('name_effect_penta'));
+                applyNameEffectClass(document.getElementById(id),
+                    userData.active_name_effect);
             });
             ['user-avatar-initial', 'match-player-avatar-wrap'].forEach(id => {
                 document.getElementById(id)?.classList.toggle(
@@ -4432,7 +4468,11 @@ let clockExpiredShown = false;
         }
 
         function updateBioCount(value) {
-            document.getElementById('profile-bio-count').innerText = `${value.length}/30`;
+            // Rodada 350: Bio Estendida libera 120 no campo/contador.
+            const limit = inventory.includes('util_bio_long') ? 120 : 30;
+            const input = document.getElementById('profile-bio-input');
+            if (input) input.maxLength = limit;
+            document.getElementById('profile-bio-count').innerText = `${value.length}/${limit}`;
         }
 
         function saveProfileBio() {
@@ -4746,9 +4786,9 @@ let clockExpiredShown = false;
             // executa e a proxima abertura tenta de novo, igual ao
             // caminho sequencial -- sem modulo meio-carregado.
             const sources = [
-                '/static/capybara-puzzles.js?v=beta349',
-                '/static/capybara-gambits.js?v=beta349',
-                '/static/capybara-studies.js?v=beta349',  // Ciclo 9: re-fatia do teto desconta fast
+                '/static/capybara-puzzles.js?v=beta350',
+                '/static/capybara-gambits.js?v=beta350',
+                '/static/capybara-studies.js?v=beta350',  // Ciclo 9: re-fatia do teto desconta fast
             ];
             studiesLoadPromise = Promise.all(sources.map(src =>
                 fetch(src).then(response => {
@@ -4853,7 +4893,7 @@ let clockExpiredShown = false;
             if (window.CapybaraKids) { try { window.CapybaraKids.open(); } catch (e) { learningAreaState('kids-root', 'kids'); learningAreaError('kids-root'); } return; }
             learningAreaState('kids-root', 'kids');
             if (!kidsLoadPromise) {
-                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta349')
+                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta350')
                     .then(() => { if (!window.CapybaraKids) throw new Error('kids'); })
                     .catch(error => { kidsLoadPromise = null; throw error; });
             }
@@ -4870,7 +4910,7 @@ let clockExpiredShown = false;
             if (window.CapybaraAbc) { try { window.CapybaraAbc.open(); } catch (e) { learningAreaState('abc-root', 'abc'); learningAreaError('abc-root'); } return; }
             learningAreaState('abc-root', 'abc');
             if (!abcLoadPromise) {
-                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta349')
+                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta350')
                     .then(() => { if (!window.CapybaraAbc) throw new Error('abc'); })
                     .catch(error => { abcLoadPromise = null; throw error; });
             }
@@ -4976,7 +5016,6 @@ let clockExpiredShown = false;
 
         function openConfig(section) {
             if (guardTutorialNavigation()) return;
-            if (musicAllowedNow() && !(playlistAudio && !playlistAudio.paused)) startBackgroundMusic();
             // Beta 141 (500#470): secao/loja no estado hidden certo
             // ANTES de mostrar; uma varredura so (a do showOnlyScreen)
             // traduz abas + secao visivel, sem retraduzir a tela toda
@@ -5169,11 +5208,11 @@ let clockExpiredShown = false;
                 return;
             }
             resetBoardInteraction();  // Beta 138 (500#453)
+            applyTournamentPayload(null);  // Beta 350: destrava botoes fora do torneio
             showOnlyScreen('lobby-screen');
             document.body.classList.remove('beta-in-game', 'beta-check', 'beta-low-time', 'beta-game-over', 'beta-loser-white', 'beta-loser-black');
             if (window.CapybaraBeta) CapybaraBeta.exitFocus();
             updateLobbyUI();
-            if (musicAllowedNow() && !(playlistAudio && !playlistAudio.paused)) startBackgroundMusic();
         }
 
         function openFriends() {
@@ -5532,14 +5571,14 @@ let clockExpiredShown = false;
         // Ciclo 2: adesivos SVG do chat (stickers_penta ativo). Token
         // reservado montado pelo servidor; src sempre do mapa fechado.
         const STICKERS = {
-            capivara: ['/static/stickers/capivara.svg?v=beta349', 'Olá!'],
-            camargo: ['/static/stickers/camargo.svg?v=beta349', 'Pensando…'],
-            cavalo: ['/static/stickers/cavalo.svg?v=beta349', 'Boa jogada!'],
-            dama: ['/static/stickers/dama.svg?v=beta349', 'Xeque-mate!'],
-            rei: ['/static/stickers/rei.svg?v=beta349', 'GG'],  // Ciclo 9: adesivo refeito
-            peao: ['/static/stickers/peao.svg?v=beta349', 'Ops!'],
-            torre: ['/static/stickers/torre.svg?v=beta349', 'Defendi!'],
-            penta: ['/static/stickers/penta.svg?v=beta349', 'Premium']
+            capivara: ['/static/stickers/capivara.svg?v=beta350', 'Olá!'],
+            camargo: ['/static/stickers/camargo.svg?v=beta350', 'Pensando…'],
+            cavalo: ['/static/stickers/cavalo.svg?v=beta350', 'Boa jogada!'],
+            dama: ['/static/stickers/dama.svg?v=beta350', 'Xeque-mate!'],
+            rei: ['/static/stickers/rei.svg?v=beta350', 'GG'],  // Ciclo 9: adesivo refeito
+            peao: ['/static/stickers/peao.svg?v=beta350', 'Ops!'],
+            torre: ['/static/stickers/torre.svg?v=beta350', 'Defendi!'],
+            penta: ['/static/stickers/penta.svg?v=beta350', 'Premium']
         };
         function stickerIdOf(content) {
             const match = /^\[sticker:([a-z0-9_]{1,32})\]$/.exec(String(content ?? '').trim());
@@ -6043,7 +6082,7 @@ let clockExpiredShown = false;
                 results.innerHTML = users.length ? users.map(user => {
                         const isSelfSearch = user.username === userData.username;
                         return `<div${bannerRowStyle(user.active_banner)} class="bg-slate-900 border border-slate-700 rounded-lg p-2 flex flex-wrap items-center justify-between gap-2"><button onclick="openPlayerProfile('${inlineArg(user.username)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: playerDisplayName(user)}))}" class="min-h-[44px] min-w-0 flex-1 truncate text-left text-xs"><span class="text-sky-300">${escapeHtml(user.formatted_id)}</span> ${escapeHtml(playerDisplayName(user))} <small class="text-slate-300">${safeNum(user.rating)} Elo</small></button><span class="text-xs shrink-0 ${user.online ? 'text-emerald-300' : 'text-slate-400'}">${user.online ? localizeStaticPhrase('Online') : localizeStaticPhrase('Offline')}  <!-- Beta 87 (E7) --></span>${isSelfSearch ? `<span class="text-xs px-1 rounded bg-amber-600/60 text-amber-200 font-bold shrink-0">${escapeHtml(localizeStaticPhrase('Você'))}</span>` : `<button onclick="sendFriendRequest('${inlineArg(user.username)}')" class="text-xs text-amber-300 hover:text-amber-100">${localizeStaticPhrase('Adicionar')}</button>  <!-- Beta 100 -->`}</div>`;
-                    }).join('') : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta349', 'Nenhum usuário encontrado.', '', '', true);
+                    }).join('') : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta350', 'Nenhum usuário encontrado.', '', '', true);
                 })
                 .catch(() => {  // Beta 121: sem catch, falha de rede era rejeição muda
                     if (seq !== userSearchSeq) return;
@@ -6251,7 +6290,7 @@ let clockExpiredShown = false;
                     const markup = giftsSection + directMarkup + clubMarkup + clubChallengeMarkup + friendMarkup + rematchMarkup + updateMarkup;
                     // Beta 44: só troca o conteúdo se ele mudou (antes os botões eram
                     // recriados sob o dedo a cada consulta, a cada 60 s).
-                    const newMarkup = markup || emptyStateHtml('/static/empty/empty_dormindo.svg?v=beta349', 'Nenhuma notificação nova.', '', '', true);  // Beta 85: traduzido
+                    const newMarkup = markup || emptyStateHtml('/static/empty/empty_dormindo.svg?v=beta350', 'Nenhuma notificação nova.', '', '', true);  // Beta 85: traduzido
                     if (list.dataset.markup !== newMarkup) { list.dataset.markup = newMarkup; list.innerHTML = newMarkup; }
                     for (const update of updates) {
                         const alreadyLaunched = update.game_id && (
@@ -6308,7 +6347,11 @@ let clockExpiredShown = false;
             // Ciclo 6: dual (colecao brasileira) aparece na aba da
             // categoria em camarcoins; premium puro segue so na
             // aba Premium em pentacoin. Paridade com a loja.
-            return shopCatalog.filter(item => item[2] > 0 && item[0].startsWith(prefix)
+            return shopCatalog.filter(item => item[2] > 0
+                    && (item[0].startsWith(prefix)
+                        || (giftCategory === 'frames'
+                            && (NAME_COLOR_ITEMS.includes(item[0])
+                                || item[0].startsWith('util_'))))
                     && (!isPentaItem(item[0]) || DUAL_PRICE_ITEMS.has(item[0])))
                 .map(item => [item[0], localizeStaticPhrase(item[1]), item[2], false, 'camarcoins']);
         }
@@ -6341,7 +6384,7 @@ let clockExpiredShown = false;
                 const selected = giftSelectedItem === id
                     && giftSelectedCurrency === currency;
                 const priceHtml = premium
-                    ? `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta349" alt="" class="h-4 w-4">${price} Pentacoin</span>`
+                    ? `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta350" alt="" class="h-4 w-4">${price} Pentacoin</span>`
                     : `<span class="text-xs font-bold text-amber-400">${price} Camarcoins</span>`;
                 return `<button type="button" onclick="selectGiftItem('${id}', '${currency}')" aria-pressed="${selected}" class="flex min-h-[44px] flex-col gap-1 rounded-xl border p-2 text-left ${selected ? 'border-amber-400 bg-amber-950/40 ring-1 ring-amber-400' : 'border-slate-700 bg-slate-900/80'}">
                     <span class="flex h-16 items-center justify-center overflow-hidden rounded bg-slate-800">${giftItemPreviewHtml(id)}</span>
@@ -6358,6 +6401,7 @@ let clockExpiredShown = false;
                 .concat(PENTA_CATALOG.map(([id, price]) => [id, giftItemFullName(id), price]))
                 .map(item => `<option value="${escapeHtml(item[0])}">${escapeHtml(localizeStaticPhrase(item[1]))} · ${item[2]}</option>`)
                 .join('');
+            loadUtilitiesState();  // vale sem taxa reflete no custo
             giftCategory = 'banners';
             giftSelectedCurrency = 'camarcoins';
             giftSelectedItem = (shopCatalog.find(item => item[2] > 0 && item[0].startsWith('banner_')) || [''])[0];
@@ -6384,7 +6428,13 @@ let clockExpiredShown = false;
                 return;
             }
             const item = shopCatalog.find(entry => entry[0] === itemId);
-            if (item) document.getElementById('gift-cost-label').innerText = translateFeaturePhrase('Total: {itemPrice} do item + 50 de taxa = {total} Camarcoins.', {itemPrice: item[2], total: item[2] + 50});
+            if (item) {
+                const feeWaived = itemId !== 'util_gift_fee_voucher'
+                    && utilityStateOf('util_gift_fee_voucher')?.charges > 0;
+                document.getElementById('gift-cost-label').innerText = feeWaived
+                    ? `${item[2]} Camarcoins (${localizeStaticPhrase('Vale Presente sem Taxa')})`
+                    : translateFeaturePhrase('Total: {itemPrice} do item + 50 de taxa = {total} Camarcoins.', {itemPrice: item[2], total: item[2] + 50});
+            }
         }
 
         let giftSending = false;
@@ -6402,7 +6452,9 @@ let clockExpiredShown = false;
             if (!item || !giftRecipientName) return;
             const recipient = giftRecipientName;  // Ciclo 15: captura antes do confirm
             const message = document.getElementById('gift-message').value;  // Ciclo 15
-            const total = item[2] + (penta ? 1 : 50);
+            const feeWaived = !penta && itemId !== 'util_gift_fee_voucher'
+                && utilityStateOf('util_gift_fee_voucher')?.charges > 0;
+            const total = item[2] + (penta ? 1 : feeWaived ? 0 : 50);
             giftSending = true; // trava toques repetidos enquanto o diálogo está aberto
             giftSendingGeneration = generation;  // Ciclo 15
             // Ciclo 5: confirmacao com a moeda real (premium/duplo
@@ -6629,7 +6681,7 @@ let clockExpiredShown = false;
                             <button onclick="openChat('${inlineArg(friend)}')" class="min-h-[44px] shrink-0 rounded-lg bg-slate-800/80 px-3 text-xs font-bold text-sky-300 hover:bg-slate-700">${escapeHtml(localizeStaticPhrase('Conversar'))}</button>
                             <button onclick="removeFriend('${inlineArg(friend)}')" aria-label="${escapeHtml(localizeStaticPhrase('Desfazer amizade'))}" class="min-h-[44px] min-w-[44px] shrink-0 rounded-lg bg-slate-800/80 px-2 text-xs font-bold text-red-300 hover:bg-slate-700">${escapeHtml(localizeStaticPhrase('Desfazer'))}</button>
                         </div>`;
-                    }).join('') : emptyStateHtml('/static/empty/empty_amigos.svg?v=beta349', 'Você ainda não tem amigos por aqui.', 'Buscar', "document.getElementById('friend-search').focus()", false);
+                    }).join('') : emptyStateHtml('/static/empty/empty_amigos.svg?v=beta350', 'Você ainda não tem amigos por aqui.', 'Buscar', "document.getElementById('friend-search').focus()", false);
                     const incomingDetails = {};
                     safeArray(data && data.incoming_details).forEach(detail => {
                         if (detail && typeof detail.username === 'string') incomingDetails[detail.username] = detail;
@@ -6638,7 +6690,7 @@ let clockExpiredShown = false;
                         const detail = incomingDetails[sender] || {};
                         const label = detail.display_name || sender;
                         return `<div${bannerRowStyle(detail.active_banner)} class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs"><button onclick="openPlayerProfile('${inlineArg(sender)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: label}))}" class="min-h-[44px] break-all text-left font-bold text-slate-100 hover:text-amber-300">${escapeHtml(label)}</button><div class="flex flex-wrap gap-2 mt-2"><button onclick="respondToRequest('${inlineArg(sender)}', true)" class="min-h-[44px] px-2 text-emerald-300">${escapeHtml(localizeStaticPhrase('Aceitar'))}</button><button onclick="respondToRequest('${inlineArg(sender)}', false)" class="min-h-[44px] px-2 text-red-400">${escapeHtml(localizeStaticPhrase('Recusar'))}</button><button onclick="toggleBlockUser('${inlineArg(sender)}')" class="min-h-[44px] px-2 text-red-300">${escapeHtml(localizeStaticPhrase('Bloquear'))}</button></div></div>`;  <!-- Beta 80 -->
-                    }).join('') : emptyStateHtml('/static/empty/empty_caixa.svg?v=beta349', 'Sem pedidos pendentes.', '', '', true);
+                    }).join('') : emptyStateHtml('/static/empty/empty_caixa.svg?v=beta350', 'Sem pedidos pendentes.', '', '', true);
                     return Promise.all([refreshNotifications(), loadFriendActiveGames()]);
                 })
                 .catch(error => {  // Beta 121: fallback localizado sem apagar lista boa
@@ -6675,7 +6727,7 @@ let clockExpiredShown = false;
                     container.replaceChildren();
                     if (!games.length) {
                         container.appendChild(emptyStateNode(
-                            '/static/empty/empty_dormindo.svg?v=beta349',
+                            '/static/empty/empty_dormindo.svg?v=beta350',
                             'Nenhuma partida ao vivo agora.'));
                         return;
                     }
@@ -6876,7 +6928,7 @@ let clockExpiredShown = false;
                 list.replaceChildren();
                 if (!names.length) {
                     list.appendChild(emptyStateNode(
-                        '/static/empty/empty_amigos.svg?v=beta349',
+                        '/static/empty/empty_amigos.svg?v=beta350',
                         'Ninguém bloqueado.'));
                 }
                 names.forEach(name => {
@@ -7256,7 +7308,7 @@ let clockExpiredShown = false;
                         list.appendChild(empty);
                     } else {
                         list.appendChild(emptyStateNode(
-                            '/static/empty/empty_dormindo.svg?v=beta349',
+                            '/static/empty/empty_dormindo.svg?v=beta350',
                             'Ninguém silenciado.'));
                     }
                 }
@@ -7643,7 +7695,7 @@ let clockExpiredShown = false;
             if (!accountSessionsKnown) return;  // aviso acima explica
             if (!accountSessions.length) {
                 list.appendChild(emptyStateNode(
-                    '/static/empty/empty_dormindo.svg?v=beta349',
+                    '/static/empty/empty_dormindo.svg?v=beta350',
                     'Nenhum aparelho conectado encontrado.'));
                 return;
             }
@@ -7914,8 +7966,13 @@ let clockExpiredShown = false;
                     data.display_name = String(data.display_name || data.username || '?');
                     data.history = safeArray(data.history);
                     document.getElementById('player-profile-name').innerText = data.display_name || data.username;
-                    // Beta 295: nome brilhante/aura no perfil publico.
-                    document.getElementById('player-profile-name').classList.toggle('penta-name-effect', data.name_effect === true);
+                    // Rodada 350: nome equipado no perfil publico
+                    // (compat: servidor antigo so mandava o booleano).
+                    applyNameEffectClass(
+                        document.getElementById('player-profile-name'),
+                        data.active_name_effect
+                            || (data.name_effect === true
+                                ? 'name_effect_penta' : ''));
                     document.getElementById('player-profile-avatar-wrap')?.classList.toggle('penta-aura', data.aura === true);
                     renderShowcaseChips(document.getElementById('player-profile-showcase'), data.showcase);  // Beta 294: vitrine
                     const profileFlag = document.getElementById('player-profile-flag');
@@ -7924,6 +7981,14 @@ let clockExpiredShown = false;
                     document.getElementById('player-profile-id').innerText = data.formatted_id || formatUserId(data.user_id);
                     document.getElementById('player-profile-rating').innerText = `${data.rating} Elo`;
                     document.getElementById('player-profile-bio').innerText = data.bio || localizeStaticPhrase('Este jogador ainda não adicionou uma bio.'); // Beta 89: fallback traduzido
+                    // Rodada 350: status/titulo/fundo das utilidades.
+                    const utilLine = document.getElementById('player-profile-util');
+                    const utilParts = [data.title_text, data.status_text].filter(Boolean);
+                    utilLine.innerText = utilParts.join(' · ');
+                    utilLine.classList.toggle('hidden', !utilParts.length);
+                    const bgGradients = {mata: 'linear-gradient(135deg,#064e3b,#134e4a)', atlantico: 'linear-gradient(135deg,#0c4a6e,#155e75)', ipe: 'linear-gradient(135deg,#581c87,#701a75)', por_do_sol: 'linear-gradient(135deg,#7c2d12,#9a3412)', cerrado: 'linear-gradient(135deg,#713f12,#854d0e)', noite: 'linear-gradient(135deg,#111827,#312e81)'};
+                    const profileSheet = utilLine.closest('.surface') || utilLine.parentElement;
+                    if (profileSheet) profileSheet.style.backgroundImage = bgGradients[data.profile_bg] || '';
                     const coverWrap = document.getElementById('player-profile-cover');
                     const coverImg = document.getElementById('player-profile-cover-img');
                     if (data.active_banner) {
@@ -7980,7 +8045,7 @@ let clockExpiredShown = false;
                     history.innerHTML = data.history.length
                         ? data.history.map(profileHistoryRowHtml).join('')
                             + (data.history.length >= 25 ? profileHistoryMoreButtonHtml() : '')
-                        : emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta349', 'Nenhuma partida concluída.', '', '', true);  // Beta 80
+                        : emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta350', 'Nenhuma partida concluída.', '', '', true);  // Beta 80
                     showTranslated('player-profile-modal');
                 })
                 .catch(error => {
@@ -8196,7 +8261,7 @@ let clockExpiredShown = false;
                 'excelente', 'melhor', 'bom', 'ok', 'imprecisao',
                 'erro', 'gafe', 'capivara'];
             const id = known.includes(category) ? category : 'ok';
-            return `<img src="/static/minerals/mineral_${id}.svg?v=beta349" width="22" height="22" alt="" aria-hidden="true" loading="lazy">`;
+            return `<img src="/static/minerals/mineral_${id}.svg?v=beta350" width="22" height="22" alt="" aria-hidden="true" loading="lazy">`;
         }
 
         
@@ -8288,7 +8353,7 @@ let clockExpiredShown = false;
             const mineralRows = MINERAL_ORDER.map(cat =>
                 `<button type="button" onclick="showMineralMeaning('${cat}')" aria-label="${escapeHtml(catLabel(cat))}" class="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-slate-800"><span class="flex items-center gap-2">${mineralSvg(cat)}<span>${escapeHtml(catLabel(cat))}</span></span><span class="w-14 text-right font-bold tabular-nums">${data.counts.white[cat]}</span><span class="w-14 text-right font-bold tabular-nums">${data.counts.black[cat]}</span></button>`).join('');
             summary.innerHTML =
-                `<div class="flex items-center gap-3"><img src="/static/camargo-bust.svg?v=beta349" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
+                `<div class="flex items-center gap-3"><img src="/static/camargo-bust.svg?v=beta350" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
                 + `<div class="mt-3 grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 border-b border-slate-700 pb-1 text-xs font-bold text-slate-300"><span>${escapeHtml(text.precision)}</span><span class="w-14 truncate text-right">${escapeHtml(whiteName)}</span><span class="w-14 truncate text-right">${escapeHtml(blackName)}</span></div>`
                 + phaseRow(text.phases.opening, data.phases.white.opening, data.phases.black.opening)
                 + phaseRow(text.phases.middle, data.phases.white.middle, data.phases.black.middle)
@@ -8872,7 +8937,6 @@ let clockExpiredShown = false;
                 uiToast(localizeStaticPhrase('Não foi possível sair. Verifique a conexão e tente de novo.'), 'error');
                 return false;
             }
-            if (typeof stopPlaylist === 'function') stopPlaylist(); // Beta 347: musica do aparelho nao segue na tela de login
             sessionGeneration++;  // Beta 121: respostas de poll desta conta são descartadas
             clearInterval(timerInterval);
             clearInterval(notificationPollInterval);
@@ -8931,7 +8995,6 @@ let clockExpiredShown = false;
             matchActive = false;
             clearInterval(pvpPollInterval); pvpPollInterval = null;
             clearInterval(challengeWaitInterval); challengeWaitInterval = null;
-            if (typeof stopBackgroundMusic === 'function') stopBackgroundMusic();
             currentGameId = null;
             // Ciclo 1: logout ja confirmado no servidor no inicio.
             // Ciclo 7: memoria de Estudos/Kids/ABC zerada antes de
@@ -9048,51 +9111,51 @@ let clockExpiredShown = false;
         function getBotAvatar(botNumber, botName = '', seal = '') {
             const num = Number(botNumber) || 0;
             const nameLower = (botName || '').toLowerCase();
-            if (BONUS_BOT_AVATARS[num]) return `/static/avatars/${BONUS_BOT_AVATARS[num]}.svg?v=beta349`;  // Ciclo 8: avatares refeitos
+            if (BONUS_BOT_AVATARS[num]) return `/static/avatars/${BONUS_BOT_AVATARS[num]}.svg?v=beta350`;  // Ciclo 8: avatares refeitos
 
             if (num === 1 || nameLower.includes('capivarão') || nameLower.includes('capivarao')) {
-                return '/static/avatars/capivara_king.svg?v=beta349';
+                return '/static/avatars/capivara_king.svg?v=beta350';
             }
             if (num === 2 || nameLower.includes('pirata')) {
-                return '/static/avatars/pirate.svg?v=beta349';
+                return '/static/avatars/pirate.svg?v=beta350';
             }
             if (num === 3 || nameLower.includes('marinheiro')) {
-                return '/static/avatars/sailor.svg?v=beta349';
+                return '/static/avatars/sailor.svg?v=beta350';
             }
             if (num === 4 || nameLower.includes('governador')) {
-                return '/static/avatars/governor.svg?v=beta349';
+                return '/static/avatars/governor.svg?v=beta350';
             }
             if (num === 5 || nameLower.includes('imperador')) {
-                return '/static/avatars/emperor.svg?v=beta349';
+                return '/static/avatars/emperor.svg?v=beta350';
             }
             if (num === 6 || nameLower.includes('pedro')) {
-                return '/static/avatars/pedro.svg?v=beta349';
+                return '/static/avatars/pedro.svg?v=beta350';
             }
             if (num === 7 || nameLower.includes('dill')) {
-                return '/static/avatars/dill.svg?v=beta349';
+                return '/static/avatars/dill.svg?v=beta350';
             }
             if (num === 8 || nameLower.includes('erick')) {
-                return '/static/avatars/erick.svg?v=beta349';
+                return '/static/avatars/erick.svg?v=beta350';
             }
             if (num === 9 || nameLower.includes('anonimus')) {
-                return '/static/avatars/anonimus.svg?v=beta349';
+                return '/static/avatars/anonimus.svg?v=beta350';
             }
             if (num === 10 || nameLower.includes('camargo')) {
-                return '/static/avatars/camargo.svg?v=beta349';  // Ciclo 7: busto sem texto
+                return '/static/avatars/camargo.svg?v=beta350';  // Ciclo 7: busto sem texto
             }
             if (num === 11 || nameLower.includes('fish') || nameLower.includes('stockfish')) {
-                return '/static/avatars/fish.svg?v=beta349';
+                return '/static/avatars/fish.svg?v=beta350';
             }
             if (num === 12 || nameLower.includes('rafachess')) {
-                return '/static/avatars/rafachess.svg?v=beta349';
+                return '/static/avatars/rafachess.svg?v=beta350';
             }
             if (num === 13 || nameLower.includes('mendes')) {
-                return '/static/avatars/mendes.svg?v=beta349';
+                return '/static/avatars/mendes.svg?v=beta350';
             }
             if (num > 0 && num <= 30) {
-                return '/static/avatars/gm_legend.svg?v=beta349';
+                return '/static/avatars/gm_legend.svg?v=beta350';
             }
-            return '/static/avatars/bot_generic.svg?v=beta349';
+            return '/static/avatars/bot_generic.svg?v=beta350';
         }
 
         // Beta 51: ranking clássico com uma consulta por vez (o timer de 15 s e o
@@ -9630,7 +9693,7 @@ let clockExpiredShown = false;
         function sealMedalHtml(seal, unlocked, extraClass) {
             const meta = SEAL_MEDAL[seal] || ['capivara_king', 'bronze'];
             return `<span class="rd-medal rd-medal--${meta[1]}${unlocked ? '' : ' is-locked'}${extraClass ? ' ' + extraClass : ''}">` +
-                `<img src="/static/avatars/${meta[0]}.svg?v=beta349" alt="" loading="lazy" draggable="false">` +
+                `<img src="/static/avatars/${meta[0]}.svg?v=beta350" alt="" loading="lazy" draggable="false">` +
                 (unlocked ? '' : `<span class="rd-medal-lock">${rdIcon('lock', 'rd-medal-lock-icon')}</span>`) +
                 `</span>`;
         }
@@ -10042,7 +10105,7 @@ let clockExpiredShown = false;
                 const shelfHtml = `<div class="rd-shelf-head"><span class="rd-shelf-count">${escapeHtml(translateFeaturePhrase('{pinned} de {limit} fixados', { pinned: pinnedItems.length, limit: showcaseLimit }))}</span><span class="rd-shelf-hint">${escapeHtml(texts.showcaseHint.replace('3', String(showcaseLimit)))}</span></div>` +
                     `<div class="rd-shelf">${niches.join('')}</div>` +
                     (pinnedItems.length ? ''
-                        : `<div class="rd-showcase-empty"><img src="/static/empty/empty_caixa.svg?v=beta349" alt="" loading="lazy"><p>${escapeHtml(localizeStaticPhrase('Fixe uma conquista para ela aparecer aqui no seu perfil.'))}</p></div>`);
+                        : `<div class="rd-showcase-empty"><img src="/static/empty/empty_caixa.svg?v=beta350" alt="" loading="lazy"><p>${escapeHtml(localizeStaticPhrase('Fixe uma conquista para ela aparecer aqui no seu perfil.'))}</p></div>`);
                 const diplomaByItem = item => item.startsWith('diploma:')
                     ? diplomas.find(d => d.key === item.slice(8)) : null;
                 const claimableFirst = earnedItems.slice().sort((a, b) => {
@@ -10503,11 +10566,11 @@ let clockExpiredShown = false;
                     document.getElementById('missions-daily-title').textContent = dailyText.daily;
                     const mainMissions = sortMissionsForDisplay(missions);
                     list.innerHTML = mainMissions.map(missionRow).join('')
-                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta349', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
+                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta350', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
                     const doneList = document.getElementById('missions-done-list');
                     const doneMissions = missions.filter(mission => mission && mission.claimed);
                     doneList.innerHTML = doneMissions.map(missionRow).join('')
-                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta349', dailyText.emptyDone, '', '', true, true);
+                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta350', dailyText.emptyDone, '', '', true, true);
                     const dailyList = document.getElementById('missions-daily-list');
                     const dailyMissions = safeArray(data && data.daily && data.daily.missions).slice().sort((a,b)=>((b.completed&&!b.claimed)?1:0)-((a.completed&&!a.claimed)?1:0)); // Beta 347: diaria pronta primeiro
                     dailyList.innerHTML = dailyMissions.map(mission => {
@@ -10520,7 +10583,7 @@ let clockExpiredShown = false;
                             claimed: !!mission.claimed,
                             claimOnclick: `claimDailyMission('${escapeHtml(mission.key)}', this)`
                         });
-                    }).join('') || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta349', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
+                    }).join('') || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta350', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
                     setMissionSectionCount('missions-daily-count', dailyMissions.length);
                     setMissionSectionCount('missions-main-count', mainMissions.length);
                     setMissionSectionCount('missions-done-count', doneMissions.length);
@@ -10615,7 +10678,7 @@ let clockExpiredShown = false;
                 else if (data.pentacoins_granted) userData.pentacoins = safeNum(userData.pentacoins) + safeNum(data.pentacoins_granted);
                 updateLobbyUI();
                 feedback.className = 'text-xs text-emerald-300';
-                if (data.inventory) inventory = normalizeInventory(data.inventory); renderPlaylist(); // Beta 296
+                if (data.inventory) inventory = normalizeInventory(data.inventory);
                 // Beta 89: feedback traduzido com placeholders (frases novas nos 6 idiomas).
                 // Beta 131: items corrompido (nao-array, nulo, nome
                 // nao-string) nao derruba o feedback da coleta.
@@ -10653,7 +10716,7 @@ let clockExpiredShown = false;
                 userData.coins = data.coins;
                 updateLobbyUI();
                 feedback.className = 'text-xs text-emerald-300';
-                if (data.inventory) inventory = normalizeInventory(data.inventory); renderPlaylist(); // Beta 296
+                if (data.inventory) inventory = normalizeInventory(data.inventory);
                 // Beta 131: idem claim_all — items/nome corrompidos fora.
                 const unlockedNames = safeArray(data.items).map(i => typeof i.name === 'string' ? localizeStaticPhrase(i.name) : '').filter(Boolean);
                 feedback.textContent = translateFeaturePhrase('Recompensa de {reward} moedas resgatada.', { reward: data.reward }) + (unlockedNames.length ? ' ' + translateFeaturePhrase('Desbloqueou: {items}!', { items: unlockedNames.join(', ') }) : ''); // Beta 89
@@ -10815,8 +10878,9 @@ let clockExpiredShown = false;
             document.getElementById('tab-shop-frames').classList.toggle('active', category === 'frames');
             document.getElementById('tab-shop-banners').classList.toggle('active', category === 'banners');
             document.getElementById('tab-shop-pieces').classList.toggle('active', category === 'pieces');
+            document.getElementById('tab-shop-utilities').classList.toggle('active', category === 'utilities');
             // Beta 134 (500#498): aria-selected e dono do painel unico.
-            ['frames', 'banners', 'pieces'].forEach(cat =>
+            ['frames', 'banners', 'pieces', 'utilities'].forEach(cat =>
                 document.getElementById(`tab-shop-${cat}`).setAttribute('aria-selected', cat === category ? 'true' : 'false'));
             document.getElementById('shop-items')?.setAttribute('aria-labelledby', `tab-shop-${category}`);
             syncRovingTabindex();  // Beta 137 (500#498)
@@ -10830,26 +10894,29 @@ let clockExpiredShown = false;
             ['banner_penta_aurora',8],['banner_penta_nebula',10],['banner_penta_solar',8],['banner_penta_ocean',6],['banner_penta_ember',6],['banner_penta_frost',6],['banner_penta_prism',12],['banner_penta_void',12],['banner_penta_bloom',5],['banner_penta_storm',9],
             ['skin_penta_aurora',10],['skin_penta_nebula',12],['skin_penta_solar',10],['skin_penta_ocean',8],['skin_penta_ember',8],['skin_penta_frost',8],['skin_penta_prism',15],['skin_penta_void',15],['skin_penta_bloom',7],['skin_penta_storm',11],
             ['frame_penta_aurora',6],['frame_penta_nebula',8],['frame_penta_solar',6],['frame_penta_ocean',5],['frame_penta_ember',5],['frame_penta_frost',5],['frame_penta_prism',10],['frame_penta_void',10],['frame_penta_bloom',4],['frame_penta_storm',7],
-            ['name_effect_penta',5],['aura_penta',5],['showcase_slot_penta',8],['stickers_penta',4],['music_match_penta',6],['playlist_penta',10],
+            ['name_effect_penta',5],['aura_penta',5],['showcase_slot_penta',8],['stickers_penta',4],
             ['frame_rio',4],['banner_rio',5],['skin_rio',6],['frame_pantanal',6],['banner_pantanal',7],['skin_pantanal',8],
             ['frame_cafe',8],['banner_cafe',9],['skin_cafe',10],['frame_carnaval',11],['banner_carnaval',12],['skin_carnaval',13],
             ['frame_junina',5],['banner_junina',6],['skin_junina',7],
-            ['frame_sakura',9],['banner_sakura',10],['skin_sakura',11]  // Ciclo 9 (a confirmar)
+            ['frame_sakura',9],['banner_sakura',10],['skin_sakura',11],  // Ciclo 9 (a confirmar)
+            ['util_title_custom',5],['util_showcase_slot2',6],
+            ['util_country_change',2],['util_club_highlight_30d',3],
+            ['util_profile_bg',4]
         ];
         const DUAL_PRICE_ITEMS = new Set(['frame_rio','banner_rio','skin_rio','frame_pantanal','banner_pantanal','skin_pantanal','frame_cafe','banner_cafe','skin_cafe','frame_carnaval','banner_carnaval','skin_carnaval','frame_junina','banner_junina','skin_junina','frame_sakura','banner_sakura','skin_sakura']);
         function pentaPriceOf(id) { const entry = PENTA_CATALOG.find(([pid]) => pid === id); return entry ? entry[1] : 0; }
         const PENTA_TEXTS = {
-            pt:{banner:'Capa',skin:'Peças',frame:'Moldura',buy:'Comprar',equip:'Equipar',owned:'Já possui',name_effect_penta:'Nome brilhante',aura_penta:'Aura de perfil',showcase_slot_penta:'Slot extra da Vitrine',stickers_penta:'Adesivos do chat',music_match_penta:'Música durante a partida',playlist_penta:'Playlist do aparelho'},
-            en:{banner:'Banner',skin:'Pieces',frame:'Frame',buy:'Buy',equip:'Equip',owned:'Owned',name_effect_penta:'Shiny name',aura_penta:'Profile aura',showcase_slot_penta:'Extra showcase slot',stickers_penta:'Chat stickers',music_match_penta:'Music during the game',playlist_penta:'Device playlist'},
-            es:{banner:'Capa',skin:'Piezas',frame:'Marco',buy:'Comprar',equip:'Equipar',owned:'Ya lo tienes',name_effect_penta:'Nombre brillante',aura_penta:'Aura de perfil',showcase_slot_penta:'Slot extra de vitrina',stickers_penta:'Stickers del chat',music_match_penta:'Música durante la partida',playlist_penta:'Playlist del dispositivo'},
-            fr:{banner:'Bannière',skin:'Pièces',frame:'Cadre',buy:'Acheter',equip:'Équiper',owned:'Possédé',name_effect_penta:'Nom brillant',aura_penta:'Aura de profil',showcase_slot_penta:'Slot vitrine extra',stickers_penta:'Stickers du chat',music_match_penta:'Musique pendant la partie',playlist_penta:'Playlist de l\'appareil'},
-            ru:{banner:'Баннер',skin:'Фигуры',frame:'Рамка',buy:'Купить',equip:'Надеть',owned:'Есть',name_effect_penta:'Сияющее имя',aura_penta:'Аура профиля',showcase_slot_penta:'Слот витрины +1',stickers_penta:'Стикеры чата',music_match_penta:'Музыка во время партии',playlist_penta:'Плейлист устройства'},
-            de:{banner:'Banner',skin:'Figuren',frame:'Rahmen',buy:'Kaufen',equip:'Ausrüsten',owned:'Besitzt du',name_effect_penta:'Glänzender Name',aura_penta:'Profil-Aura',showcase_slot_penta:'Extra Vitrinen-Slot',stickers_penta:'Chat-Sticker',music_match_penta:'Musik während der Partie',playlist_penta:'Geräte-Playlist'},
-            hi:{banner:'बैनर',skin:'मोहरें',frame:'फ्रेम',buy:'खरीदें',equip:'लगाएं',owned:'मौजूद',name_effect_penta:'चमकता नाम',aura_penta:'प्रोफ़ाइल आभा',showcase_slot_penta:'अतिरिक्त विट्रीन स्लॉट',stickers_penta:'चैट स्टिकर',music_match_penta:'मैच के दौरान संगीत',playlist_penta:'डिवाइस प्लेलिस्ट'},
-            zh:{banner:'横幅',skin:'棋子',frame:'边框',buy:'购买',equip:'装备',owned:'已拥有',name_effect_penta:'闪亮名字',aura_penta:'资料光环',showcase_slot_penta:'展示柜额外槽',stickers_penta:'聊天贴纸',music_match_penta:'对局音乐',playlist_penta:'设备播放列表'},
-            uk:{banner:'Банер',skin:'Фігури',frame:'Рамка',buy:'Купити',equip:'Вдягти',owned:'Є',name_effect_penta:'Сяюче ім’я',aura_penta:'Аура профілю',showcase_slot_penta:'Слот вітрини +1',stickers_penta:'Стікери чату',music_match_penta:'Музика під час партії',playlist_penta:'Плейлист пристрою'},
-            tr:{banner:'Banner',skin:'Taşlar',frame:'Çerçeve',buy:'Satın al',equip:'Kuşan',owned:'Sahipsin',name_effect_penta:'Parlak isim',aura_penta:'Profil aurası',showcase_slot_penta:'Ek vitrin slotu',stickers_penta:'Sohbet çıkartmaları',music_match_penta:'Maç sırasında müzik',playlist_penta:'Cihaz çalma listesi'},
-            ar:{banner:'بانر',skin:'قطع',frame:'إطار',buy:'شراء',equip:'تجهيز',owned:'مملوك',name_effect_penta:'اسم لامع',aura_penta:'هالة الملف',showcase_slot_penta:'خانة واجهة إضافية',stickers_penta:'ملصقات الدردشة',music_match_penta:'الموسيقى أثناء المباراة',playlist_penta:'قائمة تشغيل الجهاز'}
+            pt:{banner:'Capa',skin:'Peças',frame:'Moldura',buy:'Comprar',equip:'Equipar',owned:'Já possui',name_effect_penta:'Nome brilhante',aura_penta:'Aura de perfil',showcase_slot_penta:'Slot extra da Vitrine',stickers_penta:'Adesivos do chat'},
+            en:{banner:'Banner',skin:'Pieces',frame:'Frame',buy:'Buy',equip:'Equip',owned:'Owned',name_effect_penta:'Shiny name',aura_penta:'Profile aura',showcase_slot_penta:'Extra showcase slot',stickers_penta:'Chat stickers'},
+            es:{banner:'Capa',skin:'Piezas',frame:'Marco',buy:'Comprar',equip:'Equipar',owned:'Ya lo tienes',name_effect_penta:'Nombre brillante',aura_penta:'Aura de perfil',showcase_slot_penta:'Slot extra de vitrina',stickers_penta:'Stickers del chat'},
+            fr:{banner:'Bannière',skin:'Pièces',frame:'Cadre',buy:'Acheter',equip:'Équiper',owned:'Possédé',name_effect_penta:'Nom brillant',aura_penta:'Aura de profil',showcase_slot_penta:'Slot vitrine extra',stickers_penta:'Stickers du chat\'appareil'},
+            ru:{banner:'Баннер',skin:'Фигуры',frame:'Рамка',buy:'Купить',equip:'Надеть',owned:'Есть',name_effect_penta:'Сияющее имя',aura_penta:'Аура профиля',showcase_slot_penta:'Слот витрины +1',stickers_penta:'Стикеры чата'},
+            de:{banner:'Banner',skin:'Figuren',frame:'Rahmen',buy:'Kaufen',equip:'Ausrüsten',owned:'Besitzt du',name_effect_penta:'Glänzender Name',aura_penta:'Profil-Aura',showcase_slot_penta:'Extra Vitrinen-Slot',stickers_penta:'Chat-Sticker'},
+            hi:{banner:'बैनर',skin:'मोहरें',frame:'फ्रेम',buy:'खरीदें',equip:'लगाएं',owned:'मौजूद',name_effect_penta:'चमकता नाम',aura_penta:'प्रोफ़ाइल आभा',showcase_slot_penta:'अतिरिक्त विट्रीन स्लॉट',stickers_penta:'चैट स्टिकर'},
+            zh:{banner:'横幅',skin:'棋子',frame:'边框',buy:'购买',equip:'装备',owned:'已拥有',name_effect_penta:'闪亮名字',aura_penta:'资料光环',showcase_slot_penta:'展示柜额外槽',stickers_penta:'聊天贴纸'},
+            uk:{banner:'Банер',skin:'Фігури',frame:'Рамка',buy:'Купити',equip:'Вдягти',owned:'Є',name_effect_penta:'Сяюче ім’я',aura_penta:'Аура профілю',showcase_slot_penta:'Слот вітрини +1',stickers_penta:'Стікери чату'},
+            tr:{banner:'Banner',skin:'Taşlar',frame:'Çerçeve',buy:'Satın al',equip:'Kuşan',owned:'Sahipsin',name_effect_penta:'Parlak isim',aura_penta:'Profil aurası',showcase_slot_penta:'Ek vitrin slotu',stickers_penta:'Sohbet çıkartmaları'},
+            ar:{banner:'بانر',skin:'قطع',frame:'إطار',buy:'شراء',equip:'تجهيز',owned:'مملوك',name_effect_penta:'اسم لامع',aura_penta:'هالة الملف',showcase_slot_penta:'خانة واجهة إضافية',stickers_penta:'ملصقات الدردشة'}
         };
         function pentaItemName(id) {
             const texts = PENTA_TEXTS[currentLanguage] || PENTA_TEXTS.pt;
@@ -10860,18 +10927,81 @@ let clockExpiredShown = false;
         }
         // Beta 295: premium vive na aba da categoria; utilidades
         // (nome/aura/slot/adesivos) no fim da aba Molduras.
-        const PENTA_UTILITIES = ['name_effect_penta', 'aura_penta', 'showcase_slot_penta', 'stickers_penta', 'music_match_penta', 'playlist_penta'];
+        const PENTA_UTILITIES = ['name_effect_penta', 'aura_penta', 'showcase_slot_penta', 'stickers_penta'];
+        // Rodada 350: nome colorido so camarcoins, aba Molduras.
+        const NAME_COLOR_ITEMS = ['name_color_mata', 'name_color_atlantico', 'name_color_ipe'];
+        // Rodada 350 frente extra: utilidades novas. Consumivel/
+        // temporario nao vive no inventario (cargas/validade vem de
+        // /utilities/state); permanente vive no inventario.
+        const UTILITY_CHARGE_ITEMS = ['util_name_voucher', 'util_gift_fee_voucher', 'util_country_change'];
+        const UTILITY_TEMP_ITEMS = ['util_status_30d', 'util_club_highlight_30d'];
+        const UTILITY_DESCRIPTIONS = {
+            util_name_voucher: 'Sua próxima troca de nome sai grátis. Guarde até 3 vales.',
+            util_gift_fee_voucher: 'Seu próximo presente em Camarcoins sai sem a taxa de 50. Guarde até 3 vales.',
+            util_bio_long: 'Sua bio pode ter até 120 caracteres, para sempre.',
+            util_status_30d: 'Uma frase sua no perfil por 30 dias. Renove quando quiser, até 90 dias guardados.',
+            util_notebook: 'Um caderno privado para anotar aberturas, ideias e lições. Só você lê.',
+            util_favorite_games: 'Guarde até 50 partidas favoritas para rever quando quiser.',
+            util_vault: 'Guarde Camarcoins fora do saldo para não gastar sem querer. Sem juros: é só organização.',
+            util_title_custom: 'Um título seu, do seu jeito, exibido no perfil para sempre.',
+            util_showcase_slot2: 'Mais um espaço na Vitrine do perfil, além do slot premium.',
+            util_country_change: 'Troque a bandeira do seu perfil uma vez.',
+            util_club_highlight_30d: 'Seu nome ganha selo de destaque na lista do seu clube por 30 dias.',
+            util_profile_bg: 'Um fundo colorido para o seu perfil público, para sempre.'
+        };
+        let utilitiesState = null;
+        function utilityStateOf(id) {
+            return (utilitiesState && utilitiesState.utilities
+                && utilitiesState.utilities[id]) || null;
+        }
+        function utilityOwnedLabel(id) {
+            const st = utilityStateOf(id);
+            if (UTILITY_CHARGE_ITEMS.includes(id)) {
+                const n = st ? Math.floor(safeNum(st.charges)) : 0;
+                return n > 0 ? translateFeaturePhrase('Você tem {n} vale(s)', {n}) : '';
+            }
+            if (UTILITY_TEMP_ITEMS.includes(id)) {
+                if (!st || !st.active) return '';
+                const days = Math.max(1, Math.ceil((safeNum(st.expires_at) * 1000 - Date.now()) / 86400000));
+                return translateFeaturePhrase('Ativo por mais {days} dia(s)', {days});
+            }
+            return inventory.includes(id) ? localizeStaticPhrase('Já possui') : '';
+        }
         function isPentaItem(id) { return PENTA_CATALOG.some(([pid]) => pid === id); }
+
+        // Volta 1 da 350: icone SVG proprio por utilidade (antes as
+        // 12 eram a mesma caixa verde "Utilidade" na grade). Sem
+        // emoji: desenho vetorial simples, cor e simbolo por item.
+        const UTILITY_ICONS = {
+            util_name_voucher: ['#0f766e', '#5eead4', '<rect x="9" y="19" width="46" height="26" rx="7" fill="#fff7ed"/><circle cx="20" cy="32" r="5.5" fill="#0f766e"/><path d="M29 27h17M29 34h12" stroke="#134e4a" stroke-width="3.4" stroke-linecap="round"/><path d="M40 47l9-9 4 4-9 9-5 1z" fill="#f59e0b" stroke="#92400e" stroke-width="1.6" stroke-linejoin="round"/>'],
+            util_gift_fee_voucher: ['#be123c', '#fda4af', '<rect x="14" y="27" width="34" height="25" rx="3" fill="#fff1f2"/><rect x="11" y="19" width="40" height="9" rx="3" fill="#fbbf24"/><rect x="28" y="19" width="6" height="33" fill="#be123c"/><circle cx="24" cy="14" r="5" fill="none" stroke="#fbbf24" stroke-width="3.4"/><circle cx="38" cy="14" r="5" fill="none" stroke="#fbbf24" stroke-width="3.4"/><circle cx="48" cy="48" r="9" fill="#fde68a" stroke="#92400e" stroke-width="2"/><path d="M42 54l12-12" stroke="#be123c" stroke-width="3.4" stroke-linecap="round"/>'],
+            util_bio_long: ['#0369a1', '#7dd3fc', '<rect x="13" y="9" width="38" height="46" rx="6" fill="#f0f9ff"/><circle cx="32" cy="23" r="7" fill="#0369a1"/><path d="M21 36h22M21 43h22M21 50h14" stroke="#075985" stroke-width="3.4" stroke-linecap="round"/><path d="M45 44l7-7 3 3-7 7-4 1z" fill="#f59e0b" stroke="#92400e" stroke-width="1.4" stroke-linejoin="round"/>'],
+            util_status_30d: ['#7c3aed', '#c4b5fd', '<path d="M12 13h40a4 4 0 0 1 4 4v22a4 4 0 0 1-4 4H27l-11 9v-9h-4a4 4 0 0 1-4-4V17a4 4 0 0 1 4-4z" fill="#f5f3ff"/><path d="M32 19l3.2 6.5 7.1 1-5.1 5 1.2 7.1L32 35.2l-6.4 3.4 1.2-7.1-5.1-5 7.1-1z" fill="#f59e0b"/><circle cx="49" cy="49" r="8" fill="#ede9fe" stroke="#5b21b6" stroke-width="2.4"/><path d="M49 44v5l4 2" fill="none" stroke="#5b21b6" stroke-width="2.4" stroke-linecap="round"/>'],
+            util_notebook: ['#92400e', '#fcd34d', '<rect x="16" y="9" width="36" height="46" rx="5" fill="#fffbeb"/><path d="M24 9v46" stroke="#b45309" stroke-width="3"/><circle cx="20" cy="18" r="1.8" fill="#92400e"/><circle cx="20" cy="28" r="1.8" fill="#92400e"/><circle cx="20" cy="38" r="1.8" fill="#92400e"/><circle cx="20" cy="48" r="1.8" fill="#92400e"/><circle cx="38" cy="23" r="5" fill="#78350f"/><path d="M33 30h10l3 12H30z" fill="#78350f"/><path d="M29 47h18" stroke="#b45309" stroke-width="3.4" stroke-linecap="round"/>'],
+            util_favorite_games: ['#166534', '#86efac', '<rect x="11" y="13" width="42" height="38" rx="4" fill="#fef3c7"/><path d="M11 22.5h42M11 32h42M11 41.5h42M21.5 13v38M32 13v38M42.5 13v38" stroke="#a16207" stroke-width="2"/><path d="M32 44S19 35.6 19 26.8C19 21.9 22.6 19 26.4 19c2.4 0 4.4 1.2 5.6 3 1.2-1.8 3.2-3 5.6-3 3.8 0 7.4 2.9 7.4 7.8C45 35.6 32 44 32 44z" fill="#e11d48" stroke="#881337" stroke-width="1.8" stroke-linejoin="round"/>'],
+            util_vault: ['#334155', '#94a3b8', '<rect x="11" y="11" width="42" height="42" rx="8" fill="#475569" stroke="#cbd5e1" stroke-width="2.4"/><circle cx="32" cy="32" r="13" fill="#1e293b" stroke="#fbbf24" stroke-width="3.4"/><path d="M32 22v6M32 36v6M22 32h6M36 32h6" stroke="#fbbf24" stroke-width="3.4" stroke-linecap="round"/><circle cx="32" cy="32" r="3.4" fill="#fde68a"/><circle cx="17" cy="17" r="1.8" fill="#e2e8f0"/><circle cx="47" cy="17" r="1.8" fill="#e2e8f0"/><circle cx="17" cy="47" r="1.8" fill="#e2e8f0"/><circle cx="47" cy="47" r="1.8" fill="#e2e8f0"/>'],
+            util_title_custom: ['#a16207', '#fde047', '<path d="M13 43l-3.5-21 13 9.5L32 15l9.5 16.5 13-9.5L51 43z" fill="#fbbf24" stroke="#92400e" stroke-width="2" stroke-linejoin="round"/><rect x="13" y="45" width="38" height="6" rx="3" fill="#f59e0b" stroke="#92400e" stroke-width="1.8"/><circle cx="32" cy="36" r="4" fill="#e11d48"/><circle cx="21" cy="39" r="2.6" fill="#0ea5e9"/><circle cx="43" cy="39" r="2.6" fill="#22c55e"/>'],
+            util_showcase_slot2: ['#6d28d9', '#f0abfc', '<path d="M22 13h20v7a10 10 0 0 1-20 0z" fill="#fbbf24" stroke="#92400e" stroke-width="2"/><path d="M22 16H15a7 7 0 0 0 8 7M42 16h7a7 7 0 0 1-8 7" fill="none" stroke="#f59e0b" stroke-width="3.4"/><path d="M32 30v7M24 44h16l-2-7H26z" fill="#f59e0b" stroke="#92400e" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 50h44" stroke="#ede9fe" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="15" r="8" fill="#22c55e" stroke="#14532d" stroke-width="2"/><path d="M50 11v8M46 15h8" stroke="#f0fdf4" stroke-width="3" stroke-linecap="round"/>'],
+            util_country_change: ['#15803d', '#fde047', '<path d="M18 8v48" stroke="#fef3c7" stroke-width="4" stroke-linecap="round"/><path d="M18 12q14-7 30 0v19q-16-7-30 0z" fill="#22c55e" stroke="#14532d" stroke-width="2" stroke-linejoin="round"/><circle cx="33" cy="21.5" r="6" fill="#facc15"/><path d="M28 21.5h10" stroke="#0369a1" stroke-width="2.4" stroke-linecap="round"/><path d="M11 56h16" stroke="#fef3c7" stroke-width="4" stroke-linecap="round"/><path d="M42 44l8-8M46 32h5v5" fill="none" stroke="#fde047" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'],
+            util_club_highlight_30d: ['#b45309', '#fdba74', '<path d="M32 7l19 6.5V30c0 13.5-8 22-19 27C21 52 13 43.5 13 30V13.5z" fill="#fff7ed" stroke="#7c2d12" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 17l4 8.1 8.9 1.3-6.4 6.3 1.5 8.9-8-4.2-8 4.2 1.5-8.9-6.4-6.3 8.9-1.3z" fill="#f59e0b" stroke="#92400e" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 10l5 4M56 10l-5 4" stroke="#fde68a" stroke-width="3.4" stroke-linecap="round"/>'],
+            util_profile_bg: ['#0e7490', '#67e8f9', '<rect x="9" y="11" width="46" height="42" rx="7" fill="#ecfeff"/><circle cx="43" cy="23" r="6" fill="#f59e0b"/><path d="M9 46l14-16 10 10 8-8 14 14v7H9z" fill="#0891b2"/><path d="M9 50l12-10 9 8 8-6 17 11H9z" fill="#155e75"/><circle cx="22" cy="24" r="5" fill="#164e63"/><path d="M14 38a8 8 0 0 1 16 0z" fill="#164e63"/>']
+        };
+        function utilityIconPreview(id) {
+            const icon = UTILITY_ICONS[id];
+            if (!icon) return '';
+            const [bg, accent, inner] = icon;
+            return `<span class="flex h-16 w-16 shrink-0 overflow-hidden rounded-2xl shadow" role="img" aria-label="${escapeHtml(localizeStaticPhrase('Utilidade'))}"><svg viewBox="0 0 64 64" class="h-full w-full" aria-hidden="true"><rect width="64" height="64" fill="${bg}"/><circle cx="54" cy="8" r="17" fill="${accent}" opacity="0.32"/><circle cx="6" cy="58" r="13" fill="${accent}" opacity="0.22"/>${inner}</svg></span>`;
+        }
         function pentaUtilityPreview(id) {
             const label = escapeHtml(userData.display_name || userData.username || 'Capybara');
-            if (id === 'name_effect_penta') return `<span class="penta-name-effect text-base font-black">${label}</span>`;
+            if (NAME_EFFECT_CLASSES[id]) return `<span class="${NAME_EFFECT_CLASSES[id]} text-base font-black">${label}</span>`;
             if (id === 'aura_penta') return `<span class="penta-aura flex h-16 w-16 items-center justify-center rounded-full bg-slate-700 text-xl font-black text-white">${escapeHtml(label.charAt(0).toUpperCase())}</span>`;
-            if (id === 'music_match_penta' || id === 'playlist_penta') return '<span class="flex h-16 w-16 items-center justify-center rounded-full bg-violet-700 text-2xl font-black text-white">♪</span>';
+            if (id.startsWith('util_')) return utilityIconPreview(id);
             if (id === 'showcase_slot_penta') return '<span class="flex gap-1.5"><span class="flex h-12 w-9 items-center justify-center rounded bg-amber-500 font-black text-slate-900">1</span><span class="flex h-12 w-9 items-center justify-center rounded bg-slate-400 font-black text-slate-900">2</span><span class="flex h-12 w-9 items-center justify-center rounded bg-amber-700 font-black text-white">3</span><span class="flex h-12 w-9 items-center justify-center rounded border-2 border-dashed border-violet-400 font-black text-amber-200">+1</span></span>';
             return '<span class="rounded-2xl bg-violet-700 px-3 py-2 text-sm font-black text-white">Xeque-mate!</span>';
         }
         function pentaBadgeHtml(price) {
-            return `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta349" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
+            return `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta350" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
         }
 
         const SHOP_PACKS_FALLBACK = [
@@ -10928,12 +11058,20 @@ let clockExpiredShown = false;
             document.getElementById('shop-pentacoins').innerText = formatNumberIntl(Math.max(0, Math.floor(safeNum(userData.pentacoins))));  // Beta 294
             const container = document.getElementById('shop-items');
             const items = shopCatalog.filter(([id]) => currentShopCategory === 'frames'
-                ? (id.startsWith('frame_') || PENTA_UTILITIES.includes(id))
-                : currentShopCategory === 'banners' ? id.startsWith('banner_') : id.startsWith('skin_'));
+                ? (id.startsWith('frame_') || PENTA_UTILITIES.includes(id) || NAME_COLOR_ITEMS.includes(id))
+                : currentShopCategory === 'banners' ? id.startsWith('banner_')
+                : currentShopCategory === 'utilities'
+                    ? (id.startsWith('util_') || PENTA_UTILITIES.includes(id) || NAME_COLOR_ITEMS.includes(id))
+                    : id.startsWith('skin_'));
+            const utilPanel = document.getElementById('utilities-panel');
+            if (utilPanel) {
+                utilPanel.classList.toggle('hidden', currentShopCategory !== 'utilities');
+                if (currentShopCategory === 'utilities') loadUtilitiesState();
+            }
 
             container.innerHTML = items.map(([id, name, price]) => {
                 const owned = inventory.includes(id);
-                const isEquipped = (userData.active_frame === id || userData.active_banner === id || userData.active_piece_skin === id);
+                const isEquipped = (userData.active_frame === id || userData.active_banner === id || userData.active_piece_skin === id || userData.active_name_effect === id);
                 const isSelected = (selectedShopItem === id);
                 const isFrame = id.startsWith('frame_');
                 const isSkin = id.startsWith('skin_');
@@ -10944,7 +11082,7 @@ let clockExpiredShown = false;
                     <div role="button" tabindex="0" aria-pressed="${isSelected}" aria-label="${escapeHtml(localizeStaticPhrase(name))}" onclick="previewShopItem('${inlineArg(id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();previewShopItem('${inlineArg(id)}');}" class="border ${isSelected ? 'border-amber-400 bg-amber-950/40 ring-1 ring-amber-400' : 'border-slate-700 bg-slate-900/80'} hover:border-amber-400 p-2.5 rounded-xl cursor-pointer transition flex flex-col justify-between">
                         <div>
                             <div class="mb-2 flex ${isBanner ? '' : 'h-20'} items-center justify-center rounded ${isFrame ? 'bg-slate-800' : isBanner ? 'bg-slate-800 overflow-hidden' : 'bg-amber-100'}">
-                                ${PENTA_UTILITIES.includes(id) ? pentaUtilityPreview(id) : isSkin ? `<div class="skin-pair">${skinPiecePreview(id, 'wN', localizeStaticPhrase(name))}${skinPiecePreview(id, 'bQ')}</div>` : isFrame ? `<span class="${frameClassOf(id)} flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-slate-700"><img loading="lazy" decoding="async" src="${shopItemImageUrl(id)}" alt="${escapeHtml(localizeStaticPhrase(name))}" class="h-full w-full rounded-full object-cover"></span>` : `<img loading="lazy" decoding="async" src="${shopItemImageUrl(id)}" alt="${escapeHtml(localizeStaticPhrase(name))}" class="${thumbnailShape}">`}
+                                ${(PENTA_UTILITIES.includes(id) || NAME_COLOR_ITEMS.includes(id) || id.startsWith('util_')) ? pentaUtilityPreview(id) : isSkin ? `<div class="skin-pair">${skinPiecePreview(id, 'wN', localizeStaticPhrase(name))}${skinPiecePreview(id, 'bQ')}</div>` : isFrame ? `<span class="${frameClassOf(id)} flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-slate-700"><img loading="lazy" decoding="async" src="${shopItemImageUrl(id)}" alt="${escapeHtml(localizeStaticPhrase(name))}" class="h-full w-full rounded-full object-cover"></span>` : `<img loading="lazy" decoding="async" src="${shopItemImageUrl(id)}" alt="${escapeHtml(localizeStaticPhrase(name))}" class="${thumbnailShape}">`}
                             </div>
                             <div class="flex items-center justify-between gap-1 mb-1">
                                 <strong class="text-xs text-slate-100 truncate min-w-0">${escapeHtml(localizeStaticPhrase(name))}</strong>
@@ -10953,7 +11091,7 @@ let clockExpiredShown = false;
                             ${DUAL_PRICE_ITEMS.has(id) ? `<span dir="ltr" class="flex flex-wrap items-center gap-1.5" style="unicode-bidi:isolate"><span class="text-xs font-bold text-amber-400">${price} Camarcoins</span><span class="text-xs font-bold text-slate-300">${escapeHtml(localizeStaticPhrase('ou'))}</span>${pentaBadgeHtml(pentaPriceOf(id))}</span>` : isPentaItem(id) ? `<span class="flex flex-wrap items-center gap-1.5">${pentaBadgeHtml(price)}</span>` : missionShopItems[id] ? `<span class="skin-lock ${rarityClasses[missionShopItems[id].rarity] || ''}">${escapeHtml(localizeStaticPhrase(missionShopItems[id].rarity))}</span>` : `<span class="text-xs font-bold text-amber-400">${price}</span>`}
                         </div>
                         <div class="mt-2">
-                            <span class="block text-[12px] py-1 px-2 rounded bg-slate-800 text-slate-300 text-center font-medium">${escapeHtml(localizeStaticPhrase(owned ? 'Já possui' : (missionShopItems[id] ? 'Exclusivo de missão' : 'Ver prévia')))}</span>
+                            <span class="block text-[12px] py-1 px-2 rounded bg-slate-800 text-slate-300 text-center font-medium">${escapeHtml(id.startsWith('util_') ? (utilityOwnedLabel(id) || localizeStaticPhrase('Ver prévia')) : localizeStaticPhrase(owned ? 'Já possui' : (missionShopItems[id] ? 'Exclusivo de missão' : 'Ver prévia')))}</span>
                         </div>
                     </div>
                 `;
@@ -10981,23 +11119,27 @@ let clockExpiredShown = false;
             const isBanner = id.startsWith('banner_');
             const isSkin = id.startsWith('skin_');
             const owned = inventory.includes(id);
-            const isEquipped = (userData.active_frame === id || userData.active_banner === id || userData.active_piece_skin === id);
+            const isEquipped = (userData.active_frame === id || userData.active_banner === id || userData.active_piece_skin === id || userData.active_name_effect === id);
 
             const isPenta = isPentaItem(id);
             const previewTitle = document.getElementById('shop-preview-title');
-            setLocalizedText(previewTitle, id === 'name_effect_penta'
+            setLocalizedText(previewTitle, NAME_EFFECT_CLASSES[id]
                 ? (userData.display_name || userData.username || name) : name);
-            // Beta 295: previa ao vivo do nome brilhante no proprio nome.
-            previewTitle.classList.toggle('penta-name-effect', id === 'name_effect_penta');
-            setLocalizedText(document.getElementById('shop-preview-type'), PENTA_UTILITIES.includes(id) ? 'Premium' : isFrame ? 'Moldura de Avatar' : isSkin ? 'Skin de Peças' : 'Capa de Perfil');
+            // Rodada 350: previa ao vivo do nome no proprio nome.
+            applyNameEffectClass(previewTitle, id);
+            setLocalizedText(document.getElementById('shop-preview-type'), id.startsWith('util_') ? 'Utilidade' : NAME_COLOR_ITEMS.includes(id) ? 'Nome colorido' : PENTA_UTILITIES.includes(id) ? 'Premium' : isFrame ? 'Moldura de Avatar' : isSkin ? 'Skin de Peças' : 'Capa de Perfil');
             // Beta 116: descrição da prévia composta já traduzida (raridade +
             // título da missão), com a versão PT guardada como original.
-            const previewPricePT = owned
+            const previewPricePT = id.startsWith('util_')
+                ? `${UTILITY_DESCRIPTIONS[id] || ''} ${utilityOwnedLabel(id)}`.trim()
+                : owned
                 ? (isEquipped ? 'Equipado no perfil' : 'No seu inventário')
                 : (missionShopItems[id]
                     ? `${missionShopItems[id].rarity} · Missão: ${missionShopItems[id].mission}`
                     : DUAL_PRICE_ITEMS.has(id) ? `Preço: ${price} moedas ou ${pentaPriceOf(id)} Pentacoin` : isPenta ? `Preço: ${price} Pentacoin` : `Preço: ${price} moedas`);
-            const previewPriceLocalized = owned
+            const previewPriceLocalized = id.startsWith('util_')
+                ? `${localizeStaticPhrase(UTILITY_DESCRIPTIONS[id] || '')} ${utilityOwnedLabel(id)}`.trim()
+                : owned
                 ? localizeStaticPhrase(previewPricePT)
                 : (missionShopItems[id]
                     ? `${localizeStaticPhrase(missionShopItems[id].rarity)} · ${localizeStaticPhrase('Missão:')} ${localizeMissionTitle(missionShopItems[id].mission)}`
@@ -11053,7 +11195,13 @@ let clockExpiredShown = false;
             if (isEquipped) {
                 setLocalizedText(actionBtn, 'Desequipar');
                 actionBtn.className = 'bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs font-bold py-1.5 px-3 rounded-lg transition';
-            } else if (owned && PENTA_UTILITIES.includes(id)) {
+            } else if (id.startsWith('util_') && owned
+                    && !UTILITY_CHARGE_ITEMS.includes(id)
+                    && !UTILITY_TEMP_ITEMS.includes(id)) {
+                actionBtn.disabled = true;
+                setLocalizedText(actionBtn, 'Já possui');
+                actionBtn.className = 'bg-slate-700 text-slate-300 text-xs font-bold py-1.5 px-3 rounded-lg transition disabled:opacity-70';
+            } else if (owned && PENTA_UTILITIES.includes(id) && id !== 'name_effect_penta') {
                 actionBtn.disabled = true;
                 setLocalizedText(actionBtn, 'Já possui');
                 actionBtn.className = 'bg-slate-700 text-slate-300 text-xs font-bold py-1.5 px-3 rounded-lg transition disabled:opacity-70';
@@ -11075,11 +11223,11 @@ let clockExpiredShown = false;
             if (!selectedShopItem) return;
             const id = selectedShopItem;
             const owned = inventory.includes(id);
-            const isEquipped = (userData.active_frame === id || userData.active_banner === id || userData.active_piece_skin === id);
+            const isEquipped = (userData.active_frame === id || userData.active_banner === id || userData.active_piece_skin === id || userData.active_name_effect === id);
 
             if (isEquipped) {
-                equipItem('', id.startsWith('frame_') ? 'frame' : id.startsWith('banner_') ? 'banner' : 'skin');
-            } else if (owned) {
+                equipItem('', id.startsWith('frame_') ? 'frame' : id.startsWith('banner_') ? 'banner' : id.startsWith('name_') ? 'name' : 'skin');
+            } else if (owned && !id.startsWith('util_')) {
                 equipItem(id);
             } else if (missionShopItems[id]) {
                 alert(localizeStaticPhrase('Este item é exclusivo de missão: complete a missão na aba Missões para desbloquear.'));
@@ -11108,6 +11256,7 @@ let clockExpiredShown = false;
                 userData.active_frame = data.active_frame || '';
                 userData.active_banner = data.active_banner || '';
                 userData.active_piece_skin = data.active_piece_skin || '';
+                userData.active_name_effect = data.active_name_effect || '';
                 applyActiveCosmetics();
                 // Beta 348: skin nova vale ja p/ tabuleiro e capturadas.
                 refreshMatchPieceSkins();
@@ -11157,13 +11306,119 @@ let clockExpiredShown = false;
                     if (!data.success) return alert(localizeStaticPhrase(data.error));
                     if (data.coins !== undefined) userData.coins = data.coins;
                     if (data.pentacoins !== undefined) userData.pentacoins = data.pentacoins;  // Beta 294
-                    inventory = normalizeInventory(data.inventory); renderPlaylist(); // Beta 296
+                    if (data.utilities && utilitiesState) utilitiesState.utilities = data.utilities;
+                    inventory = normalizeInventory(data.inventory);
                     updateLobbyUI();
                     renderShop();
                     playEffect('purchase');
                 })
                 .catch(() => { if (sessionStillCurrent(owner, generation)) alert(localizeStaticPhrase('Erro ao comprar item.')); })  // Ciclo 15
                 .finally(() => { if (shopActionBusyGeneration === generation) shopActionBusy = false; });  // Ciclo 15
+        }
+
+
+        // Rodada 350 frente extra: painel de uso das utilidades.
+        let utilitiesLoading = false;
+        function loadUtilitiesState() {
+            if (utilitiesLoading || !userData.username) return;
+            utilitiesLoading = true;
+            const owner = userData.username, generation = sessionGeneration;
+            fetch('/utilities/state', { cache: 'no-store' })
+                .then(async response => {
+                    const data = await response.json().catch(() => null);
+                    if (!response.ok || !data || !data.success) return;
+                    if (!sessionStillCurrent(owner, generation)) return;
+                    utilitiesState = data;
+                    renderUtilitiesPanel();
+                    if (currentShopCategory === 'utilities') renderShop();
+                })
+                .catch(() => {})
+                .finally(() => { utilitiesLoading = false; });
+        }
+        function utilityPost(path, body) {
+            const owner = userData.username, generation = sessionGeneration;
+            fetch(path, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body) })
+                .then(async response => {
+                    const data = await response.json().catch(() => null);
+                    if (!sessionStillCurrent(owner, generation)) return;
+                    if (!response.ok || !data || !data.success) {
+                        alert(localizeStaticPhrase((data && data.error) || 'Não foi possível salvar.'));
+                        return;
+                    }
+                    utilitiesState = data;
+                    if (data.coins !== undefined) userData.coins = data.coins;
+                    if (data.pentacoins !== undefined) userData.pentacoins = data.pentacoins;
+                    if (data.country_code) userData.country_code = data.country_code;
+                    updateLobbyUI();
+                    renderUtilitiesPanel();
+                    renderShop();
+                    playEffect('purchase');
+                })
+                .catch(() => { if (sessionStillCurrent(owner, generation)) alert(localizeStaticPhrase('Erro de conexão. Tente novamente.')); });
+        }
+        function renderUtilitiesPanel() {
+            const panel = document.getElementById('utilities-panel');
+            if (!panel || !utilitiesState) return;
+            const st = utilitiesState;
+            const owned = new Set(st.owned || []);
+            const inputCls = 'mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 p-2 text-sm text-slate-100';
+            const btnCls = 'min-h-[44px] rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-600';
+            const labelCls = 'block text-xs font-bold text-slate-300';
+            let html = `<h5 class="text-sm font-black text-amber-300">${escapeHtml(localizeStaticPhrase('Minhas utilidades'))}</h5>`;
+            html += `<p class="mt-1 text-xs text-slate-400">${escapeHtml(localizeStaticPhrase('Use aqui o que você comprou. Vale e validade aparecem em cada item da loja.'))}</p>`;
+            const summary = ['util_name_voucher', 'util_gift_fee_voucher', 'util_country_change', 'util_status_30d', 'util_club_highlight_30d']
+                .map(id => utilityOwnedLabel(id) ? `<span class="rounded bg-slate-800 px-2 py-1 text-xs font-bold text-slate-200">${escapeHtml(localizeStaticPhrase((shopCatalog.find(e => e[0] === id) || [])[1] || id))}: ${escapeHtml(utilityOwnedLabel(id))}</span>` : '')
+                .filter(Boolean).join(' ');
+            if (summary) html += `<div class="mt-2 flex flex-wrap gap-1.5">${summary}</div>`;
+            if (st.status_active) {
+                html += `<div class="mt-3"><label class="${labelCls}" for="util-status-input">${escapeHtml(localizeStaticPhrase('Status no perfil'))}</label>
+                    <input id="util-status-input" maxlength="60" class="${inputCls}" value="${escapeHtml(st.status_text || '')}">
+                    <button type="button" class="${btnCls} mt-1" onclick="utilityPost('/utilities/profile', {status_text: document.getElementById('util-status-input').value})">${escapeHtml(localizeStaticPhrase('Salvar status'))}</button></div>`;
+            }
+            if (owned.has('util_title_custom')) {
+                html += `<div class="mt-3"><label class="${labelCls}" for="util-title-input">${escapeHtml(localizeStaticPhrase('Título personalizado'))}</label>
+                    <input id="util-title-input" maxlength="24" class="${inputCls}" value="${escapeHtml(st.title_text || '')}">
+                    <button type="button" class="${btnCls} mt-1" onclick="utilityPost('/utilities/profile', {title_text: document.getElementById('util-title-input').value})">${escapeHtml(localizeStaticPhrase('Salvar título'))}</button></div>`;
+            }
+            if (owned.has('util_profile_bg')) {
+                const bgs = [['mata', 'Verde-mata'], ['atlantico', 'Azul-atlântico'], ['ipe', 'Roxo ipê'], ['por_do_sol', 'Pôr do sol'], ['cerrado', 'Cerrado'], ['noite', 'Noite estrelada'], ['', 'Sem fundo']];
+                html += `<div class="mt-3"><label class="${labelCls}" for="util-bg-select">${escapeHtml(localizeStaticPhrase('Fundo de Perfil'))}</label>
+                    <select id="util-bg-select" class="${inputCls}">${bgs.map(([v, n]) => `<option value="${v}"${st.profile_bg === v ? ' selected' : ''}>${escapeHtml(localizeStaticPhrase(n))}</option>`).join('')}</select>
+                    <button type="button" class="${btnCls} mt-1" onclick="utilityPost('/utilities/profile', {profile_bg: document.getElementById('util-bg-select').value})">${escapeHtml(localizeStaticPhrase('Salvar fundo'))}</button></div>`;
+            }
+            if (owned.has('util_notebook')) {
+                html += `<div class="mt-3"><label class="${labelCls}" for="util-notebook-input">${escapeHtml(localizeStaticPhrase('Caderno do Enxadrista (privado)'))}</label>
+                    <textarea id="util-notebook-input" maxlength="2000" rows="4" class="${inputCls}">${escapeHtml(st.notebook || '')}</textarea>
+                    <button type="button" class="${btnCls} mt-1" onclick="utilityPost('/utilities/notebook', {notebook: document.getElementById('util-notebook-input').value})">${escapeHtml(localizeStaticPhrase('Salvar caderno'))}</button></div>`;
+            }
+            if (owned.has('util_vault')) {
+                html += `<div class="mt-3"><span class="${labelCls}">${escapeHtml(localizeStaticPhrase('Cofre de Camarcoins'))}: ${formatNumberIntl(safeNum(st.vault_coins))}</span>
+                    <input id="util-vault-amount" type="number" min="1" max="1000000" inputmode="numeric" class="${inputCls}" placeholder="0">
+                    <div class="mt-1 flex gap-2">
+                    <button type="button" class="${btnCls}" onclick="utilityPost('/utilities/vault', {direction: 'in', amount: Number(document.getElementById('util-vault-amount').value)})">${escapeHtml(localizeStaticPhrase('Guardar no cofre'))}</button>
+                    <button type="button" class="${btnCls}" onclick="utilityPost('/utilities/vault', {direction: 'out', amount: Number(document.getElementById('util-vault-amount').value)})">${escapeHtml(localizeStaticPhrase('Retirar do cofre'))}</button></div></div>`;
+            }
+            if ((st.utilities && st.utilities.util_country_change && st.utilities.util_country_change.charges > 0)) {
+                const flagCountries = [['AR', 'Argentina'], ['BR', 'Brasil'], ['CN', 'China'], ['CU', 'Cuba'], ['DE', 'Alemanha'], ['EG', 'Egito'], ['ES', 'Espanha'], ['FR', 'França'], ['GB', 'Reino Unido'], ['GE', 'Geórgia'], ['HU', 'Hungria'], ['IN', 'Índia'], ['IT', 'Itália'], ['JP', 'Japão'], ['KR', 'Coreia do Sul'], ['LV', 'Letônia'], ['MX', 'México'], ['NG', 'Nigéria'], ['NL', 'Holanda'], ['NO', 'Noruega'], ['PL', 'Polônia'], ['PT', 'Portugal'], ['RU', 'Rússia'], ['SE', 'Suécia'], ['TR', 'Turquia'], ['US', 'Estados Unidos'], ['UZ', 'Uzbequistão']];
+                html += `<div class="mt-3"><label class="${labelCls}" for="util-country-input">${escapeHtml(localizeStaticPhrase('Nova bandeira (código do país, ex.: BR)'))}</label>
+                    <select id="util-country-input" class="${inputCls}">${flagCountries.map(([code, name]) => `<option value="${code}"${st.country_code === code ? ' selected' : ''}>${code} — ${escapeHtml(name)}</option>`).join('')}</select>
+                    <button type="button" class="${btnCls} mt-1" onclick="utilityPost('/utilities/country', {country_code: document.getElementById('util-country-input').value})">${escapeHtml(localizeStaticPhrase('Trocar bandeira'))}</button></div>`;
+            }
+            if (owned.has('util_favorite_games')) {
+                const rows = safeArray(st.recent_games).map(g => {
+                    const opp = g.white_user === userData.username ? g.black_user : g.white_user;
+                    return `<div class="flex items-center justify-between gap-2 rounded bg-slate-800/70 px-2 py-1">
+                        <span class="min-w-0 truncate text-xs text-slate-200">${escapeHtml(opp || '')} · ${escapeHtml(String(g.created_at || '').slice(0, 10))}</span>
+                        <button type="button" class="min-h-[44px] shrink-0 rounded bg-slate-700 px-2.5 py-1 text-xs font-bold text-white" onclick="utilityPost('/utilities/favorites', {game_id: '${inlineArg(g.game_id)}'})">${escapeHtml(localizeStaticPhrase(g.favorite ? 'Desfavoritar' : 'Favoritar'))}</button></div>`;
+                }).join('');
+                html += `<div class="mt-3"><span class="${labelCls}">${escapeHtml(localizeStaticPhrase('Partidas Favoritas'))} (${safeArray(st.favorites).length}/50)</span>
+                    <div class="mt-1 flex flex-col gap-1">${rows || `<p class="text-xs text-slate-400">${escapeHtml(localizeStaticPhrase('Jogue uma partida para poder favoritar.'))}</p>`}</div></div>`;
+            }
+            if (owned.has('util_bio_long')) {
+                html += `<p class="mt-3 text-xs text-slate-400">${escapeHtml(localizeStaticPhrase('Bio Estendida ativa: edite sua bio nas Configurações, agora com até 120 caracteres.'))}</p>`;
+            }
+            panel.innerHTML = html;
+            translateStaticPage('utilities-panel');
         }
 
         let redeemBusy = false;  // Beta 92: sem duplo envio no resgate
@@ -11189,7 +11444,7 @@ let clockExpiredShown = false;
                 if(data.success) {
                     document.getElementById('promo-code-input').value = '';
                     if (data.coins !== undefined) userData.coins = data.coins;
-                    if (data.inventory) inventory = normalizeInventory(data.inventory); renderPlaylist(); // Beta 296
+                    if (data.inventory) inventory = normalizeInventory(data.inventory);
                     updateLobbyUI();
                     renderShop();
                     playEffect('achievement');
@@ -11225,7 +11480,7 @@ let clockExpiredShown = false;
                         `<button type="button" onclick="openPlayerProfile('${inlineArg(r.username)}')" class="flex min-h-[44px] items-center justify-between gap-2 rounded-lg border border-slate-700 px-3 py-2 text-left text-sm"${bannerRowStyle(r.active_banner)}>
                             <span class="font-bold text-slate-100">#${safeNum(r.rank)} ${escapeHtml(r.display_name || r.username)}</span>
                             <span class="font-mono text-amber-300">${safeNum(r.rating)} Elo</span></button>`).join('')
-                        : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta349', 'Nenhum jogador com esse nick.', '', '', true);
+                        : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta350', 'Nenhum jogador com esse nick.', '', '', true);
                 })
                 .catch(() => {
                     box.innerHTML = `<p class="text-xs text-red-300">${escapeHtml(localizeStaticPhrase('Erro de conexão. Tente novamente.'))}</p>`;
@@ -11371,7 +11626,7 @@ let clockExpiredShown = false;
                     }).join('');
                     // Beta 121: assinatura do markup — poll de 15 s sem mudança
                     // não recria os botões nem rouba o foco de quem navega.
-                    const finalOnlineMarkup = onlineRankingMarkup || emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta349', 'Nenhum jogador na classificação ainda.', 'Jogar uma partida', "showLobbyArea('play', true)", false);
+                    const finalOnlineMarkup = onlineRankingMarkup || emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta350', 'Nenhum jogador na classificação ainda.', 'Jogar uma partida', "showLobbyArea('play', true)", false);
                     onlineRankCache[onlineMode] = finalOnlineMarkup;
                     onlineRankCacheOwner[onlineMode] = username;
                     if (!modeIsCurrent) return;
@@ -12078,6 +12333,69 @@ let clockExpiredShown = false;
             });
         }
 
+
+        // Beta 350: ganchos do torneio contra bots + central de
+        // imersao (static/js/tournament.js e immersao.js, carregados
+        // depois deste script). Abrir partida sem recarregar e
+        // pos-partida de torneio (sem dica/voltar/revanche/proxima).
+        let currentGameTournament = null;
+        function applyTournamentPayload(payload) {
+            const inTournament = !!(payload && payload.tournament);
+            currentGameTournament = inTournament ? payload.tournament : null;
+            if (window.CapybaraTorneio) {
+                CapybaraTorneio.applyGameGuards(inTournament);
+            }
+            const backButton = document.getElementById('btn-back-tournament');
+            if (backButton) backButton.classList.toggle('hidden', !inTournament);
+            return inTournament;
+        }
+        function backToTournament() {
+            const openCentral = () => {
+                if (window.CapybaraTorneio) CapybaraTorneio.open('central');
+            };
+            const leaving = backToLobby();
+            if (leaving && typeof leaving.then === 'function') {
+                leaving.then(openCentral);
+            } else {
+                openCentral();
+            }
+        }
+        function openImersaoCartao() {
+            if (!window.CapybaraImersao) return;
+            CapybaraImersao.cartao({
+                fen: (typeof game !== 'undefined' && game) ? game.fen() : '',
+                titulo: localizeStaticPhrase('Posição do Capybara Chess')
+            });
+        }
+        window.__capybaraOpenGame = function (gameId, options = {}) {
+            if (!gameId) return;
+            if (options && options.join) {
+                pendingJoinGameId = gameId;
+                checkUrlChallengeJoin(0);
+                return;
+            }
+            const owner = userData.username, generation = sessionGeneration;
+            const entrySeq = ++gameEntrySeq;
+            fetch(`/game/${encodeURIComponent(gameId)}/state?username=${encodeURIComponent(owner)}`, { cache: 'no-store' })
+                .then(async response => {
+                    const state = await response.json().catch(() => ({}));
+                    if (!response.ok || !state || !state.fen) {
+                        throw new Error((state && state.error) || 'A partida não está disponível.');
+                    }
+                    return state;
+                })
+                .then(state => {
+                    if (entrySeq !== gameEntrySeq) return;
+                    if (!sessionStillCurrent(owner, generation)) return;
+                    setupActiveGame(state);
+                })
+                .catch(error => {
+                    if (typeof uiToast === 'function') {
+                        uiToast(localizeStaticPhrase(error.message), 'error');
+                    }
+                });
+        };
+
         // Beta 294: monta/atualiza nome atual + capa + moldura dos
         // dois cabecalhos a partir do /state (entrada e cada poll).
         // Bot nao tem perfil/capa/moldura; humano sim, inclusive
@@ -12127,6 +12445,7 @@ let clockExpiredShown = false;
                     clickable: !!userData.username});
         }
         function setupActiveGame(state) {
+            applyTournamentPayload(state);  // Beta 350: torneio esconde dica/voltar/revanche
             clearRematchWait();  // Beta 138 (500#494)
             gameEntrySeq++;  // Beta 92: partida montada invalida entradas anteriores ainda em voo
             // Initialize one authoritative client board from the server's current match state.
@@ -12152,14 +12471,6 @@ let clockExpiredShown = false;
             if (board && typeof board.destroy === 'function') { try { board.destroy(); } catch (e) {} }
             board = null;
             lastBoardFen = null;
-
-            // Beta 296: trilha na partida so com o desbloqueio
-            // premium; playlist do aparelho segue tocando.
-            if (musicAllowedNow() && !(playlistAudio && !playlistAudio.paused)) {
-                startBackgroundMusic();
-            } else if (!(playlistAudio && !playlistAudio.paused)) {
-                stopBackgroundMusic();
-            }
 
             playerColorChoice = spectatorMode ? 'white' : (state.player_color || 'white');
             spectatorClockLastAt = performance.now();  // Beta 137 (500#438)
@@ -13328,6 +13639,7 @@ let clockExpiredShown = false;
             }
             renderDrawUi(data);
             if (typeof renderTakebackUi === 'function') renderTakebackUi(data);
+            applyTournamentPayload(data);  // Beta 350
             if (data.game_over) {
                 clearPremoves();
                 handleGameOverState(data.winner, data.termination_reason, data.earned_coins, data.rating_change, data.new_rating, data.missions_completed || []);
@@ -13475,6 +13787,7 @@ let clockExpiredShown = false;
                     renderMoveHistoryTable(state.history);
                     setClocks(playerColorChoice === 'white' ? state.white_time : state.black_time, playerColorChoice === 'white' ? state.black_time : state.white_time, 0, { authoritative: true });
                     updateClocks();
+                    applyTournamentPayload(state);  // Beta 350
                     if (state.status !== 'active') {
                         handleGameOverState(state.winner, state.termination_reason, 0, state.rating_change || 0, state.new_rating, state.missions_completed || []);
                     } else if (!isMyTurnNow()) {
@@ -13597,6 +13910,7 @@ let clockExpiredShown = false;
                         // aborto, o ramo abaixo encerra e para o guarda.
                         if (state.status === 'active') applyFirstMoveState(state);
 
+                        applyTournamentPayload(state);  // Beta 350
                         if (state.status !== 'active') {
                             clearInterval(pvpPollInterval); pvpPollInterval = null;
                             handleGameOverState(state.winner, state.termination_reason, 0, state.rating_change || 0, state.new_rating, state.missions_completed || []);
@@ -13786,6 +14100,7 @@ let clockExpiredShown = false;
             fetch(`/game/${encodeURIComponent(gid)}/state?username=${encodeURIComponent(userData.username)}`, { cache: 'no-store' })
                 .then(response => response.json())
                 .then(state => {
+                    applyTournamentPayload(state);  // Beta 350: pos-partida de torneio
                     const summary = state && state.rating_summary;
                     if (!summary || gid !== currentGameId) {
                         // Beta 294: explica rating que nao mexeu.
@@ -13894,6 +14209,12 @@ let clockExpiredShown = false;
             // jeito e o chat pode ser reaberto depois, se quiser.
             closeGameChat();
             showTranslated('post-game-controls');  // Beta 121: pós-jogo já traduzido
+            // Beta 350: partida de torneio troca revanche/proxima por
+            // "Voltar ao torneio" (o payload ja ligou a trava; aqui
+            // reafirma depois de revelar a folha pos-partida).
+            if (currentGameTournament) {
+                applyTournamentPayload({ tournament: currentGameTournament });
+            }
             // Beta 294 (relato do Gabriel, de novo): o Voltar ao Menu
             // sumia no pos-partida. Causa: no PC o painel lateral rola
             // por dentro e ficava rolado para a notacao, com o primeiro
@@ -15576,9 +15897,8 @@ let clockExpiredShown = false;
         }
 
         // --- SISTEMA DE ÁUDIO (Web Audio sintetizado, sem arquivos externos) ---
-        // Barramentos: sfxBus (efeitos) e musicBus (trilha) -> compressor -> saída.
+        // Barramento: sfxBus (sons do jogo) -> compressor -> saída.
         let sfxBus = null;
-        let musicBus = null;
         let noiseBuffer = null;
         let lastUiSoundAt = 0;
 
@@ -15592,7 +15912,6 @@ let clockExpiredShown = false;
                 sfxBus = audioContext.createGain();
                 sfxBus.gain.value = 0.9;
                 sfxBus.connect(compressor);
-                musicBus = createMusicBus(compressor);
                 noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate);
                 const data = noiseBuffer.getChannelData(0);
                 for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -15601,13 +15920,6 @@ let clockExpiredShown = false;
             return audioContext;
         }
 
-        function createMusicBus(destination) {
-            const bus = audioContext.createGain();
-            bus.gain.value = 0.55 * ((typeof musicVolume === 'number') ? musicVolume : 100) / 100;  // Beta 296
-            bus.connect(destination);
-            bus._destination = destination;
-            return bus;
-        }
 
         function unlockAudio() {
             const ctx = activateAudio();
@@ -15623,14 +15935,6 @@ let clockExpiredShown = false;
         ['pointerdown', 'touchstart', 'keydown'].forEach(eventName => {
             document.addEventListener(eventName, () => {
                 if (!audioContext || audioContext.state !== 'running') unlockAudio();
-                // Beta 295: o primeiro gesto em qualquer parte do app
-                // comeca a musica (se ligada nas preferencias), sem
-                // depender de entrar numa tela especifica. Autoplay
-                // sem gesto continua proibido pelo navegador.
-                if (musicAllowedNow() && !document.hidden
-                        && typeof startBackgroundMusic === 'function') {
-                    startBackgroundMusic();
-                }
             }, { passive: true });
         });
 
@@ -15834,15 +16138,6 @@ let clockExpiredShown = false;
             setTimeout(sfxCheck, 750);
         }
 
-        function testMusic() {
-            unlockAudio();
-            stopBackgroundMusic();
-            startBackgroundMusic(true);
-            if (!musicEnabled) {
-                clearTimeout(window._musicPreviewTimer);
-                window._musicPreviewTimer = setTimeout(() => { if (!musicEnabled) stopBackgroundMusic(); }, 14000);
-            }
-        }
 
         function toggleSoundPref(enabled) {
             soundEnabled = enabled;
@@ -15851,329 +16146,14 @@ let clockExpiredShown = false;
         }
 
 
-        // Beta 296: musica premium. 'music_match_penta' libera a
-        // trilha do jogo durante a partida; 'playlist_penta' toca
-        // arquivos de audio DO APARELHO (seletor do sistema, object
-        // URL local, SEM upload — navegador nao acessa playlist de
-        // Spotify/app de musica). Uma fonte por vez.
-        // Beta 296: volume so da musica (trilha + playlist).
-        var musicVolume = 100;
-        try {
-            const savedVolume = parseInt(localStorage.getItem('capybara-music-volume'), 10);
-            if (Number.isFinite(savedVolume)) musicVolume = Math.min(100, Math.max(0, savedVolume));
-        } catch (e) {}
-        function applyMusicVolume() {
-            if (typeof musicBus !== 'undefined' && musicBus && audioContext) {
-                musicBus.gain.setTargetAtTime(0.55 * musicVolume / 100, audioContext.currentTime, 0.03);
-            }
-            if (playlistAudio) playlistAudio.volume = musicVolume / 100;
-            const slider = document.getElementById('music-volume');
-            if (slider && Number(slider.value) !== musicVolume) slider.value = String(musicVolume);
-            const label = document.getElementById('music-volume-label');
-            if (label) label.textContent = musicVolume + '%';
-        }
-        function setMusicVolume(value) {
-            const parsed = parseInt(value, 10);
-            musicVolume = Number.isFinite(parsed) ? Math.min(100, Math.max(0, parsed)) : 100;
-            try { localStorage.setItem('capybara-music-volume', String(musicVolume)); } catch (e) {}
-            applyMusicVolume();
-        }
+        // Utilidade premium por posse (adesivos do chat).
         function ownsPremium(id) {
             return Array.isArray(inventory) && inventory.includes(id);
         }
-        function musicAllowedNow() {
-            return musicEnabled && (!matchActive || ownsPremium('music_match_penta'));
-        }
-        let playlistTracks = [];       // {name, url} — url so nesta sessao
-        let playlistIndex = -1;
-        let playlistShuffle = false;
-        let playlistRepeat = false;
-        let playlistAudio = null;
-        let playlistResumeOnReturn = false;
-        const PLAYLIST_MAX_BYTES = 60 * 1024 * 1024;
-        function playlistStatus(text, isError) {
-            const el = document.getElementById('playlist-status');
-            if (el) {
-                el.textContent = text || '';
-                el.className = 'text-xs ' + (isError ? 'text-red-300' : 'text-slate-300');
-            }
-        }
-        function renderPlaylist() { applyMusicVolume();
-            const list = document.getElementById('playlist-list');
-            const box = document.getElementById('playlist-box');
-            if (box) box.classList.toggle('hidden', !ownsPremium('playlist_penta'));
-            if (!list) return;
-            list.innerHTML = playlistTracks.map((t, i) =>
-                `<button type="button" onclick="playPlaylistTrack(${i})" class="min-h-[44px] w-full truncate rounded-lg border px-2 text-left text-xs ${i === playlistIndex ? 'border-violet-700 text-amber-200' : 'border-slate-700 text-slate-200'}">${escapeHtml(t.name)}</button>`
-            ).join('');
-            // So os NOMES persistem; o arquivo exige permissao nova.
-            safeStorageSet('capybara-playlist-names',
-                JSON.stringify(playlistTracks.map(t => t.name)));
-        }
-        function addPlaylistFiles(input) {
-            if (!ownsPremium('playlist_penta')) {
-                playlistStatus(localizeStaticPhrase('Desbloqueie a Playlist do aparelho na loja (pentacoin).'), true);
-                return;
-            }
-            const files = Array.from(input.files || []);
-            input.value = '';
-            let added = 0, rejected = 0;
-            files.forEach(file => {
-                const okType = (file.type && file.type.startsWith('audio/'))
-                    || /\.(mp3|m4a|aac|ogg|opus|wav|flac)$/i.test(file.name || '');
-                if (!okType || !file.size || file.size > PLAYLIST_MAX_BYTES) { rejected++; return; }
-                playlistTracks.push({ name: file.name, url: URL.createObjectURL(file) });
-                added++;
-            });
-            renderPlaylist();
-            if (added && playlistIndex < 0) playPlaylistTrack(0);
-            playlistStatus(rejected
-                ? localizeStaticPhrase('Alguns arquivos foram recusados (formato ou tamanho).')
-                : '', Boolean(rejected));
-        }
-        function stopPlaylist() {
-            if (playlistAudio) { playlistAudio.pause(); }
-        }
-        function playPlaylistTrack(index) {
-            if (!playlistTracks.length) return;
-            playlistIndex = ((index % playlistTracks.length) + playlistTracks.length)
-                % playlistTracks.length;
-            stopBackgroundMusic();  // uma fonte por vez
-            if (!playlistAudio) {
-                playlistAudio = new Audio(); playlistAudio.volume = musicVolume / 100;
-                playlistAudio.addEventListener('ended', () => {
-                    if (playlistRepeat) playPlaylistTrack(playlistIndex);
-                    else if (playlistShuffle && playlistTracks.length > 1) {
-                        let next = playlistIndex;
-                        while (next === playlistIndex) {
-                            next = Math.floor(Math.random() * playlistTracks.length);
-                        }
-                        playPlaylistTrack(next);
-                    } else playPlaylistTrack(playlistIndex + 1);
-                });
-                playlistAudio.addEventListener('error', () => {
-                    playlistStatus(localizeStaticPhrase('Arquivo de áudio inválido ou ilegível.'), true);
-                });
-            }
-            playlistAudio.src = playlistTracks[playlistIndex].url;
-            playlistAudio.play().catch(() => {
-                playlistStatus(localizeStaticPhrase('Toque em reproduzir para ouvir.'), true);
-            });
-            if ('mediaSession' in navigator && window.MediaMetadata) {
-                try {
-                    navigator.mediaSession.metadata = new MediaMetadata({
-                        title: playlistTracks[playlistIndex].name, artist: 'Capybara Chess' });
-                    navigator.mediaSession.setActionHandler('play', () => playlistAudio.play());
-                    navigator.mediaSession.setActionHandler('pause', () => playlistAudio.pause());
-                    navigator.mediaSession.setActionHandler('nexttrack',
-                        () => playPlaylistTrack(playlistIndex + 1));
-                    navigator.mediaSession.setActionHandler('previoustrack',
-                        () => playPlaylistTrack(playlistIndex - 1));
-                } catch (e) { /* Media Session opcional */ }
-            }
-            renderPlaylist();
-        }
-        function togglePlaylistPlay() {
-            if (!playlistAudio || playlistIndex < 0) {
-                if (playlistTracks.length) playPlaylistTrack(0);
-                return;
-            }
-            if (playlistAudio.paused) {
-                stopBackgroundMusic();
-                playlistAudio.play().catch(() => {});
-            } else playlistAudio.pause();
-        }
-        function togglePlaylistShuffle() {
-            playlistShuffle = !playlistShuffle;
-            playlistStatus(playlistShuffle
-                ? localizeStaticPhrase('Aleatório ligado.') : localizeStaticPhrase('Aleatório desligado.'));
-        }
-        function togglePlaylistRepeat() {
-            playlistRepeat = !playlistRepeat;
-            playlistStatus(playlistRepeat
-                ? localizeStaticPhrase('Repetir ligado.') : localizeStaticPhrase('Repetir desligado.'));
-        }
-
-        function toggleMusic(enabled) {
-            musicEnabled = enabled;
-            safeStorageSet('capybara-music', String(musicEnabled));  // Beta 120
-            unlockAudio();
-            if (musicAllowedNow() && !(playlistAudio && !playlistAudio.paused)) startBackgroundMusic();
-            if (!musicEnabled) stopBackgroundMusic();
-        }
-
-        function changeBgmTrack(val) {
-            userData.bgm_choice = parseInt(val) || 1;
-            postProfileSettings({ bgm_choice: userData.bgm_choice });  // Beta 118: fila serial
-            if (musicTimer) {
-                stopBackgroundMusic();
-                startBackgroundMusic(true);
-            }
-        }
-
-        // Trilhas: cada uma com andamento, timbre, harmonia e batida próprios.
-        const midiToHz = note => 440 * Math.pow(2, (note - 69) / 12);
-        const MUSIC_TRACKS = {
-            // 1. Capivara Serena: lo-fi suave com acordes de piano elétrico
-            1: { bpm: 70, bars: [[60, 64, 67, 71], [57, 60, 64, 67], [53, 57, 60, 64], [55, 59, 62, 65]], bass: [36, 33, 29, 31],
-                 play(chord, bass, t, beat, bar) {
-                     chord.forEach((note, i) => musicTone(midiToHz(note), t + i * 0.03, beat * 3.6, 0.07, 'sine', 0.05));
-                     chord.forEach(note => musicTone(midiToHz(note + 12), t, beat * 2.4, 0.025, 'triangle', 0.02));
-                     musicTone(midiToHz(bass), t, beat * 1.8, 0.16, 'sine', 0.02);
-                     musicTone(midiToHz(bass), t + beat * 2, beat * 1.6, 0.12, 'sine', 0.02);
-                     const pent = [72, 74, 76, 79, 81, 79, 76, 74];
-                     [1, 2.5, 3].forEach((at, i) => { if ((bar + i) % 2 === 0) musicTone(midiToHz(pent[(bar * 3 + i) % pent.length]), t + beat * at, beat * 0.9, 0.05, 'triangle', 0.01); });
-                     musicNoise(t, 0.04, 0.05, 'lowpass', 220);
-                     musicNoise(t + beat * 2, 0.04, 0.05, 'lowpass', 220);
-                     for (let h = 0; h < 8; h++) musicNoise(t + beat * h * 0.5 + (h % 2 ? 0.015 : 0), 0.025, 0.018, 'highpass', 7000);
-                 } },
-            // 2. Café & Xadrez: jazz em compasso ternário com piano em arpejo e baixo caminhando
-            2: { bpm: 108, beats: 3, bars: [[62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71], [57, 61, 64, 67]], bass: [38, 43, 36, 33],
-                 play(chord, bass, t, beat, bar) {
-                     [0, 1, 2].forEach(i => {
-                         musicTone(midiToHz(chord[(i + bar) % 4] + 12), t + beat * i, beat * 1.4, 0.08, 'triangle', 0.003);
-                         musicTone(midiToHz(chord[(i + bar) % 4] + 24), t + beat * i, beat * 0.6, 0.02, 'sine', 0.003);
-                     });
-                     musicTone(midiToHz(bass), t, beat * 0.9, 0.17, 'sine', 0.01);
-                     musicTone(midiToHz(bass + 7), t + beat * 1, beat * 0.9, 0.12, 'sine', 0.01);
-                     musicTone(midiToHz(bass + 12), t + beat * 2, beat * 0.9, 0.12, 'sine', 0.01);
-                     musicNoise(t + beat * 1.5, 0.03, 0.03, 'highpass', 8000);
-                     musicNoise(t + beat * 2.5, 0.03, 0.03, 'highpass', 8000);
-                 } },
-            // 3. Batalha Medieval: tambores de guerra e metais graves em quintas
-            3: { bpm: 96, bars: [[50, 57, 62], [46, 53, 58], [48, 55, 60], [45, 52, 57]], bass: [26, 22, 24, 21],
-                 play(chord, bass, t, beat, bar) {
-                     chord.forEach(note => musicTone(midiToHz(note), t, beat * 3.6, 0.045, 'sawtooth', 0.12, 700));
-                     musicTone(midiToHz(bass), t, beat * 3.8, 0.2, 'sawtooth', 0.08, 300);
-                     [0, 1.5, 2, 3].forEach(at => { musicTone(95, t + beat * at, 0.22, 0.4, 'sine', 0.003, null, 45); musicNoise(t + beat * at, 0.12, 0.12, 'lowpass', 400); });
-                     if (bar % 2) [3.25, 3.5, 3.75].forEach(at => musicNoise(t + beat * at, 0.07, 0.1, 'bandpass', 900));
-                     const motif = [62, 65, 69, 65, 62, 60, 62, 57];
-                     [0, 1, 2, 3].forEach(i => musicTone(midiToHz(motif[(bar * 4 + i) % motif.length] + 12), t + beat * i, beat * 0.7, 0.04, 'square', 0.02, 1800));
-                 } },
-            // 4. Sintetizador 8-bit: arpejos rápidos de onda quadrada
-            4: { bpm: 150, bars: [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]], bass: [33, 29, 36, 31],
-                 play(chord, bass, t, beat, bar) {
-                     for (let s = 0; s < 8; s++) {
-                         const note = chord[s % 3] + (s > 5 ? 24 : 12);
-                         musicTone(midiToHz(note), t + beat * s * 0.5, beat * 0.45, 0.035, 'square', 0.002);
-                     }
-                     for (let s = 0; s < 4; s++) musicTone(midiToHz(bass + (s % 2 ? 12 : 0)), t + beat * s, beat * 0.9, 0.12, 'triangle', 0.003);
-                     [0, 2].forEach(at => musicNoise(t + beat * at, 0.06, 0.08, 'lowpass', 300));
-                     [1, 3].forEach(at => musicNoise(t + beat * at, 0.05, 0.06, 'highpass', 3500));
-                 } }
-        };
-
-        function musicTone(freq, when, dur, gain, type, attack, cutoff = null, slideTo = null) {
-            const ctx = audioContext;
-            if (!ctx || !musicBus) return;
-            const osc = ctx.createOscillator();
-            const amp = ctx.createGain();
-            osc.type = type;
-            osc.frequency.setValueAtTime(freq, when);
-            if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, when + dur);
-            amp.gain.setValueAtTime(0.0001, when);
-            amp.gain.exponentialRampToValueAtTime(Math.max(gain, 0.0002), when + Math.max(attack, 0.002));
-            amp.gain.exponentialRampToValueAtTime(0.0001, when + dur);
-            let node = osc;
-            if (cutoff) {
-                const lp = ctx.createBiquadFilter();
-                lp.type = 'lowpass';
-                lp.frequency.value = cutoff;
-                osc.connect(lp);
-                node = lp;
-            }
-            node.connect(amp);
-            amp.connect(musicBus);
-            osc.start(when);
-            osc.stop(when + dur + 0.05);
-        }
-
-        function musicNoise(when, dur, gain, filter, freq) {
-            const ctx = audioContext;
-            if (!ctx || !musicBus || !noiseBuffer) return;
-            const src = ctx.createBufferSource();
-            src.buffer = noiseBuffer;
-            const biquad = ctx.createBiquadFilter();
-            biquad.type = filter;
-            biquad.frequency.value = freq;
-            const amp = ctx.createGain();
-            amp.gain.setValueAtTime(gain, when);
-            amp.gain.exponentialRampToValueAtTime(0.0001, when + dur);
-            src.connect(biquad);
-            biquad.connect(amp);
-            amp.connect(musicBus);
-            src.start(when, Math.random() * 0.5);
-            src.stop(when + dur + 0.02);
-        }
-
-        // Agendador com antecedência: programa um compasso por vez usando o relógio do áudio.
-        function startBackgroundMusic(force = false) {
-            if (musicTimer || document.hidden || (!musicEnabled && !force)) return;  // Beta 296: em partida so com music_match_penta (musicAllowedNow nos chamadores)
-            const ctx = activateAudio();
-            if (!ctx) return;
-            const track = MUSIC_TRACKS[userData.bgm_choice] || MUSIC_TRACKS[1];
-            const beat = 60 / track.bpm;
-            const barLength = beat * (track.beats || 4);
-            let nextBarTime = ctx.currentTime + 0.1;
-            let bar = 0;
-            const schedule = () => {
-                if (!audioContext || (matchActive && !force && !ownsPremium('music_match_penta'))) return;
-                // Beta 87 (E6): aba escondida atrasa o timer; sem reancorar,
-                // todos os compassos atrasados tocavam de uma vez ao voltar.
-                if (nextBarTime < audioContext.currentTime) nextBarTime = audioContext.currentTime + 0.1;
-                while (nextBarTime < audioContext.currentTime + 1.5) {
-                    const index = bar % track.bars.length;
-                    track.play(track.bars[index], track.bass[index], nextBarTime, beat, bar);
-                    nextBarTime += barLength;
-                    bar++;
-                }
-            };
-            schedule();
-            musicTimer = setInterval(schedule, 250);
-        }
-
-        function stopBackgroundMusic() {
-            clearInterval(musicTimer);
-            musicTimer = null;
-            musicStep = 0;
-            if (audioContext && musicBus) {
-                // Troca o barramento para cortar imediatamente as notas já agendadas.
-                const old = musicBus;
-                old.gain.setTargetAtTime(0, audioContext.currentTime, 0.05);
-                setTimeout(() => { try { old.disconnect(); } catch (e) {} }, 400);
-                musicBus = createMusicBus(old._destination);
-            }
-        }
-
-        // Beta 295 (musica tocando fora do app): sair/minimizar
-        // para a trilha na hora (visibilitychange + pagehide);
-        // voltar retoma so se a preferencia estiver ligada e nao
-        // houver partida. Previa (Testar Trilha) nao retoma.
-        let musicResumeOnReturn = false;
-        function pauseMusicForBackground() {
-            musicResumeOnReturn = Boolean(musicAllowedNow());
-            playlistResumeOnReturn = Boolean(playlistAudio && !playlistAudio.paused);
-            if (playlistAudio && !playlistAudio.paused) playlistAudio.pause();
-            if (musicTimer) stopBackgroundMusic();
-            clearTimeout(window._musicPreviewTimer);
-        }
-        function resumeMusicOnReturn() {
-            if (document.hidden) return;
-            if (playlistResumeOnReturn && playlistAudio) playlistAudio.play().catch(() => {});
-            else if (musicResumeOnReturn && musicAllowedNow()) startBackgroundMusic();
-            musicResumeOnReturn = false;
-            playlistResumeOnReturn = false;
-        }
-        document.addEventListener('visibilitychange', () => {
-            if (document.hidden) pauseMusicForBackground();
-            else resumeMusicOnReturn();
-        });
-        window.addEventListener('pagehide', pauseMusicForBackground);
-        window.addEventListener('pageshow', resumeMusicOnReturn);
 
         // --- SISTEMA DE ACESSIBILIDADE & CONFIGURAÇÕES ---
         function switchConfigSection(sec, options) {  // Beta 141 (500#470): options p/ openConfig nao repetir varredura
-            const titles = { profile: 'Perfil', audio: 'Áudio & BGM', access: 'Acessibilidade', support: 'Suporte & Conta' };
+            const titles = { profile: 'Perfil', audio: 'Áudio', access: 'Acessibilidade', support: 'Suporte & Conta' };
             ['profile', 'audio', 'access', 'support'].forEach(s => {
                 const tab = document.getElementById(`cfg-tab-${s}`);
                 tab.classList.toggle('active', s === sec);
@@ -16314,7 +16294,7 @@ let clockExpiredShown = false;
                 .then(data => {
                     if (seq !== clubsListSeq) return;  // Beta 87 (E4)
                     if (!data || !data.success || !Array.isArray(data.clubs) || !data.clubs.length) {  // Beta 115
-                        container.innerHTML = emptyStateHtml('/static/empty/empty_procurando.svg?v=beta349', 'Nenhum clube encontrado. Seja o primeiro a fundar um!', 'Recomendados', "loadClubs('', 'recommended')", false);  // Beta 80
+                        container.innerHTML = emptyStateHtml('/static/empty/empty_procurando.svg?v=beta350', 'Nenhum clube encontrado. Seja o primeiro a fundar um!', 'Recomendados', "loadClubs('', 'recommended')", false);  // Beta 80
                         return;
                     }
                     container.innerHTML = data.clubs.map(c => `
@@ -16602,7 +16582,7 @@ let clockExpiredShown = false;
                     </div>
                 `).join('');
             } else {
-                chContainer.innerHTML = emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta349', 'Nenhum desafio aberto no momento.', '', '', true);  // Ciclo 6: vazio ilustrado
+                chContainer.innerHTML = emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta350', 'Nenhum desafio aberto no momento.', '', '', true);  // Ciclo 6: vazio ilustrado
             }
 
             // Chat
@@ -16659,6 +16639,7 @@ let clockExpiredShown = false;
                             </button>
                             <span class="text-xs px-1 rounded bg-amber-600 text-white font-bold shrink-0">${escapeHtml(clubRoleLabel(m.role))}</span>
                             ${m.title ? `<span class="text-xs px-1 rounded bg-slate-700 text-slate-200 shrink-0">${escapeHtml(m.title)}</span>` : ''}
+                            ${m.club_highlight ? `<span class="text-xs px-1 rounded bg-violet-600 text-white font-bold shrink-0">${escapeHtml(localizeStaticPhrase('Destaque'))}</span>` : ''}
                         </div>
                         <span class="font-mono text-xs text-emerald-400 shrink-0">${Math.floor(safeNum(m.rating))} Elo</span>
                     </div>
@@ -18296,11 +18277,9 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
         // Não toca idioma, Estudos, tutorial, partida salva nem a conta.
         async function resetLocalPreferences() {
             if (!(await uiConfirm(localizeStaticPhrase('Restaurar as preferências deste aparelho? Estudos, idioma e conta não mudam.'), { okText: localizeStaticPhrase('Restaurar preferências deste aparelho') }))) return;
-            ['capybara-sfx', 'capybara-music', 'capybara-board-glow', 'capybara-beta-coords',
+            ['capybara-sfx', 'capybara-board-glow', 'capybara-beta-coords',
              'capybara-beta-haptics', 'capybara-immersion100', 'capybara-review-toggles',
-             // Ciclo 3: volume, animacoes e playlist tambem sao do aparelho.
-             'capybara-music-volume', 'capybara-animations', 'capybara-playlist-names',
-             'capybara-opponent-skin']
+             'capybara-animations', 'capybara-opponent-skin']
                 .forEach(key => { try { localStorage.removeItem(key); } catch (error) {} });
             uiToast(localizeStaticPhrase('Preferências restauradas. Recarregando...'), 'success');
             setTimeout(() => location.reload(), 600);
@@ -18727,5 +18706,10 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
         }
         checkOnlineMode();
     </script>
+    <!-- Beta 350: depois do script principal (CSRF, Chess.js e
+         funcoes da pagina ja existem). Cartao/banner do torneio se
+         automontam; a central abre pelo menu "Central de imersao". -->
+    <script src="/static/js/tournament.js?v=beta350"></script>
+    <script src="/static/js/immersao.js?v=beta350"></script>
 </body>
 </html>

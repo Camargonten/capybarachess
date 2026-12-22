@@ -58,6 +58,7 @@ duda =make_user ('duda71')# membro comum
 enzo =make_user ('enzo71')# líder do clube B
 fabi =make_user ('fabi71')# membro do clube B
 gabi =make_user ('gabi71')# fora dos clubes
+helo =make_user ('helo71')# pedido de entrada (cla unico: duda ja esta no A)
 with get_db ()as conn :
     conn .execute ("UPDATE users SET coins = 5000, rating = 900")
     conn .execute ("UPDATE users SET google_sub = 'g71a' WHERE username = 'ana71'")
@@ -106,12 +107,12 @@ check (duda .get (f'/clubs/{club_a }').get_json ()['extra']['invite_code']is Non
 limiter ._requests .clear ()
 club_c =gabi .post ('/clubs/create',json ={
 'name':'Clube Gama 71','privacy':'private_approval'}).get_json ()['club_id']
-assert duda .post ('/clubs/join',json ={'club_id':club_c }).get_json ().get ('pending_approval')
+assert helo .post ('/clubs/join',json ={'club_id':club_c }).get_json ().get ('pending_approval')
 check (gabi .post (f'/clubs/{club_c }/members/role',
-json ={'username':'duda71','role':'member'}).status_code in (200 ,404 ),
+json ={'username':'helo71','role':'member'}).status_code in (200 ,404 ),
 'rota de cargo responde sem quebrar')
 approved =gabi .post (f'/clubs/{club_c }/join_requests/respond',
-json ={'username':'duda71','accept':True })
+json ={'username':'helo71','accept':True })
 check (approved .status_code ==200 ,'líder aprova pedido de entrada')
 
 # --- Guerra --------------------------------------------------------------
@@ -177,6 +178,9 @@ check (ana .get (f'/clubs/{club_a }').get_json ()['extra']['trophies']==1 ,
 # --- Utilidades ----------------------------------------------------------
 limiter ._requests .clear ()
 code =after ['invite_code']
+# Cla unico (rodada 350): gabi lidera o C; sai dele (sucessao p/
+# helo) antes de entrar no A pelo codigo.
+assert gabi .post (f'/clubs/{club_c }/leave',json ={}).status_code ==200
 joined =gabi .post ('/clubs/join-by-code',json ={'code':code })
 check (joined .status_code ==200 and joined .get_json ()['club_id']==club_a ,
 'entrar pelo código de convite')

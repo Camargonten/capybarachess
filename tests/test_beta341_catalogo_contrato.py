@@ -6,9 +6,9 @@ Cafe & Madeira, Carnaval: moldura/capa/skin, 90 camarcoins =
 IDs/precos -- arte e front sao reconciliacao pendente.
 
 Prova: (1) contagem nova e moedas iguais nos dois lados
-(113 entradas = 49 camarcoin + 54 pentacoin + 10 missao,
-95 IDs unicos; Beta 348 re-travou: os 10 itens exclusivos de
-missao entraram no painel, so o dono envia);
+(171 entradas = 104 camarcoin + 57 pentacoin + 10 missao,
+153 IDs unicos; rodada 350: +48 so camarcoin, +12 utilidades, -2 musica/
+playlist removidos; os 10 de missao so o dono envia);
 (2) presente de item novo aceito para o dono e recusado para
 admin/suporte, no painel (mock do jogo) e na API interna real
 do jogo (SQLite temporario). Segredos ficticios, sem rede.
@@ -74,6 +74,56 @@ DUAL = {
     'frame_sakura': (810, 9), 'banner_sakura': (900, 10),
     'skin_sakura': (990, 11),
 }
+# Rodada 350: 48 novos SO camarcoin (admin pode enviar).
+NOVOS_350 = {'frame_jardim': 120,
+               'banner_jardim': 180,
+               'skin_jardim': 240,
+               'frame_biblioteca': 180,
+               'banner_biblioteca': 240,
+               'skin_biblioteca': 300,
+               'frame_farol': 240,
+               'banner_farol': 300,
+               'skin_farol': 360,
+               'frame_varzea': 300,
+               'banner_varzea': 360,
+               'skin_varzea': 420,
+               'frame_cerrado': 360,
+               'banner_cerrado': 420,
+               'skin_cerrado': 480,
+               'frame_serra': 420,
+               'banner_serra': 480,
+               'skin_serra': 540,
+               'frame_sertao': 480,
+               'banner_sertao': 540,
+               'skin_sertao': 600,
+               'frame_capoeira': 540,
+               'banner_capoeira': 600,
+               'skin_capoeira': 660,
+               'frame_maria_fumaca': 600,
+               'banner_maria_fumaca': 660,
+               'skin_maria_fumaca': 720,
+               'frame_lencois': 660,
+               'banner_lencois': 720,
+               'skin_lencois': 780,
+               'frame_frevo': 720,
+               'banner_frevo': 780,
+               'skin_frevo': 840,
+               'frame_boi_bumba': 780,
+               'banner_boi_bumba': 840,
+               'skin_boi_bumba': 900,
+               'frame_egito': 840,
+               'banner_egito': 900,
+               'skin_egito': 960,
+               'frame_estrelada': 900,
+               'banner_estrelada': 960,
+               'skin_estrelada': 1020,
+               'frame_amazonia': 960,
+               'banner_amazonia': 1020,
+               'skin_amazonia': 1080,
+               'name_color_mata': 300,
+               'name_color_atlantico': 450,
+               'name_color_ipe': 600}
+REMOVIDOS_350 = ('music_match_penta', 'playlist_penta')
 # Capas so-camarcoin do ciclo 16 (admin pode enviar).
 CAPAS_PURAS = {'banner_caramelo': 720, 'banner_oceano': 540,
                'banner_estacoes': 810}
@@ -153,10 +203,10 @@ def signed(client, method, path, operator='Gabriel', role='owner', body=None,
 
 
 def test_catalogo_jogo():
-    check('jogo: 49 camarcoin + 54 pentacoin',
-          (len(SHOP_ITEMS), len(PENTACOIN_ITEMS)) == (49, 54))
-    check('jogo: 85 IDs unicos (18 duplos)',
-          len(set(SHOP_ITEMS) | set(PENTACOIN_ITEMS)) == 85
+    check('jogo: 104 camarcoin + 57 pentacoin',
+          (len(SHOP_ITEMS), len(PENTACOIN_ITEMS)) == (104, 57))
+    check('jogo: 143 IDs unicos loja+premium (18 duplos)',
+          len(set(SHOP_ITEMS) | set(PENTACOIN_ITEMS)) == 143
           and set(SHOP_ITEMS) & set(PENTACOIN_ITEMS) == set(DUAL))
     check('jogo: precos duplos exatos, razao 90:1',
           all(SHOP_ITEMS[i] == camar and PENTACOIN_ITEMS[i] == penta
@@ -169,6 +219,13 @@ def test_catalogo_jogo():
           and PENTACOIN_ITEMS['skin_penta_prism'] == 15
           and all(SHOP_ITEMS[i] == p and i not in PENTACOIN_ITEMS
                   for i, p in CAPAS_PURAS.items()))
+    check('jogo: 48 novos puros, precos exatos, fora do penta',
+          all(SHOP_ITEMS[i] == pr and i not in PENTACOIN_ITEMS
+              and i not in MISSION_ITEMS
+              for i, pr in NOVOS_350.items()))
+    check('jogo: musica/playlist fora dos tres catalogos',
+          all(i not in SHOP_ITEMS and i not in PENTACOIN_ITEMS
+              and i not in MISSION_ITEMS for i in REMOVIDOS_350))
     check('jogo: pacotes R$ novos e compra desligada',
           PENTACOIN_PACKS_ENABLED is False
           and PENTACOIN_PACKS_BRL == {490: 5, 990: 11, 1990: 24,
@@ -187,13 +244,13 @@ def test_catalogo_painel(panel):
                 + [(i, 'pentacoin') for i in PENTACOIN_ITEMS]
                 + [(i, 'missao') for i in MISSION_ITEMS])
     obtido = [(i, moeda) for i, _nome, moeda in panel.CATALOG_ITEMS]
-    check('painel == jogo: 113 entradas, mesmos IDs e moedas',
-          sorted(obtido) == sorted(esperado) and len(obtido) == 113)
-    check('painel: 49 camarcoin + 54 pentacoin + 10 missao, 95 IDs',
-          sum(1 for _i, m in obtido if m == 'camarcoin') == 49
-          and sum(1 for _i, m in obtido if m == 'pentacoin') == 54
+    check('painel == jogo: 171 entradas, mesmos IDs e moedas',
+          sorted(obtido) == sorted(esperado) and len(obtido) == 171)
+    check('painel: 104 camarcoin + 57 pentacoin + 10 missao, 153 IDs',
+          sum(1 for _i, m in obtido if m == 'camarcoin') == 104
+          and sum(1 for _i, m in obtido if m == 'pentacoin') == 57
           and sum(1 for _i, m in obtido if m == 'missao') == 10
-          and len({i for i, _m in obtido}) == 95)
+          and len({i for i, _m in obtido}) == 153)
     nomes = {(i, m): nome for i, nome, m in panel.CATALOG_ITEMS}
     check('painel: nomes da colecao nas duas moedas',
           nomes[('skin_carnaval', 'camarcoin')]
@@ -209,7 +266,19 @@ def test_catalogo_painel(panel):
           and nomes[('banner_caramelo', 'camarcoin')]
           == 'Capa Cachorro Caramelo'
           and nomes[('banner_estacoes', 'camarcoin')]
-          == 'Capa Quatro Estações')
+          == 'Capa Quatro Estações'
+          and nomes[('frame_jardim', 'camarcoin')]
+          == 'Moldura Jardim das Abelhas'
+          and nomes[('banner_amazonia', 'camarcoin')]
+          == 'Capa Amazônia Viva'
+          and nomes[('skin_boi_bumba', 'camarcoin')]
+          == 'Peças Boi Bumbá'
+          and nomes[('name_color_mata', 'camarcoin')]
+          == 'Nome Verde-Mata'
+          and nomes[('name_color_ipe', 'camarcoin')]
+          == 'Nome Roxo Ipê'
+          and all(i not in panel.CATALOG_BY_ID
+                  for i in REMOVIDOS_350))
     # Moeda do limite de cargo: duplo conta como pentacoin (so dono),
     # igual a API interna; puro segue a moeda dele.
     check('painel: CATALOG_BY_ID fail-closed no item duplo',
@@ -217,7 +286,7 @@ def test_catalogo_painel(panel):
           and panel.CATALOG_BY_ID['frame_oak'] == 'camarcoin'
           and panel.CATALOG_BY_ID['banner_caramelo'] == 'camarcoin'
           and panel.CATALOG_BY_ID['stickers_penta'] == 'pentacoin'
-          and len(panel.CATALOG_BY_ID) == 95)
+          and len(panel.CATALOG_BY_ID) == 153)
 
 
 def test_presente_painel(panel):
@@ -265,6 +334,18 @@ def test_presente_painel(panel):
         r = enviar('admin', 'chefe1', 'frame_oak')
         check('painel: admin segue enviando camarcoin puro (regressao)',
               r.status_code == 201 and len(calls) == 2)
+        for item_id in ('frame_jardim', 'banner_amazonia',
+                        'skin_frevo', 'name_color_mata'):
+            r = enviar('admin', 'chefe1', item_id)
+            check(f'painel: admin envia novo puro {item_id}',
+                  r.status_code == 201)
+        r = enviar('support', 'sup1', 'name_color_ipe')
+        check('painel: suporte recusado no nome colorido',
+              r.status_code == 403)
+        antes = len(calls)
+        r = enviar('owner', 'Gabriel', 'playlist_penta')
+        check('painel: item removido recusado sem chamar o jogo',
+              r.status_code == 400 and len(calls) == antes)
     finally:
         panel._call_game_api = orig
 
@@ -301,11 +382,21 @@ def test_presente_jogo():
     r = presente('chefe1', 'admin', 'frame_oak')
     check('jogo: admin segue enviando camarcoin puro (regressao)',
           r.status_code == 201)
+    r = presente('chefe1', 'admin', 'frame_jardim')
+    check('jogo: admin envia moldura nova pura (201)',
+          r.status_code == 201)
+    r = presente('chefe1', 'admin', 'name_color_mata')
+    check('jogo: admin envia nome colorido (201)',
+          r.status_code == 201)
+    r = presente('Gabriel', 'owner', 'music_match_penta')
+    check('jogo: dono recusado no item removido', r.status_code == 400)
     gravados = conn.execute(
         "SELECT item_id, sent_by FROM player_gifts ORDER BY id").fetchall()
     check('jogo: so os presentes aceitos foram gravados',
           gravados == [('skin_carnaval', 'Gabriel'),
-                       ('frame_oak', 'chefe1')])
+                       ('frame_oak', 'chefe1'),
+                       ('frame_jardim', 'chefe1'),
+                       ('name_color_mata', 'chefe1')])
 
 
 def run():

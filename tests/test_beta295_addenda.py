@@ -53,15 +53,15 @@ check("currentShopCategory === 'banners' ? id.startsWith('banner_')" in tpl
 # Ciclo 4 (c): captura tambem os 12 dual-price brasileiros (front em
 # camarcoins = 90 x pentacoins); penta puro segue preco igual em P.
 catalog = dict(re.findall(r"\['((?:banner|skin|frame)_penta_\w+|"
-                          r"(?:name_effect|aura|showcase_slot|stickers|music_match|playlist)_penta|"
+                          r"(?:name_effect|aura|showcase_slot|stickers)_penta|"
                           r"(?:banner|skin|frame)_(?:rio|pantanal|cafe|carnaval|junina|sakura))',"
                           r" '[^']+', (\d+)\]", tpl))
 _brasileiros = {k for k in PENTACOIN_ITEMS if 'penta' not in k}
-check(set(catalog) == set(PENTACOIN_ITEMS) and len(catalog) == 54
+check(set(catalog) == set(PENTACOIN_ITEMS) and len(catalog) == 52
       and len(_brasileiros) == 18  # Ciclo 9: +3 Sakura dual; Ciclo 8: +3 Junina dual
       and all(int(catalog[k]) == (90 * v if k in _brasileiros else v)
               for k, v in PENTACOIN_ITEMS.items()),
-      'catalogo da loja = PENTACOIN_ITEMS (54; Ciclo 9: +3 Sakura; Ciclo 8: +3 Junina; brasileiros camar=90xP)')
+      'catalogo da loja = PENTACOIN_ITEMS (52; rodada 350: -2 musica; Ciclo 9: +3 Sakura; Ciclo 8: +3 Junina; brasileiros camar=90xP)')
 for item in PENTACOIN_ITEMS:
     if item.startswith('banner_penta_'):
         path = os.path.join(ROOT, 'static', 'banners', item + '.svg')
@@ -193,12 +193,12 @@ check(all(f"\n    {lang}: {{ play:" in beta_js
 check('loadFriends().catch' in tpl and 'currentLanguage + ' in tpl,
       'troca de idioma remonta Amigos/partidas ao vivo sem residuo')
 
-# --- Musica -------------------------------------------------------------
-check('function pauseMusicForBackground' in tpl
-      and "window.addEventListener('pagehide', pauseMusicForBackground)" in tpl
-      and 'function resumeMusicOnReturn' in tpl
-      and 'document.hidden || (!musicEnabled && !force)' in tpl,
-      'musica para ao sair/minimizar e retoma conforme preferencia')
+# --- Musica removida (rodada 350); sons do jogo ficam ------------------
+check('function pauseMusicForBackground' not in tpl
+      and 'musicEnabled' not in tpl and 'playlist-box' not in tpl
+      and 'function sfxMove' in tpl and 'function testSound' in tpl
+      and 'id="toggle-sound"' in tpl,
+      'sem musica/playlist; sons de lance/captura/xeque intactos')
 
 # --- Relogio: bateria servidor, dois lados, todos os ritmos -----------
 import xadrez  # noqa: E402

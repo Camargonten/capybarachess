@@ -42,6 +42,8 @@ from blueprints.social import social_bp
 from blueprints.user import invalidate_classic_profile_cache, user_bp  # Ciclo 8: cache Bermuda
 from blueprints.admin import admin_bp
 from blueprints.admin_api import admin_api_bp
+from blueprints.tournament import tournament_bp  # Torneio contra bots
+from blueprints.immersao import ensure_immersao_tables, immersao_bp  # Beta 350: central de imersão (19 funções)
 
 
 logging.basicConfig(
@@ -146,7 +148,8 @@ API_PATH_PREFIXES = ("/api", "/game", "/clubs", "/auth", "/profile", "/missions"
                      "/messages", "/users", "/studies", "/notifications",
                      "/achievements", "/matchmaking", "/gifts", "/presence",
                      "/analysis", "/bot_move", "/bug-reports", "/redeem_promo",
-                     "/admin", "/admin-api", "/player-gifts",
+                     "/admin", "/admin-api", "/player-gifts", "/tournaments",
+                     "/imersao",  # Beta 350: central de imersão
                      "/login", "/logout", "/register")
 
 # Ciclo 2 (auditoria Beta 340/341): teto de profundidade do JSON de
@@ -260,6 +263,9 @@ def create_app():
     app.register_blueprint(user_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(admin_api_bp)
+    app.register_blueprint(tournament_bp)
+    app.register_blueprint(immersao_bp)
+    ensure_immersao_tables()  # Beta 350: tabelas da central antes de qualquer rota (reset/exclusão apagam nelas)
 
     # Beta 348 (latencia): fecha/devolve a conexao unica da
     # requisicao (hook + rota) no fim do appcontext.

@@ -392,7 +392,7 @@ class Ciclo6ArteTest(unittest.TestCase):
         # (grupos antigos c8/c9/c10/c11/c12 somados).
         frames = re.findall(
             r"\.frame-(frame_[a-z_]+)::after \{ background: "
-            r"url\('/static/frames/(frame_[a-z_]+)\.svg\?v=beta349'\)"
+            r"url\('/static/frames/(frame_[a-z_]+)\.svg\?v=beta350'\)"
             r" center / contain no-repeat; \}",
             BETA_CSS)
         self.assertEqual(len(frames), 26)
@@ -451,7 +451,7 @@ class Ciclo6ArteTest(unittest.TestCase):
     def test_15_minerais_vazios_favicon(self):
         mineral = tpl_function("mineralSvg")
         # Ciclo 9: minerais refeitos (capivara) -> c9 na URL templada
-        self.assertIn("/static/minerals/mineral_${id}.svg?v=beta349",
+        self.assertIn("/static/minerals/mineral_${id}.svg?v=beta350",
                       mineral)
         self.assertNotIn("<polygon", mineral)
         for cat in ("super_brilhante", "brilhante", "excelente",
@@ -463,38 +463,38 @@ class Ciclo6ArteTest(unittest.TestCase):
         self.assertNotIn("emptyStateHtml('/static/pieces/", HTML)
         for icon in ("empty_procurando", "empty_dormindo",
                      "empty_tabuleiro", "empty_caixa", "empty_amigos"):
-            self.assertIn(f"/static/empty/{icon}.svg?v=beta349", HTML)
+            self.assertIn(f"/static/empty/{icon}.svg?v=beta350", HTML)
             self.assertTrue((ROOT / "static" / "empty"
                              / f"{icon}.svg").exists(), icon)
-        self.assertIn("capybara-icon-small.svg?v=beta349", HTML)
+        self.assertIn("capybara-icon-small.svg?v=beta350", HTML)
 
     def test_16_precache_e_cache_c9_coerente(self):  # Ciclo 12: CSS/capas/10 molduras c12, penta c11, skins c10; Ciclo 9: tocados c9, kids/abc c8, beta.js c7
-        self.assertIn("/static/capybara-beta.js?v=beta349", HTML)
-        self.assertIn("/static/capybara-beta.css?v=beta349", HTML)
+        self.assertIn("/static/capybara-beta.js?v=beta350", HTML)
+        self.assertIn("/static/capybara-beta.css?v=beta350", HTML)
         for asset in ("capybara-kids.js", "capybara-abc.js"):
-            self.assertIn(f"/static/{asset}?v=beta349", HTML, asset)
+            self.assertIn(f"/static/{asset}?v=beta350", HTML, asset)
         # Ciclo 9 front: studies subiu p/ c9 (re-fatia do teto)
-        self.assertIn("/static/capybara-studies.js?v=beta349", HTML)
-        self.assertIn("'/static/capybara-beta.js?v=beta349'", SW)
-        self.assertIn("'/static/capybara-beta.css?v=beta349'", SW)
-        self.assertIn("'/static/i18n/en.js?v=beta349'", SW)
+        self.assertIn("/static/capybara-studies.js?v=beta350", HTML)
+        self.assertIn("'/static/capybara-beta.js?v=beta350'", SW)
+        self.assertIn("'/static/capybara-beta.css?v=beta350'", SW)
+        self.assertIn("'/static/i18n/en.js?v=beta350'", SW)
         for asset in ("capybara-kids.js", "capybara-abc.js"):
-            self.assertIn(f"'/static/{asset}?v=beta349'", SW, asset)
-        self.assertIn("/static/i18n/en.js?v=beta349", HTML)
+            self.assertIn(f"'/static/{asset}?v=beta350'", SW, asset)
+        self.assertIn("/static/i18n/en.js?v=beta350", HTML)
         self.assertIn("beta${beta}", SW)
         self.assertIn("capybara-beta-shell-v348'", SW)
         # Ciclo 12: lista c6 de molduras esvaziou e saiu do SW
         self.assertNotIn("/static/frames/${id}.svg?v=beta339c6", SW)
-        self.assertIn("/static/frames/${id}.svg?v=beta349", SW)  # Ciclo 12: 10 classicas + marble
-        self.assertIn("'/static/frames/frame_junina.svg?v=beta349'", SW)
-        self.assertIn("/static/frames/${id}.svg?v=beta349", SW)
-        self.assertIn("/static/frames/${id}.svg?v=beta349", SW)  # Ciclo 10: 6 molduras penta refeitas
-        self.assertIn("/static/frames/${id}.svg?v=beta349", SW)  # Ciclo 11: 4 restantes
-        self.assertIn("/static/minerals/mineral_${id}.svg?v=beta349", SW)
-        self.assertIn("/static/empty/empty_${id}.svg?v=beta349", SW)
-        self.assertIn("/static/banners/${id}.svg?v=beta349", SW)  # Ciclo 15: capas refeitas
-        self.assertIn("/static/skins/${skin}/wN.svg?v=beta349", SW)  # Ciclo 10: skins penta + capas refeitas; Ciclo 9: skins Sakura/BR
-        self.assertIn("capybara-icon-small.svg?v=beta349", SW)
+        self.assertIn("/static/frames/${id}.svg?v=beta350", SW)  # Ciclo 12: 10 classicas + marble
+        self.assertIn("'/static/frames/frame_junina.svg?v=beta350'", SW)
+        self.assertIn("/static/frames/${id}.svg?v=beta350", SW)
+        self.assertIn("/static/frames/${id}.svg?v=beta350", SW)  # Ciclo 10: 6 molduras penta refeitas
+        self.assertIn("/static/frames/${id}.svg?v=beta350", SW)  # Ciclo 11: 4 restantes
+        self.assertIn("/static/minerals/mineral_${id}.svg?v=beta350", SW)
+        self.assertIn("/static/empty/empty_${id}.svg?v=beta350", SW)
+        self.assertIn("/static/banners/${id}.svg?v=beta350", SW)  # Ciclo 15: capas refeitas
+        self.assertIn("/static/skins/${skin}/wN.svg?v=beta350", SW)  # Ciclo 10: skins penta + capas refeitas; Ciclo 9: skins Sakura/BR
+        self.assertIn("capybara-icon-small.svg?v=beta350", SW)
         # poda preserva Estudos baixados
         self.assertIn("capybara-studies.js", SW.split("pruneRuntimeCache")[1])
 

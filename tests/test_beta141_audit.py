@@ -59,7 +59,7 @@ and 'showPromotionModal'in tpl ,'icones/promocao SVG (500#374)')
 check ('text-[9px]'not in tpl and 'text-slate-500'not in tpl ,
 'piso/contraste (500#499 parcial)')
 for sel in ('matchmake-min-offset','matchmake-max-offset',
-'new-club-privacy','select-bgm-track'):
+'new-club-privacy'):
     check (f'for="{sel }"'in tpl ,f'label {sel } (500#499 parcial)')
 check ('Apagar mensagem'in tpl and 'deleteOwnMessage'in tpl ,
 'apagar propria mensagem UI (500#258 parcial)')
