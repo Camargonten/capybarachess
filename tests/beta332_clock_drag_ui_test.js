@@ -98,6 +98,7 @@ const context = {
         return new Promise(() => {});
     },
     userData: { username: 'biel', confirm_moves: false },
+    activeGameMeta: null,  // Beta 348: botClockAtFloor le a meta (harness acompanha)
     currentGameId: 'g-bullet-1',
     currentGameHistory: [],
     playerColorChoice: 'white',

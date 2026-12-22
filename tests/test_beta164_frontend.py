@@ -105,7 +105,7 @@ vencedoras = [
     '#board .legal-capture-square { box-shadow: none; }',
     '#beta-immersion { background: transparent;',
     '#beta-opening { font-size: .78rem; color: #cbd5e1; font-weight: 600; }',
-    '#beta-material { font-size: .75rem; }',
+    '.captured-strip { grid-column: 2;',  # Beta 348: material virou faixa na barra
     '#bots-area { padding: .8rem; }',
     '#config-tabs { display: grid; grid-template-columns: 1fr 1fr; overflow: visible; }',
     '#config-tabs button { flex: none; width: 100%; }',
@@ -124,7 +124,7 @@ for trecho in vencedoras:
 # Restos vivos das regras parcialmente limpas.
 for trecho in ('#beta-bottom-nav .beta-nav-row { display: grid; max-width: 560px; margin: 0 auto; }',
                '#beta-immersion {\n  border-radius: 16px; display: flex;',
-               '#beta-material { color: #cbd5e1; min-height: 1.1em;',
+               '.captured-strip { grid-column: 2; display: flex; align-items: center; min-height: 20px;',  # Beta 348
                '#bots-area { gap: .7rem; }',
                '#config-tabs button { padding-inline: 1rem; }',
                '#shop-items { gap: .65rem; }',

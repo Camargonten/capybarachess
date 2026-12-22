@@ -472,6 +472,22 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
             # Beta 136 (500#42): csrf fora do JSON — cliente usa meta+header.
         }
 
+def _password_equals_nick(password, username) -> bool:
+    """Beta 348 (QA-A4): senha = nick + simbolo e recusada.
+
+    A comparacao antiga tirava os nao-alfanumericos so da senha e
+    comparava com o nick cru: nick com separador ('mesmo_qaa') com
+    senha 'mesmo_qaa!' nunca casava e passava. Agora os dois lados
+    normalizam do mesmo jeito (so alfanumericos, casefold)."""
+    if not isinstance(password, str) or not isinstance(username, str):
+        return False
+    nick = ''.join(ch for ch in username.casefold() if ch.isalnum())
+    if not nick:
+        return False
+    return ''.join(ch for ch in password.casefold()
+                   if ch.isalnum()) == nick
+
+
 @auth_bp.route('/register', methods=['POST'])
 @rate_limit(max_requests=AUTH_REGISTER_RATE_LIMIT, window_seconds=AUTH_RATE_WINDOW_SECONDS, by_ip=True)  # Beta 121: balde por IP (farm de alts)
 def register():
@@ -497,7 +513,7 @@ def register():
 
     if not validate_username(username):
         return jsonify({"error": "O nome de usuário deve ter de 3 a 25 caracteres (letras, números, espaço, _ - ou .)."}), 400
-    if not password_meets_policy(password) or ''.join(ch for ch in password.lower() if ch.isalnum()) == username.lower():
+    if not password_meets_policy(password) or _password_equals_nick(password, username):
         return jsonify({
             "error": "A senha deve ter de 7 a 128 caracteres, incluir letra ou número e um símbolo, e ser diferente do nick."
         }), 400
@@ -908,7 +924,7 @@ def change_password():
     new = data.get('new_password', '')
     if not username:
         return jsonify({"error": "Não autenticado."}), 401
-    if not password_meets_policy(new) or (isinstance(new, str) and ''.join(ch for ch in new.lower() if ch.isalnum()) == (username or '').lower()):
+    if not password_meets_policy(new) or _password_equals_nick(new, username or ''):
         return jsonify({"error": "A senha deve ter de 7 a 128 caracteres, incluir letra ou número e um símbolo, e ser diferente do nick."}), 400
     with get_db() as conn:
         user = conn.execute("SELECT password, auth_version FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()  # Beta 110: BLOB; Beta 121: auth_version p/ revogação saneada
@@ -1116,8 +1132,7 @@ def recovery_reset():
     new = data.get('new_password', '')
     normalized = _normalize_recovery_code(data.get('recovery_code', ''))
     generic = (jsonify({"error": "Nick ou código de recuperação incorretos."}), 401)
-    if not password_meets_policy(new) or (isinstance(new, str) and username
-            and ''.join(ch for ch in new.lower() if ch.isalnum()) == username.lower()):
+    if not password_meets_policy(new) or _password_equals_nick(new, username):
         return jsonify({"error": "A senha deve ter de 7 a 128 caracteres, incluir letra ou número e um símbolo, e ser diferente do nick."}), 400
     # Ciclo 3 (P14): compara NORMALIZADO — a forma completa
     # CAPY-XXXX-... (prefixo/hifens/caixa) tambem e o codigo; antes

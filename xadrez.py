@@ -29,7 +29,7 @@ from core.auth_sessions import (
     authenticate_remember_token_with_version, clear_remember_cookie, establish_authenticated_session,
     check_ban_and_identity, remember_cookie_from_request, restore_session_from_remember, revoke_remember_token, rotate_remember_token, session_identity_is_valid, set_remember_cookie  # Beta 142 (500#23/#24); Beta 143 (500#25)
 )
-from core.db import init_db, get_db, freeze_clocks_after_downtime, start_heartbeat_thread, resolve_user_ban_status  # Beta 337: import que faltava na 336
+from core.db import close_request_db, init_db, get_db, freeze_clocks_after_downtime, start_heartbeat_thread, resolve_user_ban_status  # Beta 337: import que faltava na 336; Beta 348: teardown da conexao unica
 from core.metrics import record_burst_event  # Beta 152 (500#77): metrica/alerta de rajada
 from core.security import _ISO_REGIONS, PasswordHashBusy, apply_security_headers, confusable_skeleton, country_from_accept_language, csrf_guard, get_csrf_token, google_sub_sane, hash_password, is_reserved_name, limiter, rate_limit, same_origin_guard, username_fold  # Beta 135: semaforo do scrypt (500#22); Beta 137: is_reserved_name único (300#152)
 from core.bot_identity import classic_bot_country
@@ -260,6 +260,10 @@ def create_app():
     app.register_blueprint(user_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(admin_api_bp)
+
+    # Beta 348 (latencia): fecha/devolve a conexao unica da
+    # requisicao (hook + rota) no fim do appcontext.
+    app.teardown_appcontext(lambda _exc: close_request_db())
 
     @app.before_request
     def enforce_account_security():

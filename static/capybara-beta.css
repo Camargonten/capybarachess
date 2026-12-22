@@ -295,8 +295,21 @@ body.beta-focus #game-screen > .surface, body.beta-focus #beta-immersion { displ
 #beta-immersion {
   border-radius: 16px; display: flex; flex-direction: column; gap: 7px;
 }
-#beta-material { color: #cbd5e1; min-height: 1.1em; letter-spacing: .02em; }
-#beta-material .beta-adv { color: #34d399; font-weight: 800; }
+/* Beta 348 (material): barra do jogador em grade de 2 linhas sem
+   crescer -- avatar e relogio ocupam as 2 linhas (44px), nome+rating
+   na 1a (20px) e capturadas na 2a (20px, altura reservada desde o
+   inicio p/ a 1a captura nao empurrar o tabuleiro). Em 360px a
+   coluna do nome/faixa tem ~148px (avatar 44 + relogio 120):
+   miniaturas sobrepostas e, no pior caso (15 pecas + vantagem),
+   encolhem um pouco via flex em vez de cortar o +N. */
+.match-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 20px 20px; column-gap: 10px; align-items: center; }
+.match-bar > button, .match-bar .clock-display { grid-row: 1 / span 2; }
+.match-name-row { display: flex; align-items: center; gap: 6px; min-width: 0; overflow: hidden; }
+.match-name-row > span, .match-name-row .match-rating { flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.captured-strip { grid-column: 2; display: flex; align-items: center; min-height: 20px; min-width: 0; padding: 0 6px; border-radius: 999px; background: rgba(241,245,249,.14); overflow: hidden; }
+.captured-piece { width: 20px; height: 20px; flex: 0 1 auto; min-width: 0; object-fit: contain; pointer-events: none; filter: drop-shadow(0 0 1px rgba(255,255,255,.8)); }
+.captured-adv { flex: none; margin-left: 6px; font-size: .78rem; font-weight: 800; color: #6ee7b7; font-variant-numeric: tabular-nums; }
+.replay-captured { grid-column: auto; width: 100%; box-sizing: border-box; }
 #beta-tip { color: #a7c4b5; font-size: .8rem; }
 /* Beta 140 (500#500): CSS morto removido; o botao de cancelar
    premove virou visivel junto ao status e usa esta regra. */
@@ -306,15 +319,14 @@ body.beta-focus #game-screen > .surface, body.beta-focus #beta-immersion { displ
   color: #e9d5ff; font-size: .78rem; font-weight: 700;
 }
 #beta-highlights { color: #cbd5e1; font-size: .8rem; }
-/* Beta 174 (300#292): cinco regras display:none de corpo
+/* Beta 174 (300#292): regras display:none de corpo
    identico viraram uma. Os concorrentes entre elas vencem em
    qualquer ordem ou nao miram estes elementos: body.beta-focus
    #beta-exit-focus (display block, especificidade maior),
    #replay-move-badge (display flex, so ID contra ID+classe) e
    .hidden !important do inline para selo/seta do replay. */
 #beta-highlights:empty, #beta-exit-focus,
-#replay-move-badge.hidden, #replay-best-arrow.hidden,
-#beta-immersion #beta-material:empty { display: none; }
+#replay-move-badge.hidden, #replay-best-arrow.hidden { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   body, .board-wrap, #guide-capy { transition: none; }
@@ -1004,7 +1016,6 @@ img, svg, video { max-width: 100%; }
 #illegal-warning:empty, #match-result-banner:empty { display: none; }
 #beta-immersion { background: transparent; border: 0; box-shadow: none; padding: 0; margin-top: 2px; text-align: center; }
 #beta-opening { font-size: .78rem; color: #cbd5e1; font-weight: 600; }
-#beta-material { font-size: .75rem; }
 /* Beta 175 (300#292): a regra de margin-right dos icones de
    Conquistas/Missoes saiu — repetia os mesmos 4px da regra
    geral .menu-icon logo acima, sem nenhuma outra regra de
@@ -1172,12 +1183,10 @@ body.beta-game-over #move-notation-wrap {
 }
 .guide-panel-head { justify-content: space-between; gap: 12px; } /* Beta 182: comum com termos/acoes la em cima */
 /* Beta 182 (300#292): passo do guia e chip de variante de
-   gambito dividiam fonte/peso; o comum virou uma regra so
-   aqui e cor de cada um e o resto do chip ficaram em regra
-   propria, na ordem de sempre. O chip e button de classe
-   unica: classe vence regra generica de button em qualquer
-   ordem, e nenhuma regra entre as posicoes mira nele. */
-#guide-step, .gambit-variant-chip { font-size: .78rem; font-weight: 800; }
+   gambito dividiam fonte/peso numa regra so. Volta do juiz
+   348 (J4): os chips viraram cards na 348 e a classe do chip
+   saiu; sobra so o passo do guia, mesmo fonte/peso de antes. */
+#guide-step { font-size: .78rem; font-weight: 800; }
 #guide-step { color: #fcd34d; }
 .guide-progress { height: 6px; margin: 10px 0; overflow: hidden; border-radius: 999px; background: #1e293b; }
 #guide-progress-fill { display: block; height: 100%; width: 0; border-radius: inherit; background: #f59e0b; transition: width .35s ease; }
@@ -1236,6 +1245,9 @@ body.beta-game-over #move-notation-wrap {
 .study-gambit-card .gambit-side { color: #94a3b8; font-weight: 600; }
 .gambit-guide {
   gap: 10px; margin-top: 10px; padding: 10px 12px;
+  /* Beta 348: altura minima fixa — a legenda de cada lance nao empurra
+     o tabuleiro para baixo a cada passo. */
+  min-height: 88px;
   border: 1px solid rgba(245,158,11,.55); background: rgba(15,23,42,.92);
 }
 #gambit-guide-capy { width: 58px; height: 58px; flex: 0 0 auto; filter: drop-shadow(0 8px 14px rgba(0,0,0,.45)); animation: gambit-capy-bob 2.2s ease-in-out infinite; }
@@ -1271,13 +1283,26 @@ body.beta-game-over #move-notation-wrap {
 #gambit-board:focus-visible .study-selected.study-kb-cursor {
   box-shadow: inset 0 0 0 4px rgba(245,158,11,.95), inset 0 0 0 8px rgba(34,197,94,.95);
 }
-.gambit-variants { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-.gambit-variant-chip {
-  min-height: 44px; padding: 6px 10px; border-radius: 999px; cursor: pointer;
-  border: 1px solid rgba(245,158,11,.5); background: rgba(120,53,15,.45);
-  color: #fde68a; /* Beta 182: fonte/peso no comum com o passo do guia */
+/* Beta 348: controles logo abaixo do tabuleiro e cards das linhas
+   (Aprender/Exercicios x/5) depois deles — avancar o lance nunca
+   exige rolar; escolher a linha, sim, e e uma escolha explicita. */
+.gambit-step {
+  display: flex; align-items: center; justify-content: center;
+  font-size: .85rem; font-weight: 800; color: #e2e8f0; white-space: nowrap;
 }
-.gambit-variant-chip:active { transform: scale(.97); }
+.gambit-variants { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.gambit-variant-card {
+  display: flex; flex-direction: column; gap: 3px; cursor: pointer;
+  padding: 10px 12px; border-radius: 14px; text-align: left;
+  border: 1px solid rgba(245,158,11,.45); background: rgba(15,23,42,.85);
+  color: #f8fafc;
+}
+.gambit-variant-card strong { font-size: .95rem; color: #fcd34d; }
+.gambit-variant-card small { color: #e2e8f0; font-weight: 600; line-height: 1.35; }
+.gambit-variant-meta { font-size: .78rem; font-weight: 800; color: #6ee7b7; }
+.gambit-variant-active { border-color: rgba(245,158,11,.95); background: rgba(120,53,15,.45); }
+.gambit-variant-actions { display: flex; gap: 8px; margin-top: 6px; }
+.gambit-card-btn { flex: 1; min-height: 44px; border-radius: 10px; padding: 6px 10px; }
 @media (prefers-reduced-motion: reduce) {
   #gambit-guide-capy, #gambit-guide-capy.gambit-walking { animation: none; }
 }
@@ -1505,36 +1530,36 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
 .frame-wrap::after { content: ""; position: absolute; inset: -7%;
   pointer-events: none; z-index: var(--z-local-raised); }
 .frame-wrap > img { border-radius: 9999px; }
-.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta347') center / contain no-repeat; }
-.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta348') center / contain no-repeat; }
+.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta348') center / contain no-repeat; }
 /* Ciclo 8 (arte): Festa Junina — bandeirinhas, milho e fogueira. */
 .frame-frame_junina { box-shadow: 0 0 16px 5px rgba(245,158,11,.55); }
-.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta348') center / contain no-repeat; }
 /* Ciclo 9 (arte): Sakura — galho de cerejeira e ponte vermelha. */
 .frame-frame_sakura { box-shadow: 0 0 16px 5px rgba(244,114,182,.5); }
-.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta347') center / contain no-repeat; }
+.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta348') center / contain no-repeat; }
 
 /* Ciclo 6: painel de adesivos da guerra em overlay acima do
    input (nao empurra o input no celular). */

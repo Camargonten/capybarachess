@@ -37,7 +37,8 @@ for (const g of data) {
   const mover = g.side === 'white' ? 'w' : 'b';
   const playerMoves = g.lesson.filter((_, i) => (i % 2 === 0) === (g.side === 'white')).length;
   if (playerMoves < 4 || playerMoves > 5) errors.push(`${g.id}: lição com ${playerMoves} lances do jogador`);
-  for (const lang of ['pt', 'en']) {
+  // Beta 348: notas da lição principal nos 7 idiomas publicados.
+  for (const lang of LANGS) {
     if ((g.notes[lang] || []).length !== playerMoves) errors.push(`${g.id}: ${lang} tem ${(g.notes[lang] || []).length} notas para ${playerMoves} lances`);
   }
   if (g.variants.length !== 10) errors.push(`${g.id}: ${g.variants.length} variantes (esperava 10)`);
@@ -60,6 +61,28 @@ for (const g of data) {
     for (const lang of LANGS) {
       if (!v.idea[lang]) errors.push(`${g.id}/${v.name}: ideia sem ${lang}`);
       if (!v.names || !v.names[lang]) errors.push(`${g.id}/${v.name}: nome sem ${lang}`);
+    }
+    // Beta 348: linha de ensino publicada. Ensina até o 1º exercício
+    // do bloco; armadilha ensina até o fim (mate provado no teste py).
+    if (!Array.isArray(v.lesson) || v.lesson.length < 10) {
+      errors.push(`${g.id}/${v.name}: sem linha de ensino completa`);
+    } else {
+      if (!v.lesson.every(uci => /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci))) {
+        errors.push(`${g.id}/${v.name}: UCI inválido na linha`);
+      }
+      if (!(v.teach_until > 0 && v.teach_until <= v.lesson.length)) {
+        errors.push(`${g.id}/${v.name}: teach_until fora da linha`);
+      } else if (v.trap) {
+        if (v.teach_until !== v.lesson.length) {
+          errors.push(`${g.id}/${v.name}: armadilha não ensina até o fim`);
+        }
+      } else if (v.lesson[v.teach_until] !==
+          g.exercises[v.first_exercise].moves[0]) {
+        errors.push(`${g.id}/${v.name}: lição não termina no 1º exercício`);
+      }
+      const taught = v.lesson.slice(0, v.teach_until)
+        .filter((_, i) => (i % 2 === 0) === (g.side === 'white')).length;
+      if (taught < 1) errors.push(`${g.id}/${v.name}: lição sem lance do jogador`);
     }
   }
   for (const ex of g.exercises) {

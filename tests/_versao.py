@@ -3,7 +3,7 @@
 Pins antigos comparavam com literal historico (beta.335) e quebravam
 a cada beta nova sem provar nada. Agora provam consistencia: config,
 SW e assets na MESMA beta. O gate literal da beta corrente fica em
-tests/test_beta345_gate.py.
+tests/test_beta348_gate.py.
 """
 import os
 import re
@@ -19,5 +19,5 @@ def _read(*parts):
 APP_VERSION = re.search(
     r"APP_VERSION = '([^']+)'", _read('core', 'config.py')).group(1)
 BETA = int(re.search(r'beta\.(\d+)', APP_VERSION).group(1))
-ASSET_V = f'beta{BETA}'   # ?v=beta346
-SW_V = f'v{BETA}'         # capybara-beta-shell-v345
+ASSET_V = f'beta{BETA}'   # ?v=beta348
+SW_V = f'v{BETA}'         # capybara-beta-shell-v348

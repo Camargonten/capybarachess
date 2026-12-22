@@ -183,18 +183,6 @@ def compute_update(rating: int, base_rating: int, calib2_games: int, opponent_ra
     }
 
 
-def preview_outcomes(rating: int, base_rating: int, calib2_games: int, opponent_rating: float) -> dict:
-    """Quanto o rating varia se vencer / empatar / perder esta partida."""
-    outcome = {}
-    for name, score in (("win", 1.0), ("draw", 0.5), ("loss", 0.0)):
-        outcome[name] = compute_update(rating, base_rating, calib2_games, opponent_rating, score)["delta"]
-    first = compute_update(rating, base_rating, calib2_games, opponent_rating, 1.0)
-    outcome["phase"] = first["phase"]
-    outcome["step"] = first["step"]
-    outcome["total"] = first["total"]
-    return outcome
-
-
 # ------------------------------------------------------------------ banco de dados
 def _player_score(winner: str, player_color: str) -> float:
     if winner == 'draw':

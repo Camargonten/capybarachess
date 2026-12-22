@@ -77,16 +77,47 @@
       inCheck: typeof g.in_check === 'function' ? g.in_check() : false,
       over: typeof g.game_over === 'function' ? g.game_over() : false,
       playerTime: Number(provided.playerTime),
-      matchActive: !!provided.matchActive
+      matchActive: !!provided.matchActive,
+      // Beta 348 (material): orientacao/skin/nomes vem da ponte;
+      // ponte antiga (cache misturado) cai nos valores de sempre.
+      spectatorMode: !!provided.spectatorMode,
+      bottomColor: provided.bottomColor === 'black' ? 'b'
+        : (provided.bottomColor === 'white' ? 'w'
+          : (provided.playerColorChoice === 'black' ? 'b' : 'w')),
+      pieceSrc: typeof provided.pieceSrc === 'function' ? provided.pieceSrc : null,
+      skinSignature: String(provided.skinSignature || ''),
+      pieceNames: provided.pieceNames || null
     };
   }
 
   /* Imersão 2: material capturado + vantagem. */
   var PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
-  var PIECE_GLYPHS = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛', k: '♚' };
   var INITIAL_COUNTS = { p: 8, n: 2, b: 2, r: 2, q: 1, k: 1 };
+  // Beta 348: funcao pura a partir do FEN (partida sempre parte da
+  // posicao inicial; sem Chess960/handicap). Convencao da promocao:
+  // peca acima do inicial desconta dos peoes faltantes do mesmo
+  // lado, entao promover nao vira "peao capturado" e captura com
+  // promocao mostra a peca capturada. Dama promovida capturada com
+  // a dama original viva e indistinguivel de peao capturado pelo
+  // FEN: aparece 1 peao nas capturadas e o diff segue exato (mesma
+  // convencao dos sites grandes). En passant nao precisa de caso
+  // especial: o peao capturado simplesmente nao esta no FEN.
   function materialSummary(fen) {
+    var empty = { capturedByWhite: [], capturedByBlack: [], diff: 0,
+      leader: null, advantage: 0, valid: false };
     var boardPart = String(fen || '').split(' ')[0];
+    var rows = boardPart.split('/');
+    if (rows.length !== 8) return empty;
+    for (var r = 0; r < 8; r++) {
+      var squares = 0;
+      for (var i = 0; i < rows[r].length; i++) {
+        var ch = rows[r][i];
+        if (ch >= '1' && ch <= '8') squares += Number(ch);
+        else if ('pnbrqkPNBRQK'.indexOf(ch) !== -1) squares += 1;
+        else return empty;
+      }
+      if (squares !== 8) return empty;
+    }
     var counts = { w: {}, b: {} };
     boardPart.split('').forEach(function (ch) {
       var lower = ch.toLowerCase();
@@ -116,7 +147,11 @@
         return sum + PIECE_VALUES[type] * (counts[color][type] || 0);
       }, 0);
     }
-    return { capturedByWhite: capturedBy('w'), capturedByBlack: capturedBy('b'), diff: score('w') - score('b') };
+    if ((counts.w.k || 0) !== 1 || (counts.b.k || 0) !== 1) return empty;
+    var diff = score('w') - score('b');
+    return { capturedByWhite: capturedBy('w'), capturedByBlack: capturedBy('b'),
+      diff: diff, leader: diff > 0 ? 'w' : (diff < 0 ? 'b' : null),
+      advantage: Math.abs(diff), valid: true };
   }
 
   /* Imersão 3: nome da abertura ao vivo (por prefixo de SAN). */
@@ -152,6 +187,120 @@
   // Beta 80: textos visíveis da partida traduzidos pelo dicionário do
   // script principal (featurePhrases); sem ele, volta o português.
   function L(text) { return typeof window.localizeStaticPhrase === 'function' ? window.localizeStaticPhrase(text) : text; }
+
+  /* Beta 348 (material): faixa de capturadas na barra de cada
+     jogador (e no replay). Miniatura = mesmo SVG/skin do tabuleiro,
+     resolvido pelo resolvedor da ponte (matchPieceSrc na partida,
+     pieceSrc no replay); vantagem +N so na faixa de quem lidera. */
+  var PIECE_NAMES_PT = { p: 'peão', n: 'cavalo', b: 'bispo', r: 'torre', q: 'dama',
+    pp: 'peões', np: 'cavalos', bp: 'bispos', rp: 'torres', qp: 'damas' };
+  function TF(source, values) {
+    if (typeof window.translateFeaturePhrase === 'function') {
+      return window.translateFeaturePhrase(source, values || {});
+    }
+    var text = L(source);
+    Object.keys(values || {}).forEach(function (key) {
+      text = text.split('{' + key + '}').join(String(values[key]));
+    });
+    return text;
+  }
+  function defaultPieceSrc(code) {
+    var base = document.body && document.body.dataset
+      ? document.body.dataset.pieceAssetBase : '';
+    return (base || '/static/pieces/') + code + '.svg';
+  }
+  function resolvePieceSrc(resolver, code) {
+    try {
+      var src = typeof resolver === 'function' ? resolver(code) : '';
+      if (typeof src === 'string' && src) return src;
+    } catch (e) { /* resolvedor quebrado cai na peca padrao */ }
+    return defaultPieceSrc(code);
+  }
+  function capturedLabel(name, color, pieces, advantage, pieceNames) {
+    var names = pieceNames || PIECE_NAMES_PT;
+    var groups = [];
+    pieces.forEach(function (type) {
+      var last = groups[groups.length - 1];
+      if (last && last.type === type) last.count++;
+      else groups.push({ type: type, count: 1 });
+    });
+    var text = groups.length ? groups.map(function (group) {
+      var singular = names[group.type] || PIECE_NAMES_PT[group.type];
+      var plural = names[group.type + 'p'] || PIECE_NAMES_PT[group.type + 'p'] || singular;
+      return group.count > 1 ? group.count + ' ' + plural : singular;
+    }).join(', ') : L('nenhuma peça capturada');
+    var label = TF('Peças capturadas por {name}: {pieces}', {
+      name: name || L(color === 'w' ? 'Brancas' : 'Pretas'), pieces: text });
+    if (advantage > 0) {
+      label += '. ' + TF('vantagem de material de +{n}', { n: advantage });
+    }
+    return label + '.';
+  }
+  function renderCapturedStrip(el, opts) {
+    if (!el || !opts) return;
+    var material = opts.material || materialSummary(opts.fen);
+    if (!material.valid) {
+      if (el.dataset.capturedSig !== 'invalid') {
+        el.dataset.capturedSig = 'invalid';
+        el.textContent = '';
+        el.setAttribute('aria-label', '');
+        el.style.background = 'transparent';
+      }
+      return;
+    }
+    var color = opts.color === 'b' ? 'b' : 'w';
+    var foe = color === 'w' ? 'b' : 'w';
+    var pieces = color === 'w' ? material.capturedByWhite : material.capturedByBlack;
+    var advantage = material.leader === color ? material.advantage : 0;
+    var codes = pieces.map(function (type) { return foe + type.toUpperCase(); });
+    var srcs = codes.map(function (code) { return resolvePieceSrc(opts.pieceSrc, code); });
+    var label = capturedLabel(opts.name, color, pieces, advantage, opts.pieceNames);
+    // Assinatura por faixa: poll sem mudanca nao recria os <img>
+    // (piscaria no celular); skin/idioma/nome entram via srcs/label.
+    var sig = [pieces.join(''), advantage, srcs.join(','), label].join('|');
+    if (el.dataset.capturedSig === sig) return;
+    el.dataset.capturedSig = sig;
+    el.setAttribute('aria-label', label);
+    el.textContent = '';
+    el.style.background = (pieces.length || advantage) ? '' : 'transparent';
+    pieces.forEach(function (type, index) {
+      var img = document.createElement('img');
+      img.className = 'captured-piece';
+      img.width = 20; img.height = 20;
+      img.alt = ''; img.setAttribute('aria-hidden', 'true');
+      img.decoding = 'async'; img.draggable = false;
+      img.style.marginLeft = index === 0 ? '0'
+        : (pieces[index - 1] === type ? '-11px' : '-7px');
+      img.onerror = function () {
+        img.onerror = null;
+        var fallback = defaultPieceSrc(codes[index]);
+        if (img.getAttribute('src') !== fallback) img.src = fallback;
+      };
+      img.src = srcs[index];
+      el.appendChild(img);
+    });
+    if (advantage > 0) {
+      var adv = document.createElement('span');
+      adv.className = 'captured-adv';
+      adv.setAttribute('aria-hidden', 'true');
+      adv.textContent = '+' + advantage;
+      el.appendChild(adv);
+    }
+  }
+  function barName(id) {
+    var el = $(id);
+    return el ? el.textContent.trim() : '';
+  }
+  function renderCapturedMaterial(state, material) {
+    var bottom = state.bottomColor === 'b' ? 'b' : 'w';
+    var top = bottom === 'w' ? 'b' : 'w';
+    renderCapturedStrip($('captured-opponent'), { material: material, color: top,
+      name: barName('match-opponent-name'), pieceSrc: state.pieceSrc,
+      pieceNames: state.pieceNames });
+    renderCapturedStrip($('captured-player'), { material: material, color: bottom,
+      name: barName('match-player-name'), pieceSrc: state.pieceSrc,
+      pieceNames: state.pieceNames });
+  }
 
   function openingName(history) {
     var sans = (history || []).map(function (entry) {
@@ -254,7 +403,9 @@
     var lowTime = isFinite(state.playerTime) && state.playerTime <= 20 && state.playerTime > 0;
     var sig = [state.fen, state.history.length, last.uci || '', last.san || '',
       state.myColor, state.myTurn, state.inCheck, state.over, state.matchActive,
-      lowTime, L('Capturadas por você: ')].join('|');
+      lowTime, state.bottomColor, state.spectatorMode, state.skinSignature,
+      barName('match-opponent-name'), barName('match-player-name'),
+      L('Peças capturadas por {name}: {pieces}')].join('|');
     if (sig === lastImmersionSig) {
       updateAmbience(state);
       // Tabuleiro remontado com a mesma posicao perde as marcas: repinta so elas.
@@ -266,34 +417,13 @@
     lastImmersionSig = sig;
     var material = materialSummary(state.fen);
     var openingEl = $('beta-opening');
-    if (openingEl) openingEl.textContent = '♟ ' + openingName(state.history);
-    var materialEl = $('beta-material');
-    if (materialEl) {
-      // Beta 113 (300#271): sem cor definida (espectador/boot), mostra
-      // brancas × pretas sem atribuir "você" a um lado errado.
-      var mine = state.myColor === 'b' ? material.capturedByBlack : material.capturedByWhite;
-      var theirs = state.myColor === 'b' ? material.capturedByWhite : material.capturedByBlack;
-      var myDiff = state.myColor === 'b' ? -material.diff : material.diff;
-      var glyphs = function (list) { return list.map(function (t) { return PIECE_GLYPHS[t]; }).join(' '); };
-      // Beta 44: refreshImmersion roda mais de uma vez por lance; sem mudar o
-      // material capturado, não destrói e recria o conteúdo da faixa.
-      // Beta 115: idioma na assinatura — trocar de idioma no meio da
-      // partida retraduz a linha de material (antes ficava no idioma velho).
-      var materialSig = glyphs(mine) + '|' + glyphs(theirs) + '|' + myDiff + '|' + L('Capturadas por você: ');
-      if (materialEl.dataset.materialSig !== materialSig) {
-        materialEl.dataset.materialSig = materialSig;
-        materialEl.innerHTML = '';
-        var text = document.createTextNode(
-          L('Capturadas por você: ') + (glyphs(mine) || '—') + L(' · pelo adversário: ') + (glyphs(theirs) || '—') + ' ');  // Beta 80
-        materialEl.appendChild(text);
-        if (myDiff !== 0) {
-          var adv = document.createElement('span');
-          adv.className = 'beta-adv';
-          adv.textContent = (myDiff > 0 ? '+' : '') + myDiff;
-          materialEl.appendChild(adv);
-        }
-      }
+    if (openingEl) {
+      // Beta 348: atualiza so o texto; o <img> do peao fica.
+      var openingText = openingEl.querySelector('span');
+      if (openingText) openingText.textContent = openingName(state.history);
+      else openingEl.textContent = openingName(state.history);
     }
+    renderCapturedMaterial(state, material);
     var tipEl = $('beta-tip');
     if (tipEl) tipEl.textContent = capyTip(state, material);
     var highlightsEl = $('beta-highlights');
@@ -349,6 +479,8 @@
 
   window.CapybaraBeta = {
     vibrate: vibrate,
+    materialSummary: materialSummary,
+    renderCapturedStrip: renderCapturedStrip,
     refreshImmersion: refreshImmersion,
     refreshNavLabels: refreshNavLabels,  // Beta 113 (300#273)
     updateAmbience: updateAmbience,
@@ -645,7 +777,7 @@
     el.id = 'capybara-guide';
     el.setAttribute('role', 'status');
     el.setAttribute('data-guide-bot', '10');  // Beta 346: guia = Camargo, bot 10
-    el.innerHTML = '<img src="/static/camargo-bust.svg?v=beta347" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"><strong class="capybara-guide-name">Camargo</strong><span class="capybara-guide-text"></span></div>';
+    el.innerHTML = '<img src="/static/camargo-bust.svg?v=beta348" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"><strong class="capybara-guide-name">Camargo</strong><span class="capybara-guide-text"></span></div>';
     el.addEventListener('click', hide);
     document.body.appendChild(el);
     return el;

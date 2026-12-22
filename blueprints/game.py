@@ -21,7 +21,7 @@ import unicodedata
 import chess
 import chess.pgn
 from flask import Blueprint, after_this_request, jsonify, request, session
-from core.db import begin_scoped_transaction, get_db, get_db_connection, cleanup_ephemeral_sessions, lock_user_games_pair, insert_game, block_between, resolve_user_ban_status  # Beta 289 (500#141): bloqueio social tambem no join por link  # Beta 166 (300#41/#95): INSERT de partida unico
+from core.db import begin_scoped_transaction, get_db, get_db_connection, cleanup_ephemeral_sessions, lock_user_games_pair, insert_game, block_between, resolve_user_ban_status, release_request_db  # Beta 289 (500#141): bloqueio social tambem no join por link  # Beta 166 (300#41/#95): INSERT de partida unico  # Volta do juiz 348 (J1): devolver a conexao antes de esperar/pensar
 from core.security import (
     rate_limit, has_uci_format, has_valid_fen, parse_bounded_integer,
     google_account_is_linked, consume_global_budget,  # Beta 289 (500#204)
@@ -1215,6 +1215,48 @@ def _move_payload_from_row(row, time_initial=0):
         'rating_change': 0,
         'new_rating': None,
         'classic_rating_change': 0,
+    }
+
+
+def _timeout_move_payload(*, fen, history, turn, white_time, black_time,
+                          white_user, black_user, status, winner, reason,
+                          earned_coins=0, missions_completed=(),
+                          rating_change=0, new_rating=None,
+                          classic_rating_change=0):
+    """Beta 348 (QA-A1): timeout liquidado no /move devolve o estado
+    completo, igual ao lance normal. Antes voltava so
+    {error, game_over, status, winner, earned_coins...} sem success/
+    fen/relogios: o front caia no ramo de lance rejeitado, mostrava o
+    timeout como aviso de ilegal e a folha de fim perdia as moedas
+    creditadas. error segue no payload p/ cliente antigo; success
+    True + fen/historico/relogios finais (0 no lado que caiu) fazem
+    o front aplicar o fim direto, com earned_coins."""
+    return {
+        'success': True,
+        'error': reason,
+        'fen': fen,
+        'history': history,
+        'turn': turn,
+        'white_time': _bot_display_clock(
+            white_time, str(white_user).startswith('Bot:')),
+        'black_time': _bot_display_clock(
+            black_time, str(black_user).startswith('Bot:')),
+        'status': status,
+        'winner': winner or None,
+        'termination_reason': reason or None,
+        'bot_move': None,
+        'bot_pending': False,
+        'server_time': time.time(),
+        'game_over': True,
+        'draw_claimable': False,
+        'draw_claim_reason': None,
+        'draw_offered_by': None,
+        'takeback_requested_by': None,
+        'earned_coins': earned_coins,
+        'missions_completed': list(missions_completed),
+        'rating_change': rating_change,
+        'new_rating': new_rating,
+        'classic_rating_change': classic_rating_change,
     }
 
 
@@ -2540,6 +2582,11 @@ def game_create():
             # as demais escritas. Motor ocupado vira 503 sem criar a
             # partida (nada de lance aleatório disfarçado); falha real do
             # motor mantém o fallback de lance legal.
+            # Volta do juiz 348 (J1): fora da transacao nao basta --
+            # com a conexao unica ela seguiria em flask.g segurando
+            # vaga do pool durante o pensamento. Devolve antes; o
+            # INSERT abaixo abre outra e grava igual.
+            release_request_db()
             bot_think_start = time.time()
             try:
                 # Beta 77: sem relógio (time_initial=0) o bot pensa normal;
@@ -5018,6 +5065,9 @@ def game_restore():
     player_turn = 'w' if color == 'white' else 'b'
     if turn != player_turn:
         # O bot estava pensando quando os dados se perderam: ele joga agora.
+        # Volta do juiz 348 (J1): devolve a conexao da requisicao
+        # antes do pensamento; rechecagem e INSERT abrem outra.
+        release_request_db()
         bot_think_start = time.time()
         try:
             # Beta 72/77: motor ocupado/inválido -> 503; sem relógio o
@@ -6102,8 +6152,25 @@ def game_move(game_id):
             if not _settled_old['claimed']:
                 fresh = conn.execute("SELECT status, winner, termination_reason FROM games WHERE CAST(id AS TEXT) = ?", (game_id,)).fetchone()
                 if fresh:
-                    return jsonify({"error": _as_text(fresh['termination_reason']), "game_over": True, "status": _as_text(fresh['status']), "winner": _as_text(fresh['winner']), "earned_coins": 0, "missions_completed": [], "rating_change": 0, "new_rating": None, "classic_rating_change": 0})
-            return jsonify({"error": _old_reason, "game_over": True, "status": "timeout", "winner": _old_winner, "earned_coins": _settled_old['bot_earned_coins'], "missions_completed": _settled_old['missions_completed'], "rating_change": _settled_old['rating_change'], "new_rating": _settled_old['new_user_rating'], "classic_rating_change": _settled_old['classic_rating_change']})
+                    return jsonify(_timeout_move_payload(
+                        fen=fen, history=history, turn=turn,
+                        white_time=0.0 if _move_bot_flag == 'white' else white_time,
+                        black_time=0.0 if _move_bot_flag == 'black' else black_time,
+                        white_user=white_user, black_user=black_user,
+                        status=_as_text(fresh['status']),
+                        winner=_as_text(fresh['winner']),
+                        reason=_as_text(fresh['termination_reason'])))
+            return jsonify(_timeout_move_payload(
+                fen=fen, history=history, turn=turn,
+                white_time=0.0 if _move_bot_flag == 'white' else white_time,
+                black_time=0.0 if _move_bot_flag == 'black' else black_time,
+                white_user=white_user, black_user=black_user,
+                status='timeout', winner=_old_winner, reason=_old_reason,
+                earned_coins=_settled_old['bot_earned_coins'],
+                missions_completed=_settled_old['missions_completed'],
+                rating_change=_settled_old['rating_change'],
+                new_rating=_settled_old['new_user_rating'],
+                classic_rating_change=_settled_old['classic_rating_change']))
 
         # Beta 77: reenvio idempotente completo. Se o lance já foi
         # gravado e o bot ainda não respondeu (503/motor ocupado), o
@@ -6222,12 +6289,33 @@ def game_move(game_id):
                     seal_user=None, seal_winner_colors=(),
                     clear_offers=False, touch_updated_at=False)
                 winner, reason = _settled['winner'], _settled['reason']
+                _final_white = 0.0 if turn == 'w' else white_time
+                _final_black = 0.0 if turn == 'b' else black_time
                 if not _settled['claimed']:
                     fresh = conn.execute("SELECT status, winner, termination_reason FROM games WHERE CAST(id AS TEXT) = ?", (game_id,)).fetchone()
                     if fresh:
-                        return jsonify({"error": _as_text(fresh['termination_reason']), "game_over": True, "status": _as_text(fresh['status']), "winner": _as_text(fresh['winner']), "earned_coins": 0, "missions_completed": [], "rating_change": 0, "new_rating": None, "classic_rating_change": 0})
-                    return jsonify({"error": reason, "game_over": True, "status": "timeout", "winner": winner, "earned_coins": 0, "missions_completed": [], "rating_change": 0, "new_rating": None, "classic_rating_change": 0})
-                return jsonify({"error": reason, "game_over": True, "status": "timeout", "winner": winner, "earned_coins": _settled['bot_earned_coins'], "missions_completed": _settled['missions_completed'], "rating_change": _settled['rating_change'], "new_rating": _settled['new_user_rating'], "classic_rating_change": _settled['classic_rating_change']})
+                        return jsonify(_timeout_move_payload(
+                            fen=fen, history=history, turn=turn,
+                            white_time=_final_white, black_time=_final_black,
+                            white_user=white_user, black_user=black_user,
+                            status=_as_text(fresh['status']),
+                            winner=_as_text(fresh['winner']),
+                            reason=_as_text(fresh['termination_reason'])))
+                    return jsonify(_timeout_move_payload(
+                        fen=fen, history=history, turn=turn,
+                        white_time=_final_white, black_time=_final_black,
+                        white_user=white_user, black_user=black_user,
+                        status='timeout', winner=winner, reason=reason))
+                return jsonify(_timeout_move_payload(
+                    fen=fen, history=history, turn=turn,
+                    white_time=_final_white, black_time=_final_black,
+                    white_user=white_user, black_user=black_user,
+                    status='timeout', winner=winner, reason=reason,
+                    earned_coins=_settled['bot_earned_coins'],
+                    missions_completed=_settled['missions_completed'],
+                    rating_change=_settled['rating_change'],
+                    new_rating=_settled['new_user_rating'],
+                    classic_rating_change=_settled['classic_rating_change']))
             if turn == 'w':
                 w_time = w_time + time_increment  # Beta 129 (500#106): debito da graca preservado
             else:
@@ -7051,14 +7139,6 @@ def game_replay(game_id):
 _analysis_locks = {}
 _analysis_locks_guard = threading.Lock()
 
-# Beta 225 (500#380): evento de cancelamento da análise em andamento,
-# por partida (o cálculo é um por partida, sob _analysis_locks).
-# O endpoint /analysis/cancel sinaliza o evento e analyze_game sai
-# na próxima posição, liberando trava+slot na hora em vez de segurar
-# a vaga global até o fim do orçamento (~30 s) com o cliente já fora.
-# Protegido pelo mesmo _analysis_locks_guard (registro pequeno, O(1)).
-_analysis_cancels = {}
-
 # Beta 137 (500#363): teto GLOBAL de análises simultâneas. A trava
 # por partida impedia duplicar a mesma análise, mas N partidas
 # diferentes calculavam ao mesmo tempo disputando os slots do
@@ -7375,6 +7455,10 @@ def analysis_position():
         if _analysis_blocked(conn, username, board) or \
                 _near_active_valuable(conn, board):
             return jsonify({"error": "Análise de posição indisponível durante partida ativa online, ranqueada ou clássica."}), 409
+    # Volta do juiz 348 (J1): devolve a conexao antes do calculo
+    # (~1 s de motor); a rechecagem TOCTOU e o assisted depois abrem
+    # outra e gravam igual.
+    release_request_db()
     from core.analysis import analyze_position
     # Beta 137 (500#363): análise de posição também conta no teto
     # global (disputa o mesmo motor); sem vaga, 503 + Retry-After
@@ -7467,6 +7551,12 @@ def game_analysis(game_id):
     # transação de escrita do banco fica aberta durante o cálculo.
     # Beta 107 (300#59): espera com prazo — sem vaga em 50 s, 503 para
     # tentar de novo em vez de travar até o gunicorn matar a requisição.
+    # Volta do juiz 348 (J1): com a conexao unica, sair do contexto
+    # de leitura nao devolvia mais a conexao -- quem esperava a trava
+    # (ate 50 s) e quem calculava (ate ~30 s) segurava vaga do pool
+    # e transacao de leitura aberta. Devolve antes da espera; a
+    # reconferencia do cache e a gravacao dele abrem outra.
+    release_request_db()
     _lock_wait_started = time.monotonic()
     lock = _acquire_analysis_lock(game_id)
     _lock_waited = time.monotonic() - _lock_wait_started
@@ -7501,27 +7591,19 @@ def game_analysis(game_id):
             GAME_ENGINE_BUDGET_COST_ANALYSIS)
         if _budget_error:
             return _budget_error
-        from core.analysis import AnalysisCancelled, analyze_game
-        # Beta 225 (500#380): registra o evento de cancelamento ANTES
-        # de calcular; o /analysis/cancel só sinaliza, quem sai é o
-        # loop de analyze_game na próxima posição.
-        _cancel_event = threading.Event()
-        with _analysis_locks_guard:
-            _analysis_cancels[game_id] = _cancel_event
+        from core.analysis import analyze_game
+        # Volta do juiz 348 (J1): a reconferencia do cache dentro da
+        # trava reabriu a conexao da requisicao; devolve de novo
+        # antes do calculo, senao quem calcula segura a vaga os
+        # ~30 s. A gravacao do cache abaixo abre outra.
+        release_request_db()
+        # Beta 348 (QA-A3): sem cancelamento -- desde a 347 sair da
+        # revisao/navegador nao cancela o calculo (ele termina e
+        # grava o cache); a rota /analysis/cancel e o evento sairam.
         try:
-            try:
-                analysis = analyze_game(moves_uci, is_cancelled=_cancel_event.is_set)
-            except AnalysisCancelled:
-                # Beta 225 (500#380): cliente saiu da revisão — sem
-                # cache parcial (nada gravado abaixo) e sem erro
-                # genérico; 499 = cliente fechou o pedido.
-                return jsonify({"error": "Análise cancelada.", "error_code": "analysis_cancelled"}), 499
-            except Exception:
-                return jsonify({"error": "O Stockfish não conseguiu avaliar esta partida agora. Tente de novo."}), 503
-        finally:
-            with _analysis_locks_guard:
-                if _analysis_cancels.get(game_id) is _cancel_event:
-                    del _analysis_cancels[game_id]
+            analysis = analyze_game(moves_uci)
+        except Exception:
+            return jsonify({"error": "O Stockfish não conseguiu avaliar esta partida agora. Tente de novo."}), 503
         with get_db() as conn:
             # Beta 119: linha antiga com game_id em BLOB nao casa a PK do
             # upsert e o fetchone seguia pegando o payload velho (hash
@@ -7538,35 +7620,6 @@ def game_analysis(game_id):
         if semaphore_acquired:
             _analysis_semaphore.release()
         _release_analysis_lock(game_id, lock)
-
-
-# Beta 225 (500#380): cancelamento da análise em andamento. Só um dos
-# jogadores cancela (quem dispara o cálculo caro é um deles, Beta
-# 138); sem cálculo rodando, responde cancelled=False (idempotente:
-# sair da revisão duas vezes, ou fechar a aba e voltar, é normal).
-# O sinal é só o evento — quem libera trava/slot é o finally da rota
-# de análise quando analyze_game sai na próxima posição.
-@game_bp.route('/game/<game_id>/analysis/cancel', methods=['POST'])
-@rate_limit(max_requests=GAME_ANALYSIS_RATE_LIMIT, window_seconds=GAME_RATE_WINDOW_SECONDS)
-def game_analysis_cancel(game_id):
-    """Sinaliza o evento de cancelamento da análise em andamento desta partida. Acesso: logado e um dos jogadores da partida; sem cálculo rodando, cancelled=False (idempotente)."""
-    viewer = session.get('username')
-    if not viewer:
-        return jsonify({"error": "Entre na sua conta para cancelar análises."}), 401
-    with get_db() as conn:
-        game = conn.execute(
-            "SELECT white_user, black_user FROM games WHERE CAST(id AS TEXT) = ?", (game_id,)
-        ).fetchone()
-    if not game:
-        return jsonify({"error": "Partida não encontrada."}), 404
-    if viewer not in (_as_text(game['white_user']), _as_text(game['black_user'])):
-        return jsonify({"error": "Só os jogadores desta partida podem cancelar a análise."}), 403
-    with _analysis_locks_guard:
-        cancel_event = _analysis_cancels.get(game_id)
-    if cancel_event is not None:
-        cancel_event.set()
-        return jsonify({"success": True, "cancelled": True})
-    return jsonify({"success": True, "cancelled": False})
 
 
 CHAT_MAX_LENGTH = 200
@@ -8229,6 +8282,9 @@ def bot_move():
             GAME_ENGINE_BUDGET_COST_HINT)
         if _budget_error:
             return _budget_error
+        # Volta do juiz 348 (J1): devolve a conexao antes de pensar;
+        # a rechecagem TOCTOU e a marcacao assisted abrem outra.
+        release_request_db()
         try:
             # Beta 72: motor ocupado na dica é 503, não lance aleatório.
             move_uci, think_ms = _validated_bot_result(b, _bot_move_strict(b, bot_rating, min_think_seconds=0))

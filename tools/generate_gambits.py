@@ -4,6 +4,15 @@
 Cada gambito tem 10 variantes/subvariantes curadas. De cada variante saem
 5 exercícios (posições reais da linha, com o lance certo e a continuação),
 totalizando 50 exercícios por gambito e 500 no total.
+
+Beta 348: cada variante também publica a linha completa (``lesson``, UCIs)
+e ``teach_until`` (quantos plies ensinar antes dos exercícios: até a
+posição do 1º exercício do bloco; armadilhas/linhas que terminam em mate
+ensinam até o fim). A regeneração FUNDE com o arquivo já publicado:
+nomes/ideias/notas traduzidos que só existem no publicado (es/fr/ru/de/hi)
+são preservados, e id/FEN/moves de exercício nunca mudam em silêncio —
+se a linha nova geraria exercício diferente do publicado, o gerador
+para com erro em vez de quebrar progresso sincronizado/missões.
 """
 import json
 import os
@@ -573,9 +582,32 @@ def player_plies(ucis, side):
     return list(range(first, len(ucis), 2))
 
 
+def load_published():
+    """Dados já publicados (para fundir o i18n), ou {} se não houver arquivo."""
+    path = os.path.join(BASE_DIR, "static", "capybara-gambits.js")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            raw = handle.read().strip()
+        data = json.loads(raw.removeprefix("window.CAPYBARA_GAMBITS = ").removesuffix(";"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(data, list):
+        return {}
+    return {g["id"]: g for g in data if isinstance(g, dict) and g.get("id")}
+
+
+def merge_text(generated, published):
+    """Traduções publicadas sobrevivem; o gerador manda nos idiomas que tem."""
+    merged = dict(published or {})
+    merged.update(generated or {})
+    return merged
+
+
 def build():
+    published = load_published()
     result = []
     for gambit in GAMBITS:
+        old = published.get(gambit["id"], {})
         side = gambit["side"]
         lesson_ucis = parse_line(gambit["lesson"])
         lesson_player = player_plies(lesson_ucis, side)
@@ -607,20 +639,55 @@ def build():
                 used_fens.add(fens[ply])
             if len(chosen) != 5: raise RuntimeError((gambit["id"], name, len(chosen)))
             chosen.sort()
+            old_variants = old.get("variants") or []
+            old_variant = old_variants[variant_index] if variant_index < len(old_variants) else {}
+            old_exercises = old.get("exercises") or []
             for ply in chosen:
                 moves = ucis[ply:ply + 3]
-                exercises.append({
+                exercise = {
                     "id": f"gambit:{gambit['id']}:{len(exercises) + 1:02d}",
                     "variant": name,
                     "idea": {"pt": idea_pt, "en": idea_en},
                     "fen": fens[ply],
                     "moves": moves,
-                })
-            variants_out.append({
+                }
+                # Beta 348: exercício publicado é contrato (sync/missões).
+                # Se a linha mudou a ponto de trocar id/FEN/moves/variante,
+                # parar em vez de publicar por cima do progresso de ninguém.
+                index = len(exercises)
+                if index < len(old_exercises):
+                    old_exercise = old_exercises[index]
+                    for field in ("id", "variant", "fen", "moves"):
+                        if exercise[field] != old_exercise.get(field):
+                            raise RuntimeError((
+                                gambit["id"], name, exercise["id"],
+                                f"exercício publicado mudaria ({field}); "
+                                "não regenerar por cima do progresso"))
+                    exercise["idea"] = merge_text(exercise["idea"], old_exercise.get("idea"))
+                exercises.append(exercise)
+            # Beta 348: publicar a linha de ensino da variante. Ensina até
+            # a posição do 1º exercício (teach_until = ply dele, exclusivo:
+            # o tabuleiro da lição termina onde o exercício começa).
+            # Armadilha / linha que termina em mate ensina até o fim —
+            # o mate é o prêmio (inclusive o Siberiano, mate CONTRA o
+            # aluno: é o aviso que a lição existe para dar).
+            trap = board.is_checkmate() or "armadilha" in name.lower()
+            variant_out = {
                 "name": name,
-                "idea": {"pt": idea_pt, "en": idea_en},
+                "idea": merge_text({"pt": idea_pt, "en": idea_en}, old_variant.get("idea")),
                 "first_exercise": variant_index * 5,
-            })
+                "lesson": ucis,
+                "teach_until": len(ucis) if trap else chosen[0],
+            }
+            if trap:
+                variant_out["trap"] = True
+            if old_variant.get("names"):
+                # Nome traduzido da variante só existe no publicado.
+                variant_out["names"] = merge_text({"pt": name}, old_variant["names"])
+                variant_out["names"]["pt"] = name
+            if old_variant.get("notes"):
+                variant_out["notes"] = old_variant["notes"]
+            variants_out.append(variant_out)
 
         if len(exercises) != 50: raise RuntimeError((gambit["id"], len(exercises)))
         if len({e["fen"] for e in exercises}) != 50: raise RuntimeError(gambit["id"])
@@ -629,10 +696,11 @@ def build():
             "side": side,
             "eco": gambit["eco"],
             "icon": gambit["icon"],
-            "names": gambit["names"],
-            "idea": {**gambit["idea"], **IDEA_I18N.get(gambit["id"], {})},
+            "names": merge_text(gambit["names"], old.get("names")),
+            "idea": merge_text({**gambit["idea"], **IDEA_I18N.get(gambit["id"], {})},
+                               old.get("idea")),
             "lesson": lesson_ucis,
-            "notes": gambit["notes"],
+            "notes": merge_text(gambit["notes"], old.get("notes")),
             "variants": variants_out,
             "exercises": exercises,
         })
@@ -649,7 +717,9 @@ def main():
         handle.write(";\n")
     os.replace(tmp, output)
     total = sum(len(g["exercises"]) for g in gambits)
-    print(f"{len(gambits)} gambitos, {total} exercícios -> {output}")
+    variants = sum(len(g["variants"]) for g in gambits)
+    print(f"{len(gambits)} gambitos, {variants} variantes com lição, "
+          f"{total} exercícios -> {output}")
 
 
 if __name__ == "__main__":

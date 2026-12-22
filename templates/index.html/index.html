@@ -29,11 +29,11 @@
     <meta name="description" content="Jogue xadrez no Capybara Chess Beta: tabuleiro fluido no celular, pré-lances por toque e sessão salva.">
     <link rel="manifest" href="/static/manifest.webmanifest">
     <!-- Beta 136 (500#58): sem preconnect p/ CDNs (privacidade/conexoes). -->
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta347">
-    <script src="/static/capybara-beta.js?v=beta347"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta348">
+    <script src="/static/capybara-beta.js?v=beta348"></script>
     <!-- Beta 134 (500#472): puzzles/gambitos/estudos carregam sob
          demanda na primeira abertura de Estudos (loader abaixo). -->
-    <link rel="icon" href="/static/capybara-icon-small.svg?v=beta347" type="image/svg+xml">  <!-- Ciclo 6: versao pequena legivel a 16/32px -->
+    <link rel="icon" href="/static/capybara-icon-small.svg?v=beta348" type="image/svg+xml">  <!-- Ciclo 6: versao pequena legivel a 16/32px -->
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <!-- Beta 293 (item 5): Tailwind estatico no fim do head -->
     <!-- Beta 288 (500#56): revisao EOL das libs de CDN (ver SEGURANCA.md,
@@ -347,13 +347,13 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta347">  <!-- Ciclo 12: molduras classicas/capas refeitas -->
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta348">  <!-- Ciclo 12: molduras classicas/capas refeitas -->
     <!-- Beta 230: estilos do Modo Kids e do ABC do Xadrez -->
-    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta347">
+    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta348">
     <!-- Beta 293 (item 5): CSS estatico gerado pelo CLI do Tailwind v3;
          fica no fim do head, mesma posicao do CSS que o CDN injetava,
          sem compilar no aparelho nem observar o DOM na partida. -->
-    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta347">
+    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta348">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><span>Carregando Capybara Chess…</span><button type="button" class="btn btn-secondary" onclick="location.reload()">Recarregar</button></div>
@@ -418,7 +418,7 @@
             <option value="pt">Português</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="hi">हिन्दी</option><option value="zh">中文（简体）</option><option value="uk">Українська</option><option value="tr">Türkçe</option><option value="ar">العربية</option>
         </select>
         <div class="relative"><button id="auth-language-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="auth-language-menu" onclick="toggleLanguageMenu('auth')" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-sm text-left"><span class="picker-label">Português</span><span class="picker-chevron" aria-hidden="true">▾</span></button><div id="auth-language-menu" class="hidden absolute z-20 mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg overflow-hidden" role="listbox"><button role="option" aria-selected="true" onclick="setLanguage('pt')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Português</button><button role="option" aria-selected="false" onclick="setLanguage('en')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">English</button><button role="option" aria-selected="false" onclick="setLanguage('es')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Español</button><button role="option" aria-selected="false" onclick="setLanguage('fr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Français</button><button role="option" aria-selected="false" onclick="setLanguage('ru')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Русский</button><button role="option" aria-selected="false" onclick="setLanguage('de')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Deutsch</button><button role="option" aria-selected="false" onclick="setLanguage('hi')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">हिन्दी</button><button role="option" aria-selected="false" onclick="setLanguage('zh')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">中文（简体）</button><button role="option" aria-selected="false" onclick="setLanguage('uk')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Українська</button><button role="option" aria-selected="false" onclick="setLanguage('tr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Türkçe</button><button role="option" aria-selected="false" onclick="setLanguage('ar')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">العربية</button></div></div>
-        <img class="auth-mascot" src="/static/avatars/capivara_king.svg?v=beta347" alt="" aria-hidden="true">
+        <img class="auth-mascot" src="/static/avatars/capivara_king.svg?v=beta348" alt="" aria-hidden="true">
         <h2 class="text-2xl font-bold text-center text-amber-400">Capybara Chess <span class="align-middle text-xs font-extrabold uppercase tracking-wider text-emerald-300">Beta</span></h2>
         <!-- Beta 157 (500#499): notas/rodapes fora da partida sobem de 11px p/ 12px (text-xs); bloco quebra linha, sem estourar. -->
         <p id="auth-note" class="text-xs text-slate-400 text-center">O nick é grátis uma única vez. Contas inativas por mais de 1 mês são deletadas conforme os termos.</p>
@@ -473,7 +473,7 @@
                     <span id="lbl-coins">100</span>
                 </div>
                 <div class="flex items-center gap-1 bg-slate-900 px-3 py-1.5 rounded-lg border border-violet-700 font-bold text-amber-200" title="Pentacoin">
-                    <img src="/static/pentacoin.svg?v=beta347" alt="Pentacoin" class="h-5 w-5">
+                    <img src="/static/pentacoin.svg?v=beta348" alt="Pentacoin" class="h-5 w-5">
                     <span id="lbl-pentacoins">0</span>
                 </div>
                 <select id="language-select" onchange="setLanguage(this.value)" class="hidden">
@@ -832,7 +832,7 @@
                                     <button onclick="createClubChallengePrompt()" class="min-h-[44px] btn btn-primary px-2.5 py-1 rounded-lg text-white">+ Criar Desafio</button>
                                 </div>
                                 <div id="club-challenges-list" class="max-h-32 overflow-y-auto flex flex-col gap-1.5 text-xs">
-                                    <span class="beta-empty beta-empty--inline"><img src="/static/empty/empty_tabuleiro.svg?v=beta347" alt="" loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>
+                                    <span class="beta-empty beta-empty--inline"><img src="/static/empty/empty_tabuleiro.svg?v=beta348" alt="" loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>
                                 </div>
                             </div>
                             <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800 flex flex-col gap-2 flex-1">
@@ -961,7 +961,7 @@
                         <span id="gambit-progress" class="text-xs font-bold text-emerald-300"></span>
                     </div>
                     <div id="gambit-guide" class="gambit-guide">
-                        <img id="gambit-guide-capy" src="/static/camargo-bust.svg?v=beta347" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
+                        <img id="gambit-guide-capy" src="/static/camargo-bust.svg?v=beta348" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
                         <p id="gambit-guide-text-wrap"><strong class="capybara-guide-name">Camargo</strong><span id="gambit-guide-text"></span></p>
                     </div>
                     <p id="gambit-prompt" class="text-sm text-slate-200 mt-2"></p>
@@ -970,16 +970,19 @@
                         <svg id="gambit-arrow" class="hidden" viewBox="0 0 800 800" aria-hidden="true"></svg>
                     </div>
                     <p id="gambit-status" class="min-h-6 text-center text-sm font-bold text-emerald-300" role="status" aria-live="polite"></p>
-                    <div id="gambit-variants" class="gambit-variants"></div>
-                    <div class="grid grid-cols-3 gap-2 mt-2">
-                        <button id="gambit-back-button" type="button" class="min-h-[48px] rounded-lg px-2 btn btn-secondary">← Gambitos</button>
+                    <!-- Beta 348: controles logo abaixo do tabuleiro (sem rolar
+                         para avançar o lance); cards das linhas vêm depois. -->
+                    <div class="gambit-controls grid grid-cols-3 gap-2 mt-2">
                         <button id="gambit-prev-button" type="button" class="min-h-[48px] rounded-lg px-2 btn btn-secondary">Anterior</button>
-                        <button id="gambit-next-button" type="button" class="min-h-[48px] rounded-lg px-2 btn btn-primary">Próximo</button>
+                        <span id="gambit-step" class="gambit-step" role="status"></span>
+                        <button id="gambit-next-button" type="button" class="min-h-[48px] rounded-lg px-2 btn btn-primary">Próximo lance</button>
                     </div>
-                    <div class="grid grid-cols-2 gap-2 mt-2">
-                        <button id="gambit-repeat-button" type="button" class="min-h-[48px] rounded-lg px-2 btn btn-secondary">Repetir agora</button>
-                        <button id="gambit-exercises-button" type="button" class="min-h-[48px] rounded-lg px-2 btn btn-secondary">Exercícios</button>
+                    <div class="grid grid-cols-3 gap-2 mt-2">
+                        <button id="gambit-back-button" type="button" class="min-h-[48px] rounded-lg px-2 btn btn-secondary">Gambitos</button>
+                        <button id="gambit-repeat-button" type="button" class="min-h-[48px] rounded-lg px-2 btn btn-secondary">Pular para repetir</button>
+                        <button id="gambit-exercises-button" type="button" class="min-h-[48px] rounded-lg px-2 btn btn-secondary">Pular para os exercícios</button>
                     </div>
+                    <div id="gambit-variants" class="gambit-variants"></div>
                 </div>
                 <div id="study-puzzle-view" class="hidden">
                     <div class="flex items-center justify-between gap-2">
@@ -1136,7 +1139,7 @@
             </svg>
         </div>
         <section id="guide-panel" role="dialog" aria-label="Camargo, seu guia">
-            <div class="guide-panel-head"><span class="guide-identity"><img src="/static/camargo-bust.svg?v=beta347" alt="" aria-hidden="true"><strong id="guide-identity-name">Camargo · seu guia</strong></span><span id="guide-badge" aria-hidden="true"></span><span id="guide-step"></span></div>
+            <div class="guide-panel-head"><span class="guide-identity"><img src="/static/camargo-bust.svg?v=beta348" alt="" aria-hidden="true"><strong id="guide-identity-name">Camargo · seu guia</strong></span><span id="guide-badge" aria-hidden="true"></span><span id="guide-step"></span></div>
             <div class="guide-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span id="guide-progress-fill"></span></div>
             <h2 id="guide-title"></h2>
             <p id="guide-text"></p>
@@ -1243,7 +1246,11 @@
                     </div>
                     <span id="replay-eval-bottom" class="max-w-full truncate text-xs leading-none font-bold text-slate-100"></span>
                 </div>
-                <div class="relative min-w-0 flex-1" style="aspect-ratio:1/1;flex:1 1 auto;min-width:0" id="replay-board-wrap"><div id="replay-board" role="img" aria-label="Tabuleiro da revisão" class="w-full" style="width:100%;height:100%"></div><svg id="replay-best-arrow" class="hidden" style="position:absolute;inset:0;width:100%;height:100%;z-index:var(--z-replay-arrow);pointer-events:none" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle id="replay-arrow-tail" r="13" fill="rgba(34,197,94,.85)"/><line id="replay-arrow-line" stroke="rgba(34,197,94,.85)" stroke-width="24"/><polygon id="replay-arrow-head" fill="rgba(34,197,94,.9)"/></svg><div id="replay-move-badge" class="hidden" style="position:absolute;z-index:var(--z-replay-badge);width:22px;height:22px;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))" aria-hidden="true"></div></div>
+                <div class="flex min-w-0 flex-1 flex-col gap-1">
+                <div id="captured-replay-top" class="captured-strip replay-captured" role="img" aria-label=""></div>
+                <div class="relative min-w-0" style="aspect-ratio:1/1;min-width:0" id="replay-board-wrap"><div id="replay-board" role="img" aria-label="Tabuleiro da revisão" class="w-full" style="width:100%;height:100%"></div><svg id="replay-best-arrow" class="hidden" style="position:absolute;inset:0;width:100%;height:100%;z-index:var(--z-replay-arrow);pointer-events:none" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle id="replay-arrow-tail" r="13" fill="rgba(34,197,94,.85)"/><line id="replay-arrow-line" stroke="rgba(34,197,94,.85)" stroke-width="24"/><polygon id="replay-arrow-head" fill="rgba(34,197,94,.9)"/></svg><div id="replay-move-badge" class="hidden" style="position:absolute;z-index:var(--z-replay-badge);width:22px;height:22px;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,.55))" aria-hidden="true"></div></div>
+                <div id="captured-replay-bottom" class="captured-strip replay-captured" role="img" aria-label=""></div>
+                </div>
             </div>
             <div id="replay-nav" class="grid grid-cols-5 gap-2">
                 <button onclick="replayGo(0)" aria-label="Início" class="min-h-[52px] rounded-lg bg-slate-700 text-base font-bold hover:bg-slate-600"><svg class="w-5 h-5 inline-block" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
@@ -1653,7 +1660,7 @@
         <div id="shop-panel" class="hidden flex flex-col gap-3 md:col-span-2">
             <div class="flex items-center justify-between border-b border-slate-700 pb-2">
                 <h4 class="font-bold text-sm text-amber-400">Loja de Cosméticos</h4>
-                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-amber-200 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta347" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
+                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-amber-200 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta348" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
             </div>
 
             <!-- Preview Visual Interativo de Item -->
@@ -1711,22 +1718,19 @@
         <!-- COLUNA PRINCIPAL: TABULEIRO E RELÓGIOS -->
         <div class="flex flex-col gap-2 w-full max-w-[min(96vw,560px)] shrink-0">
             <!-- Barra Superior: Oponente -->
-            <div id="match-opp-bar" class="flex justify-between items-center bg-slate-800/90 px-3.5 py-2 rounded-xl border border-slate-700 shadow-md">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <button type="button" id="match-opp-avatar-wrap" class="w-11 h-11 rounded-full bg-slate-700 flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden border-2 border-slate-600">
-                        <span id="match-opp-letter">O</span>
-                        <img id="match-opp-img" class="profile-photo hidden" alt="Oponente">
-                    </button>
-                    <div class="flex flex-col min-w-0">
-                        <div class="flex items-center gap-1.5">
-                            <img id="match-opp-flag" class="hidden h-3.5 w-5 shrink-0 rounded-sm object-cover shadow" alt="">
-                            <span id="match-opponent-name" data-no-translate class="font-bold text-sm text-amber-300 truncate max-w-[170px] sm:max-w-[240px]">Oponente</span>
-                            <span id="match-opp-seal" class="shrink-0 max-w-10 truncate text-xs leading-tight px-1.5 rounded bg-red-600 font-bold text-white hidden">C</span>
-                        </div>
-                        <span id="match-opp-rating" class="text-xs text-slate-400">1200</span>
-                    </div>
+            <div id="match-opp-bar" class="match-bar bg-slate-800/90 px-3.5 py-2 rounded-xl border border-slate-700 shadow-md">
+                <button type="button" id="match-opp-avatar-wrap" class="w-11 h-11 rounded-full bg-slate-700 flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden border-2 border-slate-600">
+                    <span id="match-opp-letter">O</span>
+                    <img id="match-opp-img" class="profile-photo hidden" alt="Oponente">
+                </button>
+                <div class="match-name-row">
+                    <img id="match-opp-flag" class="hidden h-3.5 w-5 shrink-0 rounded-sm object-cover shadow" alt="">
+                    <span id="match-opponent-name" data-no-translate class="font-bold text-sm text-amber-300 truncate max-w-[170px] sm:max-w-[240px]">Oponente</span>
+                    <span id="match-opp-seal" class="shrink-0 max-w-10 truncate text-xs leading-tight px-1.5 rounded bg-red-600 font-bold text-white hidden">C</span>
+                    <span id="match-opp-rating" class="match-rating text-xs text-slate-400">1200</span>
                 </div>
                 <div id="clock-opponent" role="timer" aria-label="Relógio do adversário" class="clock-display"><span>03:00</span><span class="clock-ms">.00</span></div>
+                <div id="captured-opponent" class="captured-strip" role="img" aria-label=""></div>
             </div>
 
             <div id="bot-speech" class="hidden min-h-[38px] items-center rounded-xl border border-amber-400/40 bg-amber-950/70 px-3 py-2 text-sm text-amber-100 shadow" role="status" aria-live="polite"></div>
@@ -1746,22 +1750,19 @@
             </div>
 
             <!-- Barra Inferior: Jogador -->
-            <div id="match-player-bar" class="flex justify-between items-center bg-slate-800/90 px-3.5 py-2 rounded-xl border border-slate-700 shadow-md">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <button type="button" id="match-player-avatar-wrap" class="w-11 h-11 rounded-full bg-amber-600 flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden border-2 border-slate-600">
-                        <span id="match-player-letter">V</span>
-                        <img id="match-player-img" class="profile-photo hidden" alt="Jogador">
-                    </button>
-                    <div class="flex flex-col min-w-0">
-                        <div class="flex items-center gap-1.5">
-                            <img id="match-player-flag" class="hidden h-3.5 w-5 shrink-0 rounded-sm object-cover shadow" alt="">
-                            <span id="match-player-name" data-no-translate class="font-bold text-sm text-slate-100 truncate max-w-[170px] sm:max-w-[240px]">Você</span>
-                            <span id="match-player-seal" class="shrink-0 max-w-10 truncate text-xs leading-tight px-1.5 rounded bg-red-600 font-bold text-white hidden">C</span>
-                        </div>
-                        <span id="match-player-rating" class="text-xs text-slate-400">1200</span>
-                    </div>
+            <div id="match-player-bar" class="match-bar bg-slate-800/90 px-3.5 py-2 rounded-xl border border-slate-700 shadow-md">
+                <button type="button" id="match-player-avatar-wrap" class="w-11 h-11 rounded-full bg-amber-600 flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden border-2 border-slate-600">
+                    <span id="match-player-letter">V</span>
+                    <img id="match-player-img" class="profile-photo hidden" alt="Jogador">
+                </button>
+                <div class="match-name-row">
+                    <img id="match-player-flag" class="hidden h-3.5 w-5 shrink-0 rounded-sm object-cover shadow" alt="">
+                    <span id="match-player-name" data-no-translate class="font-bold text-sm text-slate-100 truncate max-w-[170px] sm:max-w-[240px]">Você</span>
+                    <span id="match-player-seal" class="shrink-0 max-w-10 truncate text-xs leading-tight px-1.5 rounded bg-red-600 font-bold text-white hidden">C</span>
+                    <span id="match-player-rating" class="match-rating text-xs text-slate-400">1200</span>
                 </div>
                 <div id="clock-player" role="timer" aria-label="Seu relógio" class="clock-display active-turn"><span>03:00</span><span class="clock-ms">.00</span></div>
+                <div id="captured-player" class="captured-strip" role="img" aria-label=""></div>
             </div>
 
             <div id="illegal-warning" class="text-amber-400 text-xs font-bold text-center h-4 transition-all" role="status" aria-live="polite"></div>
@@ -1773,7 +1774,6 @@
             </div>
             <section id="beta-immersion" aria-label="Recursos da partida">
                 <div id="beta-opening" class="flex items-center gap-1.5"><img src="/static/pieces/wP.svg" alt="" aria-hidden="true" class="h-4 w-4"><span>Posição inicial</span></div>
-                <div id="beta-material"></div>
             </section>
         </div>
 
@@ -2014,9 +2014,9 @@
             try { saved = localStorage.getItem('capybara-language'); } catch (e) { saved = null; }
             var active = (saved || navigator.language || 'pt').slice(0, 2).toLowerCase();
             if (langs.indexOf(active) < 0) active = 'pt';
-            document.write('<script src="/static/i18n/en.js?v=beta347"><\/script>');
+            document.write('<script src="/static/i18n/en.js?v=beta348"><\/script>');
             if (active !== 'en' && active !== 'pt') {
-                document.write('<script src="/static/i18n/' + active + '.js?v=beta347"><\/script>');
+                document.write('<script src="/static/i18n/' + active + '.js?v=beta348"><\/script>');
             }
         })();
     </script>
@@ -2130,7 +2130,16 @@ let clockExpiredShown = false;
                 history: currentGameHistory || [],
                 playerColorChoice: playerColorChoice,
                 playerTime: playerTime,
-                matchActive: matchActive
+                matchActive: matchActive,
+                // Beta 348 (material): orientacao (espectador =
+                // brancas embaixo), resolvedor de skin do tabuleiro,
+                // assinatura de skin e nomes das pecas p/ as faixas
+                // de capturadas do capybara-beta.js.
+                spectatorMode: isSpectatorMode(),
+                bottomColor: playerColorChoice,
+                pieceSrc: matchPieceSrc,
+                skinSignature: currentSkinSignature(),
+                pieceNames: currentPieceNames()
             };
         };
         // Ciclo 7 (multi-aba): sessao trocada em outra aba marca esta
@@ -2543,7 +2552,7 @@ let clockExpiredShown = false;
         function safeColorHex(value) { return /^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value) : '#64748b'; } // Beta 132 (500#429)
         function skinPieceUrl(skinId, piece) {
             const folder = pieceSkinFolder(skinId);
-            const safePiece = /^[wb][KQRBNP]$/.test(String(piece || '')) ? piece : 'wP'; return folder ? `${skinAssetBase}${folder}/${safePiece}.svg?v=beta347` : `${pieceAssetBase}${safePiece}.svg`; // Beta 132 (500#428); Ciclo 8: skin meme refeita + junina, cache novo
+            const safePiece = /^[wb][KQRBNP]$/.test(String(piece || '')) ? piece : 'wP'; return folder ? `${skinAssetBase}${folder}/${safePiece}.svg?v=beta348` : `${pieceAssetBase}${safePiece}.svg`; // Beta 132 (500#428); Ciclo 8: skin meme refeita + junina, cache novo
         }
         function pieceSrc(piece) { return skinPieceUrl(userData.active_piece_skin, piece); }
         // Ciclo 2: cada cor com a skin do dono (online, padrao ligado).
@@ -2557,11 +2566,22 @@ let clockExpiredShown = false;
             }
             return skinPieceUrl(piece[0] === 'w' ? matchSkins.white : matchSkins.black, piece);
         }
+        function isSpectatorMode() {
+            try { return !!spectatorMode; } catch (error) { return false; }
+        }
+        function currentSkinSignature() {
+            try {
+                return `${matchSkinsSignature}|${userData.active_piece_skin || ''}|${userData.show_opponent_piece_skin !== false}`;
+            } catch (error) { return ''; }
+        }
         function refreshMatchPieceSkins() {
             document.querySelectorAll('#board-piece-layer .board-piece').forEach(el => {
                 const code = el.dataset.piece;
                 if (!code) return;
-                const src = matchPieceSrc(code);
+                // Beta 348: dataset.piece guarda so a letra ('q'/'P');
+                // sem pieceCode o resolvedor caia no reserva wP e o
+                // tabuleiro inteiro virava peao branco na troca de skin.
+                const src = matchPieceSrc(pieceCode(code));
                 if (el.getAttribute('src') !== src) el.src = src;
             });
         }
@@ -2580,6 +2600,7 @@ let clockExpiredShown = false;
                 ['wK','wQ','wR','wB','wN','wP','bK','bQ','bR','bB','bN','bP']
                     .forEach(code => { const img = new Image(); img.src = matchPieceSrc(code); });
                 refreshMatchPieceSkins();
+                if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
             }
         }
         function toggleOpponentPieceSkin(checked) {
@@ -2588,6 +2609,7 @@ let clockExpiredShown = false;
             try { localStorage.removeItem('capybara-opponent-skin'); } catch (error) {}
             postProfileSettings({ show_opponent_piece_skin: userData.show_opponent_piece_skin });
             refreshMatchPieceSkins();
+            if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
         }
         const rarityClasses = {
             'Comum': 'bg-slate-700 text-slate-200', 'Rara': 'bg-sky-900 text-sky-200', 'Épica': 'bg-fuchsia-900 text-fuchsia-200',
@@ -2666,11 +2688,11 @@ let clockExpiredShown = false;
 
         function shopItemImageUrl(itemId) {
             itemId = String(itemId || '');  // id corrompido não quebra o startsWith
-            if (itemId.startsWith('frame_')) return `${avatarAssetBase}capivara_king.svg?v=beta347`;  // Ciclo 7: focinho novo
+            if (itemId.startsWith('frame_')) return `${avatarAssetBase}capivara_king.svg?v=beta348`;  // Ciclo 7: focinho novo
             if (itemId.startsWith('skin_')) return skinPieceUrl(itemId, 'wN');
             const assetPath = bannerArtFiles[itemId] || 'pieces/wQ.svg';
             if (assetPath.startsWith('banners/')) {
-                return `${bannerAssetBase}${assetPath.slice('banners/'.length)}?v=beta347`;  // Ciclo 15: capas refeitas
+                return `${bannerAssetBase}${assetPath.slice('banners/'.length)}?v=beta348`;  // Ciclo 15: capas refeitas
             }
             return assetPath.startsWith('avatars/')
                 ? `${avatarAssetBase}${assetPath.slice('avatars/'.length)}`
@@ -2760,7 +2782,9 @@ let clockExpiredShown = false;
             if (openProfile) {
                 const btn = document.createElement('button');
                 btn.type = 'button';
-                btn.className = 'min-h-[44px] max-w-full truncate text-left underline decoration-dotted hover:text-amber-200';
+                // Beta 348: sem min-h de 44px -- a barra virou grade
+                // de 2 linhas e o avatar (44px) segue sendo o alvo.
+                btn.className = 'max-w-full truncate text-left underline decoration-dotted hover:text-amber-200';
                 btn.textContent = label;
                 btn.title = label;
                 btn.setAttribute('aria-label', translateFeaturePhrase('Abrir perfil de {name}', {name: label}));
@@ -2959,7 +2983,7 @@ let clockExpiredShown = false;
             if (!_i18nLoading[lang]) {
                 _i18nLoading[lang] = new Promise(resolve => {
                     const script = document.createElement('script');
-                    script.src = '/static/i18n/' + lang + '.js?v=beta347';
+                    script.src = '/static/i18n/' + lang + '.js?v=beta348';
                     script.onload = () => { applyI18nData(); resolve(true); };
                     // Offline sem o arquivo: mantem o idioma atual/reserva.
                     script.onerror = () => { delete _i18nLoading[lang]; resolve(false); };
@@ -4694,17 +4718,30 @@ let clockExpiredShown = false;
         function loadStudiesScripts() {
             if (window.CapybaraStudies) return Promise.resolve();
             if (studiesLoadPromise) return studiesLoadPromise;
-            const loadOne = src => new Promise((resolve, reject) => {
-                const script = document.createElement('script');
-                script.src = src;
-                script.onload = resolve;
-                script.onerror = () => { script.remove(); reject(new Error(src)); };
-                document.head.appendChild(script);
-            });
-            studiesLoadPromise = loadOne('/static/capybara-puzzles.js?v=beta347')
-                .then(() => loadOne('/static/capybara-gambits.js?v=beta347'))
-                .then(() => loadOne('/static/capybara-studies.js?v=beta347'))  // Ciclo 9: re-fatia do teto desconta fast
-                .then(() => { if (!window.CapybaraStudies) throw new Error('studies'); })
+            // Beta 348 (latencia): os 3 arquivos baixam em paralelo
+            // (antes 3 RTTs em serie) e executam na ordem de sempre
+            // (dados antes do modulo). Se algum download falha, nada
+            // executa e a proxima abertura tenta de novo, igual ao
+            // caminho sequencial -- sem modulo meio-carregado.
+            const sources = [
+                '/static/capybara-puzzles.js?v=beta348',
+                '/static/capybara-gambits.js?v=beta348',
+                '/static/capybara-studies.js?v=beta348',  // Ciclo 9: re-fatia do teto desconta fast
+            ];
+            studiesLoadPromise = Promise.all(sources.map(src =>
+                fetch(src).then(response => {
+                    if (!response.ok) throw new Error(src);
+                    return response.text();
+                })))
+                .then(codes => {
+                    codes.forEach((code, index) => {
+                        const script = document.createElement('script');
+                        script.textContent = code + '\n//# sourceURL=' + sources[index];
+                        document.head.appendChild(script);
+                        script.remove();
+                    });
+                    if (!window.CapybaraStudies) throw new Error('studies');
+                })
                 .catch(error => { studiesLoadPromise = null; throw error; });
             return studiesLoadPromise;
         }
@@ -4794,7 +4831,7 @@ let clockExpiredShown = false;
             if (window.CapybaraKids) { try { window.CapybaraKids.open(); } catch (e) { learningAreaState('kids-root', 'kids'); learningAreaError('kids-root'); } return; }
             learningAreaState('kids-root', 'kids');
             if (!kidsLoadPromise) {
-                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta347')
+                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta348')
                     .then(() => { if (!window.CapybaraKids) throw new Error('kids'); })
                     .catch(error => { kidsLoadPromise = null; throw error; });
             }
@@ -4811,7 +4848,7 @@ let clockExpiredShown = false;
             if (window.CapybaraAbc) { try { window.CapybaraAbc.open(); } catch (e) { learningAreaState('abc-root', 'abc'); learningAreaError('abc-root'); } return; }
             learningAreaState('abc-root', 'abc');
             if (!abcLoadPromise) {
-                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta347')
+                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta348')
                     .then(() => { if (!window.CapybaraAbc) throw new Error('abc'); })
                     .catch(error => { abcLoadPromise = null; throw error; });
             }
@@ -5473,14 +5510,14 @@ let clockExpiredShown = false;
         // Ciclo 2: adesivos SVG do chat (stickers_penta ativo). Token
         // reservado montado pelo servidor; src sempre do mapa fechado.
         const STICKERS = {
-            capivara: ['/static/stickers/capivara.svg?v=beta347', 'Olá!'],
-            camargo: ['/static/stickers/camargo.svg?v=beta347', 'Pensando…'],
-            cavalo: ['/static/stickers/cavalo.svg?v=beta347', 'Boa jogada!'],
-            dama: ['/static/stickers/dama.svg?v=beta347', 'Xeque-mate!'],
-            rei: ['/static/stickers/rei.svg?v=beta347', 'GG'],  // Ciclo 9: adesivo refeito
-            peao: ['/static/stickers/peao.svg?v=beta347', 'Ops!'],
-            torre: ['/static/stickers/torre.svg?v=beta347', 'Defendi!'],
-            penta: ['/static/stickers/penta.svg?v=beta347', 'Premium']
+            capivara: ['/static/stickers/capivara.svg?v=beta348', 'Olá!'],
+            camargo: ['/static/stickers/camargo.svg?v=beta348', 'Pensando…'],
+            cavalo: ['/static/stickers/cavalo.svg?v=beta348', 'Boa jogada!'],
+            dama: ['/static/stickers/dama.svg?v=beta348', 'Xeque-mate!'],
+            rei: ['/static/stickers/rei.svg?v=beta348', 'GG'],  // Ciclo 9: adesivo refeito
+            peao: ['/static/stickers/peao.svg?v=beta348', 'Ops!'],
+            torre: ['/static/stickers/torre.svg?v=beta348', 'Defendi!'],
+            penta: ['/static/stickers/penta.svg?v=beta348', 'Premium']
         };
         function stickerIdOf(content) {
             const match = /^\[sticker:([a-z0-9_]{1,32})\]$/.exec(String(content ?? '').trim());
@@ -5984,7 +6021,7 @@ let clockExpiredShown = false;
                 results.innerHTML = users.length ? users.map(user => {
                         const isSelfSearch = user.username === userData.username;
                         return `<div${bannerRowStyle(user.active_banner)} class="bg-slate-900 border border-slate-700 rounded-lg p-2 flex flex-wrap items-center justify-between gap-2"><button onclick="openPlayerProfile('${inlineArg(user.username)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: playerDisplayName(user)}))}" class="min-h-[44px] min-w-0 flex-1 truncate text-left text-xs"><span class="text-sky-300">${escapeHtml(user.formatted_id)}</span> ${escapeHtml(playerDisplayName(user))} <small class="text-slate-300">${safeNum(user.rating)} Elo</small></button><span class="text-xs shrink-0 ${user.online ? 'text-emerald-300' : 'text-slate-400'}">${user.online ? localizeStaticPhrase('Online') : localizeStaticPhrase('Offline')}  <!-- Beta 87 (E7) --></span>${isSelfSearch ? `<span class="text-xs px-1 rounded bg-amber-600/60 text-amber-200 font-bold shrink-0">${escapeHtml(localizeStaticPhrase('Você'))}</span>` : `<button onclick="sendFriendRequest('${inlineArg(user.username)}')" class="text-xs text-amber-300 hover:text-amber-100">${localizeStaticPhrase('Adicionar')}</button>  <!-- Beta 100 -->`}</div>`;
-                    }).join('') : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta347', 'Nenhum usuário encontrado.', '', '', true);
+                    }).join('') : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta348', 'Nenhum usuário encontrado.', '', '', true);
                 })
                 .catch(() => {  // Beta 121: sem catch, falha de rede era rejeição muda
                     if (seq !== userSearchSeq) return;
@@ -6178,7 +6215,7 @@ let clockExpiredShown = false;
                     const markup = adminGiftMarkup + directMarkup + clubMarkup + clubChallengeMarkup + friendMarkup + rematchMarkup + giftMarkup + updateMarkup;
                     // Beta 44: só troca o conteúdo se ele mudou (antes os botões eram
                     // recriados sob o dedo a cada consulta, a cada 60 s).
-                    const newMarkup = markup || emptyStateHtml('/static/empty/empty_dormindo.svg?v=beta347', 'Nenhuma notificação nova.', '', '', true);  // Beta 85: traduzido
+                    const newMarkup = markup || emptyStateHtml('/static/empty/empty_dormindo.svg?v=beta348', 'Nenhuma notificação nova.', '', '', true);  // Beta 85: traduzido
                     if (list.dataset.markup !== newMarkup) { list.dataset.markup = newMarkup; list.innerHTML = newMarkup; }
                     for (const update of updates) {
                         const alreadyLaunched = update.game_id && (
@@ -6268,7 +6305,7 @@ let clockExpiredShown = false;
                 const selected = giftSelectedItem === id
                     && giftSelectedCurrency === currency;
                 const priceHtml = premium
-                    ? `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta347" alt="" class="h-4 w-4">${price} Pentacoin</span>`
+                    ? `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta348" alt="" class="h-4 w-4">${price} Pentacoin</span>`
                     : `<span class="text-xs font-bold text-amber-400">${price} Camarcoins</span>`;
                 return `<button type="button" onclick="selectGiftItem('${id}', '${currency}')" aria-pressed="${selected}" class="flex min-h-[44px] flex-col gap-1 rounded-xl border p-2 text-left ${selected ? 'border-amber-400 bg-amber-950/40 ring-1 ring-amber-400' : 'border-slate-700 bg-slate-900/80'}">
                     <span class="flex h-16 items-center justify-center overflow-hidden rounded bg-slate-800">${giftItemPreviewHtml(id)}</span>
@@ -6554,7 +6591,7 @@ let clockExpiredShown = false;
                             <button onclick="openChat('${inlineArg(friend)}')" class="min-h-[44px] shrink-0 rounded-lg bg-slate-800/80 px-3 text-xs font-bold text-sky-300 hover:bg-slate-700">${escapeHtml(localizeStaticPhrase('Conversar'))}</button>
                             <button onclick="removeFriend('${inlineArg(friend)}')" aria-label="${escapeHtml(localizeStaticPhrase('Desfazer amizade'))}" class="min-h-[44px] min-w-[44px] shrink-0 rounded-lg bg-slate-800/80 px-2 text-xs font-bold text-red-300 hover:bg-slate-700">${escapeHtml(localizeStaticPhrase('Desfazer'))}</button>
                         </div>`;
-                    }).join('') : emptyStateHtml('/static/empty/empty_amigos.svg?v=beta347', 'Você ainda não tem amigos por aqui.', 'Buscar', "document.getElementById('friend-search').focus()", false);
+                    }).join('') : emptyStateHtml('/static/empty/empty_amigos.svg?v=beta348', 'Você ainda não tem amigos por aqui.', 'Buscar', "document.getElementById('friend-search').focus()", false);
                     const incomingDetails = {};
                     safeArray(data && data.incoming_details).forEach(detail => {
                         if (detail && typeof detail.username === 'string') incomingDetails[detail.username] = detail;
@@ -6563,7 +6600,7 @@ let clockExpiredShown = false;
                         const detail = incomingDetails[sender] || {};
                         const label = detail.display_name || sender;
                         return `<div${bannerRowStyle(detail.active_banner)} class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs"><button onclick="openPlayerProfile('${inlineArg(sender)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: label}))}" class="min-h-[44px] break-all text-left font-bold text-slate-100 hover:text-amber-300">${escapeHtml(label)}</button><div class="flex flex-wrap gap-2 mt-2"><button onclick="respondToRequest('${inlineArg(sender)}', true)" class="min-h-[44px] px-2 text-emerald-300">${escapeHtml(localizeStaticPhrase('Aceitar'))}</button><button onclick="respondToRequest('${inlineArg(sender)}', false)" class="min-h-[44px] px-2 text-red-400">${escapeHtml(localizeStaticPhrase('Recusar'))}</button><button onclick="toggleBlockUser('${inlineArg(sender)}')" class="min-h-[44px] px-2 text-red-300">${escapeHtml(localizeStaticPhrase('Bloquear'))}</button></div></div>`;  <!-- Beta 80 -->
-                    }).join('') : emptyStateHtml('/static/empty/empty_caixa.svg?v=beta347', 'Sem pedidos pendentes.', '', '', true);
+                    }).join('') : emptyStateHtml('/static/empty/empty_caixa.svg?v=beta348', 'Sem pedidos pendentes.', '', '', true);
                     return Promise.all([refreshNotifications(), loadFriendActiveGames()]);
                 })
                 .catch(error => {  // Beta 121: fallback localizado sem apagar lista boa
@@ -6600,7 +6637,7 @@ let clockExpiredShown = false;
                     container.replaceChildren();
                     if (!games.length) {
                         container.appendChild(emptyStateNode(
-                            '/static/empty/empty_dormindo.svg?v=beta347',
+                            '/static/empty/empty_dormindo.svg?v=beta348',
                             'Nenhuma partida ao vivo agora.'));
                         return;
                     }
@@ -6801,7 +6838,7 @@ let clockExpiredShown = false;
                 list.replaceChildren();
                 if (!names.length) {
                     list.appendChild(emptyStateNode(
-                        '/static/empty/empty_amigos.svg?v=beta347',
+                        '/static/empty/empty_amigos.svg?v=beta348',
                         'Ninguém bloqueado.'));
                 }
                 names.forEach(name => {
@@ -7181,7 +7218,7 @@ let clockExpiredShown = false;
                         list.appendChild(empty);
                     } else {
                         list.appendChild(emptyStateNode(
-                            '/static/empty/empty_dormindo.svg?v=beta347',
+                            '/static/empty/empty_dormindo.svg?v=beta348',
                             'Ninguém silenciado.'));
                     }
                 }
@@ -7568,7 +7605,7 @@ let clockExpiredShown = false;
             if (!accountSessionsKnown) return;  // aviso acima explica
             if (!accountSessions.length) {
                 list.appendChild(emptyStateNode(
-                    '/static/empty/empty_dormindo.svg?v=beta347',
+                    '/static/empty/empty_dormindo.svg?v=beta348',
                     'Nenhum aparelho conectado encontrado.'));
                 return;
             }
@@ -7905,7 +7942,7 @@ let clockExpiredShown = false;
                     history.innerHTML = data.history.length
                         ? data.history.map(profileHistoryRowHtml).join('')
                             + (data.history.length >= 25 ? profileHistoryMoreButtonHtml() : '')
-                        : emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta347', 'Nenhuma partida concluída.', '', '', true);  // Beta 80
+                        : emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta348', 'Nenhuma partida concluída.', '', '', true);  // Beta 80
                     showTranslated('player-profile-modal');
                 })
                 .catch(error => {
@@ -7928,25 +7965,14 @@ let clockExpiredShown = false;
         let replayGameId = null;
         let replayOpenSeq = 0;  // Beta 90: resposta velha não sobrescreve replay novo
         let replayOrientation = 'white';
+        let replayWhiteName = '', replayBlackName = '';  // Beta 348: rotulo das capturadas do replay
         let replayAnalysisController = null;
         let replayEtaTimer = null;  // Beta 347: timer do ETA da analise  // Beta 225 (500#380): AbortController da análise em andamento
         let replayAnalysisGameId = null;  // Beta 225: partida da análise em andamento (p/ cancelar no servidor)
 
-        // Beta 225 (500#380): sair da revisão (fechar, abrir outra
-        // partida, trocar de tela) cancela a análise no servidor —
-        // sem isto o cálculo segurava a vaga global até ~42 s com
-        // ninguém olhando. keepalive: o POST de cancelamento sai
-        // mesmo com a página fechando; o abort() só encerra o fetch.
-        function cancelReplayAnalysis() {
-            const gid = replayAnalysisGameId;
-            if (!gid) return;
-            replayAnalysisGameId = null;
-            if (replayAnalysisController) {
-                try { replayAnalysisController.abort(); } catch (e) { /* já encerrado */ }
-                replayAnalysisController = null;
-            }
-            fetch(`/game/${encodeURIComponent(gid)}/analysis/cancel`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}', keepalive: true }).catch(() => {});
-        }
+        // Beta 348 (QA-A3): cancelReplayAnalysis removida -- morta
+        // desde a 347 (analise nao cancela ao sair) e a rota
+        // /analysis/cancel saiu junto.
         // Beta 225 (500#380): pagehide persisted = pagina guardada no
         // bfcache (voltar restaura o estado) — nao cancela; o
         // pageshow correspondente destrava o botao se o fetch morreu.
@@ -7988,7 +8014,9 @@ let clockExpiredShown = false;
                     replayIndex = 0;
                     const game = (data.game && typeof data.game === 'object') ? data.game : {};  // Beta 131
                     const resultText = { '1-0': 'Brancas venceram', '0-1': 'Pretas venceram', '1/2-1/2': 'Empate' }[game.result] || 'Sem resultado';
-                    document.getElementById('replay-title').textContent = `${game.white_display || game.white} × ${game.black_display || game.black}`;  // Beta 290: nick atual no titulo
+                    replayWhiteName = game.white_display || game.white || '';
+                    replayBlackName = game.black_display || game.black || '';
+                    document.getElementById('replay-title').textContent = `${replayWhiteName} × ${replayBlackName}`;  // Beta 290: nick atual no titulo
                     // Beta 294: capa das brancas no cabecalho do replay.
                     const replayHeader = document.getElementById('replay-header');
                     if (validBannerId(game.white_banner)) {
@@ -8041,11 +8069,26 @@ let clockExpiredShown = false;
             document.getElementById('review-menu-toggle')?.focus({ preventScroll: true });
         });
 
+        // Beta 348 (material no replay): mesmo calculo/faixa da
+        // partida, a partir do FEN exibido; skin = pieceSrc, a mesma
+        // do tabuleiro do replay (skin do usuario nas duas cores).
+        function renderReplayMaterial(fen) {
+            if (!window.CapybaraBeta || !CapybaraBeta.renderCapturedStrip) return;
+            const bottom = replayOrientation === 'black' ? 'b' : 'w';
+            const names = { w: replayWhiteName, b: replayBlackName };
+            CapybaraBeta.renderCapturedStrip(document.getElementById('captured-replay-top'),
+                { fen, color: bottom === 'w' ? 'b' : 'w', name: names[bottom === 'w' ? 'b' : 'w'],
+                  pieceSrc, pieceNames: currentPieceNames() });
+            CapybaraBeta.renderCapturedStrip(document.getElementById('captured-replay-bottom'),
+                { fen, color: bottom, name: names[bottom],
+                  pieceSrc, pieceNames: currentPieceNames() });
+        }
         function renderReplay() {
             if (!replayData) return;
             const total = replayData.fens.length - 1;
             replayIndex = Math.max(0, Math.min(total, replayIndex));
             if (replayBoard) replayBoard.position(replayData.fens[replayIndex], false);
+            renderReplayMaterial(replayData.fens[replayIndex]);
             const label = document.getElementById('replay-move-label');
             if (replayIndex === 0) label.textContent = total ? `${localizeStaticPhrase('Posição inicial')} · ${total} ${localizeStaticPhrase('lances')}` : localizeStaticPhrase('Partida sem lances');
             else label.textContent = `${localizeStaticPhrase('Lance')} ${replayIndex}/${total}: ${Math.ceil(replayIndex / 2)}${replayIndex % 2 ? '.' : '...'} ${replayData.moves[replayIndex - 1]}`;
@@ -8115,7 +8158,7 @@ let clockExpiredShown = false;
                 'excelente', 'melhor', 'bom', 'ok', 'imprecisao',
                 'erro', 'gafe', 'capivara'];
             const id = known.includes(category) ? category : 'ok';
-            return `<img src="/static/minerals/mineral_${id}.svg?v=beta347" width="22" height="22" alt="" aria-hidden="true" loading="lazy">`;
+            return `<img src="/static/minerals/mineral_${id}.svg?v=beta348" width="22" height="22" alt="" aria-hidden="true" loading="lazy">`;
         }
 
         
@@ -8207,7 +8250,7 @@ let clockExpiredShown = false;
             const mineralRows = MINERAL_ORDER.map(cat =>
                 `<button type="button" onclick="showMineralMeaning('${cat}')" aria-label="${escapeHtml(catLabel(cat))}" class="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-slate-800"><span class="flex items-center gap-2">${mineralSvg(cat)}<span>${escapeHtml(catLabel(cat))}</span></span><span class="w-14 text-right font-bold tabular-nums">${data.counts.white[cat]}</span><span class="w-14 text-right font-bold tabular-nums">${data.counts.black[cat]}</span></button>`).join('');
             summary.innerHTML =
-                `<div class="flex items-center gap-3"><img src="/static/camargo-bust.svg?v=beta347" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
+                `<div class="flex items-center gap-3"><img src="/static/camargo-bust.svg?v=beta348" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
                 + `<div class="mt-3 grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 border-b border-slate-700 pb-1 text-xs font-bold text-slate-300"><span>${escapeHtml(text.precision)}</span><span class="w-14 truncate text-right">${escapeHtml(whiteName)}</span><span class="w-14 truncate text-right">${escapeHtml(blackName)}</span></div>`
                 + phaseRow(text.phases.opening, data.phases.white.opening, data.phases.black.opening)
                 + phaseRow(text.phases.middle, data.phases.white.middle, data.phases.black.middle)
@@ -8270,6 +8313,7 @@ let clockExpiredShown = false;
             paintExploreSelection();
             if (!move) return false;
             replayBoard.position(exploreGame.fen(), true);
+            renderReplayMaterial(exploreGame.fen());
             const requestSeq = ++exploreRequestSeq;
             try {
                 const res = await fetch('/analysis/position', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ fen: exploreGame.fen() }) });
@@ -8386,16 +8430,30 @@ let clockExpiredShown = false;
             // do servidor (~0,7s por posicao, teto ~30s) com contagem.
             const etaTotal = Math.min(30, Math.max(2, ((replayData && replayData.moves ? replayData.moves.length : 20) + 1) * 0.7));
             const etaStart = Date.now();
-            const etaTick = () => { const left = Math.max(0, Math.ceil(etaTotal - (Date.now() - etaStart) / 1000)); btn.textContent = `${reviewText().loading} ~${left}s`; };
+            // Beta 348 (QA-A2): timer capturado por analise -- parar o
+            // ETA desta analise nunca mata o timer de uma analise nova
+            // da outra partida, e trocar de partida para de pintar o
+            // botao dela. O calculo NAO cancela (Beta 347): o fetch
+            // segue e o resultado fica em cache no servidor.
+            let etaTimer = null;
+            const stopEta = () => {
+                clearInterval(etaTimer);
+                if (replayEtaTimer === etaTimer) replayEtaTimer = null;
+            };
+            const etaTick = () => {
+                if (replayGameId !== analyzedGameId) { stopEta(); return; }
+                const left = Math.max(0, Math.ceil(etaTotal - (Date.now() - etaStart) / 1000));
+                btn.textContent = `${reviewText().loading} ~${left}s`;
+            };
             etaTick();
-            replayEtaTimer = setInterval(etaTick, 1000);
-            const stopEta = () => { clearInterval(replayEtaTimer); replayEtaTimer = null; };
+            etaTimer = setInterval(etaTick, 1000);
+            replayEtaTimer = etaTimer;
             try {
                 const res = await fetch(`/game/${encodeURIComponent(analyzedGameId)}/analysis`, { method: 'POST', headers: {'Content-Type':'application/json'}, body: '{}', signal: controller.signal });  // Beta 90: partida capturada no início
                 const data = await res.json();
-                if (replayGameId !== analyzedGameId) return;  // Beta 90: descarta (não anota a partida errada)
+                stopEta();  // Beta 348 (QA-A2): para antes do descarte, senao o timer vazava p/ outra partida
                 if (replayAnalysisController === controller) { replayAnalysisController = null; replayAnalysisGameId = null; }  // Beta 225 (500#380): terminou, nada a cancelar
-                stopEta();
+                if (replayGameId !== analyzedGameId) return;  // Beta 90: descarta (não anota a partida errada)
                 if (res.status === 499 || data.error_code === 'analysis_cancelled') { btn.disabled = false; btn.textContent = reviewText().analyze; return; }  // Beta 225 (500#380): cancelada (outra aba/saída) — silencioso, sem alerta
                 if (!res.ok || !data.success) throw new Error(data.error || 'Não foi possível avaliar.');
                 clearExplore();
@@ -8952,51 +9010,51 @@ let clockExpiredShown = false;
         function getBotAvatar(botNumber, botName = '', seal = '') {
             const num = Number(botNumber) || 0;
             const nameLower = (botName || '').toLowerCase();
-            if (BONUS_BOT_AVATARS[num]) return `/static/avatars/${BONUS_BOT_AVATARS[num]}.svg?v=beta347`;  // Ciclo 8: avatares refeitos
+            if (BONUS_BOT_AVATARS[num]) return `/static/avatars/${BONUS_BOT_AVATARS[num]}.svg?v=beta348`;  // Ciclo 8: avatares refeitos
 
             if (num === 1 || nameLower.includes('capivarão') || nameLower.includes('capivarao')) {
-                return '/static/avatars/capivara_king.svg?v=beta347';
+                return '/static/avatars/capivara_king.svg?v=beta348';
             }
             if (num === 2 || nameLower.includes('pirata')) {
-                return '/static/avatars/pirate.svg?v=beta347';
+                return '/static/avatars/pirate.svg?v=beta348';
             }
             if (num === 3 || nameLower.includes('marinheiro')) {
-                return '/static/avatars/sailor.svg?v=beta347';
+                return '/static/avatars/sailor.svg?v=beta348';
             }
             if (num === 4 || nameLower.includes('governador')) {
-                return '/static/avatars/governor.svg?v=beta347';
+                return '/static/avatars/governor.svg?v=beta348';
             }
             if (num === 5 || nameLower.includes('imperador')) {
-                return '/static/avatars/emperor.svg?v=beta347';
+                return '/static/avatars/emperor.svg?v=beta348';
             }
             if (num === 6 || nameLower.includes('pedro')) {
-                return '/static/avatars/pedro.svg?v=beta347';
+                return '/static/avatars/pedro.svg?v=beta348';
             }
             if (num === 7 || nameLower.includes('dill')) {
-                return '/static/avatars/dill.svg?v=beta347';
+                return '/static/avatars/dill.svg?v=beta348';
             }
             if (num === 8 || nameLower.includes('erick')) {
-                return '/static/avatars/erick.svg?v=beta347';
+                return '/static/avatars/erick.svg?v=beta348';
             }
             if (num === 9 || nameLower.includes('anonimus')) {
-                return '/static/avatars/anonimus.svg?v=beta347';
+                return '/static/avatars/anonimus.svg?v=beta348';
             }
             if (num === 10 || nameLower.includes('camargo')) {
-                return '/static/avatars/camargo.svg?v=beta347';  // Ciclo 7: busto sem texto
+                return '/static/avatars/camargo.svg?v=beta348';  // Ciclo 7: busto sem texto
             }
             if (num === 11 || nameLower.includes('fish') || nameLower.includes('stockfish')) {
-                return '/static/avatars/fish.svg?v=beta347';
+                return '/static/avatars/fish.svg?v=beta348';
             }
             if (num === 12 || nameLower.includes('rafachess')) {
-                return '/static/avatars/rafachess.svg?v=beta347';
+                return '/static/avatars/rafachess.svg?v=beta348';
             }
             if (num === 13 || nameLower.includes('mendes')) {
-                return '/static/avatars/mendes.svg?v=beta347';
+                return '/static/avatars/mendes.svg?v=beta348';
             }
             if (num > 0 && num <= 30) {
-                return '/static/avatars/gm_legend.svg?v=beta347';
+                return '/static/avatars/gm_legend.svg?v=beta348';
             }
-            return '/static/avatars/bot_generic.svg?v=beta347';
+            return '/static/avatars/bot_generic.svg?v=beta348';
         }
 
         // Beta 51: ranking clássico com uma consulta por vez (o timer de 15 s e o
@@ -9534,7 +9592,7 @@ let clockExpiredShown = false;
         function sealMedalHtml(seal, unlocked, extraClass) {
             const meta = SEAL_MEDAL[seal] || ['capivara_king', 'bronze'];
             return `<span class="rd-medal rd-medal--${meta[1]}${unlocked ? '' : ' is-locked'}${extraClass ? ' ' + extraClass : ''}">` +
-                `<img src="/static/avatars/${meta[0]}.svg?v=beta347" alt="" loading="lazy" draggable="false">` +
+                `<img src="/static/avatars/${meta[0]}.svg?v=beta348" alt="" loading="lazy" draggable="false">` +
                 (unlocked ? '' : `<span class="rd-medal-lock">${rdIcon('lock', 'rd-medal-lock-icon')}</span>`) +
                 `</span>`;
         }
@@ -9929,7 +9987,7 @@ let clockExpiredShown = false;
                 const shelfHtml = `<div class="rd-shelf-head"><span class="rd-shelf-count">${escapeHtml(translateFeaturePhrase('{pinned} de {limit} fixados', { pinned: pinnedItems.length, limit: showcaseLimit }))}</span><span class="rd-shelf-hint">${escapeHtml(texts.showcaseHint.replace('3', String(showcaseLimit)))}</span></div>` +
                     `<div class="rd-shelf">${niches.join('')}</div>` +
                     (pinnedItems.length ? ''
-                        : `<div class="rd-showcase-empty"><img src="/static/empty/empty_caixa.svg?v=beta347" alt="" loading="lazy"><p>${escapeHtml(localizeStaticPhrase('Fixe uma conquista para ela aparecer aqui no seu perfil.'))}</p></div>`);
+                        : `<div class="rd-showcase-empty"><img src="/static/empty/empty_caixa.svg?v=beta348" alt="" loading="lazy"><p>${escapeHtml(localizeStaticPhrase('Fixe uma conquista para ela aparecer aqui no seu perfil.'))}</p></div>`);
                 const diplomaByItem = item => item.startsWith('diploma:')
                     ? diplomas.find(d => d.key === item.slice(8)) : null;
                 const claimableFirst = earnedItems.slice().sort((a, b) => {
@@ -10321,11 +10379,11 @@ let clockExpiredShown = false;
                     document.getElementById('missions-daily-title').textContent = dailyText.daily;
                     const mainMissions = sortMissionsForDisplay(missions);
                     list.innerHTML = mainMissions.map(missionRow).join('')
-                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta347', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
+                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta348', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
                     const doneList = document.getElementById('missions-done-list');
                     const doneMissions = missions.filter(mission => mission && mission.claimed);
                     doneList.innerHTML = doneMissions.map(missionRow).join('')
-                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta347', dailyText.emptyDone, '', '', true, true);
+                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta348', dailyText.emptyDone, '', '', true, true);
                     const dailyList = document.getElementById('missions-daily-list');
                     const dailyMissions = safeArray(data && data.daily && data.daily.missions).slice().sort((a,b)=>((b.completed&&!b.claimed)?1:0)-((a.completed&&!a.claimed)?1:0)); // Beta 347: diaria pronta primeiro
                     dailyList.innerHTML = dailyMissions.map(mission => {
@@ -10338,7 +10396,7 @@ let clockExpiredShown = false;
                             claimed: !!mission.claimed,
                             claimOnclick: `claimDailyMission('${escapeHtml(mission.key)}', this)`
                         });
-                    }).join('') || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta347', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
+                    }).join('') || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta348', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
                     setMissionSectionCount('missions-daily-count', dailyMissions.length);
                     setMissionSectionCount('missions-main-count', mainMissions.length);
                     setMissionSectionCount('missions-done-count', doneMissions.length);
@@ -10680,7 +10738,7 @@ let clockExpiredShown = false;
             return '<span class="rounded-2xl bg-violet-700 px-3 py-2 text-sm font-black text-white">Xeque-mate!</span>';
         }
         function pentaBadgeHtml(price) {
-            return `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta347" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
+            return `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta348" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
         }
 
         const SHOP_PACKS_FALLBACK = [
@@ -10918,6 +10976,15 @@ let clockExpiredShown = false;
                 userData.active_banner = data.active_banner || '';
                 userData.active_piece_skin = data.active_piece_skin || '';
                 applyActiveCosmetics();
+                // Beta 348: skin nova vale ja p/ tabuleiro e capturadas.
+                refreshMatchPieceSkins();
+                if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
+                try {
+                    if (replayData && !document.getElementById('game-replay-modal').classList.contains('hidden')) {
+                        renderReplayMaterial(exploreGame && exploreIndex === replayIndex
+                            ? exploreGame.fen() : replayData.fens[replayIndex]);
+                    }
+                } catch (error) { /* replay fechado: nada a repintar */ }
                 renderShop();
                 refreshIdentityViews();  // Beta 294: capa/moldura em tudo
                 playEffect('purchase');
@@ -11025,7 +11092,7 @@ let clockExpiredShown = false;
                         `<button type="button" onclick="openPlayerProfile('${inlineArg(r.username)}')" class="flex min-h-[44px] items-center justify-between gap-2 rounded-lg border border-slate-700 px-3 py-2 text-left text-sm"${bannerRowStyle(r.active_banner)}>
                             <span class="font-bold text-slate-100">#${safeNum(r.rank)} ${escapeHtml(r.display_name || r.username)}</span>
                             <span class="font-mono text-amber-300">${safeNum(r.rating)} Elo</span></button>`).join('')
-                        : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta347', 'Nenhum jogador com esse nick.', '', '', true);
+                        : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta348', 'Nenhum jogador com esse nick.', '', '', true);
                 })
                 .catch(() => {
                     box.innerHTML = `<p class="text-xs text-red-300">${escapeHtml(localizeStaticPhrase('Erro de conexão. Tente novamente.'))}</p>`;
@@ -11171,7 +11238,7 @@ let clockExpiredShown = false;
                     }).join('');
                     // Beta 121: assinatura do markup — poll de 15 s sem mudança
                     // não recria os botões nem rouba o foco de quem navega.
-                    const finalOnlineMarkup = onlineRankingMarkup || emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta347', 'Nenhum jogador na classificação ainda.', 'Jogar uma partida', "showLobbyArea('play', true)", false);
+                    const finalOnlineMarkup = onlineRankingMarkup || emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta348', 'Nenhum jogador na classificação ainda.', 'Jogar uma partida', "showLobbyArea('play', true)", false);
                     onlineRankCache[onlineMode] = finalOnlineMarkup;
                     onlineRankCacheOwner[onlineMode] = username;
                     if (!modeIsCurrent) return;
@@ -12450,12 +12517,6 @@ let clockExpiredShown = false;
             }
             return piece;
         }
-        // Compatibilidade: destino virtual de qualquer premove da fila.
-        function virtualPieceAt(square) {
-            const piece = premovePieceAt(square);
-            return piece && queuedPremoves.some(premove => premove.to === square) ? piece : null;
-        }
-
         // Casas que a peça pode alcançar num premove (ignora o que está no caminho e se a casa tem peça: a posição
         // ainda vai mudar). Inclui casas com peça PRÓPRIA, que é o caso da recaptura (o adversário vai tomar ali).
         function premoveTargets(from) {
@@ -12778,25 +12839,52 @@ let clockExpiredShown = false;
             }
         }
 
+        const pieceNames = {
+            pt: { p: 'peão', n: 'cavalo', b: 'bispo', r: 'torre', q: 'dama', k: 'rei', w: 'branco', bColor: 'preto' },
+            en: { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king', w: 'white', bColor: 'black' },
+            es: { p: 'peón', n: 'caballo', b: 'alfil', r: 'torre', q: 'dama', k: 'rey', w: 'blanco', bColor: 'negro' },
+            fr: { p: 'pion', n: 'cavalier', b: 'fou', r: 'tour', q: 'dame', k: 'roi', w: 'blanc', bColor: 'noir' },
+            ru: { p: 'пешка', n: 'конь', b: 'слон', r: 'ладья', q: 'ферзь', k: 'король', w: 'белая', bColor: 'чёрная' },
+            de: { p: 'Bauer', n: 'Springer', b: 'Läufer', r: 'Turm', q: 'Dame', k: 'König', w: 'Weiß', bColor: 'Schwarz' },
+            hi: { p: 'प्यादा', n: 'घोड़ा', b: 'ऊँट', r: 'हाथी', q: 'वज़ीर', k: 'राजा', w: 'सफ़ेद', bColor: 'काला' },
+            // Beta 266 (fatia 27 dos +4): nomes das pecas nos 4 idiomas novos.
+            zh: { p: '兵', n: '马', b: '象', r: '车', q: '后', k: '王', w: '白方', bColor: '黑方' },
+            uk: { p: 'пішак', n: 'кінь', b: 'слон', r: 'тура', q: 'ферзь', k: 'король', w: 'білий', bColor: 'чорний' },
+            tr: { p: 'piyon', n: 'at', b: 'fil', r: 'kale', q: 'vezir', k: 'şah', w: 'beyaz', bColor: 'siyah' },
+            ar: { p: 'بيدق', n: 'حصان', b: 'فيل', r: 'رخ', q: 'وزير', k: 'ملك', w: 'أبيض', bColor: 'أسود' }
+        };
+        // Beta 348 (material): plurais p/ o rotulo acessivel das
+        // capturadas ("3 peoes"); singulares seguem no mapa acima.
+        const piecePlurals = {
+            pt: { p: 'peões', n: 'cavalos', b: 'bispos', r: 'torres', q: 'damas' },
+            en: { p: 'pawns', n: 'knights', b: 'bishops', r: 'rooks', q: 'queens' },
+            es: { p: 'peones', n: 'caballos', b: 'alfiles', r: 'torres', q: 'damas' },
+            fr: { p: 'pions', n: 'cavaliers', b: 'fous', r: 'tours', q: 'dames' },
+            ru: { p: 'пешки', n: 'кони', b: 'слоны', r: 'ладьи', q: 'ферзи' },
+            de: { p: 'Bauern', n: 'Springer', b: 'Läufer', r: 'Türme', q: 'Damen' },
+            hi: { p: 'प्यादे', n: 'घोड़े', b: 'ऊँट', r: 'हाथी', q: 'वज़ीर' },
+            zh: { p: '兵', n: '马', b: '象', r: '车', q: '后' },
+            uk: { p: 'пішаки', n: 'коні', b: 'слони', r: 'тури', q: 'ферзі' },
+            tr: { p: 'piyonlar', n: 'atlar', b: 'filler', r: 'kaleler', q: 'vezirler' },
+            ar: { p: 'بيادق', n: 'أحصنة', b: 'فيلة', r: 'قلاع', q: 'وزراء' }
+        };
+        function currentPieceNames() {
+            try {
+                const names = pieceNames[currentLanguage] || pieceNames.pt;
+                const plurals = piecePlurals[currentLanguage] || piecePlurals.pt;
+                const merged = {};
+                for (const type of ['p', 'n', 'b', 'r', 'q', 'k']) {
+                    merged[type] = names[type] || pieceNames.pt[type];
+                    if (plurals[type]) merged[type + 'p'] = plurals[type];
+                }
+                return merged;
+            } catch (error) { return null; }
+        }
         function cleanBoardTooltips() {
             const b = document.getElementById('board');
             if (!b) return;
             // Beta 120: nomes/cor das peças no idioma atual (antes fixo em PT)
             // e aria-label do #board retraduzido a cada redesenho.
-            const pieceNames = {
-                pt: { p: 'peão', n: 'cavalo', b: 'bispo', r: 'torre', q: 'dama', k: 'rei', w: 'branco', bColor: 'preto' },
-                en: { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king', w: 'white', bColor: 'black' },
-                es: { p: 'peón', n: 'caballo', b: 'alfil', r: 'torre', q: 'dama', k: 'rey', w: 'blanco', bColor: 'negro' },
-                fr: { p: 'pion', n: 'cavalier', b: 'fou', r: 'tour', q: 'dame', k: 'roi', w: 'blanc', bColor: 'noir' },
-                ru: { p: 'пешка', n: 'конь', b: 'слон', r: 'ладья', q: 'ферзь', k: 'король', w: 'белая', bColor: 'чёрная' },
-                de: { p: 'Bauer', n: 'Springer', b: 'Läufer', r: 'Turm', q: 'Dame', k: 'König', w: 'Weiß', bColor: 'Schwarz' },
-                hi: { p: 'प्यादा', n: 'घोड़ा', b: 'ऊँट', r: 'हाथी', q: 'वज़ीर', k: 'राजा', w: 'सफ़ेद', bColor: 'काला' },
-                // Beta 266 (fatia 27 dos +4): nomes das pecas nos 4 idiomas novos.
-                zh: { p: '兵', n: '马', b: '象', r: '车', q: '后', k: '王', w: '白方', bColor: '黑方' },
-                uk: { p: 'пішак', n: 'кінь', b: 'слон', r: 'тура', q: 'ферзь', k: 'король', w: 'білий', bColor: 'чорний' },
-                tr: { p: 'piyon', n: 'at', b: 'fil', r: 'kale', q: 'vezir', k: 'şah', w: 'beyaz', bColor: 'siyah' },
-                ar: { p: 'بيدق', n: 'حصان', b: 'فيل', r: 'رخ', q: 'وزير', k: 'ملك', w: 'أبيض', bColor: 'أسود' }
-            };
             const names = pieceNames[currentLanguage] || pieceNames.pt;
             const colorName = color => color === 'w' ? (names.w || pieceNames.pt.w) : (names.bColor || pieceNames.pt.bColor);  // Beta 277 (fatia 38): cor faltando no mapa do idioma cai p/ PT, nunca 'undefined' no alt/aria
             b.setAttribute('aria-label', localizeStaticPhrase('Tabuleiro de xadrez. Toque numa peça e depois na casa de destino, ou arraste a peça. Com o teclado, use as setas para mover o cursor, Enter ou Espaço para selecionar a casa e Esc para limpar a seleção.'));  // Beta 121
@@ -16090,7 +16178,7 @@ let clockExpiredShown = false;
                 .then(data => {
                     if (seq !== clubsListSeq) return;  // Beta 87 (E4)
                     if (!data || !data.success || !Array.isArray(data.clubs) || !data.clubs.length) {  // Beta 115
-                        container.innerHTML = emptyStateHtml('/static/empty/empty_procurando.svg?v=beta347', 'Nenhum clube encontrado. Seja o primeiro a fundar um!', 'Recomendados', "loadClubs('', 'recommended')", false);  // Beta 80
+                        container.innerHTML = emptyStateHtml('/static/empty/empty_procurando.svg?v=beta348', 'Nenhum clube encontrado. Seja o primeiro a fundar um!', 'Recomendados', "loadClubs('', 'recommended')", false);  // Beta 80
                         return;
                     }
                     container.innerHTML = data.clubs.map(c => `
@@ -16378,7 +16466,7 @@ let clockExpiredShown = false;
                     </div>
                 `).join('');
             } else {
-                chContainer.innerHTML = emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta347', 'Nenhum desafio aberto no momento.', '', '', true);  // Ciclo 6: vazio ilustrado
+                chContainer.innerHTML = emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta348', 'Nenhum desafio aberto no momento.', '', '', true);  // Ciclo 6: vazio ilustrado
             }
 
             // Chat
@@ -17912,6 +18000,14 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
             if (typeof renderAccountSessions === 'function') renderAccountSessions();
             // Beta 113 (300#273): barra inferior/sheet Mais releem o idioma.
             if (window.CapybaraBeta && CapybaraBeta.refreshNavLabels) CapybaraBeta.refreshNavLabels();
+            // Beta 348: rotulo das capturadas acompanha o idioma.
+            if (window.CapybaraBeta) CapybaraBeta.refreshImmersion();
+            try {
+                if (replayData && !document.getElementById('game-replay-modal').classList.contains('hidden')) {
+                    renderReplayMaterial(exploreGame && exploreIndex === replayIndex
+                        ? exploreGame.fen() : replayData.fens[replayIndex]);
+                }
+            } catch (error) { /* replay fechado/sem dados: nada a retraduzir */ }
             // Beta 295: lista de amigos e dinamica (data-no-translate);
             // sem remontar, status online/offline ficava no idioma
             // anterior ao voltar pro portugues.

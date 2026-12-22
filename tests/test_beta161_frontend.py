@@ -91,7 +91,7 @@ for trecho in (
         '.bot-card-rating, .study-theme-card small, .study-gambit-card small { color: #fcd34d; font-weight: 700; }',  # Beta 186: fundida com os small de Estudos/gambitos (300#292)
         '#in-game-controls button { min-height: 44px; '
         'font-size: .75rem;',
-        '#beta-material { font-size: .75rem; }',
+        '.captured-adv { margin-left: 6px; font-size: .78rem;',  # Beta 348: material virou faixa na barra
         '#menu-achievements { font-size: .75rem;',
         '#auth-screen #password-visibility-toggle { font-size: 12px;'):
     check(trecho in css, f'css 12px: {trecho[:52]}')

@@ -12,6 +12,7 @@ import hashlib
 import logging
 import math
 import os
+import re
 import secrets
 import sqlite3
 import threading
@@ -108,10 +109,160 @@ def _note_db_activity() -> None:
             logger.exception("Falha ao gravar heartbeat ao sair do ocioso.")
 
 
+# Beta 348 (latencia): escrita detectada p/ nao commitar leitura pura.
+# Conservador de proposito: na duvida conta como escrita (commita como
+# antes). So SELECT/VALUES/EXPLAIN/WITH sem palavra de escrita e sem
+# funcao com efeito colateral (advisory lock/setval/nextval) e leitura;
+# BEGIN/SAVEPOINT contam como escrita p/ a trava sair no fim do
+# contexto, como sempre saiu. Falso positivo (palavra dentro de
+# literal) so custa o commit antigo; falso negativo perderia escrita
+# no rollback da leitura -- por isso a lista e larga.
+# Volta do juiz 348: pg_try_advisory_* (o \b antes de advisory nao
+# casava dentro de pg_try_...), set_config, SELECT ... INTO (cria
+# tabela no Postgres) e SELECT ... FOR SHARE/UPDATE/NO KEY UPDATE/
+# KEY SHARE (trava de linha so sai no fim da transacao) tambem sao
+# escrita p/ este fim -- nenhum aparece no codigo hoje, e trava
+# futura nao pode virar "leitura pura" segurada ate o teardown.
+_SQL_WRITE_WORDS = re.compile(
+    r'\b(insert|update|delete|replace|create|drop|alter|vacuum|'
+    r'reindex|attach|detach|truncate|grant|revoke|merge|call|do|'
+    r'setval|nextval|set_config|into)\b'
+    r'|\w*advisory\w*'
+    r'|\bfor\s+(?:share|update|no\s+key\s+update|key\s+share)\b',
+    re.IGNORECASE)
+_SQL_FIRST_WORD = re.compile(r'[A-Za-z]+')
+
+
+def _sql_is_write(sql) -> bool:
+    text = sql if isinstance(sql, str) else ''
+    # Comentarios de linha/bloco e parenteses iniciais nao escondem o
+    # verbo: pula ate a primeira palavra de verdade.
+    while True:
+        text = text.lstrip(' \t\r\n(')
+        if text.startswith('--'):
+            newline = text.find('\n')
+            if newline < 0:
+                return True
+            text = text[newline + 1:]
+        elif text.startswith('/*'):
+            end = text.find('*/')
+            if end < 0:
+                return True
+            text = text[end + 2:]
+        else:
+            break
+    match = _SQL_FIRST_WORD.match(text)
+    if not match:
+        return True
+    if match.group(0).upper() not in ('SELECT', 'VALUES', 'EXPLAIN', 'WITH'):
+        return True
+    return bool(_SQL_WRITE_WORDS.search(text))
+
+
+class _TrackedCursor:
+    """Cursor que marca a conexao dona como suja ao escrever."""
+
+    def __init__(self, raw, owner):
+        object.__setattr__(self, '_raw', raw)
+        object.__setattr__(self, '_owner', owner)
+
+    def execute(self, sql, params=()):
+        if _sql_is_write(sql):
+            self._owner._dirty = True
+        return self._raw.execute(sql, params)
+
+    def executemany(self, sql, seq_of_params):
+        if _sql_is_write(sql):
+            self._owner._dirty = True
+        return self._raw.executemany(sql, seq_of_params)
+
+    def __getattr__(self, name):
+        return getattr(object.__getattribute__(self, '_raw'), name)
+
+    def __setattr__(self, name, value):
+        if name.startswith('_'):
+            object.__setattr__(self, name, value)
+        else:
+            setattr(object.__getattribute__(self, '_raw'), name, value)
+
+    def __iter__(self):
+        return iter(self._raw)
+
+
+class _TrackedConnection:
+    """Conexao (SQLite ou PG) com rastro de escrita/fechamento.
+
+    Beta 348 (latencia): get_db usa _dirty p/ nao commitar leitura
+    pura e _closed p/ nao reusar conexao fechada na mao (/move fecha
+    a sua enquanto o bot pensa). Todo o resto delega p/ a conexao
+    crua, inclusive row_factory/in_transaction/total_changes.
+    """
+
+    def __init__(self, raw):
+        object.__setattr__(self, '_raw', raw)
+        object.__setattr__(self, '_dirty', False)
+        object.__setattr__(self, '_closed', False)
+        object.__setattr__(self, '_request_state', None)
+
+    def execute(self, sql, params=()):
+        if _sql_is_write(sql):
+            self._dirty = True
+        return self._raw.execute(sql, params)
+
+    def executemany(self, sql, seq_of_params):
+        if _sql_is_write(sql):
+            self._dirty = True
+        return self._raw.executemany(sql, seq_of_params)
+
+    def executescript(self, script):
+        self._dirty = True
+        return self._raw.executescript(script)
+
+    def cursor(self, *args, **kwargs):
+        return _TrackedCursor(self._raw.cursor(*args, **kwargs), self)
+
+    def commit(self):
+        result = self._raw.commit()
+        self._dirty = False
+        return result
+
+    def rollback(self):
+        result = self._raw.rollback()
+        self._dirty = False
+        return result
+
+    def close(self):
+        if self._closed:
+            return
+        self._closed = True
+        state = self._request_state
+        if state is not None and state.get('conn') is self:
+            state['conn'] = None
+        return self._raw.close()
+
+    def __enter__(self):
+        self._raw.__enter__()
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        result = self._raw.__exit__(exc_type, exc, tb)
+        self._dirty = False
+        return result
+
+    def __getattr__(self, name):
+        return getattr(object.__getattribute__(self, '_raw'), name)
+
+    def __setattr__(self, name, value):
+        if name.startswith('_'):
+            object.__setattr__(self, name, value)
+        else:
+            setattr(object.__getattribute__(self, '_raw'), name, value)
+
+
 def get_db_connection():
     _note_db_activity()  # Beta 289 (500#203/#388)
     if USING_POSTGRES:
-        return _postgres_pool().acquire()
+        return _TrackedConnection(_postgres_pool().acquire())
     database_directory = os.path.dirname(DATABASE_PATH) or '.'
     os.makedirs(database_directory, exist_ok=True)
     if not os.access(database_directory, os.W_OK):
@@ -160,7 +311,7 @@ def get_db_connection():
     conn.execute("PRAGMA synchronous = NORMAL")
     conn.execute("PRAGMA cache_size = -8000")
     conn.execute("PRAGMA temp_store = MEMORY")
-    return conn
+    return _TrackedConnection(conn)
 
 def sql_placeholders(count: int) -> str:
     """Beta 142 (300#102): placeholders de IN (...) numa fonte so.
@@ -274,29 +425,150 @@ def _record_db_busy(error) -> None:
         record_counter('db_busy')
 
 
+def _request_db_state():
+    """Estado da conexao unica da requisicao (flask.g), ou None.
+
+    Beta 348 (latencia): fora de appcontext (boot, heartbeat, script)
+    nao ha reuso -- cada get_db abre e fecha a sua, como antes.
+    """
+    try:
+        from flask import g, has_app_context
+        if not has_app_context():
+            return None
+        state = getattr(g, '_capybara_db_state', None)
+        if state is None:
+            state = {'conn': None, 'active': 0}
+            g._capybara_db_state = state
+        return state
+    except Exception:
+        return None
+
+
+def close_request_db() -> None:
+    """Fecha a conexao da requisicao no teardown do appcontext.
+
+    Leitura pura pendente sai com rollback (1 fim de transacao no
+    lugar dos commits de hook+rota); escrita pendente -- nao deveria
+    existir, get_db commita na saida -- commita p/ nao perder nada.
+    Nunca levanta: teardown nao pode derrubar a resposta pronta.
+    """
+    state = _request_db_state()
+    if not state:
+        return
+    conn = state.get('conn')
+    state['conn'] = None
+    if conn is None or conn._closed:
+        return
+    try:
+        if conn._dirty:
+            conn.commit()
+        else:
+            conn.rollback()
+    except Exception:
+        logger.exception("Falha ao encerrar a conexao da requisicao.")
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+    finally:
+        conn.close()
+
+
+def release_request_db() -> bool:
+    """Devolve a conexao da requisicao ao pool antes de esperar/pensar.
+
+    Volta do juiz 348 (J1): com a conexao unica, quem esperava a
+    trava da analise (ate 50 s) ou pensava com o motor fora de
+    contexto de banco (analise, analysis/position, dica, restore e
+    criacao com bot de brancas) segurava 1 vaga do pool e uma
+    transacao de leitura aberta sem fazer nada -- antes da 348 a
+    conexao voltava ao pool ao sair do contexto de leitura. Chamar
+    FORA de contexto get_db ativo, logo antes da espera/calculo: o
+    proximo get_db abre conexao nova, como antes, e grava igual
+    (cache da analise, assisted, INSERT da partida).
+
+    Leitura pura sai com rollback; escrita pendente (_dirty) commita
+    p/ nunca perder escrita. Dentro de contexto ativo e no-op
+    (False): quem esta usando a conexao nao pode perde-la no meio.
+    Falha de commit/rollback sobe (nada de seguir p/ o motor com
+    escrita perdida em silencio), mas a conexao fecha e sai do
+    estado de qualquer jeito. Devolve True se devolveu uma conexao.
+    """
+    state = _request_db_state()
+    if not state or state.get('active'):
+        return False
+    conn = state.get('conn')
+    state['conn'] = None
+    if conn is None or conn._closed:
+        return False
+    try:
+        if conn._dirty:
+            conn.commit()
+        else:
+            conn.rollback()
+    finally:
+        conn.close()
+    return True
+
+
 @contextmanager
 def get_db():
-    conn = get_db_connection()
+    # Beta 348 (latencia): contextos SEQUENCIAIS da mesma requisicao
+    # (hook de identidade -> rota; peek -> escrita -> diaria em
+    # /missions) reusam 1 conexao em vez de abrir/fechar 2-4. Escrita
+    # commita na saida do contexto, no mesmo ponto de antes; leitura
+    # pura nao commita -- a transacao segue aberta p/ o proximo
+    # contexto e fecha 1 vez no teardown (close_request_db).
+    # Contexto ANINHADO (get_db dentro de get_db) abre conexao
+    # propria, como antes: transacao/rollback do de dentro nao
+    # encosta na do de fora. Conexao fechada na mao (/move) sai do
+    # estado e o proximo contexto abre outra.
+    state = _request_db_state()
+    conn = None
+    reused = False
+    if state is not None and state['active'] == 0:
+        candidate = state.get('conn')
+        if candidate is not None and not candidate._closed:
+            conn = candidate
+            reused = True
+    if conn is None:
+        conn = get_db_connection()
+        if state is not None and state['active'] == 0:
+            state['conn'] = conn
+            conn._request_state = state
+            reused = True
+    if state is not None:
+        state['active'] += 1
     try:
         yield conn
-        try:
-            conn.commit()
-        except Exception as error:
-            if not _is_own_closed_error(error):
-                raise
+        if not conn._closed and conn._dirty:
+            try:
+                conn.commit()
+            except Exception as error:
+                if not _is_own_closed_error(error):
+                    raise
     except Exception as error:
         # Beta 227 (500#220): ponto unico — o erro do corpo e o do
         # commit passam os dois por este except (o do commit e
         # re-lancado pelo except interno), entao conta 1 por erro.
         _record_db_busy(error)
-        try:
-            conn.rollback()
-        except Exception as error:
-            if not _is_own_closed_error(error):
-                raise
+        if not conn._closed:
+            try:
+                conn.rollback()
+            except Exception as rollback_error:
+                if not _is_own_closed_error(rollback_error):
+                    # Conexao quebrada nao volta p/ o reuso da
+                    # requisicao: fecha e o proximo contexto abre
+                    # outra, como acontecia sem reuso.
+                    if reused:
+                        conn.close()
+                    raise
         raise
     finally:
-        conn.close()
+        if state is not None:
+            state['active'] -= 1
+        if not reused:
+            conn.close()
 
 def block_between(conn, first_user, second_user):
     """Beta 147 (500#265): bloqueio social entre o par, em qualquer
@@ -345,20 +617,6 @@ def _privacy_flag_value(raw) -> bool:
             return False
         return True
     return True
-
-
-def user_opted_out_direct_challenges(conn, username) -> bool:
-    """Beta 148 (500#244): o destinatario desligou desafios diretos?
-
-    Sem conta devolve False: quem chama ja responde o 404 generico de
-    offline pelo caminho normal, sem criar oraculo novo.
-    """
-    row = conn.execute(
-        "SELECT direct_challenges_opt_out FROM users "
-        "WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
-        (username,)).fetchone()
-    return bool(row) and direct_challenges_opted_out_value(
-        row['direct_challenges_opt_out'])
 
 
 def direct_challenges_opted_out_value(raw) -> bool:

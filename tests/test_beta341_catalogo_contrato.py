@@ -6,10 +6,9 @@ Cafe & Madeira, Carnaval: moldura/capa/skin, 90 camarcoins =
 IDs/precos -- arte e front sao reconciliacao pendente.
 
 Prova: (1) contagem nova e moedas iguais nos dois lados
-(103 entradas = 49 camarcoin + 54 pentacoin, 85 IDs unicos;
-integracao final 4a rodada somou capas Caramelo/Oceano/Estacoes
-so-camarcoin e Festa Junina/Sakura de preco duplo, do ciclo 16
-da outra frente -- o "catalogo 95" de la e 85 IDs + 10 de missao);
+(113 entradas = 49 camarcoin + 54 pentacoin + 10 missao,
+95 IDs unicos; Beta 348 re-travou: os 10 itens exclusivos de
+missao entraram no painel, so o dono envia);
 (2) presente de item novo aceito para o dono e recusado para
 admin/suporte, no painel (mock do jogo) e na API interna real
 do jogo (SQLite temporario). Segredos ficticios, sem rede.
@@ -59,7 +58,7 @@ os.environ.update(
 os.environ.pop('DATABASE_URL', None)
 os.environ.pop('ADMIN_ALLOW_NO_2FA', None)
 
-from core.constants import SHOP_ITEMS  # noqa: E402
+from core.constants import MISSION_ITEMS, SHOP_ITEMS  # noqa: E402
 from core.pentacoin import (  # noqa: E402
     PENTACOIN_ITEMS, PENTACOIN_PACKS_BRL, PENTACOIN_PACKS_ENABLED)
 
@@ -185,14 +184,16 @@ def load_painel():
 
 def test_catalogo_painel(panel):
     esperado = ([(i, 'camarcoin') for i in SHOP_ITEMS]
-                + [(i, 'pentacoin') for i in PENTACOIN_ITEMS])
+                + [(i, 'pentacoin') for i in PENTACOIN_ITEMS]
+                + [(i, 'missao') for i in MISSION_ITEMS])
     obtido = [(i, moeda) for i, _nome, moeda in panel.CATALOG_ITEMS]
-    check('painel == jogo: 103 entradas, mesmos IDs e moedas',
-          sorted(obtido) == sorted(esperado) and len(obtido) == 103)
-    check('painel: 49 camarcoin + 54 pentacoin, 85 IDs unicos',
+    check('painel == jogo: 113 entradas, mesmos IDs e moedas',
+          sorted(obtido) == sorted(esperado) and len(obtido) == 113)
+    check('painel: 49 camarcoin + 54 pentacoin + 10 missao, 95 IDs',
           sum(1 for _i, m in obtido if m == 'camarcoin') == 49
           and sum(1 for _i, m in obtido if m == 'pentacoin') == 54
-          and len({i for i, _m in obtido}) == 85)
+          and sum(1 for _i, m in obtido if m == 'missao') == 10
+          and len({i for i, _m in obtido}) == 95)
     nomes = {(i, m): nome for i, nome, m in panel.CATALOG_ITEMS}
     check('painel: nomes da colecao nas duas moedas',
           nomes[('skin_carnaval', 'camarcoin')]
@@ -216,7 +217,7 @@ def test_catalogo_painel(panel):
           and panel.CATALOG_BY_ID['frame_oak'] == 'camarcoin'
           and panel.CATALOG_BY_ID['banner_caramelo'] == 'camarcoin'
           and panel.CATALOG_BY_ID['stickers_penta'] == 'pentacoin'
-          and len(panel.CATALOG_BY_ID) == 85)
+          and len(panel.CATALOG_BY_ID) == 95)
 
 
 def test_presente_painel(panel):

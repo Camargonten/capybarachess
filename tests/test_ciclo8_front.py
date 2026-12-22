@@ -646,16 +646,16 @@ class Ciclo8TemplateTest(unittest.TestCase):
             self.assertIn("onStudySynced", source, name)
         # cache coerente nos assets tocados (studies/i18n c9 no
         # ciclo 9; kids/abc seguem c8)
-        for ref in ("capybara-studies.js?v=beta346",
-                    "capybara-kids.js?v=beta346",
-                    "capybara-abc.js?v=beta346",
-                    "i18n/en.js?v=beta346",
-                    "i18n/' + active + '.js?v=beta346",
-                    "i18n/' + lang + '.js?v=beta346"):
+        for ref in ("capybara-studies.js?v=beta348",
+                    "capybara-kids.js?v=beta348",
+                    "capybara-abc.js?v=beta348",
+                    "i18n/en.js?v=beta348",
+                    "i18n/' + active + '.js?v=beta348",
+                    "i18n/' + lang + '.js?v=beta348"):
             self.assertIn(ref, HTML, ref)
-        for ref in ("capybara-kids.js?v=beta346",
-                    "capybara-abc.js?v=beta346",
-                    "i18n/en.js?v=beta346",
+        for ref in ("capybara-kids.js?v=beta348",
+                    "capybara-abc.js?v=beta348",
+                    "i18n/en.js?v=beta348",
                     "beta${beta}"):
             self.assertIn(ref, SW, ref)
         for stale in ("capybara-studies.js?v=beta339c8",
@@ -675,7 +675,7 @@ class Ciclo8TemplateTest(unittest.TestCase):
             obj = json.loads(raw[raw.index("={") + 1:].rstrip().rstrip(";"))
             union = set(obj["page"]) | set(obj["additional"]) | \
                 set(obj["feature"])
-            self.assertEqual(len(union), 1615, lang)  # Beta 345: +6 frases do redesign
+            self.assertEqual(len(union), 1650, lang)  # Beta 348: re-travado (346 botoes/termos, 347 anti-rolagem, 348 material/gambitos)
             for phrase in PHRASES:
                 self.assertIn(phrase, union, (lang, phrase[:30]))
                 translated = (obj["page"].get(phrase) or

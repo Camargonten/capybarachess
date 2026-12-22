@@ -7,10 +7,10 @@ Lote de gemeas provado e fundido, cascata identica
   (position relative) viraram uma regra. Nenhuma regra
   entre elas declara position para #replay-moves (so
   touch-action/overscroll) e os elementos nao se contem.
-- beta.css: cinco display:none de corpo identico
+- beta.css: display:none de corpo identico
   (#beta-highlights:empty, #beta-exit-focus,
-  #replay-move-badge.hidden, #replay-best-arrow.hidden e
-  #beta-immersion #beta-material:empty) viraram uma
+  #replay-move-badge.hidden e #replay-best-arrow.hidden;
+  #beta-material saiu na Beta 348) viraram uma
   regra. Os concorrentes entre elas vencem em qualquer
   ordem (body.beta-focus #beta-exit-focus display block,
   especificidade maior; #replay-move-badge display flex,
@@ -168,13 +168,12 @@ def regras_com(texto, seletor_exato):
 
 # --- 1. Fusoes: uma regra so, gemeo avulso fora ---------------------
 total = sum(len(parse(texto)) for _nome, texto in fontes)
-check(total == 897, '897 regras (Beta 346: +36 botoes/menu/guia; Beta 345: +147 redesign; antes 714 (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40 molduras/sticker-guerra -gemea; Ciclo 5: grade/selects/disabled) (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290: idioma/pos-jogo/queda) nas 4 fontes (achou %d)' % total)
+check(total == 915, '915 regras (Beta 348: +13 gambitos/back ja na base, +5 liquido material nas barras; Beta 346: +36 botoes/menu/guia; Beta 345: +147 redesign; antes 714 (Ciclo 9: +2 moldura Sakura; Ciclo 8: +2 moldura Junina; Ciclo 7: +4 object-right/faixa sessao; Ciclo 6: +28 c/ max-h-40 molduras/sticker-guerra -gemea; Ciclo 5: grade/selects/disabled) (Beta 321: folha visivel/fixa pos-partida + timeout fixo) (Beta 298: game-screen sem ancora + pos-jogo) (Beta 297: lista rola com a pagina no celular) (Beta 292: picker-menu-up) (Beta 290: idioma/pos-jogo/queda) nas 4 fontes (achou %d)' % total)
 for texto, sel in (
         (css, '#board .square-55d63, #replay-moves'),
         (css, '#beta-highlights:empty, #beta-exit-focus, '
               '#replay-move-badge.hidden, '
-              '#replay-best-arrow.hidden, '
-              '#beta-immersion #beta-material:empty'),
+              '#replay-best-arrow.hidden'),
         (inlines[1], '.menu-badge.hidden, .ui-dialog.hidden, '
                      '.ui-dialog-choices.hidden')):
     check(len([r for r in regras_com(texto, sel) if r[0] == ()]) == 1,
@@ -192,7 +191,6 @@ for texto, sel in (
         (css, '#beta-highlights:empty'), (css, '#beta-exit-focus'),
         (css, '#replay-move-badge.hidden'),
         (css, '#replay-best-arrow.hidden'),
-        (css, '#beta-immersion #beta-material:empty'),
         (css, '#config-tabs::-webkit-scrollbar'),
         (css, '#beta-tip'),
         (inlines[1], '.menu-badge.hidden'),
@@ -215,8 +213,7 @@ for sel, prop, valor, ctx in (
         ('#replay-best-arrow.hidden', 'display', 'none', ()),
         ('#replay-move-badge', 'display', 'flex', ()),
         ('.hidden', 'display', 'none !important', ()),
-        ('#beta-immersion #beta-material:empty', 'display',
-         'none', ()),
+        ('.captured-strip', 'min-height', '20px', ()),  # Beta 348
         ('#config-tabs::-webkit-scrollbar', 'display', 'none',
          M767),
         ('#beta-tip', 'display', 'none', M767),
@@ -265,7 +262,8 @@ CONHECIDAS = {  # Beta 345: font/align-self/inset-inline-end/-webkit-line-clamp/
     'content-visibility', 'cursor', 'display', 'filter', 'flex',
     'flex-direction', 'flex-shrink', 'flex-wrap', 'font-family',
     'font-size', 'font-variant-numeric', 'font-weight', 'gap',
-    'grid-column', 'grid-template-columns', 'height', 'inset',
+    'grid-column', 'grid-template-columns', 'grid-template-rows',  # Beta 348: grade da barra
+    'column-gap', 'grid-row', 'height', 'inset',
     'justify-content', 'left', 'letter-spacing', 'line-height',
     'list-style', 'margin', 'margin-bottom', 'margin-inline',
     'margin-left', 'margin-right', 'margin-top', 'mask-image',

@@ -1269,7 +1269,10 @@ def _overview_compute() -> dict:
                 "SELECT COUNT(*) AS c FROM player_gifts WHERE CAST(status AS TEXT) = 'pending' "
                 "AND (CAST(expires_at AS TEXT) = '' OR CAST(expires_at AS TEXT) >= ?)",
                 (_iso_str(now),)).fetchone()['c']),
-            'open_bugs': _safe_int(conn.execute("SELECT COUNT(*) AS c FROM bug_reports WHERE LOWER(TRIM(COALESCE(NULLIF(CAST(status AS TEXT), ''), 'open'))) IN ('open', 'investigating')").fetchone()['c']),
+            # Beta 348 (QA-B2): mesma expressao do filtro da lista,
+            # TRIM dentro do NULLIF -- status so de espacos conta
+            # como 'open' dos dois lados.
+            'open_bugs': _safe_int(conn.execute("SELECT COUNT(*) AS c FROM bug_reports WHERE LOWER(TRIM(COALESCE(NULLIF(TRIM(CAST(status AS TEXT)), ''), 'open'))) IN ('open', 'investigating')").fetchone()['c']),
         }
 
 
@@ -2231,8 +2234,12 @@ def admin_api_bugs():
     if status_filter != 'all':
         # Linha legada com status vazio/NULL conta como 'open', igual
         # ao contador open_bugs do overview e a lista do legado.
+        # Beta 348 (QA-B2): TRIM dos dois lados, espelhando o
+        # overview -- status legado ' open ' contava no contador mas
+        # sumia do filtro "Abertos" (a serializacao ja fazia strip).
         clauses.append(
-            "LOWER(COALESCE(NULLIF(CAST(status AS TEXT), ''), 'open')) = ?")
+            "LOWER(TRIM(COALESCE(NULLIF(TRIM(CAST(status AS TEXT)), ''), "
+            "'open'))) = ?")
         params.append(status_filter)
     if busca:
         # LIKE com escape: %/_ da busca sao texto, nao curinga.

@@ -72,13 +72,16 @@ check ('class AnalysisCancelled(Exception)'in analysis_src ,
 check ('is_cancelled=None'in analysis_src and analysis_src .count ('_cancelled()')>=3 ,
 'analyze_game confere cancelamento (inicio + 2 passadas)')
 game_src =read ('blueprints','game.py')
-check ("'/game/<game_id>/analysis/cancel'"in game_src ,
-'rota /analysis/cancel declarada')
-check ('_analysis_cancels'in game_src and 'analysis_cancelled'in game_src ,
-'registro de cancelamentos + error_code estavel')
-check ('cancelReplayAnalysis'in tpl and 'AbortController'in tpl 
-and 'pagehide'in tpl and 'signal: controller.signal'in tpl ,
-'frontend aborta e avisa o servidor ao sair')
+# Beta 348 (QA-A3): analise nao cancela ao sair (decisao da 347);
+# rota/evento/funcao mortos removidos. O core segue aceitando
+# is_cancelled (unidade acima), sem chamador na rota.
+check ("'/game/<game_id>/analysis/cancel'"not in game_src ,
+'rota /analysis/cancel removida (348)')
+check ('_analysis_cancels'not in game_src ,
+'registro de cancelamentos removido (348)')
+check ('function cancelReplayAnalysis'not in tpl
+and 'AbortController'in tpl and 'signal: controller.signal'in tpl ,
+'frontend sem cancel morto; abort do fetch segue')
 
 # --- unidade: cancelado antes de comecar (sem motor) -------------------
 import core .analysis as analysis_mod # noqa: E402
@@ -160,83 +163,10 @@ alice .post (f'/game/{gid }/move',json ={'move':'e2e4'})
 finished =alice .post (f'/game/{gid }/resign',json ={})
 check (finished .status_code ==200 ,'partida encerrada (resign)')
 
-r =anon .post (f'/game/{gid }/analysis/cancel',json ={})
-check (r .status_code ==401 ,'anonimo nao cancela (401)')
-r =bob .post (f'/game/{gid }/analysis/cancel',json ={})
-check (r .status_code ==403 ,'terceiro nao cancela (403)')
-r =bob .post ('/game/inexistente225/analysis/cancel',json ={})
-check (r .status_code ==404 ,'partida inexistente 404 no cancelamento')
+# Beta 348: sem rota de cancelamento p/ ninguem (404), e a analise
+# segue respondendo normalmente sem ela.
 r =alice .post (f'/game/{gid }/analysis/cancel',json ={})
-body =r .get_json ()or {}
-check (r .status_code ==200 and body .get ('success')is True 
-and body .get ('cancelled')is False ,
-'jogador sem calculo rodando: cancelled=False idempotente')
-
-# --- HTTP: cancelamento em andamento libera slot e nao cacheia ---------
-import blueprints .game as game_bp_mod # noqa: E402
-
-real_analyze =analysis_mod .analyze_game 
-
-
-def slow_analyze (moves_uci ,is_cancelled =None ,**kwargs ):
-    deadline =time .time ()+10 
-    while time .time ()<deadline :
-        if is_cancelled is not None and is_cancelled ():
-            raise AnalysisCancelled ('cancelada no teste')
-        time .sleep (0.02 )
-    return {'moves':[],'positions':[],'accuracy':{},
-    'counts':{},'categories':{}}
-
-
-analysis_mod .analyze_game =slow_analyze 
-holder ={}
-
-
-def run_analysis ():
-    other =app .test_client ()
-    other .post ('/login',json ={'username':'alice225',
-    'password':'senha-forte-225'})
-    resp =other .post (f'/game/{gid }/analysis',json ={})
-    holder ['status']=resp .status_code 
-    holder ['body']=resp .get_json (silent =True )or {}
-
-
-try :
-    worker =threading .Thread (target =run_analysis ,daemon =True )
-    worker .start ()
-    deadline =time .time ()+5 
-    registered =False 
-    while time .time ()<deadline :
-        with game_bp_mod ._analysis_locks_guard :
-            registered =str (gid )in game_bp_mod ._analysis_cancels 
-        if registered :
-            break 
-        time .sleep (0.02 )
-    check (registered ,'analise em andamento registrada p/ cancelamento')
-    r =alice .post (f'/game/{gid }/analysis/cancel',json ={})
-    body =r .get_json ()or {}
-    check (r .status_code ==200 and body .get ('cancelled')is True ,
-    'jogador cancela analise em andamento')
-    worker .join (timeout =10 )
-    check (not worker .is_alive (),'rota de analise saiu apos cancelamento')
-    check (holder .get ('status')==499 
-    and holder .get ('body',{}).get ('error_code')=='analysis_cancelled',
-    'resposta 499 analysis_cancelled (%s)'%holder .get ('status'))
-    db =sqlite3 .connect (os .environ ['DATABASE_PATH'])
-    cached =db .execute (
-    'SELECT COUNT(*) FROM game_analysis WHERE CAST(game_id AS TEXT) = ?',
-    (str (gid ),)).fetchone ()[0 ]
-    db .close ()
-    check (cached ==0 ,'nada cacheado apos cancelamento')
-    with game_bp_mod ._analysis_locks_guard :
-        leftover =str (gid )in game_bp_mod ._analysis_cancels 
-    check (not leftover ,'registro de cancelamento limpo ao sair')
-    acquired =game_bp_mod ._analysis_semaphore .acquire (blocking =False )
-    check (acquired ,'slot global da analise liberado')
-    if acquired :
-        game_bp_mod ._analysis_semaphore .release ()
-finally :
-    analysis_mod .analyze_game =real_analyze 
+check (r .status_code ==404 ,'analysis/cancel removida (404)')
 
 if errors :
     print ('\n%d verificacao(oes) falharam'%len (errors ))
