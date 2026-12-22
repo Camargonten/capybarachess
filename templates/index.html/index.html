@@ -29,11 +29,11 @@
     <meta name="description" content="Jogue xadrez no Capybara Chess: tabuleiro fluido no celular, pré-lances por toque e sessão salva.">
     <link rel="manifest" href="/static/manifest.webmanifest">
     <!-- Beta 136 (500#58): sem preconnect p/ CDNs (privacidade/conexoes). -->
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta358">
-    <script src="/static/capybara-beta.js?v=beta358"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta359">
+    <script src="/static/capybara-beta.js?v=beta359"></script>
     <!-- Beta 134 (500#472): puzzles/gambitos/estudos carregam sob
          demanda na primeira abertura de Estudos (loader abaixo). -->
-    <link rel="icon" href="/static/capybara-icon-small.svg?v=beta358" type="image/svg+xml">  <!-- Ciclo 6: versao pequena legivel a 16/32px -->
+    <link rel="icon" href="/static/capybara-icon-small.svg?v=beta359" type="image/svg+xml">  <!-- Ciclo 6: versao pequena legivel a 16/32px -->
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <!-- Beta 293 (item 5): Tailwind estatico no fim do head -->
     <!-- Beta 288 (500#56): revisao EOL das libs de CDN (ver SEGURANCA.md,
@@ -347,16 +347,16 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta358">  <!-- Ciclo 12: molduras classicas/capas refeitas -->
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta359">  <!-- Ciclo 12: molduras classicas/capas refeitas -->
     <!-- Beta 230: estilos do Modo Kids e do ABC do Xadrez -->
-    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta358">
+    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta359">
     <!-- Beta 293 (item 5): CSS estatico gerado pelo CLI do Tailwind v3;
          fica no fim do head, mesma posicao do CSS que o CDN injetava,
          sem compilar no aparelho nem observar o DOM na partida. -->
-    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta358">
+    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta359">
     <!-- Beta 350: torneio contra bots + central de imersao -->
-    <link rel="stylesheet" href="/static/css/tournament.css?v=beta358">
-    <link rel="stylesheet" href="/static/css/immersao.css?v=beta358">
+    <link rel="stylesheet" href="/static/css/tournament.css?v=beta359">
+    <link rel="stylesheet" href="/static/css/immersao.css?v=beta359">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><span>Carregando Capybara Chess…</span><button type="button" class="btn btn-secondary" onclick="location.reload()">Recarregar</button></div>
@@ -412,7 +412,7 @@
             <option value="pt">Português</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="hi">हिन्दी</option><option value="zh">中文（简体）</option><option value="uk">Українська</option><option value="tr">Türkçe</option><option value="ar">العربية</option>
         </select>
         <div class="relative"><button id="auth-language-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="auth-language-menu" onclick="toggleLanguageMenu('auth')" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-sm text-left"><span class="picker-label">Português</span><span class="picker-chevron" aria-hidden="true">▾</span></button><div id="auth-language-menu" class="hidden absolute z-20 mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg overflow-hidden" role="listbox"><button role="option" aria-selected="true" onclick="setLanguage('pt')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Português</button><button role="option" aria-selected="false" onclick="setLanguage('en')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">English</button><button role="option" aria-selected="false" onclick="setLanguage('es')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Español</button><button role="option" aria-selected="false" onclick="setLanguage('fr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Français</button><button role="option" aria-selected="false" onclick="setLanguage('ru')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Русский</button><button role="option" aria-selected="false" onclick="setLanguage('de')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Deutsch</button><button role="option" aria-selected="false" onclick="setLanguage('hi')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">हिन्दी</button><button role="option" aria-selected="false" onclick="setLanguage('zh')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">中文（简体）</button><button role="option" aria-selected="false" onclick="setLanguage('uk')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Українська</button><button role="option" aria-selected="false" onclick="setLanguage('tr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Türkçe</button><button role="option" aria-selected="false" onclick="setLanguage('ar')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">العربية</button></div></div>
-        <img class="auth-mascot" src="/static/avatars/capivara_king.svg?v=beta358" alt="" aria-hidden="true">
+        <img class="auth-mascot" src="/static/avatars/capivara_king.svg?v=beta359" alt="" aria-hidden="true">
         <h2 class="text-2xl font-bold text-center text-amber-400">Capybara Chess</h2>
         <!-- Beta 157 (500#499): notas/rodapes fora da partida sobem de 11px p/ 12px (text-xs); bloco quebra linha, sem estourar. -->
         <p id="auth-note" class="text-xs text-slate-400 text-center">O nick é grátis uma única vez.</p>
@@ -442,6 +442,7 @@
                 <label class="flex flex-col gap-1 text-xs text-slate-300">Mês<input type="text" id="reg-birth-month" inputmode="numeric" autocomplete="bday-month" maxlength="2" placeholder="5" aria-label="Mês de nascimento" class="min-h-[48px] w-full bg-slate-900 border border-slate-700 p-3 rounded-lg text-base text-center"></label>
                 <label class="flex flex-col gap-1 text-xs text-slate-300">Ano<input type="text" id="reg-birth-year" inputmode="numeric" autocomplete="bday-year" maxlength="4" placeholder="1990" aria-label="Ano de nascimento" class="min-h-[48px] w-full bg-slate-900 border border-slate-700 p-3 rounded-lg text-base text-center"></label>
             </div>
+            <p id="reg-birth-age" class="hidden text-xs font-semibold text-emerald-300" role="status" aria-live="polite"></p>
             <p class="text-xs text-slate-400">Exemplo: quem nasceu em 7 de maio de 1990 preenche dia 7, mês 5 e ano 1990.</p>
             <p id="reg-birth-error" class="hidden text-xs font-semibold text-red-300" role="alert"></p>
             <p class="text-xs text-slate-400">Menor de 13 anos: um responsável cria a conta de criança em Configurações.</p>
@@ -480,7 +481,7 @@
                     <span id="lbl-coins">100</span>
                 </div>
                 <div class="flex items-center gap-1 bg-slate-900 px-3 py-1.5 rounded-lg border border-violet-700 font-bold text-amber-200" title="Pentacoin">
-                    <img src="/static/pentacoin.svg?v=beta358" alt="Pentacoin" class="h-5 w-5">
+                    <img src="/static/pentacoin.svg?v=beta359" alt="Pentacoin" class="h-5 w-5">
                     <span id="lbl-pentacoins">0</span>
                 </div>
                 <select id="language-select" onchange="setLanguage(this.value)" class="hidden">
@@ -852,7 +853,7 @@
                                     <button onclick="createClubChallengePrompt()" class="min-h-[44px] btn btn-primary px-2.5 py-1 rounded-lg text-white">+ Criar Desafio</button>
                                 </div>
                                 <div id="club-challenges-list" class="max-h-32 overflow-y-auto flex flex-col gap-1.5 text-xs">
-                                    <span class="beta-empty beta-empty--inline"><img src="/static/empty/empty_tabuleiro.svg?v=beta358" alt="" loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>
+                                    <span class="beta-empty beta-empty--inline"><img src="/static/empty/empty_tabuleiro.svg?v=beta359" alt="" loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>
                                 </div>
                             </div>
                             <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800 flex flex-col gap-2 flex-1">
@@ -981,7 +982,7 @@
                         <span id="gambit-progress" class="text-xs font-bold text-emerald-300"></span>
                     </div>
                     <div id="gambit-guide" class="gambit-guide">
-                        <img id="gambit-guide-capy" src="/static/camargo-bust.svg?v=beta358" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
+                        <img id="gambit-guide-capy" src="/static/camargo-bust.svg?v=beta359" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
                         <p id="gambit-guide-text-wrap"><strong class="capybara-guide-name">Super GM Camargo</strong><span id="gambit-guide-text" aria-live="polite"></span><span id="gambit-guide-more" class="gambit-guide-more"></span></p>
                     </div>
                     <div class="gambit-prompt-row">
@@ -1173,7 +1174,7 @@
             </svg>
         </div>
         <section id="guide-panel" role="dialog" aria-label="Super GM Camargo, seu guia">
-            <div class="guide-panel-head"><span class="guide-identity"><img src="/static/camargo-bust.svg?v=beta358" alt="" aria-hidden="true"><strong id="guide-identity-name">Super GM Camargo · seu guia</strong></span><span id="guide-badge" aria-hidden="true"></span><span id="guide-step"></span></div>
+            <div class="guide-panel-head"><span class="guide-identity"><img src="/static/camargo-bust.svg?v=beta359" alt="" aria-hidden="true"><strong id="guide-identity-name">Super GM Camargo · seu guia</strong></span><span id="guide-badge" aria-hidden="true"></span><span id="guide-step"></span></div>
             <div class="guide-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span id="guide-progress-fill"></span></div>
             <h2 id="guide-title"></h2>
             <p id="guide-text"></p>
@@ -1377,7 +1378,7 @@
                 <span></span> Perfil
             </button>
             <button id="cfg-tab-audio" role="tab" tabindex="-1" aria-controls="cfg-sec-audio" aria-selected="false" onclick="switchConfigSection('audio')" class="choice p-2.5 rounded-xl flex items-center justify-center gap-1.5 border btn btn-chip">
-                <img src="/static/pieces/bN.svg" alt="" aria-hidden="true" class="beta-cat-icon"> Áudio &amp; BGM
+                <img src="/static/pieces/bN.svg" alt="" aria-hidden="true" class="beta-cat-icon"> Áudio
             </button>
             <button id="cfg-tab-access" role="tab" tabindex="-1" aria-controls="cfg-sec-access" aria-selected="false" onclick="switchConfigSection('access')" class="choice p-2.5 rounded-xl flex items-center justify-center gap-1.5 border btn btn-chip">
                 <img src="/static/pieces/bP.svg" alt="" aria-hidden="true" class="beta-cat-icon"> Acessibilidade
@@ -1462,7 +1463,7 @@
                 <div id="cfg-sec-audio" role="tabpanel" aria-labelledby="cfg-tab-audio" class="hidden flex flex-col gap-3">
                     <div class="flex items-center gap-2 text-amber-400 font-bold text-sm">
                         <img src="/static/pieces/bN.svg" alt="" aria-hidden="true" class="beta-cat-icon">
-                        <h4>Efeitos Sonoros &amp; Trilha Sonora (BGM)</h4>
+                        <h4>Efeitos Sonoros &amp; Trilha Sonora</h4>
                     </div>
                     <label class="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="toggle-sound" checked onchange="toggleSoundPref(this.checked)" class="h-5 w-5 shrink-0 accent-amber-500">
@@ -1694,6 +1695,7 @@
                                 <label class="flex flex-col gap-1 text-xs text-slate-300">Mês<input type="text" id="child-birth-month" inputmode="numeric" maxlength="2" placeholder="5" aria-label="Mês de nascimento da criança" class="min-h-[44px] w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-base text-center"></label>
                                 <label class="flex flex-col gap-1 text-xs text-slate-300">Ano<input type="text" id="child-birth-year" inputmode="numeric" maxlength="4" placeholder="2018" aria-label="Ano de nascimento da criança" class="min-h-[44px] w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-base text-center"></label>
                             </div>
+                            <p id="child-birth-age" class="hidden text-xs font-semibold text-emerald-300" role="status" aria-live="polite"></p>
                             <p id="child-birth-error" class="hidden text-xs font-semibold text-red-300" role="alert"></p>
                             <label class="flex min-h-[44px] cursor-pointer items-start gap-2 text-xs text-slate-300"><input type="checkbox" id="child-consent-check" class="h-5 w-5 shrink-0 accent-emerald-500"> <span>Sou o responsável, autorizo a conta da criança e a sincronização do progresso Kids, e aceito os Termos de Uso e a Política de Privacidade por ela.</span></label>
                             <button type="button" onclick="createChildAccount()" class="min-h-[44px] w-full btn btn-secondary">Criar conta de criança</button>
@@ -1731,7 +1733,7 @@
         <div id="shop-panel" class="hidden flex flex-col gap-3 md:col-span-2">
             <div class="flex items-center justify-between border-b border-slate-700 pb-2">
                 <h4 class="font-bold text-sm text-amber-400">Loja de Cosméticos</h4>
-                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-amber-200 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta358" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
+                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-amber-200 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta359" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
             </div>
 
             <!-- Preview Visual Interativo de Item -->
@@ -1740,6 +1742,7 @@
                     <div id="shop-avatar-frame-preview" class="w-20 h-20 rounded-full flex items-center justify-center overflow-hidden border-2 border-slate-700 transition-all duration-300">
                         <span id="shop-preview-initial" class="text-2xl font-bold text-slate-100">C</span>
                         <img id="shop-preview-img" class="profile-photo hidden" alt="Prévia do avatar">
+                        <img id="shop-preview-sticker" class="hidden h-16 w-16 object-contain" alt="">
                     </div>
                 </div>
                 <div class="flex-1 text-center sm:text-left flex flex-col gap-1 min-w-0">
@@ -2111,9 +2114,9 @@
             try { saved = localStorage.getItem('capybara-language'); } catch (e) { saved = null; }
             var active = (saved || navigator.language || 'pt').slice(0, 2).toLowerCase();
             if (langs.indexOf(active) < 0) active = 'pt';
-            document.write('<script src="/static/i18n/en.js?v=beta358"><\/script>');
+            document.write('<script src="/static/i18n/en.js?v=beta359"><\/script>');
             if (active !== 'en' && active !== 'pt') {
-                document.write('<script src="/static/i18n/' + active + '.js?v=beta358"><\/script>');
+                document.write('<script src="/static/i18n/' + active + '.js?v=beta359"><\/script>');
             }
         })();
     </script>
@@ -2505,11 +2508,14 @@ let clockExpiredShown = false;
         let currentLanguage = (['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar'].includes(_savedLang) ? _savedLang : null)  // Beta 240: +4 idiomas (fatia 1)
             || (navigator.languages || [navigator.language || 'pt']).map(_normLang)
                 .find(l => ['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar'].includes(l)) || 'pt';
-        // Beta 358: BGM de volta (gratis); padrao DESLIGADO --
-        // so toca se o jogador ligar. A playlist do aparelho
+        // Beta 358/359: BGM gratis; padrao LIGADA ao entrar no
+        // jogo (sem ir em Configuracoes). So continua desligada
+        // quem desligou de proposito ('false' salvo neste
+        // aparelho); quem nunca mexeu ou ligou, ouve a trilha
+        // escolhida no volume salvo. A playlist do aparelho
         // continua fora: a chave antiga dela e limpa no boot.
         ['capybara-playlist-names'].forEach(safeStorageRemove);
-        let musicEnabled = safeStorageGet('capybara-music') === 'true';
+        let musicEnabled = safeStorageGet('capybara-music') !== 'false';
         document.getElementById('toggle-music').checked = musicEnabled;
         document.getElementById('toggle-sound').checked = soundEnabled;
         let musicTimer = null;
@@ -2667,7 +2673,7 @@ let clockExpiredShown = false;
         function safeColorHex(value) { return /^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value) : '#64748b'; } // Beta 132 (500#429)
         function skinPieceUrl(skinId, piece) {
             const folder = pieceSkinFolder(skinId);
-            const safePiece = /^[wb][KQRBNP]$/.test(String(piece || '')) ? piece : 'wP'; return folder ? `${skinAssetBase}${folder}/${safePiece}.svg?v=beta358` : `${pieceAssetBase}${safePiece}.svg`; // Beta 132 (500#428); Ciclo 8: skin meme refeita + junina, cache novo
+            const safePiece = /^[wb][KQRBNP]$/.test(String(piece || '')) ? piece : 'wP'; return folder ? `${skinAssetBase}${folder}/${safePiece}.svg?v=beta359` : `${pieceAssetBase}${safePiece}.svg`; // Beta 132 (500#428); Ciclo 8: skin meme refeita + junina, cache novo
         }
         function pieceSrc(piece) { return skinPieceUrl(userData.active_piece_skin, piece); }
         // Ciclo 2: cada cor com a skin do dono (online, padrao ligado).
@@ -2818,11 +2824,11 @@ let clockExpiredShown = false;
 
         function shopItemImageUrl(itemId) {
             itemId = String(itemId || '');  // id corrompido não quebra o startsWith
-            if (itemId.startsWith('frame_')) return `${avatarAssetBase}capivara_king.svg?v=beta358`;  // Ciclo 7: focinho novo
+            if (itemId.startsWith('frame_')) return `${avatarAssetBase}capivara_king.svg?v=beta359`;  // Ciclo 7: focinho novo
             if (itemId.startsWith('skin_')) return skinPieceUrl(itemId, 'wN');
             const assetPath = bannerArtFiles[itemId] || 'pieces/wQ.svg';
             if (assetPath.startsWith('banners/')) {
-                return `${bannerAssetBase}${assetPath.slice('banners/'.length)}?v=beta358`;  // Ciclo 15: capas refeitas
+                return `${bannerAssetBase}${assetPath.slice('banners/'.length)}?v=beta359`;  // Ciclo 15: capas refeitas
             }
             return assetPath.startsWith('avatars/')
                 ? `${avatarAssetBase}${assetPath.slice('avatars/'.length)}`
@@ -3174,7 +3180,7 @@ let clockExpiredShown = false;
             if (!_i18nLoading[lang]) {
                 _i18nLoading[lang] = new Promise(resolve => {
                     const script = document.createElement('script');
-                    script.src = '/static/i18n/' + lang + '.js?v=beta358';
+                    script.src = '/static/i18n/' + lang + '.js?v=beta359';
                     script.onload = () => { applyI18nData(); resolve(true); };
                     // Offline sem o arquivo: mantem o idioma atual/reserva.
                     script.onerror = () => { delete _i18nLoading[lang]; resolve(false); };
@@ -4199,8 +4205,10 @@ let clockExpiredShown = false;
         // Beta 357 (UX da data): dia/mes/ano em campos proprios, sem
         // o seletor nativo que mostrava "ano invalido". Erro em
         // frase simples dizendo o que corrigir; digitacao parcial
-        // nao e punida (so valida ao enviar). A data nao e guardada:
-        // o servidor deriva so a faixa de idade.
+        // nao e punida. A data nao e guardada: o servidor deriva
+        // so a faixa de idade. Beta 359: ao completar a data a
+        // tela mostra "Voce tem X anos" na hora; so 6 a 99 anos
+        // (servidor confere igual, core/age_gate.py).
         function readBirthdateParts(prefix) {
             const fields = {
                 day: document.getElementById(prefix + '-day'),
@@ -4212,7 +4220,7 @@ let clockExpiredShown = false;
                 month: (fields.month?.value || '').trim(),
                 year: (fields.year?.value || '').trim()
             };
-            const fail = (phrase, field) => ({ error: phrase, field: fields[field] });
+            const fail = (phrase, field, age) => ({ error: phrase, field: fields[field], age });
             if (!raw.day) return fail('Falta o dia de nascimento. Exemplo: 7.', 'day');
             if (!raw.month) return fail('Falta o mês de nascimento. Exemplo: 5 para maio.', 'month');
             if (raw.year.length !== 4 || !/^\d{4}$/.test(raw.year)) return fail('Falta o ano de nascimento com 4 números. Exemplo: 1990.', 'year');
@@ -4220,35 +4228,72 @@ let clockExpiredShown = false;
             if (!Number.isInteger(day) || day < 1 || day > 31) return fail('O dia deve ser um número de 1 a 31.', 'day');
             if (!Number.isInteger(month) || month < 1 || month > 12) return fail('O mês deve ser um número de 1 a 12.', 'month');
             const now = new Date();
-            if (year < now.getFullYear() - 120 || year > now.getFullYear()) return fail('Confira o ano de nascimento: use 4 números, como 1990.', 'year');
+            // Ano 0099 etc.: JS mapearia p/ 19xx; e idade fora da faixa.
+            if (year < 1000) return fail('A idade precisa ser entre 6 e 99 anos.', 'year', now.getFullYear() - year);
             const born = new Date(year, month - 1, day);
             if (born.getFullYear() !== year || born.getMonth() !== month - 1 || born.getDate() !== day) return fail('Essa data não existe no calendário. Confira o dia e o mês.', 'day');
             if (born > now) return fail('A data de nascimento não pode ser no futuro.', 'year');
             let age = now.getFullYear() - year;
             if (now < new Date(now.getFullYear(), month - 1, day)) age--;
-            if (age < 3) return fail('Confira a data de nascimento: a idade precisa ser de pelo menos 3 anos.', 'year');
+            if (age < 6 || age > 99) return fail('A idade precisa ser entre 6 e 99 anos.', 'year', age);
             const pad = n => String(n).padStart(2, '0');
             return { parts: { day, month, year }, iso: `${year}-${pad(month)}-${pad(day)}`, age };
         }
-        function showBirthdateError(prefix, result) {
+        function showBirthdateError(prefix, result, options) {
             const box = document.getElementById(prefix + '-error');
             if (box) {
                 box.textContent = result && result.error ? localizeStaticPhrase(result.error) : '';
                 box.classList.toggle('hidden', !(result && result.error));
+                box.style.display = result && result.error ? 'block' : 'none';
             }
             ['day', 'month', 'year'].forEach(part => {
                 const el = document.getElementById(prefix + '-' + part);
                 if (el) el.setAttribute('aria-invalid', result && result.field === el ? 'true' : 'false');
             });
-            if (result && result.field) result.field.focus();
+            // Beta 359: preview ao digitar nao rouba o foco; so o
+            // envio (options sem focus:false) foca o campo errado.
+            if (result && result.field && (!options || options.focus !== false)) result.field.focus();
             return !result || !result.error;
         }
+        // Beta 359: data completa e de calendario mostra a idade
+        // na hora ("Voce tem X anos"), atualizando a cada mudanca.
+        // Fora de 6..99 mostra a idade E o erro simples (envio
+        // segue bloqueado); data que nao existe/futura nao mostra
+        // idade. Incompleta: nada aparece (sem punir digitacao).
+        function updateBirthdateAgePreview(prefix) {
+            const ageBox = document.getElementById(prefix + '-age');
+            const raw = ['day', 'month', 'year'].map(part =>
+                (document.getElementById(prefix + '-' + part)?.value || '').trim());
+            const complete = Boolean(raw[0] && raw[1] && /^\d{4}$/.test(raw[2]));
+            if (!complete) {
+                if (ageBox) { ageBox.textContent = ''; ageBox.classList.add('hidden'); ageBox.style.display = 'none'; }
+                showBirthdateError(prefix, null, { focus: false });
+                return;
+            }
+            const result = readBirthdateParts(prefix);
+            const showAge = Number.isInteger(result.age);
+            if (ageBox) {
+                ageBox.textContent = showAge
+                    ? translateFeaturePhrase('Você tem {age} anos', { age: result.age }) : '';
+                ageBox.classList.toggle('hidden', !showAge);
+                ageBox.style.display = showAge ? 'block' : 'none';
+            }
+            showBirthdateError(prefix, result.error ? result : null, { focus: false });
+        }
+        function bindBirthdateAgePreview(prefix) {
+            ['day', 'month', 'year'].forEach(part => {
+                document.getElementById(prefix + '-' + part)
+                    ?.addEventListener('input', () => updateBirthdateAgePreview(prefix));
+            });
+        }
+        bindBirthdateAgePreview('reg-birth');
+        bindBirthdateAgePreview('child-birth');
         function clearBirthdateParts(prefix) {
             ['day', 'month', 'year'].forEach(part => {
                 const el = document.getElementById(prefix + '-' + part);
                 if (el) el.value = '';
             });
-            showBirthdateError(prefix, null);
+            updateBirthdateAgePreview(prefix);
         }
 
         async function ensureLegalVersions() {
@@ -4520,6 +4565,7 @@ let clockExpiredShown = false;
                                 <label style="font-size:12px;">${escapeHtml(localizeStaticPhrase('Ano'))}<input id="legal-birth-year" type="text" inputmode="numeric" maxlength="4" placeholder="1990" style="display:block;width:100%;margin-top:4px;padding:10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#f8fafc;text-align:center;"></label>
                             </div>
                             <p style="font-size:12px;margin:6px 0 0;">${escapeHtml(localizeStaticPhrase('Exemplo: quem nasceu em 7 de maio de 1990 preenche dia 7, mês 5 e ano 1990.'))}</p>
+                            <p id="legal-birth-age" role="status" aria-live="polite" style="display:none;font-size:12px;font-weight:700;color:#6ee7b7;margin:6px 0 0;"></p>
                             <p id="legal-birth-error" role="alert" style="display:none;font-size:12px;font-weight:700;color:#fca5a5;margin:6px 0 0;"></p>
                         </div>
                         <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:10px 0;min-height:44px;">
@@ -4548,7 +4594,7 @@ let clockExpiredShown = false;
                         (!result.error && result.age < 13) ? 'block' : 'none';
                 };
                 ['legal-birth-day', 'legal-birth-month', 'legal-birth-year'].forEach(id => {
-                    modal.querySelector('#' + id)?.addEventListener('input', refreshGuardianBox);
+                    modal.querySelector('#' + id)?.addEventListener('input', () => { refreshGuardianBox(); updateBirthdateAgePreview('legal-birth'); });
                 });
                 modal.querySelector('#legal-declare-later').addEventListener('click', () => {
                     modal.style.display = 'none';
@@ -4674,6 +4720,9 @@ let clockExpiredShown = false;
             document.getElementById('lobby-screen').classList.remove('hidden');
             setLanguage(currentLanguage);
             updateLobbyUI();
+            // Beta 359: entrou no jogo, a trilha escolhida ja toca
+            // no volume salvo (autoplay barrado: primeiro toque).
+            if (typeof ensureBackgroundMusicOnEnter === 'function') ensureBackgroundMusicOnEnter();
             document.getElementById('profile-name-input').value = userData.display_name;
             document.getElementById('profile-name-cost-note').innerText = userData.display_name_changes === 0
                 ? localizeStaticPhrase('Primeira alteração grátis; depois, 100 moedas por alteração.')
@@ -5294,9 +5343,9 @@ let clockExpiredShown = false;
             // executa e a proxima abertura tenta de novo, igual ao
             // caminho sequencial -- sem modulo meio-carregado.
             const sources = [
-                '/static/capybara-puzzles.js?v=beta358',
-                '/static/capybara-gambits.js?v=beta358',
-                '/static/capybara-studies.js?v=beta358',  // Ciclo 9: re-fatia do teto desconta fast
+                '/static/capybara-puzzles.js?v=beta359',
+                '/static/capybara-gambits.js?v=beta359',
+                '/static/capybara-studies.js?v=beta359',  // Ciclo 9: re-fatia do teto desconta fast
             ];
             studiesLoadPromise = Promise.all(sources.map(src =>
                 fetch(src).then(response => {
@@ -5401,7 +5450,7 @@ let clockExpiredShown = false;
             if (window.CapybaraKids) { try { window.CapybaraKids.open(); } catch (e) { learningAreaState('kids-root', 'kids'); learningAreaError('kids-root'); } return; }
             learningAreaState('kids-root', 'kids');
             if (!kidsLoadPromise) {
-                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta358')
+                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta359')
                     .then(() => { if (!window.CapybaraKids) throw new Error('kids'); })
                     .catch(error => { kidsLoadPromise = null; throw error; });
             }
@@ -5418,7 +5467,7 @@ let clockExpiredShown = false;
             if (window.CapybaraAbc) { try { window.CapybaraAbc.open(); } catch (e) { learningAreaState('abc-root', 'abc'); learningAreaError('abc-root'); } return; }
             learningAreaState('abc-root', 'abc');
             if (!abcLoadPromise) {
-                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta358')
+                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta359')
                     .then(() => { if (!window.CapybaraAbc) throw new Error('abc'); })
                     .catch(error => { abcLoadPromise = null; throw error; });
             }
@@ -6107,14 +6156,14 @@ let clockExpiredShown = false;
         // Ciclo 2: adesivos SVG do chat (stickers_penta ativo). Token
         // reservado montado pelo servidor; src sempre do mapa fechado.
         const STICKERS = {
-            capivara: ['/static/stickers/capivara.svg?v=beta358', 'Olá!'],
-            camargo: ['/static/stickers/camargo.svg?v=beta358', 'Pensando…'],
-            cavalo: ['/static/stickers/cavalo.svg?v=beta358', 'Boa jogada!'],
-            premium_ouro: ['/static/stickers/premium_ouro.svg?v=beta358', 'Usuário Premium'],
-            rei: ['/static/stickers/rei.svg?v=beta358', 'GG'],  // Ciclo 9: adesivo refeito
-            peao: ['/static/stickers/peao.svg?v=beta358', 'Ops!'],
-            torre: ['/static/stickers/torre.svg?v=beta358', 'Defendi!'],
-            penta: ['/static/stickers/penta.svg?v=beta358', 'Premium']
+            capivara: ['/static/stickers/capivara.svg?v=beta359', 'Olá!'],
+            camargo: ['/static/stickers/camargo.svg?v=beta359', 'Pensando…'],
+            cavalo: ['/static/stickers/cavalo.svg?v=beta359', 'Boa jogada!'],
+            premium_ouro: ['/static/stickers/premium_ouro.svg?v=beta359', 'Usuário Premium'],
+            rei: ['/static/stickers/rei.svg?v=beta359', 'GG'],  // Ciclo 9: adesivo refeito
+            peao: ['/static/stickers/peao.svg?v=beta359', 'Ops!'],
+            torre: ['/static/stickers/torre.svg?v=beta359', 'Defendi!'],
+            penta: ['/static/stickers/penta.svg?v=beta359', 'Premium']
         };
         function stickerIdOf(content) {
             const match = /^\[sticker:([a-z0-9_]{1,32})\]$/.exec(String(content ?? '').trim());
@@ -6621,7 +6670,7 @@ let clockExpiredShown = false;
                 results.innerHTML = users.length ? users.map(user => {
                         const isSelfSearch = user.username === userData.username;
                         return `<div${bannerRowStyle(user.active_banner)} class="bg-slate-900 border border-slate-700 rounded-lg p-2 flex flex-wrap items-center justify-between gap-2"><button onclick="openPlayerProfile('${inlineArg(user.username)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: playerDisplayName(user)}))}" class="min-h-[44px] min-w-0 flex-1 truncate text-left text-xs"><span class="text-sky-300">${escapeHtml(user.formatted_id)}</span> ${escapeHtml(playerDisplayName(user))} <small class="text-slate-300">${safeNum(user.rating)} Elo</small></button><span class="text-xs shrink-0 ${user.online ? 'text-emerald-300' : 'text-slate-400'}">${user.online ? localizeStaticPhrase('Online') : localizeStaticPhrase('Offline')}  <!-- Beta 87 (E7) --></span>${isSelfSearch ? `<span class="text-xs px-1 rounded bg-amber-600/60 text-amber-200 font-bold shrink-0">${escapeHtml(localizeStaticPhrase('Você'))}</span>` : `<button onclick="sendFriendRequest('${inlineArg(user.username)}')" class="text-xs text-amber-300 hover:text-amber-100">${localizeStaticPhrase('Adicionar')}</button>  <!-- Beta 100 -->`}</div>`;
-                    }).join('') : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta358', 'Nenhum usuário encontrado.', '', '', true);
+                    }).join('') : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta359', 'Nenhum usuário encontrado.', '', '', true);
                 })
                 .catch(() => {  // Beta 121: sem catch, falha de rede era rejeição muda
                     if (seq !== userSearchSeq) return;
@@ -6829,7 +6878,7 @@ let clockExpiredShown = false;
                     const markup = giftsSection + directMarkup + clubMarkup + clubChallengeMarkup + friendMarkup + rematchMarkup + updateMarkup;
                     // Beta 44: só troca o conteúdo se ele mudou (antes os botões eram
                     // recriados sob o dedo a cada consulta, a cada 60 s).
-                    const newMarkup = markup || emptyStateHtml('/static/empty/empty_dormindo.svg?v=beta358', 'Nenhuma notificação nova.', '', '', true);  // Beta 85: traduzido
+                    const newMarkup = markup || emptyStateHtml('/static/empty/empty_dormindo.svg?v=beta359', 'Nenhuma notificação nova.', '', '', true);  // Beta 85: traduzido
                     if (list.dataset.markup !== newMarkup) { list.dataset.markup = newMarkup; list.innerHTML = newMarkup; }
                     for (const update of updates) {
                         const alreadyLaunched = update.game_id && (
@@ -6925,10 +6974,10 @@ let clockExpiredShown = false;
                 const selected = giftSelectedItem === id
                     && giftSelectedCurrency === currency;
                 const priceHtml = premium
-                    ? `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta358" alt="" class="h-4 w-4">${price} Pentacoin</span>`
+                    ? `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta359" alt="" class="h-4 w-4">${price} Pentacoin</span>`
                     : `<span class="text-xs font-bold text-amber-400">${price} Camarcoins</span>`;
                 return `<button type="button" onclick="selectGiftItem('${id}', '${currency}')" aria-pressed="${selected}" class="flex min-h-[44px] flex-col gap-1 rounded-xl border p-2 text-left ${selected ? 'border-amber-400 bg-amber-950/40 ring-1 ring-amber-400' : 'border-slate-700 bg-slate-900/80'}">
-                    <span class="flex h-16 items-center justify-center overflow-hidden rounded bg-slate-800">${giftItemPreviewHtml(id)}</span>
+                    <span class="flex h-20 items-center justify-center overflow-hidden rounded bg-slate-800">${giftItemPreviewHtml(id)}</span>
                     <strong class="break-words text-xs leading-tight text-slate-100">${escapeHtml(name)}</strong>${priceHtml}</button>`;
             }).join('');
         }
@@ -7252,7 +7301,7 @@ let clockExpiredShown = false;
                             <button onclick="openChat('${inlineArg(friend)}')" class="min-h-[44px] shrink-0 rounded-lg bg-slate-800/80 px-3 text-xs font-bold text-sky-300 hover:bg-slate-700">${escapeHtml(localizeStaticPhrase('Conversar'))}</button>
                             <button onclick="removeFriend('${inlineArg(friend)}')" aria-label="${escapeHtml(localizeStaticPhrase('Desfazer amizade'))}" class="min-h-[44px] min-w-[44px] shrink-0 rounded-lg bg-slate-800/80 px-2 text-xs font-bold text-red-300 hover:bg-slate-700">${escapeHtml(localizeStaticPhrase('Desfazer'))}</button>
                         </div>`;
-                    }).join('') : emptyStateHtml('/static/empty/empty_amigos.svg?v=beta358', 'Você ainda não tem amigos por aqui.', 'Buscar', "document.getElementById('friend-search').focus()", false);
+                    }).join('') : emptyStateHtml('/static/empty/empty_amigos.svg?v=beta359', 'Você ainda não tem amigos por aqui.', 'Buscar', "document.getElementById('friend-search').focus()", false);
                     const incomingDetails = {};
                     safeArray(data && data.incoming_details).forEach(detail => {
                         if (detail && typeof detail.username === 'string') incomingDetails[detail.username] = detail;
@@ -7261,7 +7310,7 @@ let clockExpiredShown = false;
                         const detail = incomingDetails[sender] || {};
                         const label = detail.display_name || sender;
                         return `<div${bannerRowStyle(detail.active_banner)} class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs"><button onclick="openPlayerProfile('${inlineArg(sender)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: label}))}" class="min-h-[44px] break-all text-left font-bold ${nameEffectClassOf(detail.active_name_effect) || 'text-slate-100 hover:text-amber-300'}">${escapeHtml(label)}</button><div class="flex flex-wrap gap-2 mt-2"><button onclick="respondToRequest('${inlineArg(sender)}', true)" class="min-h-[44px] px-2 text-emerald-300">${escapeHtml(localizeStaticPhrase('Aceitar'))}</button><button onclick="respondToRequest('${inlineArg(sender)}', false)" class="min-h-[44px] px-2 text-red-400">${escapeHtml(localizeStaticPhrase('Recusar'))}</button><button onclick="toggleBlockUser('${inlineArg(sender)}')" class="min-h-[44px] px-2 text-red-300">${escapeHtml(localizeStaticPhrase('Bloquear'))}</button></div></div>`;  <!-- Beta 80 -->
-                    }).join('') : emptyStateHtml('/static/empty/empty_caixa.svg?v=beta358', 'Sem pedidos pendentes.', '', '', true);
+                    }).join('') : emptyStateHtml('/static/empty/empty_caixa.svg?v=beta359', 'Sem pedidos pendentes.', '', '', true);
                     return Promise.all([refreshNotifications(), loadFriendActiveGames()]);
                 })
                 .catch(error => {  // Beta 121: fallback localizado sem apagar lista boa
@@ -7298,7 +7347,7 @@ let clockExpiredShown = false;
                     container.replaceChildren();
                     if (!games.length) {
                         container.appendChild(emptyStateNode(
-                            '/static/empty/empty_dormindo.svg?v=beta358',
+                            '/static/empty/empty_dormindo.svg?v=beta359',
                             'Nenhuma partida ao vivo agora.'));
                         return;
                     }
@@ -7499,7 +7548,7 @@ let clockExpiredShown = false;
                 list.replaceChildren();
                 if (!names.length) {
                     list.appendChild(emptyStateNode(
-                        '/static/empty/empty_amigos.svg?v=beta358',
+                        '/static/empty/empty_amigos.svg?v=beta359',
                         'Ninguém bloqueado.'));
                 }
                 names.forEach(name => {
@@ -7879,7 +7928,7 @@ let clockExpiredShown = false;
                         list.appendChild(empty);
                     } else {
                         list.appendChild(emptyStateNode(
-                            '/static/empty/empty_dormindo.svg?v=beta358',
+                            '/static/empty/empty_dormindo.svg?v=beta359',
                             'Ninguém silenciado.'));
                     }
                 }
@@ -8266,7 +8315,7 @@ let clockExpiredShown = false;
             if (!accountSessionsKnown) return;  // aviso acima explica
             if (!accountSessions.length) {
                 list.appendChild(emptyStateNode(
-                    '/static/empty/empty_dormindo.svg?v=beta358',
+                    '/static/empty/empty_dormindo.svg?v=beta359',
                     'Nenhum aparelho conectado encontrado.'));
                 return;
             }
@@ -8617,7 +8666,7 @@ let clockExpiredShown = false;
                     history.innerHTML = data.history.length
                         ? data.history.map(profileHistoryRowHtml).join('')
                             + (data.history.length >= 25 ? profileHistoryMoreButtonHtml() : '')
-                        : emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta358', 'Nenhuma partida concluída.', '', '', true);  // Beta 80
+                        : emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta359', 'Nenhuma partida concluída.', '', '', true);  // Beta 80
                     showTranslated('player-profile-modal');
                 })
                 .catch(error => {
@@ -8833,7 +8882,7 @@ let clockExpiredShown = false;
                 'excelente', 'melhor', 'bom', 'ok', 'imprecisao',
                 'erro', 'gafe', 'capivara'];
             const id = known.includes(category) ? category : 'ok';
-            return `<img src="/static/minerals/mineral_${id}.svg?v=beta358" width="22" height="22" alt="" aria-hidden="true" loading="lazy">`;
+            return `<img src="/static/minerals/mineral_${id}.svg?v=beta359" width="22" height="22" alt="" aria-hidden="true" loading="lazy">`;
         }
 
         
@@ -8925,7 +8974,7 @@ let clockExpiredShown = false;
             const mineralRows = MINERAL_ORDER.map(cat =>
                 `<button type="button" onclick="showMineralMeaning('${cat}')" aria-label="${escapeHtml(catLabel(cat))}" class="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-slate-800"><span class="flex items-center gap-2">${mineralSvg(cat)}<span>${escapeHtml(catLabel(cat))}</span></span><span class="w-14 text-right font-bold tabular-nums">${data.counts.white[cat]}</span><span class="w-14 text-right font-bold tabular-nums">${data.counts.black[cat]}</span></button>`).join('');
             summary.innerHTML =
-                `<div class="flex items-center gap-3"><img src="/static/camargo-bust.svg?v=beta358" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
+                `<div class="flex items-center gap-3"><img src="/static/camargo-bust.svg?v=beta359" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
                 + `<div class="mt-3 grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 border-b border-slate-700 pb-1 text-xs font-bold text-slate-300"><span>${escapeHtml(text.precision)}</span><span class="w-14 truncate text-right">${escapeHtml(whiteName)}</span><span class="w-14 truncate text-right">${escapeHtml(blackName)}</span></div>`
                 + phaseRow(text.phases.opening, data.phases.white.opening, data.phases.black.opening)
                 + phaseRow(text.phases.middle, data.phases.white.middle, data.phases.black.middle)
@@ -9885,51 +9934,51 @@ let clockExpiredShown = false;
         function getBotAvatar(botNumber, botName = '', seal = '') {
             const num = Number(botNumber) || 0;
             const nameLower = (botName || '').toLowerCase();
-            if (BONUS_BOT_AVATARS[num]) return `/static/avatars/${BONUS_BOT_AVATARS[num]}.svg?v=beta358`;  // Ciclo 8: avatares refeitos
+            if (BONUS_BOT_AVATARS[num]) return `/static/avatars/${BONUS_BOT_AVATARS[num]}.svg?v=beta359`;  // Ciclo 8: avatares refeitos
 
             if (num === 1 || nameLower.includes('capivarão') || nameLower.includes('capivarao')) {
-                return '/static/avatars/capivara_king.svg?v=beta358';
+                return '/static/avatars/capivara_king.svg?v=beta359';
             }
             if (num === 2 || nameLower.includes('pirata')) {
-                return '/static/avatars/pirate.svg?v=beta358';
+                return '/static/avatars/pirate.svg?v=beta359';
             }
             if (num === 3 || nameLower.includes('marinheiro')) {
-                return '/static/avatars/sailor.svg?v=beta358';
+                return '/static/avatars/sailor.svg?v=beta359';
             }
             if (num === 4 || nameLower.includes('governador')) {
-                return '/static/avatars/governor.svg?v=beta358';
+                return '/static/avatars/governor.svg?v=beta359';
             }
             if (num === 5 || nameLower.includes('imperador')) {
-                return '/static/avatars/emperor.svg?v=beta358';
+                return '/static/avatars/emperor.svg?v=beta359';
             }
             if (num === 6 || nameLower.includes('capitão pedra')) {
-                return '/static/avatars/pedro.svg?v=beta358';
+                return '/static/avatars/pedro.svg?v=beta359';
             }
             if (num === 7 || nameLower.includes('mestre do rio')) {
-                return '/static/avatars/dill.svg?v=beta358';
+                return '/static/avatars/dill.svg?v=beta359';
             }
             if (num === 8 || nameLower.includes('cavalo elétrico')) {
-                return '/static/avatars/erick.svg?v=beta358';
+                return '/static/avatars/erick.svg?v=beta359';
             }
             if (num === 9 || nameLower.includes('anonimus')) {
-                return '/static/avatars/anonimus.svg?v=beta358';
+                return '/static/avatars/anonimus.svg?v=beta359';
             }
             if (num === 10 || nameLower.includes('camargo')) {
-                return '/static/avatars/camargo.svg?v=beta358';  // Ciclo 7: busto sem texto
+                return '/static/avatars/camargo.svg?v=beta359';  // Ciclo 7: busto sem texto
             }
             if (num === 11 || nameLower.includes('fish') || nameLower.includes('stockfish')) {
-                return '/static/avatars/fish.svg?v=beta358';
+                return '/static/avatars/fish.svg?v=beta359';
             }
             if (num === 12 || nameLower.includes('capivara carinhosa')) {
-                return '/static/avatars/rafachess.svg?v=beta358';
+                return '/static/avatars/rafachess.svg?v=beta359';
             }
             if (num === 13 || nameLower.includes('rei da lagoa')) {
-                return '/static/avatars/mendes.svg?v=beta358';
+                return '/static/avatars/mendes.svg?v=beta359';
             }
             if (num > 0 && num <= 30) {
-                return '/static/avatars/gm_legend.svg?v=beta358';
+                return '/static/avatars/gm_legend.svg?v=beta359';
             }
-            return '/static/avatars/bot_generic.svg?v=beta358';
+            return '/static/avatars/bot_generic.svg?v=beta359';
         }
 
         // Beta 51: ranking clássico com uma consulta por vez (o timer de 15 s e o
@@ -10468,7 +10517,7 @@ let clockExpiredShown = false;
         function sealMedalHtml(seal, unlocked, extraClass) {
             const meta = SEAL_MEDAL[seal] || ['capivara_king', 'bronze'];
             return `<span class="rd-medal rd-medal--${meta[1]}${unlocked ? '' : ' is-locked'}${extraClass ? ' ' + extraClass : ''}">` +
-                `<img src="/static/avatars/${meta[0]}.svg?v=beta358" alt="" loading="lazy" draggable="false">` +
+                `<img src="/static/avatars/${meta[0]}.svg?v=beta359" alt="" loading="lazy" draggable="false">` +
                 (unlocked ? '' : `<span class="rd-medal-lock">${rdIcon('lock', 'rd-medal-lock-icon')}</span>`) +
                 `</span>`;
         }
@@ -10883,7 +10932,7 @@ let clockExpiredShown = false;
                 const shelfHtml = `<div class="rd-shelf-head"><span class="rd-shelf-count">${escapeHtml(translateFeaturePhrase('{pinned} de {limit} fixados', { pinned: pinnedItems.length, limit: showcaseLimit }))}</span><span class="rd-shelf-hint">${escapeHtml(texts.showcaseHint.replace('3', String(showcaseLimit)))}</span></div>` +
                     `<div class="rd-shelf">${niches.join('')}</div>` +
                     (pinnedItems.length ? ''
-                        : `<div class="rd-showcase-empty"><img src="/static/empty/empty_caixa.svg?v=beta358" alt="" loading="lazy"><p>${escapeHtml(localizeStaticPhrase('Fixe uma conquista para ela aparecer aqui no seu perfil.'))}</p></div>`);
+                        : `<div class="rd-showcase-empty"><img src="/static/empty/empty_caixa.svg?v=beta359" alt="" loading="lazy"><p>${escapeHtml(localizeStaticPhrase('Fixe uma conquista para ela aparecer aqui no seu perfil.'))}</p></div>`);
                 const diplomaByItem = item => item.startsWith('diploma:')
                     ? diplomas.find(d => d.key === item.slice(8)) : null;
                 const claimableFirst = earnedItems.slice().sort((a, b) => {
@@ -11344,11 +11393,11 @@ let clockExpiredShown = false;
                     document.getElementById('missions-daily-title').textContent = dailyText.daily;
                     const mainMissions = sortMissionsForDisplay(missions);
                     list.innerHTML = mainMissions.map(missionRow).join('')
-                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta358', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
+                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta359', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
                     const doneList = document.getElementById('missions-done-list');
                     const doneMissions = missions.filter(mission => mission && mission.claimed);
                     doneList.innerHTML = doneMissions.map(missionRow).join('')
-                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta358', dailyText.emptyDone, '', '', true, true);
+                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta359', dailyText.emptyDone, '', '', true, true);
                     const dailyList = document.getElementById('missions-daily-list');
                     const dailyMissions = safeArray(data && data.daily && data.daily.missions).slice().sort((a,b)=>((b.completed&&!b.claimed)?1:0)-((a.completed&&!a.claimed)?1:0)); // Beta 347: diaria pronta primeiro
                     dailyList.innerHTML = dailyMissions.map(mission => {
@@ -11361,7 +11410,7 @@ let clockExpiredShown = false;
                             claimed: !!mission.claimed,
                             claimOnclick: `claimDailyMission('${escapeHtml(mission.key)}', this)`
                         });
-                    }).join('') || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta358', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
+                    }).join('') || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta359', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
                     setMissionSectionCount('missions-daily-count', dailyMissions.length);
                     setMissionSectionCount('missions-main-count', mainMissions.length);
                     setMissionSectionCount('missions-done-count', doneMissions.length);
@@ -11854,10 +11903,13 @@ let clockExpiredShown = false;
             if (id === 'aura_penta') return `<span class="penta-aura flex h-16 w-16 items-center justify-center rounded-full bg-slate-700 text-xl font-black text-white">${escapeHtml(label.charAt(0).toUpperCase())}</span>`;
             if (id.startsWith('util_')) return utilityIconPreview(id);
             if (id === 'showcase_slot_penta') return '<span class="flex gap-1.5"><span class="flex h-12 w-9 items-center justify-center rounded bg-amber-500 font-black text-slate-900">1</span><span class="flex h-12 w-9 items-center justify-center rounded bg-slate-400 font-black text-slate-900">2</span><span class="flex h-12 w-9 items-center justify-center rounded bg-amber-700 font-black text-white">3</span><span class="flex h-12 w-9 items-center justify-center rounded border-2 border-dashed border-violet-400 font-black text-amber-200">+1</span></span>';
-            return '<span class="rounded-2xl bg-violet-700 px-3 py-2 text-sm font-black text-white">Xeque-mate!</span>';
+            // Beta 359: adesivos mostram o premium dourado do chat
+            // (mesmo desenho/arquivo), nao o adesivo antigo.
+            if (id === 'stickers_penta') return `<span class="inline-flex max-w-full flex-col items-center gap-0.5"><img src="${STICKERS.premium_ouro[0]}" alt="" class="h-10 w-10 object-contain" loading="lazy"><span class="text-center text-xs font-black leading-tight text-amber-200 break-words">${escapeHtml(localizeStaticPhrase(STICKERS.premium_ouro[1]))}</span></span>`;
+            return '';
         }
         function pentaBadgeHtml(price) {
-            return `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta358" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
+            return `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta359" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
         }
 
         // (C) compra real desligada: sem pacotes/precos em R$ na tela.
@@ -11944,7 +11996,7 @@ let clockExpiredShown = false;
                 return `
                     <div role="button" tabindex="0" aria-pressed="${isSelected}" aria-label="${escapeHtml(localizeStaticPhrase(name))}" onclick="previewShopItem('${inlineArg(id)}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();previewShopItem('${inlineArg(id)}');}" class="border ${isSelected ? 'border-amber-400 bg-amber-950/40 ring-1 ring-amber-400' : 'border-slate-700 bg-slate-900/80'} hover:border-amber-400 p-2.5 rounded-xl cursor-pointer transition flex flex-col justify-between">
                         <div>
-                            <div class="mb-2 flex ${isBanner ? '' : 'h-20'} items-center justify-center rounded ${isFrame ? 'bg-slate-800' : isBanner ? 'bg-slate-800 overflow-hidden' : 'bg-amber-100'}">
+                            <div class="mb-2 flex ${isBanner ? '' : 'h-20'} items-center justify-center rounded ${isFrame ? 'bg-slate-800' : isBanner ? 'bg-slate-800 overflow-hidden' : (PENTA_UTILITIES.includes(id) || NAME_COLOR_ITEMS.includes(id) || id.startsWith('util_')) ? 'bg-slate-800' : 'bg-amber-100'}">
                                 ${(PENTA_UTILITIES.includes(id) || NAME_COLOR_ITEMS.includes(id) || id.startsWith('util_')) ? pentaUtilityPreview(id) : isSkin ? `<div class="skin-pair">${skinPiecePreview(id, 'wN', localizeStaticPhrase(name))}${skinPiecePreview(id, 'bQ')}</div>` : isFrame ? `<span class="${frameClassOf(id)} flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-slate-700"><img loading="lazy" decoding="async" src="${shopItemImageUrl(id)}" alt="${escapeHtml(localizeStaticPhrase(name))}" class="h-full w-full rounded-full object-cover"></span>` : `<img loading="lazy" decoding="async" src="${shopItemImageUrl(id)}" alt="${escapeHtml(localizeStaticPhrase(name))}" class="${thumbnailShape}">`}
                             </div>
                             <div class="flex items-center justify-between gap-1 mb-1">
@@ -12039,7 +12091,19 @@ let clockExpiredShown = false;
 
             const previewImg = document.getElementById('shop-preview-img');
             const previewInitial = document.getElementById('shop-preview-initial');
-            if (profileAvatar) {
+            // Beta 359: previa grande dos adesivos = premium dourado
+            // do chat (mesmo arquivo), no lugar do avatar.
+            const previewSticker = document.getElementById('shop-preview-sticker');
+            const showSticker = id === 'stickers_penta';
+            if (previewSticker) {
+                previewSticker.src = STICKERS.premium_ouro[0];
+                previewSticker.alt = localizeStaticPhrase(STICKERS.premium_ouro[1]);
+                previewSticker.classList.toggle('hidden', !showSticker);
+            }
+            if (showSticker) {
+                previewImg.classList.add('hidden');
+                previewInitial.classList.add('hidden');
+            } else if (profileAvatar) {
                 previewImg.src = profileAvatar;
                 previewImg.classList.remove('hidden');
                 previewInitial.classList.add('hidden');
@@ -12394,7 +12458,7 @@ let clockExpiredShown = false;
                         `<button type="button" onclick="openPlayerProfile('${inlineArg(r.username)}')" class="flex min-h-[44px] items-center justify-between gap-2 rounded-lg border border-slate-700 px-3 py-2 text-left text-sm"${bannerRowStyle(r.active_banner)}>
                             <span class="font-bold ${nameEffectClassOf(r.active_name_effect) || 'text-slate-100'}">#${safeNum(r.rank)} ${escapeHtml(r.display_name || r.username)}</span>
                             <span class="font-mono text-amber-300">${safeNum(r.rating)} Elo</span></button>`).join('')
-                        : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta358', 'Nenhum jogador com esse nick.', '', '', true);
+                        : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta359', 'Nenhum jogador com esse nick.', '', '', true);
                 })
                 .catch(() => {
                     box.innerHTML = `<p class="text-xs text-red-300">${escapeHtml(localizeStaticPhrase('Erro de conexão. Tente novamente.'))}</p>`;
@@ -12540,7 +12604,7 @@ let clockExpiredShown = false;
                     }).join('');
                     // Beta 121: assinatura do markup — poll de 15 s sem mudança
                     // não recria os botões nem rouba o foco de quem navega.
-                    const finalOnlineMarkup = onlineRankingMarkup || emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta358', 'Nenhum jogador na classificação ainda.', 'Jogar uma partida', "showLobbyArea('play', true)", false);
+                    const finalOnlineMarkup = onlineRankingMarkup || emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta359', 'Nenhum jogador na classificação ainda.', 'Jogar uma partida', "showLobbyArea('play', true)", false);
                     onlineRankCache[onlineMode] = finalOnlineMarkup;
                     onlineRankCacheOwner[onlineMode] = username;
                     if (!modeIsCurrent) return;
@@ -16999,10 +17063,9 @@ let clockExpiredShown = false;
         ['pointerdown', 'touchstart', 'keydown'].forEach(eventName => {
             document.addEventListener(eventName, () => {
                 if (!audioContext || audioContext.state !== 'running') unlockAudio();
-                // Beta 358: autoplay so apos gesto; ligada + logado
-                // comeca no primeiro toque/clique/tecla.
-                if (typeof musicAllowedNow === 'function' && musicAllowedNow()
-                        && !musicTimer) startBackgroundMusic();
+                // Beta 359: autoplay barrado pelo navegador comeca
+                // no primeiro toque/clique/tecla em qualquer lugar.
+                if (typeof ensureBackgroundMusicOnEnter === 'function') ensureBackgroundMusicOnEnter();
             }, { passive: true });
         });
 
@@ -17259,6 +17322,19 @@ let clockExpiredShown = false;
             // Sem conta (tela de login) nunca toca.
             return musicEnabled && Boolean(userData.username);
         }
+        let musicPlayingTrack = null;  // faixa do timer atual (sem duplicar)
+        // Beta 359: ponto unico "entrou/voltou": toca a faixa
+        // salva no volume salvo se a preferencia esta ligada;
+        // ja tocando a mesma faixa, nao duplica timer nem audio;
+        // troca de conta/faixa reinicia na faixa certa. Aba
+        // oculta nao comeca (retoma ao voltar, abaixo).
+        function ensureBackgroundMusicOnEnter() {
+            if (!musicAllowedNow() || document.hidden) return;
+            if (musicTimer && musicPlayingTrack === userData.bgm_choice) return;
+            if (musicTimer) stopBackgroundMusic();
+            applyMusicVolume();
+            startBackgroundMusic();
+        }
         function toggleMusic(enabled) {
             musicEnabled = enabled;
             safeStorageSet('capybara-music', String(musicEnabled));  // Beta 120
@@ -17281,6 +17357,8 @@ let clockExpiredShown = false;
                     clearTimeout(window._musicPreviewTimer);
                     window._musicPreviewTimer = setTimeout(() => { if (!musicEnabled) stopBackgroundMusic(); }, 14000);
                 }
+            } else if (musicAllowedNow()) {
+                ensureBackgroundMusicOnEnter();  // Beta 359: ligada e parada (autoplay), trocar comeca
             }
         }
 
@@ -17528,15 +17606,17 @@ let clockExpiredShown = false;
         }
 
         // Agendador com antecedencia: programa um compasso por vez
-        // usando o relogio do audio. So comeca apos gesto do
-        // usuario (toggle/teste/clique que destrava o audio);
-        // padrao desligado, nada toca sozinho no boot.
+        // usando o relogio do audio. Beta 359: comeca ao entrar
+        // (ensureBackgroundMusicOnEnter); se o navegador barrar
+        // o autoplay, o contexto fica suspenso e o primeiro
+        // toque destrava sem duplicar timer.
         function startBackgroundMusic(force = false) {
             if (musicTimer || document.hidden || (!musicEnabled && !force)) return;
             if (!userData.username) return;  // tela de login: silencio
             const ctx = activateAudio();
             if (!ctx) return;
             const track = MUSIC_TRACKS[userData.bgm_choice] || MUSIC_TRACKS[1];
+            musicPlayingTrack = MUSIC_TRACKS[userData.bgm_choice] ? userData.bgm_choice : 1;
             const beat = 60 / track.bpm;
             const barLength = beat * (track.beats || 4);
             let nextBarTime = ctx.currentTime + 0.1;
@@ -17560,6 +17640,7 @@ let clockExpiredShown = false;
         function stopBackgroundMusic() {
             clearInterval(musicTimer);
             musicTimer = null;
+            musicPlayingTrack = null;
             musicStep = 0;
             if (audioContext && musicBus) {
                 // Troca o barramento para cortar imediatamente as notas ja agendadas.
@@ -17570,20 +17651,21 @@ let clockExpiredShown = false;
             }
         }
 
-        // Beta 295/358: sair/minimizar para a trilha na hora
-        // (visibilitychange + pagehide); voltar retoma so se ela
-        // estava tocando com a preferencia ligada. Previa
-        // (Testar Trilha) nao retoma.
-        let musicResumeOnReturn = false;
+        // Beta 295/358/359: sair/minimizar para a trilha na hora
+        // (visibilitychange + pagehide); voltar ao navegador
+        // retoma a faixa/volume salvos sempre que a preferencia
+        // esta ligada e ha conta -- mesmo se ela nao tinha
+        // comecado (autoplay barrado, aba oculta no login).
+        // Previa (Testar Trilha) nao retoma: preferencia desligada
+        // nao passa em musicAllowedNow. So para de vez ao sair
+        // do jogo (logout) ou desligar em Configuracoes.
         function pauseMusicForBackground() {
-            musicResumeOnReturn = Boolean(musicTimer && musicAllowedNow());
             if (musicTimer) stopBackgroundMusic();
             clearTimeout(window._musicPreviewTimer);
         }
         function resumeMusicOnReturn() {
             if (document.hidden) return;
-            if (musicResumeOnReturn && musicAllowedNow()) startBackgroundMusic();
-            musicResumeOnReturn = false;
+            ensureBackgroundMusicOnEnter();
         }
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) pauseMusicForBackground();
@@ -17599,7 +17681,7 @@ let clockExpiredShown = false;
 
         // --- SISTEMA DE ACESSIBILIDADE & CONFIGURAÇÕES ---
         function switchConfigSection(sec, options) {  // Beta 141 (500#470): options p/ openConfig nao repetir varredura
-            const titles = { profile: 'Perfil', audio: 'Áudio & BGM', access: 'Acessibilidade', support: 'Suporte & Conta' };
+            const titles = { profile: 'Perfil', audio: 'Áudio', access: 'Acessibilidade', support: 'Suporte & Conta' };
             ['profile', 'audio', 'access', 'support'].forEach(s => {
                 const tab = document.getElementById(`cfg-tab-${s}`);
                 tab.classList.toggle('active', s === sec);
@@ -17740,7 +17822,7 @@ let clockExpiredShown = false;
                 .then(data => {
                     if (seq !== clubsListSeq) return;  // Beta 87 (E4)
                     if (!data || !data.success || !Array.isArray(data.clubs) || !data.clubs.length) {  // Beta 115
-                        container.innerHTML = emptyStateHtml('/static/empty/empty_procurando.svg?v=beta358', 'Nenhum clube encontrado. Seja o primeiro a fundar um!', 'Recomendados', "loadClubs('', 'recommended')", false);  // Beta 80
+                        container.innerHTML = emptyStateHtml('/static/empty/empty_procurando.svg?v=beta359', 'Nenhum clube encontrado. Seja o primeiro a fundar um!', 'Recomendados', "loadClubs('', 'recommended')", false);  // Beta 80
                         return;
                     }
                     container.innerHTML = data.clubs.map(c => `
@@ -18028,7 +18110,7 @@ let clockExpiredShown = false;
                     </div>
                 `).join('');
             } else {
-                chContainer.innerHTML = emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta358', 'Nenhum desafio aberto no momento.', '', '', true);  // Ciclo 6: vazio ilustrado
+                chContainer.innerHTML = emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta359', 'Nenhum desafio aberto no momento.', '', '', true);  // Ciclo 6: vazio ilustrado
             }
 
             // Chat
@@ -19146,7 +19228,7 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
                 <p class="text-xs text-slate-400">${escapeHtml(localizeStaticPhrase('Vagas'))}: ${Math.floor(safeNum(extra.member_count))}/${Math.floor(safeNum(extra.max_members))} (${Math.floor(safeNum(extra.base_max_members))} + ${Math.floor(safeNum(extra.level_bonus_slots))} ${escapeHtml(localizeStaticPhrase('do nível'))}) · ${escapeHtml(ct('treasury'))}: ${Math.floor(safeNum(extra.treasury))} camarcoins</p>
             </div>`;
             if (extra.announcement) html += `<p class="text-xs text-amber-200 bg-amber-950/40 border border-amber-800/50 rounded-lg p-2">${escapeHtml(extra.announcement)}</p>`;
-            if (extra.pinned_message) html += `<p class="text-xs break-words text-slate-300"><b>${escapeHtml(ct('pinned'))}:</b> <span class="font-bold ${nameEffectClassOf(extra.pinned_message.sender_name_effect)}">${escapeHtml(extra.pinned_message.sender_display_name || extra.pinned_message.sender)}</span>: ${escapeHtml(extra.pinned_message.content)}</p>`;
+            if (extra.pinned_message) html += `<p class="text-xs break-words text-slate-300"><b>${escapeHtml(ct('pinned'))}:</b> <span class="font-bold ${nameEffectClassOf(extra.pinned_message.sender_name_effect)}">${escapeHtml(extra.pinned_message.sender_display_name || extra.pinned_message.sender)}</span>: ${stickerHtml(extra.pinned_message.content, 'sm') || escapeHtml(extra.pinned_message.content)}</p>`;  // Beta 359: fixada com adesivo (antigo vira premium)
             if (extra.welcome_message) html += `<p class="text-xs break-words text-slate-400">${escapeHtml(extra.welcome_message)}</p>`;
             if (extra.rules) html += `<p class="text-xs break-words text-slate-400"><b>${escapeHtml(ct('rules'))}:</b> ${escapeHtml(extra.rules)}</p>`;
             html += `<div class="flex flex-wrap gap-1.5">
@@ -19534,6 +19616,11 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
             const ptText = languageText.pt;
             updateAuthCopy();
             updatePasswordFeedback();
+            // Beta 359: idade/erro da data nascem traduzidos; na
+            // troca de idioma, remonta no idioma novo.
+            ['reg-birth', 'child-birth', 'legal-birth'].forEach(prefix => {
+                if (document.getElementById(prefix + '-age')) updateBirthdateAgePreview(prefix);
+            });
             // Beta 116: rótulos persistentes com o PT guardado como original.
             setLocalizedText(document.getElementById('menu-bots-label'), ptText.bots, text.bots);
             setLocalizedText(document.getElementById('menu-play-label'), ptText.play, text.play);
@@ -20188,7 +20275,7 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
     <!-- Beta 350: depois do script principal (CSRF, Chess.js e
          funcoes da pagina ja existem). Cartao/banner do torneio se
          automontam; a central abre pelo menu "Central de imersao". -->
-    <script src="/static/js/tournament.js?v=beta358"></script>
-    <script src="/static/js/immersao.js?v=beta358"></script>
+    <script src="/static/js/tournament.js?v=beta359"></script>
+    <script src="/static/js/immersao.js?v=beta359"></script>
 </body>
 </html>

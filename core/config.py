@@ -54,7 +54,7 @@ except (TypeError, ValueError):
     warnings.warn('PORT inválido; usando a porta padrão 5000.', RuntimeWarning)
     PORT = 5000
 APP_NAME = 'Capybara Chess'
-APP_VERSION = '0.9.0-beta.358'
+APP_VERSION = '0.9.0-beta.359'
 
 def _bounded_env_int(name, default, minimum, maximum):
     try:

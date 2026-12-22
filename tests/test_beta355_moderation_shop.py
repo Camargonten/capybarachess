@@ -119,7 +119,7 @@ check(r.status_code == 200 and '24 horas' in r.get_data(as_text=True),
 r = pub.get('/creditos')
 texto = r.get_data(as_text=True)
 check(r.status_code == 200 and 'cburnett' in texto
-      and 'personagens fictícios' in texto
+      and 'paródias fictícias' in texto
       and 'títulos internos do jogo' in texto,
       '/creditos publica com NOTICE/cburnett/bots ficticios/selos internos')
 r = pub.get('/termos')

@@ -36,6 +36,12 @@ from core.config import (
 from core.sanitize import as_text as _as_text
 
 AGE_BANDS = ('under_13', '13_17', '18_plus', 'unknown')
+# Beta 359: so idades de 6 a 99 anos sao aceitas (cadastro,
+# declaracao do legado e conta de crianca pelo responsavel);
+# menor de 13 segue com as protecoes do Modo Kids.
+AGE_MIN = 6
+AGE_MAX = 99
+AGE_RANGE_ERROR = 'A idade precisa ser entre 6 e 99 anos.'
 ACCOUNT_KINDS = ('standard', 'child')
 PIN_MIN_LEN = 4
 PIN_MAX_LEN = 6
@@ -161,8 +167,8 @@ def parse_birthdate(raw, today=None):
     """'YYYY-MM-DD' -> (date, age, band) ou (None, None, None).
 
     A data de nascimento NAO e guardada: so a faixa derivada
-    (minimizacao). Idade fora de 3..120 e recusada como erro de
-    digitacao provavel, sem criar conta com faixa errada.
+    (minimizacao). Idade fora de 6..99 (Beta 359) e recusada,
+    sem criar conta com faixa errada.
     """
     if not isinstance(raw, str):
         return None, None, None
@@ -174,7 +180,7 @@ def parse_birthdate(raw, today=None):
     except ValueError:
         return None, None, None
     age = age_on(birth, today)
-    if age is None or age < 3:
+    if age is None or not AGE_MIN <= age <= AGE_MAX:
         return None, None, None
     return birth, age, band_for_age(age)
 
@@ -194,9 +200,6 @@ def _birthdate_error(day, month, year, today=None):
         return 'O dia deve ser um número de 1 a 31.'
     if not 1 <= month <= 12:
         return 'O mês deve ser um número de 1 a 12.'
-    if year < today.year - 120 or year > today.year:
-        return ('Confira o ano de nascimento: use 4 números, '
-                'como 1990.')
     try:
         birth = date(year, month, day)
     except ValueError:
@@ -205,9 +208,8 @@ def _birthdate_error(day, month, year, today=None):
     if birth > today:
         return 'A data de nascimento não pode ser no futuro.'
     age = age_on(birth, today)
-    if age is None or age < 3:
-        return ('Confira a data de nascimento: a idade '
-                'precisa ser de pelo menos 3 anos.')
+    if age is None or not AGE_MIN <= age <= AGE_MAX:
+        return AGE_RANGE_ERROR
     return None
 
 

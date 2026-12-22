@@ -100,7 +100,10 @@ def register(name, birthdate=None, legal=True):
     payload = {'username': name, 'password': SENHA}
     if legal:
         payload.update(legal_payload(birthdate=birthdate))
-    resp = c.post('/register', json=payload)
+    # legal=False prova a recusa: envia cru, sem completar campos
+    resp = c.post('/register', json=payload,
+                  headers=None if legal
+                  else {'X-Test-Register-Raw': '1'})
     return c, resp
 
 
@@ -166,7 +169,8 @@ c = client()
 r = c.post('/register', json={'username': 'parcial354',
                               'password': SENHA,
                               'birthdate': birthdate_years_ago(30),
-                              'terms_accepted': True})
+                              'terms_accepted': True},
+           headers={'X-Test-Register-Raw': '1'})
 check(r.status_code == 400, 'campo legal pela metade recusado')
 
 legado, r = register_legado('legado354')

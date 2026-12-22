@@ -1,7 +1,8 @@
 """Beta 358: trilha sonora nova gratis (7 faixas) + nomes originais.
 
 Prova: (1) BGM presente (7 trilhas novas, controles, padrao
-desligado, sem gate premium, pausa/logout no codigo); playlist
+ligada ao entrar desde a 359, sem gate premium,
+pausa/logout no codigo); playlist
 ausente (sem item, sem file input de audio, sem codigo de
 playlist) e catalogo 153 IDs sem music_match/playlist; reembolso
 da Beta 350 nao repete; bgm_choice 1..7 persiste no perfil;
@@ -79,8 +80,9 @@ check(len({int(b) for b in re.findall(r'bpm: (\d+)', motor)}) == 7,
 for antiga in ('Capivara Serena', 'Café & Xadrez', 'Batalha Medieval',
                'Sintetizador 8-Bit'):
     check(antiga not in tpl, f'trilha antiga fora: {antiga}')
-check("let musicEnabled = safeStorageGet('capybara-music') === 'true';"
-      in tpl, 'padrao desligado (so liga se o jogador ligou)')
+check("let musicEnabled = safeStorageGet('capybara-music') !== 'false';"
+      in tpl, 'Beta 359: padrao ligada ao entrar; desligada so '
+              'se o jogador desligou (false salvo)')
 check('function musicAllowedNow()' in tpl
       and "ownsPremium('music_match_penta')" not in tpl
       and 'matchActive && !force' not in tpl,
@@ -114,8 +116,8 @@ check(len(SHOP_ITEMS) + len(PENTACOIN_ITEMS) + len(MISSION_ITEMS) == 171
       'catalogo 171 entradas/153 IDs')
 
 # --- i18n das frases da trilha nos 10 idiomas ---
-frases = TRILHAS + ['Áudio & BGM',
-                    'Efeitos Sonoros & Trilha Sonora (BGM)',
+frases = TRILHAS + ['Áudio',
+                    'Efeitos Sonoros & Trilha Sonora',
                     'Música de Fundo (grátis, também durante a partida)',
                     'Escolha a Trilha Sonora (7 opções):',
                     'Volume da música', 'Testar Trilha',
@@ -255,9 +257,11 @@ check(tpl.count('nameEffectClassOf(') >= 5
       and 'state.black_name_effect' in tpl,
       'front aplica cor: ranking/Bermuda/busca/clube/partida')
 css = read('static', 'capybara-beta.css')
-check('text-underline-offset' in css
+# Beta 359: Gabriel mandou voltar ao design original (357);
+# sublinhado/sombra da 358 sairam, cores claro/escuro ficam.
+check('text-underline-offset' not in css
       and '[data-theme="light"] .name-color-mata' in css,
-      'contraste claro/escuro + sublinhado (daltonismo)')
+      'nome colorido design original 357 (sem sublinhado 358)')
 with get_db() as conn:
     conn.execute(
         "UPDATE users SET active_name_effect='name_color_ipe',"

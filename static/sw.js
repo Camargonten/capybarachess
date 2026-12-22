@@ -3,53 +3,53 @@
    Subiu a beta? CACHE_NAME e ?v= dos assets sobem juntos.
    Beta 358: trilha sonora nova (7 faixas geradas, sem arquivo
    no precache) + nomes originais dos bots;
-   ?v=beta358 e CACHE_NAME ...-v358, juntos. */
-const CACHE_NAME = 'capybara-beta-shell-v358';
+   ?v=beta359 e CACHE_NAME ...-v359, juntos. */
+const CACHE_NAME = 'capybara-beta-shell-v359';
 /* Beta 140 (500#500): install exige manifest + os 3 assets
    versionados; o resto (icones, pecas, skins) e opcional e nao
    derruba a instalacao se um arquivo faltar. */
 const REQUIRED_SHELL = [
   '/static/manifest.webmanifest',
-  '/static/capybara-custom.css?v=beta358',
-  '/static/capybara-beta.css?v=beta358',
-  '/static/capybara-beta.js?v=beta358',
-  '/static/capybara-tailwind.css?v=beta358'  // Beta 293 (item 5)
+  '/static/capybara-custom.css?v=beta359',
+  '/static/capybara-beta.css?v=beta359',
+  '/static/capybara-beta.js?v=beta359',
+  '/static/capybara-tailwind.css?v=beta359'  // Beta 293 (item 5)
 ];
 const APP_SHELL = [
   ...REQUIRED_SHELL,
-  '/static/capybara-icon.svg?v=beta358',
-  '/static/capybara-icon-small.svg?v=beta358',
+  '/static/capybara-icon.svg?v=beta359',
+  '/static/capybara-icon-small.svg?v=beta359',
   '/static/pentacoin.svg',  // Ciclo 2: adesivo penta
-  '/static/camargo-guide.svg?v=beta358',  // Beta 290: guia Camargo no shell
+  '/static/camargo-guide.svg?v=beta359',  // Beta 290: guia Camargo no shell
   // Ciclo 7 (arte): busto do Camargo, avatares tocados e capas
   // rook/king/grandmaster no precache opcional.
-  '/static/camargo-bust.svg?v=beta358',
+  '/static/camargo-bust.svg?v=beta359',
   // Beta 346: avatares de selo e dos bots sem selo no precache
   // p/ abrir offline.
   ...['capivara_king','emperor','governor','pirate','sailor',
       'rafachess','camargo','bot_generic','gm_legend',
       'erick','pedro','dill','anonimus',
       'fish','mendes']
-    .map(id => `/static/avatars/${id}.svg?v=beta358`),
+    .map(id => `/static/avatars/${id}.svg?v=beta359`),
   ...['banner_rook','banner_king','banner_grandmaster']
-    .map(id => `/static/banners/${id}.svg?v=beta358`),
+    .map(id => `/static/banners/${id}.svg?v=beta359`),
   // Beta 289 (fila Kids/ABC + 500#500): assets de ensino no precache
   // opcional -- Kids/ABC abrem offline na primeira visita, sem pesar
   // no install obrigatorio (falha de um nao derruba o shell).
-  '/static/capybara-learning.css?v=beta358',
-  '/static/capybara-kids.js?v=beta358',
-  '/static/capybara-abc.js?v=beta358',
+  '/static/capybara-learning.css?v=beta359',
+  '/static/capybara-kids.js?v=beta359',
+  '/static/capybara-abc.js?v=beta359',
   // Beta 295 (item 4): precache de i18n so do ingles (reserva).
   // Os 11 arquivos somavam ~1 MB na instalacao e anulavam o
   // carregamento por idioma da Beta 293. O idioma ativo entra via
   // mensagem da pagina (cache-i18n, abaixo) e os demais no cache
   // de runtime quando usados; ja baixado, troca offline funciona.
-  '/static/i18n/en.js?v=beta358',
+  '/static/i18n/en.js?v=beta359',
   // Beta 350: torneio + central de imersao abrem offline (shell).
-  '/static/css/tournament.css?v=beta358',
-  '/static/js/tournament.js?v=beta358',
-  '/static/css/immersao.css?v=beta358',
-  '/static/js/immersao.js?v=beta358',
+  '/static/css/tournament.css?v=beta359',
+  '/static/js/tournament.js?v=beta359',
+  '/static/css/immersao.css?v=beta359',
+  '/static/js/immersao.js?v=beta359',
   // Beta 134 (500#472): puzzles/gambitos/estudos fora do shell — o
   // login nao baixa ~805 KB; entram no cache de runtime (/static/)
   // na primeira abertura de Estudos.
@@ -59,13 +59,13 @@ const APP_SHELL = [
     .map(piece => `/static/pieces/${piece}.svg`),
   // Beta 295: previa premium offline
   ...['emerald','ice','sunset','wood','candy','neon','pixel','gold','capy','meme','galaxy','magma','prism','penta_aurora','penta_nebula','penta_solar','penta_ocean','penta_ember','penta_frost','penta_prism','penta_void','penta_bloom','penta_storm','rio','pantanal','cafe','carnaval','junina','sakura','jardim','biblioteca','farol','varzea','cerrado','serra','sertao','capoeira','maria_fumaca','lencois','frevo','boi_bumba','egito','estrelada','amazonia']
-    .flatMap(skin => [`/static/skins/${skin}/wN.svg?v=beta358`, `/static/skins/${skin}/bQ.svg?v=beta358`]),
+    .flatMap(skin => [`/static/skins/${skin}/wN.svg?v=beta359`, `/static/skins/${skin}/bQ.svg?v=beta359`]),
   // Ciclo 5 (arte): adesivos proprios + capas novas no precache
   // opcional, versionados (cache novo; falha nao derruba o shell).
   ...['capivara','camargo','cavalo','premium_ouro','peao','torre','penta']
-    .map(id => `/static/stickers/${id}.svg?v=beta358`),
+    .map(id => `/static/stickers/${id}.svg?v=beta359`),
   // Ciclo 9 (arte): adesivo rei refeito.
-  ...['rei'].map(id => `/static/stickers/${id}.svg?v=beta358`),
+  ...['rei'].map(id => `/static/stickers/${id}.svg?v=beta359`),
   ...['banner_caramelo','banner_oceano','banner_estacoes',
       // Ciclo 6 (arte): capas refeitas/reenquadradas
       'banner_mate','banner_pawn','banner_lava','banner_penta_aurora',
@@ -78,35 +78,35 @@ const APP_SHELL = [
       'banner_junina', 'banner_sakura',
       // Rodada 350: capas dos 15 conjuntos novos.
       'banner_jardim','banner_biblioteca','banner_farol','banner_varzea','banner_cerrado','banner_serra','banner_sertao','banner_capoeira','banner_maria_fumaca','banner_lencois','banner_frevo','banner_boi_bumba','banner_egito','banner_estrelada','banner_amazonia']
-    .map(id => `/static/banners/${id}.svg?v=beta358`),
-  '/static/frames/frame_junina.svg?v=beta358',  // Ciclo 8 (arte)
+    .map(id => `/static/banners/${id}.svg?v=beta359`),
+  '/static/frames/frame_junina.svg?v=beta359',  // Ciclo 8 (arte)
   // Ciclo 9 (arte): molduras refeitas + sakura nova.
   ...['frame_bronze','frame_steel','frame_rio',
       'frame_cafe','frame_sakura']
-    .map(id => `/static/frames/${id}.svg?v=beta358`),
+    .map(id => `/static/frames/${id}.svg?v=beta359`),
   // Ciclo 10 (arte): molduras penta refeitas.
   ...['frame_penta_aurora','frame_penta_ember','frame_penta_prism',
       'frame_penta_void','frame_penta_bloom','frame_penta_storm']
-    .map(id => `/static/frames/${id}.svg?v=beta358`),
+    .map(id => `/static/frames/${id}.svg?v=beta359`),
   // Ciclo 11 (arte): molduras penta restantes refeitas.
   ...['frame_penta_nebula','frame_penta_ocean','frame_penta_frost',
       'frame_penta_solar']
-    .map(id => `/static/frames/${id}.svg?v=beta358`),
+    .map(id => `/static/frames/${id}.svg?v=beta359`),
   // Ciclo 12 (arte): molduras classicas refeitas (motivo fora
   // do rosto; marble legivel no claro). Minerais/vazios abaixo
   // seguem c9/c6.
   ...['frame_oak','frame_royal','frame_ruby','frame_emerald',
       'frame_sapphire','frame_obsidian','frame_crown',
       'frame_pantanal','frame_carnaval','frame_marble']
-    .map(id => `/static/frames/${id}.svg?v=beta358`),
+    .map(id => `/static/frames/${id}.svg?v=beta359`),
   // Rodada 350: molduras dos 15 conjuntos novos.
   ...['frame_jardim','frame_biblioteca','frame_farol','frame_varzea','frame_cerrado','frame_serra','frame_sertao','frame_capoeira','frame_maria_fumaca','frame_lencois','frame_frevo','frame_boi_bumba','frame_egito','frame_estrelada','frame_amazonia']
-    .map(id => `/static/frames/${id}.svg?v=beta358`),
+    .map(id => `/static/frames/${id}.svg?v=beta359`),
   ...['super_brilhante','brilhante','excelente','melhor','bom','ok',
       'imprecisao','erro','gafe','capivara','livro']
-    .map(id => `/static/minerals/mineral_${id}.svg?v=beta358`),
+    .map(id => `/static/minerals/mineral_${id}.svg?v=beta359`),
   ...['procurando','dormindo','tabuleiro','caixa','amigos']
-    .map(id => `/static/empty/empty_${id}.svg?v=beta358`)
+    .map(id => `/static/empty/empty_${id}.svg?v=beta359`)
 ];
 /* Beta 140 (500#500): teto do cache de runtime. Sem teto, cada
    skin/peca/avatar baixado ficava para sempre no aparelho. A poda

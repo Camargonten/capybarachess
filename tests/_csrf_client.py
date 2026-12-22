@@ -13,6 +13,28 @@ class CsrfClient(FlaskClient):
 
     def open(self, *args, **kwargs):
         method = str(kwargs.get("method") or "GET").upper()
+        # Beta 359 (QA): suites antigas cadastram sem data de nascimento
+        # nem aceite versionado e recebiam 400 em cascata. Como o
+        # navegador atual, completa SO os campos ausentes do cadastro;
+        # quem quer provar recusa manda o campo errado de proposito
+        # (presente, mesmo invalido, nao e tocado) ou usa
+        # headers={'X-Test-Register-Raw': '1'} para enviar cru.
+        path = str(args[0]) if args else str(kwargs.get("path") or "")
+        headers_in = kwargs.get("headers") or {}
+        raw = any(k.lower() == "x-test-register-raw" for k in headers_in)
+        if method == "POST" and path.split("?")[0].endswith("/register") \
+                and not raw and isinstance(kwargs.get("json"), dict):
+            from core.config import PRIVACY_VERSION, TERMS_VERSION
+            payload = dict(kwargs["json"])
+            if "birthdate" not in payload \
+                    and "birthdate_parts" not in payload:
+                payload["birthdate_parts"] = \
+                    {"day": 15, "month": 6, "year": 1990}
+            payload.setdefault("terms_accepted", True)
+            payload.setdefault("terms_version", TERMS_VERSION)
+            payload.setdefault("privacy_accepted", True)
+            payload.setdefault("privacy_version", PRIVACY_VERSION)
+            kwargs["json"] = payload
         # client.post(...) passa method via kwargs; open(path, method=...) idem.
         if method not in {"GET", "HEAD", "OPTIONS"} and self._csrf_token:
             headers = dict(kwargs.get("headers") or {})

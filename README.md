@@ -1,12 +1,14 @@
-# Capybara Chess — Beta 358 (0.9.0-beta.358)
+# Capybara Chess — Beta 359 (0.9.0-beta.359)
 
 Jogo de xadrez do Gabriel (Flask/Python 3.14, mobile primeiro),
 com painel de administração **separado** (`capybara-admin`, Beta
-359): os dois sobem **juntos**, na mesma janela — versão antiga de
+360): os dois sobem **juntos**, na mesma janela — versão antiga de
 um lado não conversa com a nova do outro. A explicação completa
 dos dois juntos está no `ARQUITETURA.txt` (idêntico nos dois
 projetos); publicação e variáveis, no `DEPLOY.md` e no
 `.env.example`.
+
+Beta 359: adesivo premium dourado em toda superfície (loja, prévia, presentes, chat e mensagens antigas; mesmo item, quem tinha não paga de novo), nome colorido com o design original aparecendo no ranking e nas demais telas, trilha escolhida tocando ao entrar e retomando ao voltar ao navegador (quem desligou continua desligado; só para ao sair do jogo) e data de aniversário mostrando a idade ao selecionar (só 6 a 99 anos). Catálogo inalterado: 171 entradas/153 IDs.
 
 Beta 358: trilha sonora de volta como recurso **grátis** para
 todos (7 faixas novas geradas por código em

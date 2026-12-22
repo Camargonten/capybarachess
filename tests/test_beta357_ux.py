@@ -326,7 +326,8 @@ check(declared_band({'age_band': '18_plus'}, HOJE) == (None, None),
       'declared_band ignora age_band sem data')
 c4 = client()
 r = c4.post('/register', json=legal(username='band357', password=SENHA,
-                                    age_band='18_plus'))
+                                    age_band='18_plus'),
+            headers={'X-Test-Register-Raw': '1'})
 check(r.status_code == 400, 'register so age_band recusado')
 r = leg.post('/account/legal/declare', json=legal(age_band='18_plus'))
 check(r.status_code == 400, 'declare so age_band recusado')
@@ -336,7 +337,8 @@ _sem = {'terms_accepted': True, 'privacy_accepted': True}
 c5 = client()
 r = c5.post('/register', json=dict(
     _sem, username='semver357', password=SENHA,
-    birthdate_parts={'day': 7, 'month': 5, 'year': 1990}))
+    birthdate_parts={'day': 7, 'month': 5, 'year': 1990}),
+    headers={'X-Test-Register-Raw': '1'})
 check(r.status_code == 400
       and 'Recarregue a página' in r.get_json().get('error', ''),
       'register sem versao: erro claro pedindo recarregar')

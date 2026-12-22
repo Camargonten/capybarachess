@@ -1,3 +1,12 @@
+# Capybara Chess Beta 0.9.0-beta.359 — adesivo premium em toda superfície, nome colorido original, trilha ao entrar, aniversário com idade (par do painel Admin Beta 360)
+
+- **Adesivo premium em toda superfície (Gabriel)**: a prévia da loja e a grade de presentes ainda mostravam a pílula roxa "Xeque-mate!" (fallback antigo); agora loja, prévia grande, presentes, chat, DM, clube, partida, guerra, mensagem fixada antiga e histórico mostram o mesmo medalhão dourado animado Usuário Premium. Mesmo item `stickers_penta`, mesmo preço: quem tinha não paga de novo.
+- **Nome colorido com o design original (Gabriel)**: a Beta 358 tinha adicionado sublinhado e sombra sem ele pedir; removidos, cores originais de volta, mantendo o nome colorido aparecendo no ranking e nas demais telas quando equipado.
+- **Trilha tocando ao entrar (Gabriel)**: entrou no jogo, a trilha escolhida já toca no volume salvo, sem abrir Configurações; quem desligou continua desligado; se o navegador barrar o início automático, toca no primeiro toque. Só para ao sair do jogo; voltou ao navegador, retoma na trilha e volume escolhidos. As 7 trilhas seguem grátis, playlist fora, reembolsados não pagam de novo.
+- **Data de aniversário com idade (Gabriel)**: ao selecionar dia/mês/ano aparece na hora "Você tem X anos"; só idades de 6 a 99 anos são aceitas, com frase simples fora da faixa, valendo na tela e no servidor. Proteção de menor e Modo Kids intactos.
+- **QA**: suítes antigas destravadas (cliente de teste preenche cadastro completo só nos campos ausentes) e varredura item a item dos pedidos recentes conferida. Catálogo **153 IDs / 171 entradas** idêntico ao painel.
+- Cache `?v=beta359` e `CACHE_NAME` v359 juntos; painel `?v=360`. Compra com dinheiro real segue desligada; painel segue só local. Sem push nesta entrega.
+
 # Capybara Chess Beta 0.9.0-beta.358 — trilha sonora nova grátis (7 faixas) + nomes originais dos bots (par do painel Admin Beta 359)
 
 - **Correção de escopo (Gabriel)**: na Beta 350 o pedido era retirar **só a playlist do aparelho**, mas a trilha sonora saiu junto. A playlist continua fora; a **trilha sonora volta** — e volta como recurso **gratuito do jogo para todos, inclusive durante a partida**.
