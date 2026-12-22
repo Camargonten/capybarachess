@@ -1,4 +1,4 @@
-/* Capybara Chess — Torneio contra bots (Beta 350).
+/* Capybara Chess — Torneios: bots e online (Beta 352).
    Central própria automontada: cartão no topo da área Bots, banner
    na área Jogar quando há torneio ativo, criar em 3 passos e central
    com próxima partida fixa no topo. Mobile anti-rolagem, sem emoji
@@ -45,6 +45,9 @@
     back: 'M15 5l-7 7 7 7',
     close: 'M6 6l12 12M18 6L6 18',
     share: 'M12 3v12M7 8l5-5 5 5M5 13v8h14v-8',
+    users: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
+    link: 'M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7',
+    swap: 'M8 3L4 7l4 4M4 7h16M16 21l4-4-4-4M20 17H4',
     clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2'
   };
 
@@ -87,6 +90,10 @@
     view: 'central', step: 1, tab: 'tabela',
     tournament: null, activeLoaded: false, offline: false,
     draft: null, chosen: {}, playerRating: null,
+    online: { list: [], titles: 0, current: null, draft: null,
+              step: 1, inviteUrl: '', inviteToken: '',
+              inviteTournament: null, pollTimer: null,
+              loading: false },
     picker: { tab: 'oficiais', q: '', min: '', max: '',
               offset: 0, total: 0, bots: [], loading: false },
     busy: false
@@ -127,8 +134,10 @@
     return minutes + '+' + (parts[1] || '0');
   }
   function formatLabel(t) {
-    return L(FORMATS[t.format].name) + ' · ' + t.size + ' ' +
-      L('jogadores') + ' · ' + rhythmLabel(t.time_control);
+    var format = FORMATS[t.format] || FORMATS.knockout;
+    return L(format.name) + ' · ' + t.size + ' ' +
+      L('jogadores') + ' · ' + rhythmLabel(t.time_control) +
+      (t.legs === 2 ? ' · ' + L('ida e volta') : '');
   }
   function stageLabel(fixture) {
     var name = L(STAGE_NAMES[fixture.stage] || fixture.stage);
@@ -269,14 +278,23 @@
     document.body.style.overflow = 'hidden';
     state.view = view || (state.tournament ? 'central' : 'create');
     if (state.view === 'create' && !state.draft) newDraft();
+    if (state.view === 'online') state.view = 'online-list';
     render();
-    refreshActive().then(function () {
-      if (overlay.classList.contains('bt-open') &&
-          state.view === 'central') render();
-    });
+    if (state.view.indexOf('online') === 0) {
+      refreshOnline().then(function () {
+        if (overlay.classList.contains('bt-open')) render();
+      });
+      startOnlinePoll();
+    } else {
+      refreshActive().then(function () {
+        if (overlay.classList.contains('bt-open') &&
+            state.view === 'central') render();
+      });
+    }
   }
   function close() {
     if (!overlay) return;
+    stopOnlinePoll();
     overlay.classList.remove('bt-open');
     pickerEl.classList.remove('bt-open');
     document.body.style.overflow = '';
@@ -293,6 +311,16 @@
     } else if (state.view === 'history') {
       state.view = state.tournament ? 'central' : 'create';
       render();
+    } else if (state.view === 'online-create' &&
+               state.online.step > 1) {
+      state.online.step -= 1;
+      render();
+    } else if (state.view === 'online-create' ||
+               state.view === 'online-central' ||
+               state.view === 'online-invite') {
+      state.view = 'online-list';
+      render();
+      refreshOnline().then(render);
     } else {
       close();
     }
@@ -312,6 +340,10 @@
   function render() {
     if (state.view === 'create') renderCreate();
     else if (state.view === 'history') renderHistory();
+    else if (state.view === 'online-list') renderOnlineList();
+    else if (state.view === 'online-create') renderOnlineCreate();
+    else if (state.view === 'online-central') renderOnlineCentral();
+    else if (state.view === 'online-invite') renderOnlineInvite();
     else renderCentral();
   }
 
@@ -319,7 +351,7 @@
   // Criar torneio (3 passos)
   // ------------------------------------------------------------------
   function newDraft() {
-    state.draft = { format: 'knockout', size: 8,
+    state.draft = { format: 'knockout', size: 8, legs: 1,
                     time_control: '180,2', bots: [],
                     fill_universe: 'perto', name: '' };
     state.step = 1;
@@ -360,7 +392,22 @@
         });
         html += '</div>';
       });
-      html += '<p class="bt-hint" style="margin-top:14px">' +
+      html += '<div class="bt-section-title">' +
+        esc(L('Confronto em jogo único ou ida e volta?')) + '</div>' +
+        '<div class="bt-choice-grid">' +
+        '<button type="button" class="bt-choice" data-legs="1" ' +
+        'aria-pressed="' + (d.legs === 1) + '">' +
+        '<span class="bt-choice-icon">' + icon(ICONS.play) + '</span>' +
+        '<span><strong>' + esc(L('Jogo único')) + '</strong><span>' +
+        esc(L('Uma partida por confronto. Empate no mata-mata tem desempate e Armagedom.')) +
+        '</span></span></button>' +
+        '<button type="button" class="bt-choice" data-legs="2" ' +
+        'aria-pressed="' + (d.legs === 2) + '">' +
+        '<span class="bt-choice-icon">' + icon(ICONS.swap) + '</span>' +
+        '<span><strong>' + esc(L('Ida e volta')) + '</strong><span>' +
+        esc(L('Duas partidas por confronto, cores invertidas. Vale o agregado; empatou, Armagedom decide.')) +
+        '</span></span></button></div>' +
+        '<p class="bt-hint" style="margin-top:14px">' +
         esc(L('Um ritmo só para o torneio inteiro. As cores são sorteadas de forma justa e você nunca joga 3 seguidas da mesma cor.')) +
         '</p>';
       bodyEl.innerHTML = html;
@@ -378,6 +425,12 @@
         btn.addEventListener('click', function () {
           d.size = parseInt(btn.getAttribute('data-size'), 10);
           trimDraftBots();
+          renderCreate();
+        });
+      });
+      bodyEl.querySelectorAll('[data-legs]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          d.legs = parseInt(btn.getAttribute('data-legs'), 10);
           renderCreate();
         });
       });
@@ -527,6 +580,9 @@
       d.size + ' ' + esc(L('jogadores')) + '</strong></div>' +
       '<div class="bt-sum-row"><span>' + esc(L('Ritmo')) +
       '</span><strong>' + rhythmLabel(d.time_control) + '</strong></div>' +
+      '<div class="bt-sum-row"><span>' + esc(L('Confrontos')) +
+      '</span><strong>' + esc(L(d.legs === 2
+        ? 'Ida e volta (agregado)' : 'Jogo único')) + '</strong></div>' +
       '<div class="bt-sum-row"><span>' + esc(L('Bots escolhidos')) +
       '</span><strong>' + d.bots.length + ' ' + esc(L('de')) + ' ' +
       (d.size - 1) + '</strong></div>';
@@ -560,7 +616,9 @@
       '</div><ul class="bt-rules">' +
       '<li>' + esc(L('Você joga suas partidas de verdade; bot contra bot é simulado e revelado a cada rodada.')) + '</li>' +
       '<li>' + esc(L('Sem dica e sem voltar lance dentro do torneio.')) + '</li>' +
-      '<li>' + esc(L('Empate no mata-mata: desempate com cores trocadas; empatou de novo, Armagedom (empate classifica as pretas).')) + '</li>' +
+      '<li>' + esc(L(d.legs === 2
+        ? 'Ida e volta: duas partidas de cores invertidas; quem somar mais no agregado avança. Agregado empatado vai para o Armagedom (empate classifica as pretas).'
+        : 'Empate no mata-mata: desempate com cores trocadas; empatou de novo, Armagedom (empate classifica as pretas).')) + '</li>' +
       '<li>' + esc(L('Prêmio em camarcoins por colocação, com teto de 25 por dia em torneios. Sem taxa de entrada.')) + '</li>' +
       '<li>' + esc(L('Um torneio ativo por vez. Ele fica salvo: saia e volte quando quiser (expira em 30 dias sem jogar).')) + '</li>' +
       '</ul>';
@@ -584,6 +642,7 @@
     api('/tournaments/bots', {
       method: 'POST',
       body: { name: d.name, format: d.format, size: d.size,
+              legs: d.legs || 1,
               time_control: d.time_control, bots: d.bots,
               fill_universe: d.fill_universe }
     }).then(function (data) {
@@ -780,14 +839,14 @@
     function side(player, slot, align) {
       var winner = fixture.status === 'encerrado' &&
         fixture.winner_slot === slot;
-      return '<div class="bt-side' + (align ? ' bt-right' : '') + '">' +
-        '<div class="bt-side-name' + (winner ? ' bt-winner' : '') + '">' +
+      return '<span class="bt-side' + (align ? ' bt-right' : '') + '">' +
+        '<span class="bt-side-name' + (winner ? ' bt-winner' : '') + '">' +
         esc(player.name || '?') +
         (player.is_player
           ? ' <span class="bt-tag bt-tag-green">' + esc(L('você')) +
-            '</span>' : '') + '</div>' +
-        '<div class="bt-side-meta">' + esc(player.country || '') + ' · ' +
-        (player.rating || '') + '</div></div>';
+            '</span>' : '') + '</span>' +
+        '<span class="bt-side-meta">' + esc(player.country || '') + ' · ' +
+        (player.rating || '') + '</span></span>';
     }
     var tags = '';
     if (fixture.simulated && fixture.status === 'encerrado') {
@@ -800,12 +859,13 @@
     if (fixture.armagedom) {
       tags += ' <span class="bt-tag">Armagedom</span>';
     }
-    return '<div class="bt-fixture' + (fixture.is_player ? ' bt-me' : '') +
-      '">' + side(white, fixture.white_slot, false) +
-      '<div class="bt-score' +
+    return '<button type="button" class="bt-fixture' +
+      (fixture.is_player ? ' bt-me' : '') + '" data-tie="' +
+      fixture.id + '">' + side(white, fixture.white_slot, false) +
+      '<span class="bt-score' +
       (fixture.status === 'jogando' ? ' bt-live' : '') + '">' +
-      scoreText(fixture) + '</div>' +
-      side(black, fixture.black_slot, true) + '</div>' +
+      scoreText(fixture) + '</span>' +
+      side(black, fixture.black_slot, true) + '</button>' +
       (tags ? '<div style="margin:-4px 4px 8px">' + tags + '</div>' : '');
   }
 
@@ -852,22 +912,404 @@
     return html;
   }
 
+  // ------------------------------------------------------------------
+  // Chaveamento com zoom (Beta 352): bots e online no mesmo desenho
+  // ------------------------------------------------------------------
+  function isOnline(t) { return !!(t && t.online); }
+  function fixtureWhiteId(t, f) {
+    return isOnline(t) ? f.white_user : f.white_slot;
+  }
+  function fixtureBlackId(t, f) {
+    return isOnline(t) ? f.black_user : f.black_slot;
+  }
+  function fixtureWinnerId(t, f) {
+    return isOnline(t) ? f.winner_user : f.winner_slot;
+  }
+  function playerInfo(t, id) {
+    if (id == null || id === '') return null;
+    var found = (t.players || []).find(function (p) {
+      return isOnline(t) ? p.username === id : p.slot === id;
+    });
+    return found || { name: String(id), rating: '', seed: '' };
+  }
+  function tieKey(f) {
+    return [f.stage, f.round, f.group || 0, f.bracket_index].join(':');
+  }
+  function tieFixtures(t, fixture) {
+    return t.fixtures.filter(function (f) {
+      return tieKey(f) === tieKey(fixture);
+    }).sort(function (a, b) {
+      return (a.leg || 1) - (b.leg || 1) || a.attempt - b.attempt;
+    });
+  }
+  function tieAggregate(t, fixture) {
+    var legs = tieFixtures(t, fixture).filter(function (f) {
+      return (f.leg || 1) in { 1: 1, 2: 1 } &&
+        f.status === 'encerrado';
+    });
+    if (!legs.length) return null;
+    var a = fixtureWhiteId(t, fixture), b = fixtureBlackId(t, fixture);
+    var points = {};
+    points[a] = 0; points[b] = 0;
+    legs.forEach(function (f) {
+      var wp = f.white_points != null ? f.white_points
+        : (f.result === 'white' ? 1 : f.result === 'draw' ? 0.5 : 0);
+      points[fixtureWhiteId(t, f)] += wp;
+      points[fixtureBlackId(t, f)] += 1 - wp;
+    });
+    return { a: a, b: b, pointsA: points[a], pointsB: points[b] };
+  }
+  function tieWinnerId(t, fixture) {
+    var all = tieFixtures(t, fixture);
+    var decider = all.find(function (f) {
+      return (f.leg || 1) === 3 && f.status === 'encerrado';
+    });
+    if (decider) return fixtureWinnerId(t, decider);
+    if (t.legs === 2) {
+      var agg = tieAggregate(t, fixture);
+      var closed = all.filter(function (f) {
+        return (f.leg || 1) <= 2;
+      }).every(function (f) { return f.status === 'encerrado'; });
+      if (agg && closed && agg.pointsA !== agg.pointsB) {
+        return agg.pointsA > agg.pointsB ? agg.a : agg.b;
+      }
+      return null;
+    }
+    var chain = all.slice().sort(function (x, y) {
+      return x.attempt - y.attempt;
+    });
+    for (var i = chain.length - 1; i >= 0; i -= 1) {
+      if (chain[i].status === 'encerrado' &&
+          fixtureWinnerId(t, chain[i]) != null) {
+        return fixtureWinnerId(t, chain[i]);
+      }
+    }
+    return null;
+  }
+  function tieStatus(t, fixture) {
+    var all = tieFixtures(t, fixture);
+    if (all.some(function (f) { return f.status === 'jogando'; })) {
+      return 'jogando';
+    }
+    if (tieWinnerId(t, fixture) != null ||
+        all.every(function (f) { return f.status === 'encerrado'; })) {
+      return 'encerrado';
+    }
+    if (all.some(function (f) { return f.status === 'pendente'; })) {
+      return 'pendente';
+    }
+    return 'aguardando';
+  }
+  function statusLabel(status) {
+    return L({ jogando: 'Jogando agora', encerrado: 'Encerrado',
+               pendente: 'A jogar',
+               aguardando: 'Aguardando adversário' }[status] || status);
+  }
+  function pointsText(points) {
+    return String(points).replace('.5', ',5').replace('.', ',');
+  }
+  function tieScoreText(t, fixture) {
+    if (t.legs === 2) {
+      var agg = tieAggregate(t, fixture);
+      if (agg) {
+        return pointsText(agg.pointsA) + ' x ' + pointsText(agg.pointsB);
+      }
+      return 'x';
+    }
+    var all = tieFixtures(t, fixture);
+    var last = all[all.length - 1];
+    return last ? scoreText(last) : 'x';
+  }
+  function isMyTie(t, fixture) {
+    return !!fixture.is_player;
+  }
+  function tieCardHtml(t, fixture) {
+    var white = playerInfo(t, fixtureWhiteId(t, fixture));
+    var black = playerInfo(t, fixtureBlackId(t, fixture));
+    var winner = tieWinnerId(t, fixture);
+    var status = tieStatus(t, fixture);
+    var championId = isOnline(t) ? t.champion_username
+      : (t.players.find(function (p) {
+          return p.placement === 1;
+        }) || {}).slot;
+    function row(player, id) {
+      var isWinner = winner != null && winner === id;
+      var isChampion = championId != null && championId === id &&
+        fixture.stage === 'final';
+      return '<span class="bt-tie-row' + (isWinner ? ' bt-tie-winner' : '') +
+        (isChampion ? ' bt-tie-champion' : '') + '">' +
+        '<span class="bt-tie-name">' +
+        (isChampion ? icon(ICONS.trophy, 16) + ' ' : '') +
+        esc(player ? player.name : L('A definir')) +
+        (player && player.is_player
+          ? ' <span class="bt-tag bt-tag-green">' + esc(L('você')) +
+            '</span>' : '') +
+        '</span><span class="bt-tie-meta">' +
+        (player && player.seed ? '#' + player.seed + ' · ' : '') +
+        (player && player.rating ? player.rating : '') +
+        '</span></span>';
+    }
+    return '<button type="button" class="bt-tie' +
+      (isMyTie(t, fixture) ? ' bt-tie-me' : '') +
+      ' bt-tie-' + status + '" data-tie="' + fixture.id + '">' +
+      row(white, fixtureWhiteId(t, fixture)) +
+      '<span class="bt-tie-score">' + esc(tieScoreText(t, fixture)) +
+      (t.legs === 2
+        ? ' <small>' + esc(L('agregado')) + '</small>' : '') + '</span>' +
+      row(black, fixtureBlackId(t, fixture)) +
+      '<span class="bt-tie-status">' + esc(statusLabel(status)) +
+      '</span></button>';
+  }
   function bracketHtml(t) {
-    var order = ['oitavas', 'quartas', 'semi', 'terceiro', 'final'];
-    var html = '';
+    var order = ['oitavas', 'quartas', 'semi', 'final', 'terceiro'];
+    var columns = [];
     order.forEach(function (stage) {
       var fixtures = t.fixtures.filter(function (f) {
-        return f.stage === stage;
+        return f.stage === stage && (f.leg || 1) === 1 &&
+          f.attempt === 1;
+      }).sort(function (a, b) {
+        return a.bracket_index - b.bracket_index;
       });
-      if (!fixtures.length) return;
-      html += '<div class="bt-round-title">' +
-        esc(L(STAGE_NAMES[stage])) + '</div>';
-      fixtures.forEach(function (fixture) {
-        html += fixtureHtml(t, fixture);
+      if (fixtures.length) columns.push([stage, fixtures]);
+    });
+    if (!columns.length) {
+      return '<div class="bt-empty">' +
+        esc(L('A chave aparece aqui quando o mata-mata começar.')) +
+        '</div>';
+    }
+    var html = '<div class="bt-bracket-tools">' +
+      '<span class="bt-hint">' +
+      esc(L('Toque num confronto para ver o resultado. Arraste e use a pinça ou os botões para dar zoom.')) +
+      '</span><span class="bt-zoom-btns">' +
+      '<button type="button" class="bt-zoom-btn" data-zoom="out" ' +
+      'aria-label="' + esc(L('Diminuir zoom')) + '">−</button>' +
+      '<button type="button" class="bt-zoom-btn" data-zoom="me" ' +
+      'aria-label="' + esc(L('Ir para o meu confronto')) + '">' +
+      icon(ICONS.trophy, 18) + '</button>' +
+      '<button type="button" class="bt-zoom-btn" data-zoom="reset" ' +
+      'aria-label="' + esc(L('Zoom inicial')) + '">1:1</button>' +
+      '<button type="button" class="bt-zoom-btn" data-zoom="in" ' +
+      'aria-label="' + esc(L('Aumentar zoom')) + '">+</button>' +
+      '</span></div>' +
+      '<div class="bt-bracket-viewport" id="bt-bracket-viewport">' +
+      '<div class="bt-bracket-stage" id="bt-bracket-stage">';
+    columns.forEach(function (pair) {
+      html += '<section class="bt-bracket-col" data-stage="' + pair[0] +
+        '"><h3>' + esc(L(STAGE_NAMES[pair[0]] || pair[0])) + '</h3>' +
+        '<div class="bt-bracket-col-body">';
+      pair[1].forEach(function (fixture) {
+        html += tieCardHtml(t, fixture);
+      });
+      html += '</div></section>';
+    });
+    var championName = isOnline(t) ? t.champion_name : t.champion_name;
+    if (championName) {
+      html += '<section class="bt-bracket-col bt-bracket-champion">' +
+        '<h3>' + esc(L('Campeão')) + '</h3><div class="bt-champion-card">' +
+        icon(ICONS.trophy, 34) + '<strong>' + esc(championName) +
+        '</strong></div></section>';
+    }
+    html += '</div></div>';
+    return html;
+  }
+  function bindTieCards(t) {
+    bodyEl.querySelectorAll('[data-tie]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        if (btn.getAttribute('data-dragged') === '1') {
+          btn.removeAttribute('data-dragged');
+          return;
+        }
+        var fixture = t.fixtures.find(function (f) {
+          return String(f.id) === btn.getAttribute('data-tie');
+        });
+        if (fixture) openTieDetail(t, fixture);
       });
     });
-    return html || '<div class="bt-empty">' +
-      esc(L('A chave aparece aqui.')) + '</div>';
+  }
+  function bindBracket(t) {
+    var viewport = bodyEl.querySelector('#bt-bracket-viewport');
+    var stage = bodyEl.querySelector('#bt-bracket-stage');
+    if (!viewport || !stage) return;
+    var view = { scale: 1, x: 0, y: 0 };
+    function apply() {
+      view.scale = Math.max(0.45, Math.min(2.2, view.scale));
+      var maxX = 24, maxY = 24;
+      var minX = Math.min(0, viewport.clientWidth -
+        stage.scrollWidth * view.scale - 24);
+      var minY = Math.min(0, viewport.clientHeight -
+        stage.scrollHeight * view.scale - 24);
+      view.x = Math.max(minX, Math.min(maxX, view.x));
+      view.y = Math.max(minY, Math.min(maxY, view.y));
+      stage.style.transform = 'translate(' + view.x + 'px,' + view.y +
+        'px) scale(' + view.scale + ')';
+    }
+    function centerOn(el) {
+      if (!el) { view.x = 0; view.y = 0; apply(); return; }
+      var stageRect = stage.getBoundingClientRect();
+      var rect = el.getBoundingClientRect();
+      var cx = (rect.left - stageRect.left) / view.scale +
+        rect.width / view.scale / 2;
+      var cy = (rect.top - stageRect.top) / view.scale +
+        rect.height / view.scale / 2;
+      view.x = viewport.clientWidth / 2 - cx * view.scale;
+      view.y = Math.min(0, viewport.clientHeight / 2 - cy * view.scale);
+      apply();
+    }
+    function myCard() {
+      return stage.querySelector('.bt-tie-me:not(.bt-tie-encerrado)') ||
+        stage.querySelector('.bt-tie-me');
+    }
+    function reset() {
+      view.scale = viewport.clientWidth < 560 ? 0.92 : 1;
+      view.x = 0; view.y = 0;
+      apply();
+      var mine = myCard();
+      if (mine && stage.scrollWidth * view.scale >
+          viewport.clientWidth) centerOn(mine);
+    }
+    bodyEl.querySelectorAll('[data-zoom]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var action = btn.getAttribute('data-zoom');
+        if (action === 'in') view.scale *= 1.2;
+        else if (action === 'out') view.scale /= 1.2;
+        else if (action === 'me') { centerOn(myCard()); return; }
+        else { reset(); return; }
+        apply();
+      });
+    });
+    var pointers = {};
+    var lastDistance = 0, moved = 0, lastX = 0, lastY = 0;
+    viewport.addEventListener('pointerdown', function (event) {
+      pointers[event.pointerId] = { x: event.clientX, y: event.clientY };
+      lastX = event.clientX; lastY = event.clientY; moved = 0;
+      viewport.setPointerCapture(event.pointerId);
+    });
+    viewport.addEventListener('pointermove', function (event) {
+      if (!pointers[event.pointerId]) return;
+      pointers[event.pointerId] = { x: event.clientX, y: event.clientY };
+      var ids = Object.keys(pointers);
+      if (ids.length === 2) {
+        var a = pointers[ids[0]], b = pointers[ids[1]];
+        var distance = Math.hypot(a.x - b.x, a.y - b.y);
+        if (lastDistance) {
+          view.scale *= distance / lastDistance;
+          apply();
+        }
+        lastDistance = distance;
+        moved += 10;
+        return;
+      }
+      var dx = event.clientX - lastX, dy = event.clientY - lastY;
+      lastX = event.clientX; lastY = event.clientY;
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (moved > 6) {
+        view.x += dx; view.y += dy;
+        apply();
+      }
+    });
+    function endPointer(event) {
+      delete pointers[event.pointerId];
+      lastDistance = 0;
+      if (moved > 8) {
+        var card = event.target.closest('[data-tie]');
+        if (card) card.setAttribute('data-dragged', '1');
+      }
+    }
+    viewport.addEventListener('pointerup', endPointer);
+    viewport.addEventListener('pointercancel', endPointer);
+    viewport.addEventListener('wheel', function (event) {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      view.scale *= event.deltaY < 0 ? 1.1 : 0.9;
+      apply();
+    }, { passive: false });
+    requestAnimationFrame(reset);
+  }
+  function legLabel(f) {
+    if ((f.leg || 1) === 3) return 'Armagedom';
+    if (f.armagedom) return 'Armagedom';
+    if (f.attempt > 1) return L('Desempate');
+    if ((f.leg || 1) === 2) return L('Volta');
+    return L('Ida');
+  }
+  function openTieDetail(t, fixture) {
+    var all = tieFixtures(t, fixture);
+    var white = playerInfo(t, fixtureWhiteId(t, fixture));
+    var black = playerInfo(t, fixtureBlackId(t, fixture));
+    var winner = tieWinnerId(t, fixture);
+    var winnerInfo = winner != null ? playerInfo(t, winner) : null;
+    var html = '<div class="bt-head">' +
+      '<button type="button" class="bt-icon-btn" id="bt-detail-back" ' +
+      'aria-label="' + esc(L('Voltar')) + '">' + icon(ICONS.back) +
+      '</button><h2>' + esc(stageLabel(fixture)) + '</h2></div>' +
+      '<div class="bt-detail-body">' +
+      '<div class="bt-detail-vs"><strong>' +
+      esc(white ? white.name : L('A definir')) + '</strong>' +
+      '<span class="bt-detail-score">' +
+      esc(tieScoreText(t, fixture)) + '</span><strong>' +
+      esc(black ? black.name : L('A definir')) + '</strong></div>' +
+      '<p class="bt-hint" style="text-align:center">' +
+      esc(statusLabel(tieStatus(t, fixture))) +
+      (t.legs === 2 ? ' · ' + esc(L('ida e volta, vale o agregado'))
+                    : '') + '</p>';
+    all.forEach(function (f) {
+      var fw = playerInfo(t, fixtureWhiteId(t, f));
+      var fb = playerInfo(t, fixtureBlackId(t, f));
+      html += '<div class="bt-detail-leg">' +
+        '<div class="bt-detail-leg-head"><strong>' +
+        esc(t.legs === 2 || f.attempt > 1 || f.armagedom
+          ? legLabel(f) : L('Partida')) + '</strong>' +
+        '<span>' + esc(statusLabel(
+          f.status === 'encerrado' ? 'encerrado'
+            : f.status === 'jogando' ? 'jogando'
+            : f.status === 'pendente' ? 'pendente' : 'aguardando')) +
+        '</span></div>' +
+        '<div class="bt-detail-leg-row"><span>' +
+        esc(fw ? fw.name : '?') + ' (' + esc(L('brancas')) + ')</span>' +
+        '<strong>' + esc(scoreText(f)) + '</strong><span>' +
+        esc(fb ? fb.name : '?') + ' (' + esc(L('pretas')) +
+        ')</span></div>';
+      if (f.walkover) {
+        html += '<p class="bt-hint">' +
+          esc(L('Decidido por WO (ausência ou abandono).')) + '</p>';
+      }
+      if (f.armagedom && f.result === 'draw') {
+        html += '<p class="bt-hint">' +
+          esc(L('Armagedom empatado: as pretas avançam.')) + '</p>';
+      }
+      if (f.game_id && f.status === 'encerrado') {
+        html += '<button type="button" class="bt-btn bt-btn-ghost" ' +
+          'data-open-game="' + esc(f.game_id) + '">' +
+          esc(L('Abrir partida e análise')) + '</button>';
+      } else if (f.game_id && f.status === 'jogando') {
+        html += '<button type="button" class="bt-btn bt-btn-ghost" ' +
+          'data-open-game="' + esc(f.game_id) + '">' +
+          esc(L(f.is_player ? 'Entrar na partida'
+                            : 'Assistir partida')) + '</button>';
+      }
+      html += '</div>';
+    });
+    if (winnerInfo) {
+      html += '<div class="bt-detail-winner">' +
+        icon(ICONS.trophy, 22) + ' ' +
+        esc(TF('{nome} avançou.', { nome: winnerInfo.name })) +
+        '</div>';
+    } else if (tieStatus(t, fixture) === 'encerrado') {
+      html += '<p class="bt-hint">' +
+        esc(L('Ninguém avançou deste confronto.')) + '</p>';
+    }
+    html += '</div>';
+    pickerEl.innerHTML = html;
+    pickerEl.classList.add('bt-open');
+    pickerEl.querySelector('#bt-detail-back').addEventListener(
+      'click', function () { pickerEl.classList.remove('bt-open'); });
+    pickerEl.querySelectorAll('[data-open-game]').forEach(
+      function (btn) {
+        btn.addEventListener('click', function () {
+          pickerEl.classList.remove('bt-open');
+          openGame(btn.getAttribute('data-open-game'));
+        });
+      });
   }
 
   function roundsHtml(t) {
@@ -1012,7 +1454,9 @@
     if (state.tab === 'rodadas') html += roundsHtml(t);
     else if (state.tab === 'participantes') html += participantsHtml(t);
     else if (t.format === 'knockout') html += bracketHtml(t);
-    else html += standingsHtml(t);
+    else if (t.format === 'groups') {
+      html += standingsHtml(t) + bracketHtml(t);
+    } else html += standingsHtml(t);
     bodyEl.innerHTML = html;
     bodyEl.scrollTop = 0;
     bodyEl.querySelectorAll('[data-ctab]').forEach(function (btn) {
@@ -1023,6 +1467,8 @@
     });
     var play = bodyEl.querySelector('#bt-play');
     if (play) play.addEventListener('click', startMatch);
+    bindBracket(t);
+    bindTieCards(t);
     if (active) {
       footEl.innerHTML =
         '<button type="button" class="bt-btn bt-btn-danger" id="bt-abandon">' +
@@ -1222,6 +1668,889 @@
   }
 
   // ------------------------------------------------------------------
+  // Torneio online entre pessoas (Beta 352)
+  // ------------------------------------------------------------------
+  var ONLINE_FORMATS = {
+    knockout: { sizes: [4, 8, 16] },
+    groups: { sizes: [8, 16] },
+    league: { sizes: [4, 6, 8] }
+  };
+  function onlineStatusLabel(t) {
+    return L({ aguardando: 'Sala de espera', ativo: 'Em andamento',
+               encerrado: 'Encerrado', cancelado: 'Cancelado',
+               expirado: 'Expirado' }[t.status] || t.status);
+  }
+  function drawModeLabel(mode) {
+    return L({ rating: 'Seeds por rating',
+               aleatorio: 'Sorteio aleatório',
+               decisao: 'Ordem decidida pelo criador' }[mode] || mode);
+  }
+  function refreshOnline() {
+    if (state.online.loading) return Promise.resolve();
+    state.online.loading = true;
+    var jobs = [api('/tournaments/online/mine').then(function (data) {
+      state.online.list = data.tournaments || [];
+      state.online.titles = data.titles || 0;
+    }).catch(function () { /* lista fica como está */ })];
+    if (state.online.current) {
+      jobs.push(api('/tournaments/online/' + state.online.current.id)
+        .then(function (data) {
+          state.online.current = data.tournament;
+        }).catch(function () {}));
+    }
+    return Promise.all(jobs).then(function () {
+      state.online.loading = false;
+    });
+  }
+  function startOnlinePoll() {
+    stopOnlinePoll();
+    state.online.pollTimer = setInterval(function () {
+      if (!overlay || !overlay.classList.contains('bt-open') ||
+          document.hidden ||
+          state.view.indexOf('online') !== 0 ||
+          state.view === 'online-create') return;
+      refreshOnline().then(function () {
+        if (overlay.classList.contains('bt-open') &&
+            state.view.indexOf('online') === 0 &&
+            state.view !== 'online-create' &&
+            !pickerEl.classList.contains('bt-open')) render();
+      });
+    }, 12000);
+  }
+  function stopOnlinePoll() {
+    if (state.online.pollTimer) {
+      clearInterval(state.online.pollTimer);
+      state.online.pollTimer = null;
+    }
+  }
+  function onlineMetaLine(t) {
+    return formatLabel(t) + ' · ' +
+      L(t.rated ? 'vale rating' : 'amistoso (sem rating)') + ' · ' +
+      drawModeLabel(t.draw_mode);
+  }
+  function renderOnlineList() {
+    setHead(L('Torneio online'), '');
+    var list = state.online.list;
+    var html = '<div class="bt-online-hero">' + icon(ICONS.users, 30) +
+      '<div><strong>' +
+      esc(L('Campeonato com gente de verdade')) + '</strong>' +
+      '<span>' + esc(L('Crie, mande o link para os amigos e joguem no ritmo de cada um: cada confronto tem 48 horas para acontecer.')) +
+      '</span></div></div>';
+    if (state.online.titles) {
+      html += '<div class="bt-meta-line">' +
+        esc(TF('Títulos de campeão online: {n}',
+               { n: state.online.titles })) + '</div>';
+    }
+    if (!list.length) {
+      html += '<div class="bt-empty">' +
+        esc(L('Você ainda não está em nenhum torneio online. Crie um e convide pelo link.')) +
+        '</div>';
+    }
+    list.forEach(function (t) {
+      var urgent = t.next_match && t.status === 'ativo';
+      html += '<button type="button" class="bt-history-item' +
+        (urgent ? ' bt-urgent' : '') + '" data-online="' + t.id + '">' +
+        icon(ICONS.trophy, 22) +
+        '<span style="flex:1"><strong>' + esc(t.name) + '</strong>' +
+        '<span class="bt-slot-meta" style="display:block">' +
+        esc(onlineStatusLabel(t)) + ' · ' + esc(onlineMetaLine(t)) +
+        ' · ' + t.player_count + '/' + t.size +
+        (t.champion_name
+          ? ' · ' + esc(TF('campeão: {nome}',
+              { nome: t.champion_name })) : '') +
+        '</span></span>' +
+        (urgent ? '<span class="bt-tag bt-tag-green">' +
+          esc(L('sua vez')) + '</span>' : '') + '</button>';
+    });
+    bodyEl.innerHTML = html;
+    bodyEl.querySelectorAll('[data-online]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openOnlineCentral(parseInt(btn.getAttribute('data-online'), 10));
+      });
+    });
+    footEl.innerHTML =
+      '<button type="button" class="bt-btn" id="bt-online-new">' +
+      icon(ICONS.users, 20) + ' ' + esc(L('Criar torneio online')) +
+      '</button>';
+    footEl.querySelector('#bt-online-new').addEventListener(
+      'click', function () {
+        state.online.draft = { format: 'knockout', size: 8, legs: 1,
+          time_control: '180,2', rated: true, draw_mode: 'rating',
+          name: '' };
+        state.online.step = 1;
+        state.view = 'online-create';
+        render();
+      });
+  }
+  function openOnlineCentral(id) {
+    api('/tournaments/online/' + id).then(function (data) {
+      state.online.current = data.tournament;
+      state.view = 'online-central';
+      state.tab = 'tabela';
+      render();
+    }).catch(function (err) { toast(err.message, 'error'); });
+  }
+  function renderOnlineCreate() {
+    var d = state.online.draft;
+    setHead(L('Novo torneio online'),
+            TF('Passo {n} de 3', { n: state.online.step }));
+    var html = '';
+    if (state.online.step === 1) {
+      html += '<div class="bt-section-title">' +
+        esc(L('Como vai ser o campeonato?')) + '</div>' +
+        '<div class="bt-choice-grid">';
+      Object.keys(ONLINE_FORMATS).forEach(function (key) {
+        var f = FORMATS[key];
+        html += '<button type="button" class="bt-choice" ' +
+          'data-oformat="' + key + '" aria-pressed="' +
+          (d.format === key) + '">' +
+          '<span class="bt-choice-icon">' + icon(ICONS[f.icon]) +
+          '</span><span><strong>' + esc(L(f.name)) + '</strong><span>' +
+          esc(L(f.desc)) + '</span></span></button>';
+      });
+      html += '</div><div class="bt-section-title">' +
+        esc(L('Quantas vagas?')) + '</div><div class="bt-chips">';
+      ONLINE_FORMATS[d.format].sizes.forEach(function (size) {
+        html += '<button type="button" class="bt-chip" data-osize="' +
+          size + '" aria-pressed="' + (d.size === size) + '">' + size +
+          '</button>';
+      });
+      html += '</div><div class="bt-section-title">' +
+        esc(L('Ritmo de todas as partidas')) + '</div>';
+      RHYTHMS.forEach(function (group) {
+        html += '<div class="bt-hint" style="margin:8px 0 6px">' +
+          esc(L(group.group)) + '</div><div class="bt-chips">';
+        group.items.forEach(function (tc) {
+          html += '<button type="button" class="bt-chip" data-otc="' +
+            tc + '" aria-pressed="' + (d.time_control === tc) + '">' +
+            rhythmLabel(tc) + '</button>';
+        });
+        html += '</div>';
+      });
+      html += '<div class="bt-section-title">' +
+        esc(L('Confronto em jogo único ou ida e volta?')) + '</div>' +
+        '<div class="bt-choice-grid">' +
+        '<button type="button" class="bt-choice" data-olegs="1" ' +
+        'aria-pressed="' + (d.legs === 1) + '">' +
+        '<span class="bt-choice-icon">' + icon(ICONS.play) + '</span>' +
+        '<span><strong>' + esc(L('Jogo único')) + '</strong><span>' +
+        esc(L('Uma partida por confronto.')) + '</span></span></button>' +
+        '<button type="button" class="bt-choice" data-olegs="2" ' +
+        'aria-pressed="' + (d.legs === 2) + '">' +
+        '<span class="bt-choice-icon">' + icon(ICONS.swap) + '</span>' +
+        '<span><strong>' + esc(L('Ida e volta')) + '</strong><span>' +
+        esc(L('Duas partidas, cores invertidas, vale o agregado.')) +
+        '</span></span></button></div>';
+      bodyEl.innerHTML = html;
+      bindChoice(bodyEl, '[data-oformat]', 'data-oformat',
+        function (v) {
+          d.format = v;
+          if (ONLINE_FORMATS[d.format].sizes.indexOf(d.size) < 0) {
+            d.size = ONLINE_FORMATS[d.format].sizes[0];
+          }
+          renderOnlineCreate();
+        });
+      bindChoice(bodyEl, '[data-osize]', 'data-osize', function (v) {
+        d.size = parseInt(v, 10); renderOnlineCreate();
+      });
+      bindChoice(bodyEl, '[data-otc]', 'data-otc', function (v) {
+        d.time_control = v; renderOnlineCreate();
+      });
+      bindChoice(bodyEl, '[data-olegs]', 'data-olegs', function (v) {
+        d.legs = parseInt(v, 10); renderOnlineCreate();
+      });
+      footEl.innerHTML = nextButton('bt-onext');
+      footEl.querySelector('#bt-onext').addEventListener('click',
+        function () { state.online.step = 2; renderOnlineCreate(); });
+    } else if (state.online.step === 2) {
+      html += '<div class="bt-section-title">' +
+        esc(L('Vale rating?')) + '</div><div class="bt-choice-grid">' +
+        '<button type="button" class="bt-choice" data-orated="1" ' +
+        'aria-pressed="' + (d.rated === true) + '">' +
+        '<span class="bt-choice-icon">' + icon(ICONS.trophy) + '</span>' +
+        '<span><strong>' + esc(L('Vale rating')) + '</strong><span>' +
+        esc(L('Cada partida mexe no rating online do ritmo, com a regra de sempre e proteção contra farm.')) +
+        '</span></span></button>' +
+        '<button type="button" class="bt-choice" data-orated="0" ' +
+        'aria-pressed="' + (d.rated === false) + '">' +
+        '<span class="bt-choice-icon">' + icon(ICONS.users) + '</span>' +
+        '<span><strong>' + esc(L('Amistoso')) + '</strong><span>' +
+        esc(L('Só pelo título: nenhuma partida mexe no rating.')) +
+        '</span></span></button></div>' +
+        '<div class="bt-section-title">' +
+        esc(L('Como monta a chave?')) + '</div>' +
+        '<div class="bt-choice-grid">';
+      [['rating', 'Seeds por rating',
+        'Quem tem mais rating pega quem tem menos, como em torneio de verdade.'],
+       ['aleatorio', 'Sorteio aleatório',
+        'A chave é embaralhada na hora de começar.'],
+       ['decisao', 'Eu decido a ordem',
+        'Na sala de espera você ordena os jogadores do seu jeito.']
+      ].forEach(function (item) {
+        html += '<button type="button" class="bt-choice" ' +
+          'data-odraw="' + item[0] + '" aria-pressed="' +
+          (d.draw_mode === item[0]) + '">' +
+          '<span class="bt-choice-icon">' + icon(ICONS.dice) + '</span>' +
+          '<span><strong>' + esc(L(item[1])) + '</strong><span>' +
+          esc(L(item[2])) + '</span></span></button>';
+      });
+      html += '</div>';
+      bodyEl.innerHTML = html;
+      bindChoice(bodyEl, '[data-orated]', 'data-orated', function (v) {
+        d.rated = v === '1'; renderOnlineCreate();
+      });
+      bindChoice(bodyEl, '[data-odraw]', 'data-odraw', function (v) {
+        d.draw_mode = v; renderOnlineCreate();
+      });
+      footEl.innerHTML = nextButton('bt-onext');
+      footEl.querySelector('#bt-onext').addEventListener('click',
+        function () { state.online.step = 3; renderOnlineCreate(); });
+    } else {
+      html += '<div class="bt-section-title">' +
+        esc(L('Nome do torneio')) + '</div>' +
+        '<input class="bt-input" id="bt-oname" maxlength="40" ' +
+        'placeholder="' + esc(L('Ex.: Copa dos Amigos')) + '" value="' +
+        esc(d.name) + '">' +
+        '<div class="bt-section-title">' + esc(L('Resumo')) + '</div>' +
+        '<div class="bt-summary">' +
+        summaryRow('Formato', L(FORMATS[d.format].name) + ' · ' +
+          d.size + ' ' + L('jogadores')) +
+        summaryRow('Ritmo', rhythmLabel(d.time_control)) +
+        summaryRow('Confrontos', L(d.legs === 2
+          ? 'Ida e volta (agregado)' : 'Jogo único')) +
+        summaryRow('Rating', L(d.rated
+          ? 'Vale rating' : 'Amistoso (sem rating)')) +
+        summaryRow('Chave', drawModeLabel(d.draw_mode)) +
+        '</div><ul class="bt-rules">' +
+        '<li>' + esc(L('Você recebe um link de convite para mandar para quem quiser. Quem abrir vê as regras antes de entrar.')) + '</li>' +
+        '<li>' + esc(L('Cada confronto tem 48 horas: os dois apertam Estou pronto e a partida começa na hora. Quem não aparece perde por WO.')) + '</li>' +
+        '<li>' + esc(L('Sem prêmio em camarcoins: o prêmio é o título e o chaveamento no histórico.')) + '</li>' +
+        '</ul>';
+      bodyEl.innerHTML = html;
+      var nameInput = bodyEl.querySelector('#bt-oname');
+      nameInput.addEventListener('input', function () {
+        d.name = nameInput.value;
+      });
+      footEl.innerHTML =
+        '<button type="button" class="bt-btn bt-btn-amber" ' +
+        'id="bt-ocreate">' + icon(ICONS.link, 20) + ' ' +
+        esc(L('Criar e gerar link')) + '</button>';
+      footEl.querySelector('#bt-ocreate').addEventListener(
+        'click', createOnlineTournament);
+    }
+    bodyEl.scrollTop = 0;
+  }
+  function bindChoice(root, selector, attr, fn) {
+    root.querySelectorAll(selector).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        fn(btn.getAttribute(attr));
+      });
+    });
+  }
+  function nextButton(id) {
+    return '<button type="button" class="bt-btn" id="' + id + '">' +
+      esc(L('Continuar')) + '</button>';
+  }
+  function summaryRow(label, value) {
+    return '<div class="bt-sum-row"><span>' + esc(L(label)) +
+      '</span><strong>' + esc(value) + '</strong></div>';
+  }
+  function createOnlineTournament() {
+    if (state.busy) return;
+    state.busy = true;
+    var d = state.online.draft;
+    api('/tournaments/online', { method: 'POST', body: d })
+      .then(function (data) {
+        state.online.current = data.tournament;
+        state.online.inviteUrl = data.invite_url || '';
+        state.view = 'online-central';
+        state.tab = 'tabela';
+        render();
+        refreshOnline();
+        toast(L('Sala criada. Copie o link e convide!'));
+      }).catch(function (err) {
+        toast(err.message, 'error');
+      }).then(function () { state.busy = false; });
+  }
+  function copyInvite() {
+    var url = state.online.inviteUrl;
+    if (!url) return;
+    if (navigator.share) {
+      navigator.share({ title: L('Torneio online'), url: url })
+        .catch(function () {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(function () {
+        toast(L('Link de convite copiado.'));
+      });
+    }
+  }
+  function deadlineText(epoch) {
+    if (!epoch) return '';
+    var ms = epoch * 1000 - Date.now();
+    if (ms <= 0) return L('prazo vencido');
+    var hours = Math.floor(ms / 3600000);
+    if (hours >= 24) {
+      return TF('faltam {n} dias', { n: Math.floor(hours / 24) });
+    }
+    if (hours >= 1) return TF('faltam {n} h', { n: hours });
+    return TF('faltam {n} min',
+              { n: Math.max(1, Math.floor(ms / 60000)) });
+  }
+  function onlinePlayersHtml(t) {
+    var players = t.players.slice().sort(function (a, b) {
+      return (a.seed || 99) - (b.seed || 99) || b.rating - a.rating;
+    });
+    var html = '<div class="bt-table-wrap"><table class="bt-table">' +
+      '<thead><tr><th>Seed</th><th>' + esc(L('Jogador')) + '</th>' +
+      '<th class="bt-num">Rating</th><th></th></tr></thead><tbody>';
+    players.forEach(function (player) {
+      var note = '';
+      if (player.placement) note = player.placement + 'º';
+      else if (player.status === 'abandonou') note = L('abandonou');
+      else if (player.eliminated_stage) {
+        note = L(STAGE_NAMES[player.eliminated_stage] ||
+                 player.eliminated_stage);
+      } else if (player.group) {
+        note = TF('Grupo {g}',
+          { g: String.fromCharCode(64 + player.group) });
+      }
+      html += '<tr class="' + (player.is_player ? 'bt-me' : '') +
+        '"><td>' + (player.seed || '—') + '</td><td>' +
+        esc(player.name) +
+        (player.is_owner
+          ? ' <span class="bt-tag">' + esc(L('criador')) + '</span>' : '') +
+        (player.is_player
+          ? ' <span class="bt-tag bt-tag-green">' + esc(L('você')) +
+            '</span>' : '') +
+        '</td><td class="bt-num">' + player.rating + '</td><td>' +
+        esc(note) + '</td></tr>';
+    });
+    return html + '</tbody></table></div>';
+  }
+  function onlineStandingsHtml(t) {
+    var html = '';
+    (t.standings || []).forEach(function (table) {
+      if (table.group) {
+        html += '<div class="bt-round-title">' +
+          esc(TF('Grupo {g}',
+            { g: String.fromCharCode(64 + table.group) })) + '</div>';
+      }
+      html += '<div class="bt-table-wrap"><table class="bt-table">' +
+        '<thead><tr><th>#</th><th>' + esc(L('Jogador')) + '</th>' +
+        '<th class="bt-num">' + esc(L('Pts')) + '</th>' +
+        '<th class="bt-num">V</th><th class="bt-num">E</th>' +
+        '<th class="bt-num">D</th><th class="bt-num">SB</th></tr></thead>' +
+        '<tbody>';
+      table.order.forEach(function (username, index) {
+        var player = playerInfo(t, username) || {};
+        var stats = table.stats[username] || {};
+        var zone = (t.format === 'groups' && index < 2) ||
+                   (t.format === 'league' && index < 3);
+        html += '<tr class="' + (player.is_player ? 'bt-me ' : '') +
+          (zone ? 'bt-zone' : '') + '"><td>' + (index + 1) +
+          '</td><td>' + esc(player.name || username) +
+          (player.is_player
+            ? ' <span class="bt-tag bt-tag-green">' + esc(L('você')) +
+              '</span>' : '') + '</td>' +
+          '<td class="bt-num"><strong>' +
+          pointsText(stats.points || 0) + '</strong></td>' +
+          '<td class="bt-num">' + (stats.wins || 0) + '</td>' +
+          '<td class="bt-num">' + (stats.draws || 0) + '</td>' +
+          '<td class="bt-num">' + (stats.losses || 0) + '</td>' +
+          '<td class="bt-num">' + pointsText(stats.sonneborn || 0) +
+          '</td></tr>';
+      });
+      html += '</tbody></table></div>';
+    });
+    return html;
+  }
+  function onlineRoundsHtml(t) {
+    var groups = {}, keys = [];
+    t.fixtures.forEach(function (fixture) {
+      var key = fixture.stage + ':' + fixture.round + ':' +
+        (fixture.group || 0);
+      if (!groups[key]) { groups[key] = []; keys.push(key); }
+      groups[key].push(fixture);
+    });
+    keys.sort(function (a, b) {
+      var fa = groups[a][0], fb = groups[b][0];
+      return fa.round - fb.round || (fa.group || 0) - (fb.group || 0);
+    });
+    var html = '';
+    keys.forEach(function (key) {
+      var fixtures = groups[key].filter(function (f) {
+        return (f.leg || 1) === 1 && f.attempt === 1;
+      });
+      if (!fixtures.length) return;
+      var openRound = fixtures.some(function (f) {
+        return tieStatus(t, f) !== 'encerrado';
+      });
+      html += '<details class="bt-round"' + (openRound ? ' open' : '') +
+        '><summary>' + esc(stageLabel(fixtures[0])) + '</summary>';
+      fixtures.forEach(function (fixture) {
+        html += tieCardHtml(t, fixture);
+      });
+      html += '</details>';
+    });
+    return html || '<div class="bt-empty">' +
+      esc(L('Os confrontos aparecem aqui.')) + '</div>';
+  }
+  function waitingRoomHtml(t) {
+    var html = '<div class="bt-next">' +
+      '<div class="bt-next-stage">' + esc(L('Sala de espera')) +
+      ' · ' + t.player_count + '/' + t.size + ' ' +
+      esc(L('jogadores')) + '</div>' +
+      '<div class="bt-next-meta">' + esc(onlineMetaLine(t)) + '</div>';
+    if (t.is_owner && state.online.inviteUrl) {
+      html += '<div class="bt-invite-link">' +
+        esc(state.online.inviteUrl) + '</div>' +
+        '<button type="button" class="bt-btn" id="bt-copy-invite">' +
+        icon(ICONS.link, 20) + ' ' +
+        esc(L('Copiar link de convite')) + '</button>' +
+        '<p class="bt-hint">' +
+        esc(L('Copie agora: por segurança o link não fica guardado. Se perder, gere um novo (o antigo para de valer).')) +
+        '</p>';
+    } else if (t.is_owner) {
+      html += '<button type="button" class="bt-btn" id="bt-new-invite">' +
+        icon(ICONS.link, 20) + ' ' + esc(L('Gerar novo link')) +
+        '</button><p class="bt-hint">' +
+        esc(L('Gerar um novo invalida o link antigo.')) + '</p>';
+    }
+    html += '</div>';
+    html += '<div class="bt-section-title">' +
+      esc(L('Quem já entrou')) + '</div>';
+    var players = t.players.slice();
+    if (t.draw_mode === 'decisao') {
+      players.sort(function (a, b) {
+        return (a.seed || 99) - (b.seed || 99);
+      });
+    } else {
+      players.sort(function (a, b) { return b.rating - a.rating; });
+    }
+    players.forEach(function (player, index) {
+      html += '<div class="bt-waiting-row">' +
+        '<span class="bt-waiting-pos">' + (index + 1) + '</span>' +
+        '<span style="flex:1"><strong>' + esc(player.name) +
+        '</strong>' +
+        (player.is_owner
+          ? ' <span class="bt-tag">' + esc(L('criador')) + '</span>' : '') +
+        (player.is_player
+          ? ' <span class="bt-tag bt-tag-green">' + esc(L('você')) +
+            '</span>' : '') +
+        '<span class="bt-slot-meta" style="display:block">Rating ' +
+        player.rating + '</span></span>';
+      if (t.is_owner && t.draw_mode === 'decisao') {
+        html += '<button type="button" class="bt-mini-btn" ' +
+          'data-move-up="' + esc(player.username) + '" ' +
+          'aria-label="' + esc(L('Subir na ordem')) + '">↑</button>' +
+          '<button type="button" class="bt-mini-btn" ' +
+          'data-move-down="' + esc(player.username) + '" ' +
+          'aria-label="' + esc(L('Descer na ordem')) + '">↓</button>';
+      }
+      if (t.is_owner && !player.is_owner) {
+        html += '<button type="button" class="bt-mini-btn" ' +
+          'data-kick="' + esc(player.username) + '" ' +
+          'aria-label="' + esc(L('Remover da sala')) + '">' +
+          icon(ICONS.close, 16) + '</button>';
+      }
+      html += '</div>';
+    });
+    for (var i = t.player_count; i < t.size; i += 1) {
+      html += '<div class="bt-waiting-row bt-waiting-empty">' +
+        '<span class="bt-waiting-pos">' + (i + 1) + '</span>' +
+        '<span>' + esc(L('Vaga aberta')) + '</span></div>';
+    }
+    html += '<ul class="bt-rules" style="margin-top:14px">' +
+      '<li>' + esc(L(t.rated
+        ? 'Vale rating: cada partida mexe no rating online do ritmo.'
+        : 'Amistoso: nenhuma partida mexe no rating.')) + '</li>' +
+      '<li>' + esc(L('Cada confronto tem 48 horas. Os dois apertam Estou pronto e a partida começa. Quem não aparece perde por WO.')) + '</li>' +
+      '<li>' + esc(L('A sala expira em 7 dias se o torneio não começar.')) + '</li>' +
+      '</ul>';
+    return html;
+  }
+  function renderOnlineCentral() {
+    var t = state.online.current;
+    if (!t) { state.view = 'online-list'; renderOnlineList(); return; }
+    setHead(t.name, '');
+    var html = '';
+    if (t.status === 'aguardando') {
+      html += waitingRoomHtml(t);
+    } else if (t.status === 'ativo') {
+      if (t.next_match) {
+        var nm = t.next_match;
+        html += '<div class="bt-next">' +
+          '<div class="bt-next-stage">' + esc(stageLabel(nm)) +
+          (nm.deadline_at
+            ? ' · ' + esc(deadlineText(nm.deadline_at)) : '') + '</div>' +
+          '<div class="bt-next-opp">' +
+          esc(TF('Você x {nome}', { nome: nm.opponent_name })) +
+          '</div><div class="bt-next-meta">' + nm.opponent_rating +
+          ' · ' + esc(nm.player_color === 'white'
+            ? L('você joga de brancas') : L('você joga de pretas')) +
+          (nm.armagedom
+            ? ' · ' + esc(L('empate classifica as pretas')) : '') +
+          (t.legs === 2
+            ? ' · ' + esc(L(nm.leg === 2 ? 'volta' : 'ida')) : '') +
+          '</div>';
+        if (t.rated && t.rating_preview) {
+          var preview = t.rating_preview;
+          html += '<div class="bt-next-meta">' +
+            esc(TF('Rating: vitória {v}, empate {e}, derrota {d}',
+              { v: signedDelta(preview.win),
+                e: signedDelta(preview.draw),
+                d: signedDelta(preview.loss) })) + '</div>';
+        } else if (!t.rated) {
+          html += '<div class="bt-next-meta">' +
+            esc(L('Amistoso: não mexe no rating.')) + '</div>';
+        }
+        if (nm.game_id) {
+          html += '<button type="button" class="bt-btn" ' +
+            'id="bt-online-play">' + icon(ICONS.play, 20) + ' ' +
+            esc(L('Entrar na partida')) + '</button>';
+        } else if (nm.i_ready && !nm.opponent_ready) {
+          html += '<div class="bt-ready-note">' +
+            esc(L('Você está pronto. Avisamos pelo prazo: se o adversário não ficar pronto em 15 minutos, aperte de novo quando voltar.')) +
+            '</div><button type="button" class="bt-btn bt-btn-ghost" ' +
+            'id="bt-online-ready">' +
+            esc(L('Continuo pronto')) + '</button>';
+        } else {
+          html += '<button type="button" class="bt-btn" ' +
+            'id="bt-online-ready">' + icon(ICONS.play, 20) + ' ' +
+            esc(L('Estou pronto')) + '</button>' +
+            '<p class="bt-hint">' +
+            esc(L('Quando os dois estiverem prontos, a partida começa na hora.')) +
+            '</p>';
+        }
+        html += '</div>';
+      } else {
+        html += '<div class="bt-next"><div class="bt-next-stage">' +
+          esc(L('Em andamento')) + '</div><p class="bt-hint">' +
+          esc(L('Você não tem confronto aberto agora. Acompanhe a chave: seu próximo adversário aparece aqui.')) +
+          '</p></div>';
+      }
+    } else {
+      html += '<div class="bt-champion">' + icon(ICONS.trophy, 40) +
+        '<div class="bt-champion-name">' +
+        esc(t.champion_name
+          ? TF('Campeão: {nome}', { nome: t.champion_name })
+          : onlineStatusLabel(t)) + '</div>' +
+        '<div class="bt-champion-sub">' + esc(onlineMetaLine(t)) +
+        '</div></div>';
+    }
+    html += '<div class="bt-meta-line">' + esc(onlineMetaLine(t)) +
+      ' · ' + esc(onlineStatusLabel(t)) + '</div>';
+    if (t.status !== 'aguardando') {
+      html += '<div class="bt-tabs" role="tablist" ' +
+        'style="padding:0 0 12px">';
+      [['tabela', t.format === 'knockout' ? 'Chave' : 'Tabela'],
+       ['rodadas', 'Rodadas'], ['participantes', 'Participantes']
+      ].forEach(function (pair) {
+        html += '<button type="button" class="bt-tab" role="tab" ' +
+          'data-otab="' + pair[0] + '" aria-selected="' +
+          (state.tab === pair[0]) + '">' + esc(L(pair[1])) + '</button>';
+      });
+      html += '</div>';
+      if (state.tab === 'rodadas') html += onlineRoundsHtml(t);
+      else if (state.tab === 'participantes') {
+        html += onlinePlayersHtml(t);
+      } else if (t.format === 'knockout') html += bracketHtml(t);
+      else if (t.format === 'groups') {
+        html += onlineStandingsHtml(t) + bracketHtml(t);
+      } else html += onlineStandingsHtml(t);
+    }
+    bodyEl.innerHTML = html;
+    bindBracket(t);
+    bindTieCards(t);
+    bodyEl.querySelectorAll('[data-otab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        state.tab = btn.getAttribute('data-otab');
+        renderOnlineCentral();
+      });
+    });
+    bindWaitingRoom(t);
+    var play = bodyEl.querySelector('#bt-online-play');
+    if (play) {
+      play.addEventListener('click', function () {
+        applyGameGuards(true);
+        openGame(t.next_match.game_id);
+      });
+    }
+    var ready = bodyEl.querySelector('#bt-online-ready');
+    if (ready) ready.addEventListener('click', onlineReady);
+    // Rodapé por estado
+    if (t.status === 'aguardando' && t.is_owner) {
+      var full = t.player_count >= t.size;
+      footEl.innerHTML =
+        '<button type="button" class="bt-btn bt-btn-danger" ' +
+        'id="bt-online-cancel">' + esc(L('Cancelar sala')) + '</button>' +
+        '<button type="button" class="bt-btn bt-btn-amber" ' +
+        'id="bt-online-start">' + icon(ICONS.trophy, 20) + ' ' +
+        esc(L(full ? 'Começar torneio' : 'Começar')) + '</button>';
+      footEl.querySelector('#bt-online-cancel').addEventListener(
+        'click', onlineCancel);
+      footEl.querySelector('#bt-online-start').addEventListener(
+        'click', function () { onlineStart(false); });
+    } else if (t.status === 'aguardando') {
+      footEl.innerHTML =
+        '<button type="button" class="bt-btn bt-btn-danger" ' +
+        'id="bt-online-leave">' + esc(L('Sair da sala')) + '</button>';
+      footEl.querySelector('#bt-online-leave').addEventListener(
+        'click', onlineLeave);
+    } else if (t.status === 'ativo' && t.is_participant) {
+      footEl.innerHTML =
+        '<button type="button" class="bt-btn bt-btn-danger" ' +
+        'id="bt-online-leave">' + esc(L('Abandonar torneio')) +
+        '</button>';
+      footEl.querySelector('#bt-online-leave').addEventListener(
+        'click', onlineLeave);
+    } else {
+      footEl.innerHTML =
+        '<button type="button" class="bt-btn bt-btn-ghost" ' +
+        'id="bt-online-back">' + esc(L('Meus torneios online')) +
+        '</button>';
+      footEl.querySelector('#bt-online-back').addEventListener(
+        'click', function () {
+          state.view = 'online-list';
+          refreshOnline().then(render);
+        });
+    }
+  }
+  function signedDelta(value) {
+    var n = Math.round(value || 0);
+    return (n > 0 ? '+' : '') + n;
+  }
+  function bindWaitingRoom(t) {
+    var copy = bodyEl.querySelector('#bt-copy-invite');
+    if (copy) copy.addEventListener('click', copyInvite);
+    var fresh = bodyEl.querySelector('#bt-new-invite');
+    if (fresh) {
+      fresh.addEventListener('click', function () {
+        confirmDialog(
+          L('Gerar um link novo? O link antigo para de valer na hora.'),
+          L('Gerar novo link')).then(function (ok) {
+          if (!ok) return;
+          api('/tournaments/online/' + t.id + '/rotate-invite',
+              { method: 'POST', body: {} })
+            .then(function (data) {
+              state.online.inviteUrl = data.invite_url || '';
+              renderOnlineCentral();
+              copyInvite();
+            }).catch(function (err) { toast(err.message, 'error'); });
+        });
+      });
+    }
+    bodyEl.querySelectorAll('[data-kick]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var target = btn.getAttribute('data-kick');
+        confirmDialog(
+          TF('Remover {nome} da sala?', { nome: target }),
+          L('Remover')).then(function (ok) {
+          if (!ok) return;
+          api('/tournaments/online/' + t.id + '/kick',
+              { method: 'POST', body: { username: target } })
+            .then(function (data) {
+              state.online.current = data.tournament;
+              renderOnlineCentral();
+            }).catch(function (err) { toast(err.message, 'error'); });
+        });
+      });
+    });
+    function move(username, delta) {
+      var order = t.players.slice().sort(function (a, b) {
+        return (a.seed || 99) - (b.seed || 99);
+      }).map(function (p) { return p.username; });
+      var index = order.indexOf(username);
+      var next = index + delta;
+      if (index < 0 || next < 0 || next >= order.length) return;
+      order.splice(index, 1);
+      order.splice(next, 0, username);
+      api('/tournaments/online/' + t.id + '/reorder',
+          { method: 'POST', body: { order: order } })
+        .then(function (data) {
+          state.online.current = data.tournament;
+          renderOnlineCentral();
+        }).catch(function (err) { toast(err.message, 'error'); });
+    }
+    bodyEl.querySelectorAll('[data-move-up]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        move(btn.getAttribute('data-move-up'), -1);
+      });
+    });
+    bodyEl.querySelectorAll('[data-move-down]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        move(btn.getAttribute('data-move-down'), 1);
+      });
+    });
+  }
+  function onlineStart(shrinkConfirmed) {
+    var t = state.online.current;
+    if (!t || state.busy) return;
+    state.busy = true;
+    api('/tournaments/online/' + t.id + '/start',
+        { method: 'POST', body: { shrink: !!shrinkConfirmed } })
+      .then(function (data) {
+        state.online.current = data.tournament;
+        state.online.inviteUrl = '';
+        state.tab = 'tabela';
+        renderOnlineCentral();
+        toast(L('Torneio começou. Boa sorte!'));
+      }).catch(function (err) {
+        if (err.data && err.data.error_code === 'shrink_available') {
+          confirmDialog(err.message + ' ' +
+            L('Começar assim mesmo? Ninguém fica de fora.'),
+            L('Começar')).then(function (ok) {
+            if (ok) onlineStart(true);
+          });
+        } else {
+          toast(err.message, 'error');
+          refreshOnline().then(render);
+        }
+      }).then(function () { state.busy = false; });
+  }
+  function onlineCancel() {
+    var t = state.online.current;
+    confirmDialog(
+      L('Cancelar esta sala? O link para de valer e ninguém entra.'),
+      L('Cancelar sala')).then(function (ok) {
+      if (!ok) return;
+      api('/tournaments/online/' + t.id + '/cancel',
+          { method: 'POST', body: { confirm: true } })
+        .then(function () {
+          state.online.current = null;
+          state.online.inviteUrl = '';
+          state.view = 'online-list';
+          refreshOnline().then(render);
+        }).catch(function (err) { toast(err.message, 'error'); });
+    });
+  }
+  function onlineLeave() {
+    var t = state.online.current;
+    var active = t.status === 'ativo';
+    confirmDialog(active
+      ? L('Abandonar o torneio? Se houver partida em andamento, você desiste dela. Os confrontos restantes viram WO e não há volta.')
+      : L('Sair desta sala?'),
+      L(active ? 'Abandonar' : 'Sair')).then(function (ok) {
+      if (!ok) return;
+      api('/tournaments/online/' + t.id + '/leave',
+          { method: 'POST', body: { confirm: true } })
+        .then(function () {
+          state.online.current = null;
+          state.view = 'online-list';
+          refreshOnline().then(render);
+        }).catch(function (err) { toast(err.message, 'error'); });
+    });
+  }
+  function onlineReady() {
+    var t = state.online.current;
+    if (!t || !t.next_match || state.busy) return;
+    state.busy = true;
+    api('/tournaments/online/' + t.id + '/fixtures/' +
+        t.next_match.fixture_id + '/ready',
+        { method: 'POST', body: {} })
+      .then(function (data) {
+        if (data.tournament) state.online.current = data.tournament;
+        if (data.game_id) {
+          applyGameGuards(true);
+          openGame(data.game_id);
+        } else {
+          renderOnlineCentral();
+          toast(L('Pronto registrado. Quando o adversário ficar pronto, a partida começa.'));
+        }
+      }).catch(function (err) {
+        toast(err.message, 'error');
+        refreshOnline().then(render);
+      }).then(function () { state.busy = false; });
+  }
+  function renderOnlineInvite() {
+    setHead(L('Convite de torneio'), '');
+    var t = state.online.inviteTournament;
+    if (!t) {
+      bodyEl.innerHTML = '<div class="bt-loading">' +
+        esc(L('Carregando convite...')) + '</div>';
+      footEl.innerHTML = '';
+      return;
+    }
+    var html = '<div class="bt-online-hero">' + icon(ICONS.users, 30) +
+      '<div><strong>' + esc(t.name) + '</strong><span>' +
+      esc(TF('Criado por {nome}', { nome: t.owner_name || t.owner })) +
+      '</span></div></div>' +
+      '<div class="bt-summary">' +
+      summaryRow('Formato', L(FORMATS[t.format].name) + ' · ' + t.size +
+        ' ' + L('jogadores')) +
+      summaryRow('Ritmo', rhythmLabel(t.time_control)) +
+      summaryRow('Confrontos', L(t.legs === 2
+        ? 'Ida e volta (agregado)' : 'Jogo único')) +
+      summaryRow('Rating', L(t.rated
+        ? 'Vale rating' : 'Amistoso (sem rating)')) +
+      summaryRow('Chave', drawModeLabel(t.draw_mode)) +
+      summaryRow('Vagas', t.player_count + '/' + t.size) +
+      '</div>' +
+      '<div class="bt-section-title">' + esc(L('Quem já entrou')) +
+      '</div>';
+    t.players.forEach(function (player) {
+      html += '<div class="bt-waiting-row"><span style="flex:1">' +
+        '<strong>' + esc(player.name) + '</strong>' +
+        '<span class="bt-slot-meta" style="display:block">Rating ' +
+        player.rating + '</span></span></div>';
+    });
+    html += '<ul class="bt-rules" style="margin-top:14px">' +
+      '<li>' + esc(L('Cada confronto tem 48 horas. Os dois apertam Estou pronto e a partida começa. Quem não aparece perde por WO.')) + '</li>' +
+      '<li>' + esc(L('Para jogar online é preciso conta com Google conectado.')) + '</li>' +
+      '</ul>';
+    bodyEl.innerHTML = html;
+    if (t.is_participant) {
+      footEl.innerHTML = '<button type="button" class="bt-btn" ' +
+        'id="bt-invite-open">' + esc(L('Abrir sala do torneio')) +
+        '</button>';
+      footEl.querySelector('#bt-invite-open').addEventListener(
+        'click', function () { openOnlineCentral(t.id); });
+    } else if (t.player_count >= t.size) {
+      footEl.innerHTML = '<div class="bt-empty">' +
+        esc(L('Este torneio já está cheio.')) + '</div>';
+    } else {
+      footEl.innerHTML = '<button type="button" class="bt-btn ' +
+        'bt-btn-amber" id="bt-invite-join">' +
+        esc(L('Entrar no torneio')) + '</button>';
+      footEl.querySelector('#bt-invite-join').addEventListener(
+        'click', function () {
+          api('/tournaments/online/invite/' +
+              encodeURIComponent(state.online.inviteToken) + '/join',
+              { method: 'POST', body: {} })
+            .then(function (data) {
+              state.online.current = data.tournament;
+              state.view = 'online-central';
+              render();
+              toast(L('Você entrou no torneio. Boa sorte!'));
+            }).catch(function (err) {
+              toast(err.message, 'error');
+            });
+        });
+    }
+  }
+  function openInvite(token) {
+    buildOverlay();
+    overlay.classList.add('bt-open');
+    document.body.style.overflow = 'hidden';
+    state.view = 'online-invite';
+    state.online.inviteToken = token;
+    state.online.inviteTournament = null;
+    render();
+    api('/tournaments/online/invite/' + encodeURIComponent(token))
+      .then(function (data) {
+        state.online.inviteTournament = data.tournament;
+        render();
+        startOnlinePoll();
+      }).catch(function (err) {
+        bodyEl.innerHTML = '<div class="bt-empty">' +
+          esc(err.status === 401
+            ? L('Entre na sua conta e abra o link de novo para entrar no torneio.')
+            : err.message) + '</div>';
+        footEl.innerHTML = '';
+      });
+  }
+
+  // ------------------------------------------------------------------
   // Montagem
   // ------------------------------------------------------------------
   function mount() {
@@ -1246,6 +2575,15 @@
     }
     renderCard();
     refreshActive();
+    refreshOnline();
+    try {
+      var inviteToken = new URLSearchParams(
+        window.location.search).get('torneio');
+      if (inviteToken) {
+        history.replaceState(null, '', window.location.pathname);
+        openInvite(inviteToken);
+      }
+    } catch (e) { /* link quebrado nao trava o jogo */ }
   }
 
   if (document.readyState === 'loading') {
@@ -1272,6 +2610,9 @@
     open: open,
     close: close,
     refresh: refreshActive,
+    refreshOnline: refreshOnline,
+    openOnline: function () { open('online-list'); },
+    openInvite: openInvite,
     applyGameGuards: applyGameGuards
   };
 })();

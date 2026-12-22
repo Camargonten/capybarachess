@@ -100,7 +100,8 @@ PUBLIC_ENDPOINTS = {
     "admin_api.admin_api_ban_player", "admin_api.admin_api_unban_player",
     "admin_api.admin_api_send_gift", "admin_api.admin_api_gifts_list",
     "admin_api.admin_api_cancel_gift", "admin_api.admin_api_resend_gift", "admin_api.admin_api_audit", "admin_api.admin_api_bugs", "admin_api.admin_api_bug_status",
-    "admin_api.admin_api_team", "admin_api.admin_api_auth_verify", "admin_api.admin_api_auth_status", "admin_api.admin_api_team_status",
+    "admin_api.admin_api_team", "admin_api.admin_api_auth_verify", "admin_api.admin_api_auth_status",
+    "admin_api.admin_api_online_tournaments", "admin_api.admin_api_online_tournament_close",  # Beta 352 "admin_api.admin_api_team_status",
     "auth.register", "auth.login", "auth.logout", "auth.auth_me", "auth.auth_config", "auth.recovery_reset",
     "google_login", "google_callback",
     "social.ranking_online", "social.ranking_search",  # Beta 294

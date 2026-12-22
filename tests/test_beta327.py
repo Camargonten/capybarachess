@@ -179,7 +179,7 @@ r ,sql ,queries =get_counted (eu ,state (eu ,'g327pvp'))
 d =r .get_json (silent =True )or {}
 # Ciclo 4 (c): mode da classe do ritmo (rating por classe, Ciclo 2).
 check (d .get ('display_ratings')=={'kind':'online','mode':'blitz','my_rating':725 ,
-'opp_rating':900 ,'calibrating':False },
+'opp_rating':900 ,'calibrating':False ,'preview':{'win':15 ,'draw':5 ,'loss':-5 ,'calibrating':False }},
 f'pvp online branco: ratings reusados {d .get ("display_ratings")}')
 check (sql <=sql_spec ,
 f'pvp online: {sql } SQL <= espectador {sql_spec } (sem SELECT de rating separado)')
@@ -190,14 +190,14 @@ and not any (q .startswith ('SELECT rating FROM users')for q in queries ),
 r ,sql ,_q =get_counted (adv ,'/game/g327pvp/state?username=adv327t')
 d =r .get_json (silent =True )or {}
 check (d .get ('display_ratings')=={'kind':'online','mode':'blitz','my_rating':900 ,
-'opp_rating':725 ,'calibrating':True },
+'opp_rating':725 ,'calibrating':True ,'preview':{'win':53 ,'draw':-47 ,'loss':-147 ,'calibrating':True }},
 f'pvp online preto: ratings invertidos {d .get ("display_ratings")}')
 
 # --- PvP Bermuda: perfis dos dois num IN unico (antes +3 SQL) ---
 r ,sql ,queries =get_counted (eu ,state (eu ,'g327berm'))
 d =r .get_json (silent =True )or {}
 check (d .get ('display_ratings')=={'kind':'bermuda','mode':'blitz','my_rating':800 ,
-'opp_rating':650 ,'calibrating':False },
+'opp_rating':650 ,'calibrating':False ,'preview':{'win':6 ,'draw':-4 ,'loss':-14 ,'calibrating':False }},
 f'pvp bermuda: perfis corretos {d .get ("display_ratings")}')
 check (sql <=sql_spec +1 ,
 f'pvp bermuda: {sql } SQL <= espectador+1 (IN de perfis) vs {sql_spec }')
@@ -208,7 +208,7 @@ and any ('FROM classic_profiles'in q and ' IN ('in q for q in queries ),
 r ,sql ,_q =get_counted (eu ,state (eu ,'g327bermnp'))
 d =r .get_json (silent =True )or {}
 check (d .get ('display_ratings')=={'kind':'bermuda','mode':'rapid','my_rating':None ,
-'opp_rating':None ,'calibrating':True },
+'opp_rating':None ,'calibrating':True ,'preview':None },
 f'pvp bermuda sem perfil: None/None {d .get ("display_ratings")}')
 
 # --- Bot: leitura unica do humano com rating (antes +1/+2 SQL) ---
@@ -216,7 +216,7 @@ r ,sql ,queries =get_counted (eu ,state (eu ,'g327bot'))
 d =r .get_json (silent =True )or {}
 check (d .get ('display_ratings')=={'kind':'bot','mode':'','my_rating':725 ,
 'opp_rating':1200 ,'calibrating':False ,
-'calibration_step':0 },
+'calibration_step':0 ,'preview':None },
 f'bot online: rating reusado {d .get ("display_ratings")}')
 check (not any ('SELECT rating, calib_base_rating'in q for q in queries ),
 'bot online: nenhum SELECT de rating separado no trace')
@@ -224,7 +224,7 @@ check (not any ('SELECT rating, calib_base_rating'in q for q in queries ),
 r ,sql ,queries =get_counted (eu ,state (eu ,'g327botberm'))
 d =r .get_json (silent =True )or {}
 check (d .get ('display_ratings')=={'kind':'bermuda','mode':'blitz','my_rating':800 ,
-'opp_rating':1500 ,'calibrating':False },
+'opp_rating':1500 ,'calibrating':False ,'preview':{'win':18 ,'draw':8 ,'loss':-2 ,'calibrating':False }},
 f'bot bermuda: perfil reusado {d .get ("display_ratings")}')
 
 # --- Adversario sem conta e rating corrompido: payload do legado ---

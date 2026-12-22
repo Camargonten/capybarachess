@@ -183,6 +183,33 @@ def compute_update(rating: int, base_rating: int, calib2_games: int, opponent_ra
     }
 
 
+def preview_deltas(rating, calib2_games, opponent_rating, pair_factor=1.0):
+    """Beta 351: previsao de variacao (vitoria/empate/derrota) com a
+    MESMA regra da liquidacao: compute_update (calibracao 3 primeiras,
+    K FIDE, piso MIN_RATING) e, no online, o fator antifarm do par
+    encolhendo a variacao igual ao settle_pvp_ratings. Nao escreve
+    nada; e so leitura para a tela mostrar antes/durante a partida."""
+    old_rating = _safe_int(rating, INITIAL_RATING) or INITIAL_RATING
+    if opponent_rating is None:
+        return None
+    try:
+        factor = float(pair_factor)
+    except (TypeError, ValueError, OverflowError):
+        factor = 1.0
+    if not math.isfinite(factor) or factor <= 0 or factor > 1:
+        factor = 1.0
+    out = {}
+    for label, score in (("win", 1.0), ("draw", 0.5), ("loss", 0.0)):
+        result = compute_update(old_rating, 0, calib2_games,
+                                opponent_rating, score)
+        new_rating = min(MAX_RATING, max(MIN_RATING,
+            result["new_rating"] - result["delta"]
+            + _round(result["delta"] * factor)))
+        out[label] = new_rating - old_rating
+    out["calibrating"] = max(0, _safe_int(calib2_games, 0)) < CALIB2_GAMES
+    return out
+
+
 # ------------------------------------------------------------------ banco de dados
 def _player_score(winner: str, player_color: str) -> float:
     if winner == 'draw':
@@ -250,7 +277,7 @@ def _game_players_match(conn, game_id, white_user, black_user) -> bool:
         and _as_text(row['black_user']) == _as_text(black_user)
 
 
-def _pair_rating_factor(prior_settlements) -> float:
+def pair_rating_factor(prior_settlements) -> float:
     """Beta 161 (500#140): fator da variação pelo histórico do par.
 
     Contagem podre (negativa/texto) vale 0 — o chamador conta do
@@ -262,6 +289,9 @@ def _pair_rating_factor(prior_settlements) -> float:
     if prior < PAIR_DIMINISHING_HALF_UNTIL:
         return 0.5
     return 0.25
+
+
+_pair_rating_factor = pair_rating_factor  # alias legado (testes)
 
 
 def _pair_settlements_last_day(conn, game_id, white_user, black_user) -> int:
@@ -345,7 +375,7 @@ def settle_pvp_ratings(conn, game_id, white_user, black_user, winner, mode='blit
     # dois lados — ganho e perda encolhem pelo mesmo fator e o
     # retry parcial (um lado já registrado) não muda o fator,
     # porque a partida atual fica fora da contagem.
-    pair_factor = _pair_rating_factor(
+    pair_factor = pair_rating_factor(
         _pair_settlements_last_day(conn, game_id, white_user, black_user))
     # Beta 226 (500#220): variação encolhida pelo anti-farm conta
     # na métrica da área (1 por liquidação, não por jogador).
@@ -746,7 +776,8 @@ def online_profile_rating(conn, username, mode, mirror_rating,
 def describe_ratings(conn, game_type, classic_mode, bot_number, bot_rating, white_user, black_user, current_user,
                      pre_user=RATING_PRE_NOT_READ, pre_opp_user=RATING_PRE_NOT_READ,
                      pre_profile=RATING_PRE_NOT_READ, pre_opp_profile=RATING_PRE_NOT_READ,
-                     online_mode=''):
+                     online_mode='', rated=False, game_id='',
+                     classic_bot_number=0, rating_blocked=False, pair_factor=None):
     """Ratings que o cabeçalho da partida deve mostrar para quem está jogando."""
     if current_user not in (white_user, black_user):
         return {}
@@ -776,12 +807,25 @@ def describe_ratings(conn, game_type, classic_mode, bot_number, bot_rating, whit
         # perfil não há rating: None (o cliente cai para o rating da conta)
         # e calibrando, como jogador novo de fato está.
         # Beta 105 (#24): rating de bot do banco passa pela faixa válida.
+        my_rating = (max(MIN_RATING, min(MAX_RATING, _safe_int(profile['rating'], INITIAL_RATING) or INITIAL_RATING)) if profile else None)  # Beta 119: clamp humano
+        opp_display = (clamp_bot_rating(opp_rating, INITIAL_RATING) if game_type == 'bot' and opp_rating is not None
+                       else ((max(MIN_RATING, min(MAX_RATING, _safe_int(opp_rating, INITIAL_RATING) or INITIAL_RATING))) if opp_rating is not None else None))
+        # Beta 351: previsao Bermuda so onde a liquidacao existe:
+        # PvP Bermuda ou bot oficial Bermuda nao assistido/restaurado.
+        # Sem perfil nao inventa semente: preview None.
+        preview = None
+        if profile and opp_display is not None and not rating_blocked and not (rated and game_type == 'pvp') and (
+                game_type == 'pvp'
+                or (game_type == 'bot' and _safe_int(classic_bot_number, 0))):
+            preview = preview_deltas(
+                _safe_int(profile['rating'], INITIAL_RATING) or INITIAL_RATING,
+                profile['calib2_games'], opp_display)
         return {
             "kind": "bermuda", "mode": _as_text(classic_mode),  # Beta 93: BLOB não derruba o /state
-            "my_rating": (max(MIN_RATING, min(MAX_RATING, _safe_int(profile['rating'], INITIAL_RATING) or INITIAL_RATING)) if profile else None),  # Beta 119: clamp humano
-            "opp_rating": (clamp_bot_rating(opp_rating, INITIAL_RATING) if game_type == 'bot' and opp_rating is not None
-                           else ((max(MIN_RATING, min(MAX_RATING, _safe_int(opp_rating, INITIAL_RATING) or INITIAL_RATING))) if opp_rating is not None else None)),
+            "my_rating": my_rating,
+            "opp_rating": opp_display,
             "calibrating": (max(0, _safe_int(profile['calib2_games'], 0)) < CALIB2_GAMES) if profile else True,
+            "preview": preview,
         }
     # Beta 72: a exibição não usa mais a calibração 1 (excluída do jogo):
     # "calibrando" é a 2ª calibração em andamento (calib2_games <
@@ -801,6 +845,7 @@ def describe_ratings(conn, game_type, classic_mode, bot_number, bot_rating, whit
             "opp_rating": clamp_bot_rating(bot_rating, INITIAL_RATING) if bot_rating is not None else None,
             "calibrating": calibrating,
             "calibration_step": my_calib2 + 1 if calibrating else 0,
+            "preview": None,  # Beta 351: treino contra bot nao liquida
         }
     # Beta 327: linha previa do adversario (mesma leitura do cabecalho)
     # dispensa o SELECT separado; sem ela, o SELECT legado de sempre.
@@ -841,16 +886,31 @@ def describe_ratings(conn, game_type, classic_mode, bot_number, bot_rating, whit
         if current_user in _prof:
             my_rating = max(MIN_RATING, min(MAX_RATING,
                 _safe_int(_prof[current_user]['rating'], my_rating) or my_rating))
-            calibrating = max(0, _safe_int(
-                _prof[current_user]['calib2_games'], 0)) < CALIB2_GAMES
+            my_calib2 = max(0, _safe_int(
+                _prof[current_user]['calib2_games'], 0))
+            calibrating = my_calib2 < CALIB2_GAMES
         if opponent in _prof:
             opp_rating = max(MIN_RATING, min(MAX_RATING,
                 _safe_int(_prof[opponent]['rating'], opp_rating or INITIAL_RATING)
                 or (opp_rating or INITIAL_RATING)))
+    # Beta 351: previsao ranqueada com o antifarm do par (mesma
+    # contagem da liquidacao, partida atual fora). Casual (rated=0)
+    # nao mostra variacao inexistente.
+    preview = None
+    if rated and opponent and opp_rating is not None:
+        # pair_factor pronto (subquery da leitura do cabecalho do
+        # poll) dispensa SQL novo; sem ele, conta aqui (mesma regra).
+        factor = pair_factor if pair_factor is not None else (
+            pair_rating_factor(_pair_settlements_last_day(
+                conn, _as_text(game_id), white_user, black_user))
+            if game_id else 1.0)
+        preview = preview_deltas(my_rating, my_calib2, opp_rating,
+                                 factor)
     return {
         "kind": "online", "mode": online_mode if online_mode in ('bullet', 'blitz', 'rapid') else "",
         "my_rating": my_rating, "opp_rating": opp_rating,
         "calibrating": calibrating,
+        "preview": preview,
     }
 
 
@@ -925,3 +985,14 @@ def retroactive_bermuda_settlement(conn, valid_modes):
             row['white_user'], row['black_user'], row['winner'], valid_modes)
         settled += 1
     return settled
+
+
+def pair_factor_for(conn, first_user, second_user):
+    """Fator antifarm do par para previsão fora de partida (ex.:
+    central do torneio online antes de a partida existir). Mesma
+    contagem da liquidação, sem partida atual para excluir."""
+    first_user, second_user = _as_text(first_user), _as_text(second_user)
+    if not first_user or not second_user or first_user == second_user:
+        return 1.0
+    return pair_rating_factor(_pair_settlements_last_day(
+        conn, '', first_user, second_user))

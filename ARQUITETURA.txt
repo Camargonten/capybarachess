@@ -2,8 +2,8 @@ CAPYBARA — ARQUITETURA (JOGO + PAINEL)
 ====================================
 
 Versões desta arquitetura:
-- Jogo:   Capybara Chess 0.9.0-beta.350
-- Painel: Capybara Admin Beta 351
+- Jogo:   Capybara Chess 0.9.0-beta.353
+- Painel: Capybara Admin Beta 354
 
 Este arquivo é igual nos dois projetos de propósito. Ele explica, em
 linguagem simples, como o jogo e o painel funcionam juntos.
@@ -11,12 +11,27 @@ linguagem simples, como o jogo e o painel funcionam juntos.
 REGRA MAIS IMPORTANTE DESTA VERSÃO
 ----------------------------------
 O jogo e o painel novos precisam subir JUNTOS, na mesma janela:
-Admin Beta 351 + Chess Beta 350 (deploy conjunto, seção 7).
+Admin Beta 354 + Chess Beta 353 (deploy conjunto, seção 7).
 
 Nesta versão, o painel assina cada chamada para o jogo. A versão antiga
 de um lado não conversa com a versão nova do outro. Se só um lado for
 atualizado, o painel para de funcionar até o outro lado também subir.
 Se algo der errado, volte os dois juntos (ver seção 7).
+
+Beta 353 (jogo) + Admin Beta 354 (painel): Reportar Bug
+corrigido. O envio lia uma variavel que nunca existiu e quebrava
+antes de chamar o servidor, mostrando o erro tecnico cru na tela
+(relato do Gabriel em 2026-12-22). Agora manda a tela atual de
+verdade (e avisa se ha partida aberta), funciona de qualquer
+tela, com ou sem partida/modo, celular e PC, logado como ja era
+a regra; falha de envio mostra frase simples nos 10 idiomas e
+nao apaga o texto digitado. Ponta a ponta conferido: grava no
+jogo, aparece na aba Bugs do painel (titulo/categoria/
+prioridade/descricao/jogador/data), busca/filtro acham e o
+status muda, com as permissoes iguais. Trocar senha sem conexao
+tambem passou a avisar e limpar os campos. Painel: so
+renumeracao, docs e teste da aba Bugs; catalogo 171 entradas/
+153 IDs identico ao jogo.
 
 NUNCA escreva valores de segredo neste arquivo, no código, no GitHub,
 no chat ou em foto. Aqui só aparecem os NOMES das variáveis. Os valores
@@ -459,7 +474,7 @@ Resumo do que precisa bater nos dois lados:
 
 Como a chamada agora é assinada, jogo e painel novos só conversam
 entre si. Versão antiga de um lado não fala com a versão nova do outro.
-Então o deploy é conjunto — Admin Beta 351 + Chess Beta 350, na mesma
+Então o deploy é conjunto — Admin Beta 354 + Chess Beta 353, na mesma
 janela — nesta ordem:
 
   1. Configurar as variáveis de ambiente dos dois lados (seção 6),
@@ -475,7 +490,7 @@ janela — nesta ordem:
      Durante essa janela é esperado o painel falhar até os dois lados
      estarem na versão nova. Isso não é erro: é a troca acontecendo.
   3. Conferir o /health dos dois (jogo e painel) e confirmar a
-     versão nova nos dois: jogo 0.9.0-beta.350, painel Beta 351. Atenção ao que cada um prova:
+     versão nova nos dois: jogo 0.9.0-beta.353, painel Beta 354. Atenção ao que cada um prova:
      - /health do JOGO testa o banco: se o banco não responde, ele
        devolve erro (503). É vida + banco.
      - /health do PAINEL é só vida do processo + versão: ele
@@ -491,14 +506,14 @@ janela — nesta ordem:
 
 Renumeração e cache da tela do painel
   Os arquivos da tela do painel (portal.css e portal.js) são
-  chamados com um "?v=" no endereço (hoje ?v=351 no painel e
-  ?v=beta350 no jogo, com CACHE_NAME do service worker junto) e o navegador
+  chamados com um "?v=" no endereço (hoje ?v=354 no painel e
+  ?v=beta353 no jogo, com CACHE_NAME do service worker junto) e o navegador
   pode guardar esses arquivos por 1 hora. Sempre que a tela mudar
   — e sempre que a versão for renumerada — esse "?v=" precisa
   mudar junto, senão o navegador pode rodar a tela nova com o
   arquivo velho guardado. Conferir isso faz parte do deploy.
 
-  Checklist da próxima renumeração (painel 352 + jogo 351, quando
+  Checklist da próxima renumeração (painel 354 + jogo 353, quando
   o Gabriel mandar): trocar
   juntos, nos dois projetos, (1) a versão que o /health responde
   e as constantes de versão do código; (2) este arquivo
@@ -506,7 +521,7 @@ Renumeração e cache da tela do painel
   e seção 10); (3) README do painel (seção nova no topo, sem
   reescrever o histórico) e README do jogo; (4) o comentário de
   versão dos dois .env.example e do render.yaml do jogo; (5) o
-  "?v=" da tela (?v=351 no painel, ?v=beta350 no jogo) e o
+  "?v=" da tela (?v=354 no painel, ?v=beta353 no jogo) e o
   CACHE_NAME do service worker. Depois: empacotar pelos
   scripts/package_beta.py dos dois lados e deploy conjunto.
 
@@ -752,3 +767,57 @@ final 171 entradas/153 IDs (104 camarcoin + 57 pentacoin
 Numeracao e cache (?v=beta350 + CACHE_NAME v350 no jogo;
 ?v=351 no painel) subiram juntos. Compra com dinheiro real
 segue desligada; painel segue so local.
+
+Beta 351 (jogo) + Admin Beta 352 (painel): rodada de
+UX/design sem mudar regra nem preco. A central de imersao
+sai da tela como nome e vira Meu xadrez (Hoje/Desafios/
+Treinar/Meu progresso; as 20 funcoes continuam, torneio
+ganha card em Desafios e nome da abertura muda p/ Treinar),
+com entrada na folha Mais do celular (antes inalcançavel)
+e item subindo no menu do PC; rotas /imersao/*, tabelas,
+arquivos e ids internos nao mudaram. Notacao algebrica
+exibida/explicada segue o idioma da interface (pt R D T B C,
+es R D T A C, fr R D T F C, de K D T L S, ru/uk Кр Ф Л/Т С К,
+tr Ş V K F A; ar/hi/zh em ingles K Q R B N); PGN de arquivo
+e dados internos seguem em ingles. Loja ordenada do mais
+barato ao mais caro em cada aba/moeda (camarcoins, depois
+pentacoins, exclusivos de missao no fim; preco duplo pelo
+camarcoin), sem mudar preco. Previsao de rating ranqueado/
+Bermuda (vitoria/empate/derrota) vem do servidor pela mesma
+regra da liquidacao (compute_update + antifarm do par no
+online; describe_ratings.preview), aparece sob o rating do
+jogador durante a partida; no fim a variacao real colorida
+entra no pos-partida e barra/lobby atualizam na hora.
+Casual/bot treino/assistida nao mostram previsao.
+Painel: so renumeracao/docs,
+catalogo 171 entradas/153 IDs identico ao jogo.
+Numeracao e cache (?v=beta351 + CACHE_NAME v351 no jogo;
+?v=352 no painel) subiram juntos. Compra com dinheiro real
+segue desligada; painel segue so local.
+
+Beta 352 (jogo) + Admin Beta 353 (painel): chaveamento visual
+com zoom/pinca/arrastar e detalhe do confronto (bots e online),
+ida e volta com agregado e Armagedom, torneio online (Meu
+xadrez > Desafios) com link de convite, rating opcional e
+sorteio por rating/aleatorio/decisao, missoes/diplomas novos,
+XP do cla com beneficio real (+2 vagas gratis por nivel, cofre
+nao vende XP), menu de sair pos-partida fora do tabuleiro,
+layout fluido celular/tablet/PC/DPI e coordenadas corrigidas
+(a1 escura). Painel: aba Torneios online (listar/encerrar com
+permissao); catalogo 171 entradas/153 IDs identico ao jogo.
+Numeracao e cache (?v=beta352 + CACHE_NAME v352 no jogo;
+?v=353 no painel) subiram juntos. Compra com dinheiro real
+segue desligada; painel segue so local.
+
+Beta 353 (jogo) + Admin Beta 354 (painel): Reportar Bug
+corrigido (envio quebrava antes do servidor por variavel
+inexistente e mostrava erro tecnico cru; agora tela atual de
+verdade, qualquer tela/partida/modo, celular e PC, logado;
+falha com frase simples nos 10 idiomas sem apagar o texto).
+Ponta a ponta jogo -> aba Bugs do painel conferido (campos,
+busca/filtro, status, permissoes). Trocar senha sem conexao
+avisa e limpa os campos. Painel: so renumeracao/docs/teste;
+catalogo 171 entradas/153 IDs identico ao jogo. Numeracao e
+cache (?v=beta353 + CACHE_NAME v353 no jogo; ?v=354 no painel)
+subiram juntos. Compra com dinheiro real segue desligada;
+painel segue so local.

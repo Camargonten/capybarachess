@@ -237,7 +237,7 @@ for (const bad of ['', 'lixo', null, undefined, '8/8/8/8/8/8/8/8',
 }
 
 // Pintura da faixa
-const skin = code => '/static/skins/capy/' + code + '.svg?v=beta350';
+const skin = code => '/static/skins/capy/' + code + '.svg?v=beta351';
 const stripW = new El('div'), stripB = new El('div');
 const fen = 'rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2';
 CB.renderCapturedStrip(stripW, { fen, color: 'w', name: 'Ana', pieceSrc: skin });

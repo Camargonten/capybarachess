@@ -3072,6 +3072,23 @@ def init_db():
         from core.bot_tournament import TOURNAMENT_DDL
         for _tournament_statement in TOURNAMENT_DDL:
             cursor.execute(_tournament_statement)
+        # Beta 352: ida/volta no torneio contra bots (colunas novas
+        # em base antiga; torneio em andamento segue jogo unico).
+        cursor.execute("PRAGMA table_info(bot_tournaments)")
+        if 'legs' not in {row['name'] for row in cursor.fetchall()}:
+            cursor.execute(
+                "ALTER TABLE bot_tournaments ADD COLUMN legs "
+                "INTEGER NOT NULL DEFAULT 1")
+        cursor.execute("PRAGMA table_info(bot_tournament_fixtures)")
+        if 'leg_no' not in {row['name'] for row in cursor.fetchall()}:
+            cursor.execute(
+                "ALTER TABLE bot_tournament_fixtures ADD COLUMN "
+                "leg_no INTEGER NOT NULL DEFAULT 1")
+        # Beta 352: torneio online entre pessoas (sala, convite por
+        # link com hash, confrontos com prazo/WO). DDL numa fonte so.
+        from core.online_tournament import ONLINE_DDL
+        for _online_statement in ONLINE_DDL:
+            cursor.execute(_online_statement)
         # Beta 296: saneamentos opcionais com savepoint (ver
         # _optional_boot_step) — falha aqui nao derruba o worker.
         _optional_boot_step(cursor, 'revoke_unearned_seals',

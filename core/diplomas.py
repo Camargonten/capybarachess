@@ -40,6 +40,17 @@ DIPLOMAS = [
     ('rating_1500', 'rating', 1500, 'epico', 350),
     ('bermuda_1500', 'classic_rating', 1500, 'epico', 350),
     ('daily_20', 'daily_claimed', 20, 'raro', 180),
+    # Beta 352: torneios e Meu xadrez (metricas em feature_missions)
+    ('bot_tourney_1', 'bot_tournament_finished', 1, 'comum', 50),
+    ('bot_tourney_title', 'bot_tournament_title', 1, 'raro', 150),
+    ('bot_tourney_10', 'bot_tournament_finished', 10, 'epico', 300),
+    ('online_tourney_1', 'online_tournament_finished', 1, 'raro', 120),
+    ('online_tourney_title', 'online_tournament_title', 1, 'epico', 350),
+    ('daily_puzzle_7', 'daily_puzzle_solved', 7, 'raro', 120),
+    ('daily_puzzle_30', 'daily_puzzle_solved', 30, 'epico', 300),
+    ('race_10', 'race_record', 10, 'raro', 150),
+    ('finals_all', 'finals_done', 7, 'epico', 300),
+    ('series_3', 'series_won', 3, 'raro', 150),
 ]
 
 _STUDY_THEMES = ('attack', 'defense', 'mate1', 'mate2', 'mate3',
@@ -255,6 +266,10 @@ def diploma_metrics(conn, username, known_rating=None):
              username, username, username, username)):
         if _row[0] in metrics:
             metrics[_row[0]] = _as_count(_row[1])
+    # Beta 352: metricas das funcoes novas (torneios/Meu xadrez),
+    # contadas das tabelas reais com teto nas metas.
+    from core.feature_missions import feature_metrics
+    metrics.update(feature_metrics(conn, username))
     return metrics
 
 

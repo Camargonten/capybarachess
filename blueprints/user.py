@@ -30,6 +30,8 @@ from core.constants import (
 from core.bot_identity import classic_bot_country, classic_bot_identity
 from core.daily_missions import add_daily_progress, daily_payload, daily_definitions, server_today, _ensure_rows as _ensure_daily_rows  # Beta 294: missoes do dia
 from core.diplomas import DIPLOMAS, diplomas_payload  # Beta 294: diplomas/vitrine
+from core.feature_missions import (  # Beta 352: missoes das funcoes novas
+    FEATURE_EVENTS, feature_metrics, sync_feature_missions)
 from core.seals import clean_seal_wins  # Beta 349: progresso do titulo = mesma contagem da concessao
 from core.pentacoin import DUAL_PRICE_ITEM_NAMES, PENTACOIN_ITEMS, grant_pentacoins  # Beta 294: pentacoin; Ciclo 5: nome dual
 from core.packs import PAYMENTS_ENABLED, packs_payload  # Ciclo 2: pacotes R$ desligados
@@ -328,6 +330,11 @@ def _purge_account_residue(conn, username):
     # torneio e titulo do dono anterior).
     from core.bot_tournament import purge_user_tournaments
     purge_user_tournaments(conn, username)
+    # Beta 352: torneio online -- sai das salas, abandona os ativos
+    # (WO p/ os outros, torneio alheio nao quebra).
+    from core.online_tournament import (
+        purge_user_tournaments as purge_online_tournaments)
+    purge_online_tournaments(conn, username)
 
 
 def _purge_account_pairs(conn, username):
@@ -3211,6 +3218,7 @@ def list_missions():
                     _gifts_pending += max(0, _safe_int(_r['k']))
                 elif _r['kind'] == 'seals_unseen':
                     _seals_unseen += max(0, _safe_int(_r['k']))
+            _feature_metrics = feature_metrics(badge_conn, username)
             missions_ready = 0
             for mission in MISSION_DEFINITIONS:
                 row = badge_rows.get(mission.id)
@@ -3219,7 +3227,10 @@ def list_missions():
                     _safe_int(row['b']) >= 1
                     or _safe_int(row['a']) >= mission.target)) or (
                     mission.event_key == 'rating_peak'
-                    and badge_rating >= mission.target)
+                    and badge_rating >= mission.target) or (
+                    mission.event_key in FEATURE_EVENTS
+                    and _feature_metrics.get(mission.event_key, 0)
+                    >= mission.target)
                 if completed and not claimed:
                     missions_ready += 1
             daily_ready = 0
@@ -3348,6 +3359,11 @@ def list_missions():
                         conn.execute(
                             "INSERT INTO mission_awards (username, mission_id, game_id) VALUES (?, ?, NULL)",
                             (username, mission_id))
+        # Beta 352: progresso das missoes novas vem das tabelas
+        # reais (retroativo, sem duplicar); so escreve o que mudou.
+        if _peek_user:
+            begin_scoped_transaction(conn, f"user:{username}")
+            sync_feature_missions(conn, username)
         rows = conn.execute("SELECT mission_id, progress, completed, claimed FROM missions WHERE CAST(username AS TEXT) = ?", (username,)).fetchall()  # Beta 119
         # Beta 123: mission_id em BLOB (b'2') nao casava a chave int e a
         # missao concluida sumia do payload (mas seguia resgatavel).

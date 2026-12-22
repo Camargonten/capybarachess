@@ -477,6 +477,67 @@
     }
   }
 
+
+  /* ---------- Notação algébrica por idioma (Beta 351) ----------
+     Exibição/explicação segue o idioma da interface; PGN de
+     arquivo e dados internos continuam em inglês (K Q R B N).
+     Letras padrão conhecidas; ar/hi/zh sem padrão latino
+     confiável no jogo ficam em inglês. Coordenadas de casa
+     (e4, g1) nunca mudam. */
+  var NOTATION_LETTERS = {
+    pt: { K: 'R', Q: 'D', R: 'T', B: 'B', N: 'C' },
+    en: { K: 'K', Q: 'Q', R: 'R', B: 'B', N: 'N' },
+    es: { K: 'R', Q: 'D', R: 'T', B: 'A', N: 'C' },
+    fr: { K: 'R', Q: 'D', R: 'T', B: 'F', N: 'C' },
+    de: { K: 'K', Q: 'D', R: 'T', B: 'L', N: 'S' },
+    ru: { K: 'Кр', Q: 'Ф', R: 'Л', B: 'С', N: 'К' },
+    uk: { K: 'Кр', Q: 'Ф', R: 'Т', B: 'С', N: 'К' },
+    tr: { K: 'Ş', Q: 'V', R: 'K', B: 'F', N: 'A' },
+    ar: { K: 'K', Q: 'Q', R: 'R', B: 'B', N: 'N' },
+    hi: { K: 'K', Q: 'Q', R: 'R', B: 'B', N: 'N' },
+    zh: { K: 'K', Q: 'Q', R: 'R', B: 'B', N: 'N' }
+  };
+  function notationLang(lang) {
+    var value = String(lang || store('capybara-language') || 'pt')
+      .slice(0, 2).toLowerCase();
+    return NOTATION_LETTERS[value] ? value : 'en';
+  }
+  var SAN_TOKEN = /^(O-O(?:-O)?|[KQRBN](?:[a-h][1-8]|[a-h]|[1-8])?x?[a-h][1-8]|[a-h](?:x[a-h])?[18]=[QRBN]|[a-h]x[a-h][1-8]|[a-h][1-8])([+#])?([!?]{1,2})?$/;
+  function localizeSan(san, lang) {
+    var text = String(san == null ? '' : san).trim();
+    if (!SAN_TOKEN.test(text)) return san;
+    var map = NOTATION_LETTERS[notationLang(lang)];
+    return text
+      .replace(/^([KQRBN])/, function (m, piece) { return map[piece]; })
+      .replace(/=([QRBN])/, function (m, piece) {
+        return '=' + map[piece];
+      });
+  }
+  /* Texto livre: só token com forma de lance (peça + destino,
+     captura/desambiguação/promoção) muda; palavra comum,
+     coordenada solta e FEN ficam intactos. */
+  function localizeSanText(value, lang) {
+    if (!value) return value || '';
+    var map = NOTATION_LETTERS[notationLang(lang)];
+    return String(value).replace(
+      /(^|[^\p{L}\p{N}_])([KQRBN](?:[a-h][1-8]|[a-h]|[1-8])?x?[a-h][1-8][+#]?|[a-h](?:x[a-h])?[18]=[QRBN][+#]?)(?![\p{L}\p{N}_])/gu,
+      function (m, before, token) {
+        return before + token
+          .replace(/^([KQRBN])/, function (mm, piece) {
+            return map[piece];
+          })
+          .replace(/=([QRBN])/, function (mm, piece) {
+            return '=' + map[piece];
+          });
+      });
+  }
+  window.CapybaraNotation = {
+    letters: NOTATION_LETTERS,
+    lang: notationLang,
+    san: localizeSan,
+    text: localizeSanText
+  };
+
   window.CapybaraBeta = {
     vibrate: vibrate,
     materialSummary: materialSummary,
@@ -486,6 +547,8 @@
     updateAmbience: updateAmbience,
     openingName: openingName,
     shareSummary: shareSummary,
+    localizeSan: localizeSan,
+    localizeSanText: localizeSanText,
     toggleCoords: function () {
       coordsOn = !coordsOn;
       store('capybara-beta-coords', String(coordsOn));
@@ -529,6 +592,7 @@
     access: svgIcon('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="7" r="1.8" fill="currentColor" stroke="none"/><path d="M5.5 10.5Q12 12.5 18.5 10.5M12 10.8V15M12 15L9.3 19M12 15L14.7 19"/>'),
     support: svgIcon('<path d="M4 12a8 8 0 0 1 16 0"/><rect x="2.5" y="12" width="4" height="6" rx="2"/><rect x="17.5" y="12" width="4" height="6" rx="2"/><path d="M19.5 18a3 3 0 0 1-3 3H12"/>'),
     logout: svgIcon('<path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M15 8l4 4-4 4M19 12H9"/>'),
+    mychess: svgIcon('<rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M12 3.5v17M3.5 12h17"/><circle cx="12" cy="9" r="2.4" fill="currentColor" stroke="none"/><path d="M9.8 17.5l1-4.2h2.4l1 4.2z" fill="currentColor" stroke="none"/>'),
     config: svgIcon('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.5 4.5l2 2M17.5 17.5l2 2M19.5 4.5l-2 2M6.5 17.5l-2 2"/>')
   };
   function navButton(kind, target, label, wide, badgeId) {
@@ -545,19 +609,19 @@
 
   /* Rótulos da navegação em cada língua: o botão diz a função sem esforço. */
   var NAV_LABELS = {
-    pt: { play:'Jogar', bots:'Bots', studies:'Estudos', shop:'Loja', friends:'Amigos', more:'Mais', ranks:'Ranks', clubs:'Clubes', missions:'Missões', achievements:'Conquistas', guide:'Guia', access:'Acessibilidade', support:'Suporte', logout:'Sair', config:'Configurações' },
-    en: { play:'Play', bots:'Bots', studies:'Studies', shop:'Shop', friends:'Friends', more:'More', ranks:'Ranks', clubs:'Clubs', missions:'Missions', achievements:'Achievements', guide:'Guide', access:'Accessibility', support:'Support', logout:'Sign out', config:'Settings' },
-    es: { play:'Jugar', bots:'Bots', studies:'Estudios', shop:'Tienda', friends:'Amigos', more:'Más', ranks:'Rankings', clubs:'Clubes', missions:'Misiones', achievements:'Logros', guide:'Guía', access:'Accesibilidad', support:'Soporte', logout:'Salir', config:'Ajustes' },
-    fr: { play:'Jouer', bots:'Bots', studies:'Études', shop:'Boutique', friends:'Amis', more:'Plus', ranks:'Classements', clubs:'Clubs', missions:'Missions', achievements:'Succès', guide:'Guide', access:'Accessibilité', support:'Support', logout:'Quitter', config:'Paramètres' },
-    ru: { play:'Играть', bots:'Боты', studies:'Учёба', shop:'Магазин', friends:'Друзья', more:'Ещё', ranks:'Рейтинги', clubs:'Клубы', missions:'Миссии', achievements:'Достижения', guide:'Гид', access:'Доступность', support:'Поддержка', logout:'Выйти', config:'Настройки' },
-    de: { play:'Spielen', bots:'Bots', studies:'Studien', shop:'Shop', friends:'Freunde', more:'Mehr', ranks:'Ranglisten', clubs:'Clubs', missions:'Missionen', achievements:'Erfolge', guide:'Guide', access:'Barrierefreiheit', support:'Support', logout:'Abmelden', config:'Einstellungen' },
-    hi: { play:'खेलें', bots:'बॉट', studies:'अध्ययन', shop:'दुकान', friends:'दोस्त', more:'और', ranks:'रैंक', clubs:'क्लब', missions:'मिशन', achievements:'उपलब्धियाँ', guide:'गाइड', access:'पहुँच', support:'सहायता', logout:'लॉग आउट', config:'सेटिंग्स' },
+    pt: { play:'Jogar', bots:'Bots', studies:'Estudos', shop:'Loja', friends:'Amigos', more:'Mais', ranks:'Ranks', clubs:'Clubes', missions:'Missões', achievements:'Conquistas', guide:'Guia', access:'Acessibilidade', support:'Suporte', logout:'Sair', config:'Configurações', mychess:'Meu xadrez' },
+    en: { play:'Play', bots:'Bots', studies:'Studies', shop:'Shop', friends:'Friends', more:'More', ranks:'Ranks', clubs:'Clubs', missions:'Missions', achievements:'Achievements', guide:'Guide', access:'Accessibility', support:'Support', logout:'Sign out', config:'Settings', mychess:'My chess' },
+    es: { play:'Jugar', bots:'Bots', studies:'Estudios', shop:'Tienda', friends:'Amigos', more:'Más', ranks:'Rankings', clubs:'Clubes', missions:'Misiones', achievements:'Logros', guide:'Guía', access:'Accesibilidad', support:'Soporte', logout:'Salir', config:'Ajustes', mychess:'Mi ajedrez' },
+    fr: { play:'Jouer', bots:'Bots', studies:'Études', shop:'Boutique', friends:'Amis', more:'Plus', ranks:'Classements', clubs:'Clubs', missions:'Missions', achievements:'Succès', guide:'Guide', access:'Accessibilité', support:'Support', logout:'Quitter', config:'Paramètres', mychess:'Mes échecs' },
+    ru: { play:'Играть', bots:'Боты', studies:'Учёба', shop:'Магазин', friends:'Друзья', more:'Ещё', ranks:'Рейтинги', clubs:'Клубы', missions:'Миссии', achievements:'Достижения', guide:'Гид', access:'Доступность', support:'Поддержка', logout:'Выйти', config:'Настройки', mychess:'Мои шахматы' },
+    de: { play:'Spielen', bots:'Bots', studies:'Studien', shop:'Shop', friends:'Freunde', more:'Mehr', ranks:'Ranglisten', clubs:'Clubs', missions:'Missionen', achievements:'Erfolge', guide:'Guide', access:'Barrierefreiheit', support:'Support', logout:'Abmelden', config:'Einstellungen', mychess:'Mein Schach' },
+    hi: { play:'खेलें', bots:'बॉट', studies:'अध्ययन', shop:'दुकान', friends:'दोस्त', more:'और', ranks:'रैंक', clubs:'क्लब', missions:'मिशन', achievements:'उपलब्धियाँ', guide:'गाइड', access:'पहुँच', support:'सहायता', logout:'लॉग आउट', config:'सेटिंग्स', mychess:'मेरा शतरंज' },
     // Beta 295: zh/uk/tr/ar caiam no portugues na barra inferior
     // (print em turco: Estudos/Loja/Amigos/Mais sem traduzir).
-    zh: { play:'对弈', bots:'机器人', studies:'学习', shop:'商店', friends:'好友', more:'更多', ranks:'排名', clubs:'俱乐部', missions:'任务', achievements:'成就', guide:'指南', access:'无障碍', support:'支持', logout:'退出', config:'设置' },
-    uk: { play:'Грати', bots:'Боти', studies:'Задачі', shop:'Магазин', friends:'Друзі', more:'Ще', ranks:'Рейтинги', clubs:'Клуби', missions:'Місії', achievements:'Досягнення', guide:'Гід', access:'Доступність', support:'Підтримка', logout:'Вийти', config:'Налаштування' },
-    tr: { play:'Oyna', bots:'Botlar', studies:'Çalışmalar', shop:'Mağaza', friends:'Arkadaşlar', more:'Daha fazla', ranks:'Sıralamalar', clubs:'Kulüpler', missions:'Görevler', achievements:'Başarılar', guide:'Rehber', access:'Erişilebilirlik', support:'Destek', logout:'Çıkış', config:'Ayarlar' },
-    ar: { play:'العب', bots:'البوتات', studies:'الدراسات', shop:'المتجر', friends:'الأصدقاء', more:'المزيد', ranks:'التصنيفات', clubs:'الأندية', missions:'المهام', achievements:'الإنجازات', guide:'الدليل', access:'إمكانية الوصول', support:'الدعم', logout:'تسجيل الخروج', config:'الإعدادات' }
+    zh: { play:'对弈', bots:'机器人', studies:'学习', shop:'商店', friends:'好友', more:'更多', ranks:'排名', clubs:'俱乐部', missions:'任务', achievements:'成就', guide:'指南', access:'无障碍', support:'支持', logout:'退出', config:'设置', mychess:'我的国际象棋' },
+    uk: { play:'Грати', bots:'Боти', studies:'Задачі', shop:'Магазин', friends:'Друзі', more:'Ще', ranks:'Рейтинги', clubs:'Клуби', missions:'Місії', achievements:'Досягнення', guide:'Гід', access:'Доступність', support:'Підтримка', logout:'Вийти', config:'Налаштування', mychess:'Мої шахи' },
+    tr: { play:'Oyna', bots:'Botlar', studies:'Çalışmalar', shop:'Mağaza', friends:'Arkadaşlar', more:'Daha fazla', ranks:'Sıralamalar', clubs:'Kulüpler', missions:'Görevler', achievements:'Başarılar', guide:'Rehber', access:'Erişilebilirlik', support:'Destek', logout:'Çıkış', config:'Ayarlar', mychess:'Satrancım' },
+    ar: { play:'العب', bots:'البوتات', studies:'الدراسات', shop:'المتجر', friends:'الأصدقاء', more:'المزيد', ranks:'التصنيفات', clubs:'الأندية', missions:'المهام', achievements:'الإنجازات', guide:'الدليل', access:'إمكانية الوصول', support:'الدعم', logout:'تسجيل الخروج', config:'الإعدادات', mychess:'شطرنجي' }
   };
   function navLabels() {
     var lang = 'pt';
@@ -590,6 +654,7 @@
       navButton('more', 'clubs', navLabels().clubs) +
       navButton('more', 'missions', navLabels().missions, false, 'beta-more-missions-badge') +
       navButton('more', 'achievements', navLabels().achievements, false, 'beta-more-achievements-badge') +
+      navButton('more', 'mychess', navLabels().mychess) +
       navButton('more', 'guide', navLabels().guide) +
       navButton('more', 'access', navLabels().access) +
       navButton('more', 'support', navLabels().support) +
@@ -633,6 +698,7 @@
       if (target === 'logout') { callGlobal('logout'); return; }
       if (target === 'guide') { ensureLobby(); callGlobal('showTutorial', false); return; }
       if (target === 'missions') { ensureLobby(); callGlobal('openMissions'); return; }
+      if (target === 'mychess') { if (window.CapybaraImersao) window.CapybaraImersao.open(); else { ensureLobby(); callGlobal('uiToast', L('Algo deu errado. Tente de novo.'), 'error'); } return; }
       ensureLobby();
       callGlobal('showLobbyArea', target, true);
       syncNav();
@@ -783,7 +849,7 @@
     el.id = 'capybara-guide';
     el.setAttribute('role', 'status');
     el.setAttribute('data-guide-bot', '10');  // Beta 346: guia = Camargo, bot 10
-    el.innerHTML = '<img src="/static/camargo-bust.svg?v=beta350" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"><strong class="capybara-guide-name">Camargo</strong><span class="capybara-guide-text"></span></div>';
+    el.innerHTML = '<img src="/static/camargo-bust.svg?v=beta353" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"><strong class="capybara-guide-name">Camargo</strong><span class="capybara-guide-text"></span></div>';
     el.addEventListener('click', hide);
     document.body.appendChild(el);
     return el;

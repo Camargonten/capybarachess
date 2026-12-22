@@ -33,7 +33,7 @@ from core.constants import (
     CLASSIC_BONUS_BOTS, CLASSIC_BOT_NUMBER_MAX, CLASSIC_LEGENDS,
     CLASSIC_OFFICIAL_BOTS, CLASSIC_SEAL_BY_NUMBER, OFFICIAL_BOTS,
 )
-from core.daily_missions import server_today
+from core.daily_missions import add_daily_progress, server_today
 from core.sanitize import as_text as _as_text, safe_int as _safe_int
 
 # Formatos e tamanhos válidos (desenho 1.2): fora da tabela cria bye,
@@ -81,6 +81,7 @@ TOURNAMENT_DDL = (
         size INTEGER NOT NULL,
         time_control TEXT NOT NULL,
         category TEXT NOT NULL,
+        legs INTEGER NOT NULL DEFAULT 1,
         status TEXT NOT NULL DEFAULT 'ativo',
         current_round INTEGER NOT NULL DEFAULT 1,
         secret TEXT NOT NULL,
@@ -122,6 +123,7 @@ TOURNAMENT_DDL = (
         round_no INTEGER NOT NULL,
         group_no INTEGER NOT NULL DEFAULT 0,
         bracket_index INTEGER NOT NULL DEFAULT 0,
+        leg_no INTEGER NOT NULL DEFAULT 1,
         white_slot INTEGER NOT NULL,
         black_slot INTEGER NOT NULL,
         status TEXT NOT NULL DEFAULT 'pendente',
@@ -368,30 +370,45 @@ def standings_order(slots, seeds, fixtures):
     Sonneborn-Berger, vitórias, vitórias de pretas, seed.
     """
     stats = {slot: {'points': 0.0, 'wins': 0, 'black_wins': 0,
+                    'draws': 0, 'losses': 0,
                     'sb': 0.0, 'played': 0} for slot in slots}
     closed = [f for f in fixtures
               if f['white_slot'] in stats and f['black_slot'] in stats
               and f.get('white_points') is not None]
+    def _bp(f):
+        # WO duplo online grava 0-0 (black_points explicito); nos
+        # bots a soma e sempre 1 e o campo nem existe.
+        raw = f.get('black_points')
+        return 1.0 - float(f['white_points']) if raw is None else float(raw)
     for f in closed:
         wp = float(f['white_points'])
-        bp = 1.0 - wp
+        bp = _bp(f)
         stats[f['white_slot']]['points'] += wp
         stats[f['black_slot']]['points'] += bp
         stats[f['white_slot']]['played'] += 1
         stats[f['black_slot']]['played'] += 1
         if wp == 1.0:
             stats[f['white_slot']]['wins'] += 1
+            stats[f['black_slot']]['losses'] += 1
         elif bp == 1.0:
             stats[f['black_slot']]['wins'] += 1
             stats[f['black_slot']]['black_wins'] += 1
+            stats[f['white_slot']]['losses'] += 1
+        elif wp == 0.5 and bp == 0.5:
+            stats[f['white_slot']]['draws'] += 1
+            stats[f['black_slot']]['draws'] += 1
+        else:  # WO duplo 0-0: derrota para os dois, sem empate
+            stats[f['white_slot']]['losses'] += 1
+            stats[f['black_slot']]['losses'] += 1
     for f in closed:
         wp = float(f['white_points'])
+        bp = _bp(f)
         if wp == 1.0:
             stats[f['white_slot']]['sb'] += stats[f['black_slot']]['points']
-        elif wp == 0.5:
+        elif wp == 0.5 and bp == 0.5:
             stats[f['white_slot']]['sb'] += stats[f['black_slot']]['points'] / 2.0
             stats[f['black_slot']]['sb'] += stats[f['white_slot']]['points'] / 2.0
-        else:
+        elif bp == 1.0:
             stats[f['black_slot']]['sb'] += stats[f['white_slot']]['points']
 
     def head_to_head(group):
@@ -400,7 +417,7 @@ def standings_order(slots, seeds, fixtures):
         for f in closed:
             if f['white_slot'] in members and f['black_slot'] in members:
                 points[f['white_slot']] += float(f['white_points'])
-                points[f['black_slot']] += 1.0 - float(f['white_points'])
+                points[f['black_slot']] += _bp(f)
         return points
 
     def refine(groups, key_fn):
@@ -550,7 +567,7 @@ def prize_paid_today(conn, username, day=None):
 # ---------------------------------------------------------------------------
 
 def create_tournament(conn, owner, name, fmt, size, time_control, category,
-                      player_name, player_rating, bots):
+                      player_name, player_rating, bots, legs=1):
     """Cria o torneio com snapshots já resolvidos/validados pela rota.
 
     bots: lista de snapshots (classic_snapshot/official_snapshot) com
@@ -558,6 +575,8 @@ def create_tournament(conn, owner, name, fmt, size, time_control, category,
     """
     if fmt not in TOURNAMENT_FORMATS or size not in TOURNAMENT_FORMATS[fmt]:
         raise ValueError('formato/tamanho inválido')
+    if legs not in (1, 2):
+        raise ValueError('ida/volta inválido')
     if len(bots) != size - 1:
         raise ValueError('número de bots inválido')
     identities = [b['identity'] for b in bots]
@@ -570,10 +589,10 @@ def create_tournament(conn, owner, name, fmt, size, time_control, category,
     now = time.time()
     cursor = conn.execute(
         "INSERT INTO bot_tournaments (owner, name, format, size, "
-        "time_control, category, status, current_round, secret, "
+        "time_control, category, legs, status, current_round, secret, "
         "player_rating, field_average, prize_factor, last_activity_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, 'ativo', 1, ?, ?, ?, ?, ?)",
-        (owner, name, fmt, size, time_control, category, secret,
+        "VALUES (?, ?, ?, ?, ?, ?, ?, 'ativo', 1, ?, ?, ?, ?, ?)",
+        (owner, name, fmt, size, time_control, category, legs, secret,
          player_rating, field_average, factor, now))
     tournament_id = cursor.lastrowid
 
@@ -630,14 +649,15 @@ def _player_slot(players):
 
 def _insert_fixture(conn, tournament, players_by_slot, *, stage, round_no,
                     white_slot, black_slot, group_no=0, bracket_index=0,
-                    attempt_no=1, parent_fixture_id=None, armagedom=0):
+                    attempt_no=1, parent_fixture_id=None, armagedom=0,
+                    leg_no=1):
     """Insere confronto; bot x bot já nasce simulado e oculto.
 
     O sorteio usa HMAC(semente secreta, chave do confronto): uma
     única vez, sem reroll ao sair/abandonar/recarregar.
     """
     key = (f"{stage}:{round_no}:{group_no}:{bracket_index}:"
-           f"{white_slot}x{black_slot}:a{attempt_no}")
+           f"{white_slot}x{black_slot}:a{attempt_no}:l{leg_no}")
     existing = conn.execute(
         "SELECT id FROM bot_tournament_fixtures WHERE tournament_id = ? "
         "AND CAST(fixture_key AS TEXT) = ?",
@@ -670,12 +690,12 @@ def _insert_fixture(conn, tournament, players_by_slot, *, stage, round_no,
             winner_slot = black_slot
     cursor = conn.execute(
         "INSERT INTO bot_tournament_fixtures (tournament_id, "
-        "fixture_key, stage, round_no, group_no, bracket_index, "
+        "fixture_key, stage, round_no, group_no, bracket_index, leg_no, "
         "white_slot, black_slot, status, result, white_points, "
         "winner_slot, simulated, attempt_no, parent_fixture_id, "
-        "armagedom) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "armagedom) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (tournament['id'], key, stage, round_no, group_no, bracket_index,
-         white_slot, black_slot, status, result, white_points,
+         leg_no, white_slot, black_slot, status, result, white_points,
          winner_slot, simulated, attempt_no, parent_fixture_id, armagedom))
     return cursor.lastrowid
 
@@ -750,43 +770,81 @@ def _avoid_player_third(fixtures, players_by_slot, white, black):
     return white, black
 
 
+def _legs_of(tournament):
+    try:
+        return 2 if int(tournament.get('legs') or 1) == 2 else 1
+    except (TypeError, ValueError, AttributeError):
+        return 1
+
+
+def _insert_tie(conn, tournament, by_slot, *, stage, round_no, slot_a,
+                slot_b, group_no=0, bracket_index=0, phase_round=1,
+                fixtures=()):
+    """Confronto de mata-mata: 1 partida ou ida/volta (cores
+    invertidas na volta, agregado decide; empate no agregado vai
+    para o Armagedom, ver _create_tiebreak_if_needed)."""
+    white, black = _knockout_colors(
+        list(fixtures), by_slot, slot_a, slot_b, phase_round)
+    _insert_fixture(
+        conn, tournament, by_slot, stage=stage, round_no=round_no,
+        white_slot=white, black_slot=black, group_no=group_no,
+        bracket_index=bracket_index, leg_no=1)
+    if _legs_of(tournament) == 2:
+        _insert_fixture(
+            conn, tournament, by_slot, stage=stage, round_no=round_no,
+            white_slot=black, black_slot=white, group_no=group_no,
+            bracket_index=bracket_index, leg_no=2)
+
+
 def _create_initial_fixtures(conn, tournament_id):
     tournament = load_tournament(conn, tournament_id)
     players = load_players(conn, tournament_id)
     by_slot = {p['slot']: p for p in players}
     by_seed = {p['seed']: p['slot'] for p in players}
     fmt, size = tournament['format'], tournament['size']
+    legs = _legs_of(tournament)
     if fmt == 'knockout':
         order = bracket_seed_order(size)
         for index in range(size // 2):
             slot_a = by_seed[order[2 * index]]
             slot_b = by_seed[order[2 * index + 1]]
-            white, black = _knockout_colors([], by_slot, slot_a, slot_b, 1)
-            _insert_fixture(
+            _insert_tie(
                 conn, tournament, by_slot,
                 stage=knockout_stage(size, 1), round_no=1,
-                white_slot=white, black_slot=black, bracket_index=index)
+                slot_a=slot_a, slot_b=slot_b, bracket_index=index,
+                phase_round=1)
     elif fmt == 'league':
         ordered = [by_seed[seed] for seed in range(1, size + 1)]
-        for round_no, pairs in enumerate(berger_rounds(ordered), start=1):
-            for index, (white, black) in enumerate(pairs):
-                _insert_fixture(
-                    conn, tournament, by_slot, stage='liga',
-                    round_no=round_no, white_slot=white, black_slot=black,
-                    bracket_index=index)
+        rounds = berger_rounds(ordered)
+        for leg in range(legs):
+            for round_no, pairs in enumerate(rounds, start=1):
+                for index, (white, black) in enumerate(pairs):
+                    if leg:
+                        white, black = black, white
+                    _insert_fixture(
+                        conn, tournament, by_slot, stage='liga',
+                        round_no=leg * len(rounds) + round_no,
+                        white_slot=white, black_slot=black,
+                        bracket_index=index, leg_no=leg + 1)
     else:  # groups
         for group_no in range(1, size // 4 + 1):
             members = sorted(
                 (p for p in players if p['group_no'] == group_no),
                 key=lambda p: p['seed'])
             ordered = [p['slot'] for p in members]
-            for round_no, pairs in enumerate(berger_rounds(ordered), start=1):
-                for index, (white, black) in enumerate(pairs):
-                    _insert_fixture(
-                        conn, tournament, by_slot, stage='grupo',
-                        round_no=round_no, group_no=group_no,
-                        white_slot=white, black_slot=black,
-                        bracket_index=(group_no - 1) * 2 + index)
+            rounds = berger_rounds(ordered)
+            for leg in range(legs):
+                for round_no, pairs in enumerate(rounds, start=1):
+                    for index, (white, black) in enumerate(pairs):
+                        if leg:
+                            white, black = black, white
+                        _insert_fixture(
+                            conn, tournament, by_slot, stage='grupo',
+                            round_no=leg * len(rounds) + round_no,
+                            group_no=group_no,
+                            white_slot=white, black_slot=black,
+                            bracket_index=(group_no - 1) * 2 + index,
+                            leg_no=leg + 1)
 
 
 # ---------------------------------------------------------------------------
@@ -801,8 +859,60 @@ def _fixture_children(fixtures):
     return children
 
 
-def _decided_winner(fixture, children):
-    """Quem avança do confronto (segue a cadeia de desempate)."""
+def _tie_fixtures(fixture, fixtures):
+    """Partidas do mesmo confronto (ida, volta e Armagedom)."""
+    return [f for f in fixtures
+            if f['stage'] == fixture['stage']
+            and f['round_no'] == fixture['round_no']
+            and f['group_no'] == fixture['group_no']
+            and f['bracket_index'] == fixture['bracket_index']]
+
+
+def tie_aggregate(fixture, fixtures):
+    """(pontos do slot A, pontos do slot B, slots) das pernas
+    encerradas de um confronto ida/volta; None sem ida/volta."""
+    legs = [f for f in _tie_fixtures(fixture, fixtures)
+            if _safe_int(f.get('leg_no'), 1) in (1, 2)]
+    if len(legs) < 2:
+        return None
+    slot_a, slot_b = legs[0]['white_slot'], legs[0]['black_slot']
+    points = {slot_a: 0.0, slot_b: 0.0}
+    for f in legs:
+        if f['status'] != 'encerrado' or f['white_points'] is None:
+            continue
+        wp = float(f['white_points'])
+        points[f['white_slot']] += wp
+        points[f['black_slot']] += 1.0 - wp
+    return points[slot_a], points[slot_b], (slot_a, slot_b)
+
+
+def _decided_winner(fixture, children, fixtures=None):
+    """Quem avança do confronto.
+
+    Ida/volta: agregado das duas pernas; empate no agregado só
+    decide no Armagedom (leg_no 3). Jogo único: segue a cadeia de
+    desempate (attempt_no) como antes.
+    """
+    if fixtures is not None and any(
+            _safe_int(f.get('leg_no'), 1) in (2, 3)
+            for f in _tie_fixtures(fixture, fixtures)):
+        # So ida/volta decide por agregado; jogo unico segue a
+        # cadeia de desempate abaixo.
+        aggregate = tie_aggregate(fixture, fixtures)
+        if aggregate is not None:
+            legs = [f for f in _tie_fixtures(fixture, fixtures)
+                    if _safe_int(f.get('leg_no'), 1) in (1, 2)]
+            if not all(f['status'] == 'encerrado' for f in legs):
+                return None
+            points_a, points_b, (slot_a, slot_b) = aggregate
+            if points_a != points_b:
+                return slot_a if points_a > points_b else slot_b
+            decider = next(
+                (f for f in _tie_fixtures(fixture, fixtures)
+                 if _safe_int(f.get('leg_no'), 1) == 3), None)
+            if decider is not None and decider['status'] == 'encerrado':
+                return decider['winner_slot']
+            return None
     current = fixture
     while current is not None:
         if current['winner_slot'] is not None:
@@ -813,9 +923,9 @@ def _decided_winner(fixture, children):
     return None
 
 
-def _chain_closed(fixture, children):
+def _chain_closed(fixture, children, fixtures=None):
     """Confronto e desempates encerrados com vencedor definido."""
-    return _decided_winner(fixture, children) is not None
+    return _decided_winner(fixture, children, fixtures) is not None
 
 
 def _reveal_due_fixtures(conn, tournament, players, fixtures, reveal_all):
@@ -831,8 +941,7 @@ def _reveal_due_fixtures(conn, tournament, players, fixtures, reveal_all):
             same_round_player = [
                 pf for pf in fixtures
                 if player_slot in (pf['white_slot'], pf['black_slot'])
-                and pf['round_no'] == f['round_no']
-                and pf['attempt_no'] == 1]
+                and pf['round_no'] == f['round_no']]
             if same_round_player:
                 due = all(pf['status'] == 'encerrado'
                           for pf in same_round_player)
@@ -874,11 +983,12 @@ def _player_is_done(tournament, players, fixtures):
             return True
     # Mata-mata (formato próprio ou fase final dos grupos).
     for f in fixtures:
-        if f['stage'] not in KNOCKOUT_STAGES or f['attempt_no'] != 1:
+        if f['stage'] not in KNOCKOUT_STAGES or f['attempt_no'] != 1 \
+                or _safe_int(f.get('leg_no'), 1) != 1:
             continue
         if player_slot not in (f['white_slot'], f['black_slot']):
             continue
-        winner = _decided_winner(f, children)
+        winner = _decided_winner(f, children, fixtures)
         if winner is None:
             return False
         if f['stage'] in ('final', 'terceiro'):
@@ -945,11 +1055,55 @@ def _group_qualifiers(tournament, players, fixtures):
 
 
 def _create_tiebreak_if_needed(conn, tournament, players, fixtures):
-    """Empate no mata-mata: desempate cores invertidas, depois
-    Armagedom. Máximo de 3 partidas por confronto."""
+    """Desempate do mata-mata.
+
+    Jogo único: empate tem desempate de cores invertidas e depois
+    Armagedom (máximo de 3 partidas). Ida/volta: empate numa perna
+    não desempata nada; empate no AGREGADO vai direto ao Armagedom
+    (melhor seed de pretas, empate classifica as pretas, salvo a
+    3ª seguida do jogador).
+    """
     by_slot = {p['slot']: p for p in players}
     children = _fixture_children(fixtures)
     changed = False
+    if _legs_of(tournament) == 2:
+        seen = set()
+        for f in fixtures:
+            if f['stage'] not in KNOCKOUT_STAGES or \
+                    _safe_int(f.get('leg_no'), 1) != 1:
+                continue
+            key = (f['stage'], f['round_no'], f['group_no'],
+                   f['bracket_index'])
+            if key in seen:
+                continue
+            seen.add(key)
+            aggregate = tie_aggregate(f, fixtures)
+            if aggregate is None:
+                continue
+            legs = [x for x in _tie_fixtures(f, fixtures)
+                    if _safe_int(x.get('leg_no'), 1) in (1, 2)]
+            if not all(x['status'] == 'encerrado' for x in legs):
+                continue
+            points_a, points_b, (slot_a, slot_b) = aggregate
+            if points_a != points_b:
+                continue
+            if any(_safe_int(x.get('leg_no'), 1) == 3
+                   for x in _tie_fixtures(f, fixtures)):
+                continue
+            better = min((slot_a, slot_b),
+                         key=lambda slot: by_slot[slot]['seed'])
+            worse = slot_b if better == slot_a else slot_a
+            white, black = _avoid_player_third(
+                fixtures, by_slot, worse, better)
+            _insert_fixture(
+                conn, tournament, by_slot, stage=f['stage'],
+                round_no=f['round_no'], group_no=f['group_no'],
+                bracket_index=f['bracket_index'],
+                white_slot=white, black_slot=black,
+                attempt_no=1, parent_fixture_id=legs[-1]['id'],
+                armagedom=1, leg_no=3)
+            changed = True
+        return changed
     for f in fixtures:
         if f['stage'] not in KNOCKOUT_STAGES:
             continue
@@ -979,9 +1133,10 @@ def _knockout_bracket_size(tournament):
 def _knockout_start_round(tournament, fixtures):
     if tournament['format'] == 'knockout':
         return 1
+    base = 3 * _legs_of(tournament)  # rodadas da fase de grupos
     has_group_tiebreak = any(f['stage'] == 'desempate_grupo'
                              for f in fixtures)
-    return 5 if has_group_tiebreak else 4
+    return base + 2 if has_group_tiebreak else base + 1
 
 
 def _create_next_knockout_fixtures(conn, tournament, players, fixtures):
@@ -999,12 +1154,14 @@ def _create_next_knockout_fixtures(conn, tournament, players, fixtures):
         previous = sorted(
             (f for f in fixtures
              if f['stage'] in KNOCKOUT_STAGES and f['stage'] != 'terceiro'
-             and f['round_no'] == round_no - 1 and f['attempt_no'] == 1),
+             and f['round_no'] == round_no - 1 and f['attempt_no'] == 1
+             and _safe_int(f.get('leg_no'), 1) == 1),
             key=lambda f: f['bracket_index'])
         expected_previous = bracket_size // (2 ** (phase_round - 1))
         if len(previous) != expected_previous:
             continue
-        if not all(f['status'] == 'encerrado' and _chain_closed(f, children)
+        if not all(f['status'] == 'encerrado'
+                   and _chain_closed(f, children, fixtures)
                    for f in previous):
             continue
         existing = [f for f in fixtures
@@ -1013,38 +1170,42 @@ def _create_next_knockout_fixtures(conn, tournament, players, fixtures):
         if existing:
             continue
         for index in range(expected_previous // 2):
-            slot_a = _decided_winner(previous[2 * index], children)
-            slot_b = _decided_winner(previous[2 * index + 1], children)
-            white, black = _knockout_colors(
-                fixtures, by_slot, slot_a, slot_b, phase_round)
-            _insert_fixture(
+            slot_a = _decided_winner(previous[2 * index], children,
+                                     fixtures)
+            slot_b = _decided_winner(previous[2 * index + 1], children,
+                                     fixtures)
+            _insert_tie(
                 conn, tournament, by_slot,
                 stage=knockout_stage(bracket_size, phase_round),
-                round_no=round_no, white_slot=white, black_slot=black,
-                bracket_index=index)
+                round_no=round_no, slot_a=slot_a, slot_b=slot_b,
+                bracket_index=index, phase_round=phase_round,
+                fixtures=fixtures)
             changed = True
     # Disputa de 3º lugar: perdedores das semifinais.
     semi_round = start_round + total_rounds - 2
     final_round = start_round + total_rounds - 1
     semis = sorted(
         (f for f in fixtures if f['stage'] == 'semi'
-         and f['round_no'] == semi_round and f['attempt_no'] == 1),
+         and f['round_no'] == semi_round and f['attempt_no'] == 1
+         and _safe_int(f.get('leg_no'), 1) == 1),
         key=lambda f: f['bracket_index'])
     if len(semis) == 2 and all(
-            f['status'] == 'encerrado' and _chain_closed(f, children)
+            f['status'] == 'encerrado'
+            and _chain_closed(f, children, fixtures)
             for f in semis):
         if not any(f['stage'] == 'terceiro' for f in fixtures):
             losers = []
             for f in semis:
-                winner = _decided_winner(f, children)
-                losers.append(f['black_slot'] if winner == f['white_slot']
-                              else f['white_slot'])
-            white, black = _knockout_colors(
-                fixtures, by_slot, losers[0], losers[1], total_rounds)
-            _insert_fixture(
+                winner = _decided_winner(f, children, fixtures)
+                # Perdedor do confronto: o outro slot do par (na
+                # ida/volta as cores trocam, o par é o mesmo).
+                pair = (f['white_slot'], f['black_slot'])
+                losers.append(pair[1] if winner == pair[0] else pair[0])
+            _insert_tie(
                 conn, tournament, by_slot, stage='terceiro',
-                round_no=final_round, white_slot=white, black_slot=black,
-                bracket_index=1)
+                round_no=final_round, slot_a=losers[0], slot_b=losers[1],
+                bracket_index=1, phase_round=total_rounds,
+                fixtures=fixtures)
             changed = True
     return changed
 
@@ -1076,10 +1237,10 @@ def _create_groups_knockout(conn, tournament, players, fixtures):
                     (q(1, 0), q(0, 1)), (q(3, 0), q(2, 1))]
         stage = 'quartas'
     for index, (slot_a, slot_b) in enumerate(pairings):
-        white, black = _knockout_colors(fixtures, by_slot, slot_a, slot_b, 1)
-        _insert_fixture(
+        _insert_tie(
             conn, tournament, by_slot, stage=stage, round_no=start_round,
-            white_slot=white, black_slot=black, bracket_index=index)
+            slot_a=slot_a, slot_b=slot_b, bracket_index=index,
+            phase_round=1, fixtures=fixtures)
     return True
 
 
@@ -1107,7 +1268,8 @@ def _create_group_tiebreaks(conn, tournament, players, fixtures):
                                            worse, better)
         _insert_fixture(
             conn, tournament, by_slot, stage='desempate_grupo',
-            round_no=4, group_no=group_no, bracket_index=group_no - 1,
+            round_no=3 * _legs_of(tournament) + 1, group_no=group_no,
+            bracket_index=group_no - 1,
             white_slot=white, black_slot=black, armagedom=1)
         changed = True
     return changed
@@ -1130,8 +1292,8 @@ def _create_league_tiebreak(conn, tournament, players, fixtures):
     white, black = _avoid_player_third(fixtures, by_slot, worse, better)
     _insert_fixture(
         conn, tournament, by_slot, stage='desempate_liga',
-        round_no=tournament['size'], white_slot=white, black_slot=black,
-        armagedom=1)
+        round_no=(tournament['size'] - 1) * _legs_of(tournament) + 1,
+        white_slot=white, black_slot=black, armagedom=1)
     return True
 
 
@@ -1160,15 +1322,17 @@ def _final_placements(tournament, players, fixtures):
         return order[0], placements, {}
     # Mata-mata / grupos: final + 3º lugar decididos e tudo revelado.
     finals = [f for f in fixtures if f['stage'] == 'final'
-              and f['attempt_no'] == 1]
+              and f['attempt_no'] == 1
+              and _safe_int(f.get('leg_no'), 1) == 1]
     thirds = [f for f in fixtures if f['stage'] == 'terceiro'
-              and f['attempt_no'] == 1]
+              and f['attempt_no'] == 1
+              and _safe_int(f.get('leg_no'), 1) == 1]
     if len(finals) != 1 or len(thirds) != 1:
         return None
     if not all(f['status'] == 'encerrado' for f in fixtures):
         return None
-    champion = _decided_winner(finals[0], children)
-    third_winner = _decided_winner(thirds[0], children)
+    champion = _decided_winner(finals[0], children, fixtures)
+    third_winner = _decided_winner(thirds[0], children, fixtures)
     if champion is None or third_winner is None:
         return None
     placements = {champion: 1, third_winner: 3}
@@ -1179,8 +1343,9 @@ def _final_placements(tournament, players, fixtures):
                else thirds[0]['white_slot']] = 4
     eliminated = {}
     for f in fixtures:
-        if f['stage'] in KNOCKOUT_STAGES and f['attempt_no'] == 1:
-            winner = _decided_winner(f, children)
+        if f['stage'] in KNOCKOUT_STAGES and f['attempt_no'] == 1 \
+                and _safe_int(f.get('leg_no'), 1) == 1:
+            winner = _decided_winner(f, children, fixtures)
             if winner is not None:
                 loser = (f['black_slot'] if winner == f['white_slot']
                          else f['white_slot'])
@@ -1505,6 +1670,9 @@ def advance_tournament_for_game(conn, game_id):
         conn.execute(
             "UPDATE bot_tournaments SET last_activity_at = ? WHERE id = ?",
             (now, tournament_id))
+        # Beta 352: missao do dia de torneio (so na transicao real).
+        add_daily_progress(conn, tournament['owner'],
+                           {'tournament_games': 1})
         progress_tournament(conn, tournament_id)
     return _advance_summary(conn, load_tournament(conn, tournament_id))
 
@@ -1613,6 +1781,10 @@ def _fixture_visible(fixture, player_slot, tournament_status):
         return True
     if tournament_status not in ACTIVE_STATUSES:
         return False
+    # Armagedom de agregado (leg 3) bot x bot oculto nem aparece:
+    # a existência dele contaria que o agregado empatou.
+    if _safe_int(fixture.get('leg_no'), 1) == 3:
+        return False
     return fixture['attempt_no'] == 1 and \
         fixture['stage'] not in ('desempate_grupo', 'desempate_liga')
 
@@ -1659,6 +1831,7 @@ def tournament_payload(conn, tournament):
             'simulated': bool(f['simulated']),
             'walkover': bool(f['walkover']) if closed else False,
             'attempt': f['attempt_no'],
+            'leg': _safe_int(f.get('leg_no'), 1),
             'armagedom': bool(f['armagedom']),
             'is_player': is_player,
             'game_id': f['game_id'] if is_player else None,
@@ -1678,6 +1851,7 @@ def tournament_payload(conn, tournament):
                 'fixture_id': f['id'], 'stage': f['stage'],
                 'round': f['round_no'], 'group': f['group_no'],
                 'attempt': f['attempt_no'],
+                'leg': _safe_int(f.get('leg_no'), 1),
                 'armagedom': bool(f['armagedom']),
                 'status': f['status'], 'game_id': f['game_id'],
                 'player_color': 'white' if f['white_slot'] == player_slot
@@ -1713,6 +1887,7 @@ def tournament_payload(conn, tournament):
     return {
         'id': tournament_id, 'name': tournament['name'],
         'format': tournament['format'], 'size': tournament['size'],
+        'legs': _legs_of(tournament),
         'time_control': tournament['time_control'],
         'category': tournament['category'],
         'status': tournament['status'],
@@ -1740,8 +1915,12 @@ def tournament_payload(conn, tournament):
 
 
 def _stats_payload(stats):
+    # draws/losses/sonneborn: nomes que a tela sempre leu (antes
+    # vinham undefined e a tabela mostrava 0 em E/D/SB).
     return {
         'points': stats['points'], 'wins': stats['wins'],
+        'draws': stats.get('draws', 0), 'losses': stats.get('losses', 0),
         'black_wins': stats['black_wins'], 'sb': round(stats['sb'], 2),
+        'sonneborn': round(stats['sb'], 2),
         'played': stats['played'],
     }

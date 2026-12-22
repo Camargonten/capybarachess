@@ -182,6 +182,14 @@ CLUB_WEEKLY_GOAL_DEFAULT = 10
 # mostra o XP do proximo nivel com a mesma conta) e divisoes por
 # trofeus de guerra, da maior p/ a menor.
 CLUB_XP_PER_LEVEL = 100
+# Beta 352 (Gabriel: XP/doacao confusos): regra unica e visivel.
+# XP vem de atividade (check-in/meta/entrada/criacao) e de doacao
+# (1 XP a cada 10 camarcoins, teto de 500 XP/dia por cla). O cofre
+# NAO vende XP (a mesma moeda gerava XP duas vezes: ao doar e ao
+# comprar) -- cofre compra vagas. Nivel da beneficio real: +2
+# vagas gratis por nivel acima do 1, ate +50, somadas as compradas.
+CLUB_LEVEL_BONUS_SLOTS_PER_LEVEL = 2
+CLUB_LEVEL_BONUS_SLOTS_CAP = 50
 CLUB_DIVISION_THRESHOLDS = ((20, 'Mestre'), (10, 'Diamante'),
                             (5, 'Ouro'), (3, 'Prata'), (1, 'Bronze'))
 
@@ -5710,6 +5718,19 @@ def _club_level(xp):
     return 1 + max(0, _safe_int(xp)) // CLUB_XP_PER_LEVEL  # Beta 72: xp corrompido não quebra
 
 
+def _club_level_bonus_slots(xp):
+    return min(CLUB_LEVEL_BONUS_SLOTS_CAP,
+               (_club_level(xp) - 1) * CLUB_LEVEL_BONUS_SLOTS_PER_LEVEL)
+
+
+def _club_effective_max_members(xp, max_members):
+    base = _safe_int(max_members, CLUB_DEFAULT_MAX_MEMBERS)
+    if base < CLUB_MIN_MAX_MEMBERS:
+        base = CLUB_DEFAULT_MAX_MEMBERS
+    return min(CLUB_MAX_MEMBERS_SANE_CAP,
+               base + _club_level_bonus_slots(xp))
+
+
 def _club_division(trophies):
     """Divisão do clube pelos troféus de guerra."""
     t = _safe_int(trophies)  # Beta 72
@@ -6311,14 +6332,20 @@ def _club_action_state(conn, club_id):
         "WHERE id = ?", (club_id,)).fetchone()
     if not row:
         return {}
+    xp = max(0, _safe_int(row['xp'], 0))
     return {
-        'xp': max(0, _safe_int(row['xp'], 0)),
-        'level': _club_level(row['xp']),
-        'xp_next_level': _club_level(row['xp']) * CLUB_XP_PER_LEVEL,
+        'xp': xp,
+        'level': _club_level(xp),
+        'xp_next_level': _club_level(xp) * CLUB_XP_PER_LEVEL,
+        'xp_in_level': xp % CLUB_XP_PER_LEVEL,
+        'xp_for_next_level': CLUB_XP_PER_LEVEL,
+        'level_bonus_slots': _club_level_bonus_slots(xp),
         'trophies': max(0, _safe_int(row['trophies'], 0)),
         'division': _club_division(row['trophies']),
         'treasury': max(0, _safe_int(row['treasury'])),
-        'max_members': max(
+        'max_members': _club_effective_max_members(
+            xp, row['max_members']),
+        'base_max_members': max(
             CLUB_MIN_MAX_MEMBERS,
             min(CLUB_MAX_MEMBERS_SANE_CAP,
                 _safe_int(row['max_members'], CLUB_DEFAULT_MAX_MEMBERS)
@@ -7635,11 +7662,16 @@ def _club_extra_payload(conn, club, username, role,
         'slogan': _as_text(club['slogan']), 'tag': _as_text(club['tag']),  # Beta 94
         'accent': _as_text(club['accent']) or 'amber',  # Beta 94
         'treasury': max(0, _safe_int(club['treasury'])) if is_member else 0,  # Beta 72/118
-        'max_members': max(CLUB_MIN_MAX_MEMBERS,
+        'max_members': _club_effective_max_members(
+            club['xp'], club['max_members']),  # Beta 352: base + bonus do nivel
+        'base_max_members': max(CLUB_MIN_MAX_MEMBERS,
                            min(CLUB_MAX_MEMBERS_SANE_CAP,
                                _safe_int(club['max_members'],
                                          CLUB_DEFAULT_MAX_MEMBERS)
-                               or CLUB_DEFAULT_MAX_MEMBERS)),  # Beta 118 (500#309)
+                               or CLUB_DEFAULT_MAX_MEMBERS)),
+        'xp_in_level': max(0, _safe_int(club['xp'], 0)) % CLUB_XP_PER_LEVEL,
+        'xp_for_next_level': CLUB_XP_PER_LEVEL,
+        'level_bonus_slots': _club_level_bonus_slots(club['xp']),
         'recruiting_open': bool(_safe_int(club['recruiting_open'], 0)),  # Beta 90
         # Beta 116 (S5): goal_claimed_week em BLOB não casava a semana.
         'weekly_goal': goal if is_member else 0, 'goal_claimed': is_member and _as_text(club['goal_claimed_week']) == week_key,  # Beta 138
@@ -8730,8 +8762,8 @@ def _club_can_join(conn, club, username, allow_closed=False):  # Beta 129 (500#2
     real_count = conn.execute(
         "SELECT COUNT(*) AS n FROM club_members WHERE club_id = ?",
         (club['id'],)).fetchone()['n']
-    _cap = _safe_int(club['max_members'], CLUB_DEFAULT_MAX_MEMBERS)
-    if real_count >= (_cap if _cap >= CLUB_MIN_MAX_MEMBERS else CLUB_DEFAULT_MAX_MEMBERS):  # Beta 129 (500#291)
+    _cap = _club_effective_max_members(club['xp'], club['max_members'])
+    if real_count >= _cap:  # Beta 352: vagas do nivel contam
         return jsonify({"error": "Este clube está cheio."}), 409
     min_rating = _safe_int(club['min_rating'], 0)  # Beta 80
     if _safe_int(user['rating'], CLUB_RATING_FALLBACK) < min_rating:
@@ -9045,7 +9077,10 @@ def clubs_donate(club_id):
         _holder, _holder_name = _club_record_holder(
             conn, club_id, 'donated')
         _state = _club_action_state(conn, club_id)
-    return jsonify({"success": True, "treasury": treasury, "xp_awarded": _xp_awarded,  # Beta 140
+    return jsonify({"success": True, "treasury": treasury, "xp_awarded": _xp_awarded,
+                    "donate_xp_cap_remaining_today": max(
+                        0, CLUB_DONATE_XP_DAILY_CAP
+                        - _xp_used_today - _xp_awarded),  # Beta 352
                     "coins": _safe_int(_coins),
                     "donated": _safe_int(_donated),
                     "contribution": _contribution,
@@ -9062,8 +9097,10 @@ def clubs_treasury_upgrade(club_id):
     data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
     username = session.get('username') or ''
     kind = _text_field(data.get('kind') or '')
-    costs = {'slots': CLUB_TREASURY_SLOTS_COST,
-             'xp': CLUB_TREASURY_XP_COST}
+    costs = {'slots': CLUB_TREASURY_SLOTS_COST}
+    if kind == 'xp':
+        # Beta 352: cofre nao vende mais XP (contava duas vezes).
+        return jsonify({"error": "O cofre não compra XP: XP vem da atividade do clã e das doações (1 XP a cada 10 camarcoins). O cofre compra vagas."}), 400
     if not username or kind not in costs:
         return jsonify({"error": "Upgrade inválido."}), 400
     with get_db() as conn:

@@ -55,7 +55,7 @@ check(online_profile_rating(conn, 'carol', 'blitz', 777)[0] == 777,
 disp = describe_ratings(conn, 'pvp', '', 0, None, 'ana', 'bob', 'ana',
                         online_mode='blitz')
 check(disp == {'kind': 'online', 'mode': 'blitz', 'my_rating': 400,
-               'opp_rating': 500, 'calibrating': True},
+               'opp_rating': 500, 'calibrating': True, 'preview': None},  # Beta 351: sem rated, sem previsao
       f'cabecalho blitz 400/500 calibrando: {disp}')
 disp = describe_ratings(conn, 'pvp', '', 0, None, 'ana', 'bob', 'ana',
                         online_mode='bullet')

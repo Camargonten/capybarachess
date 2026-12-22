@@ -1,5 +1,6 @@
-/* Capybara Chess — Central de imersão (Beta 350).
-   As 19 funções do desenho numa central com 4 abas, mobile primeiro:
+/* Capybara Chess — Meu xadrez (Beta 351).
+   As 20 funções em 4 seções por intenção (Hoje, Desafios,
+   Treinar, Meu progresso), mobile primeiro:
    ação principal colada no conteúdo, sem rolar até o pé da tela.
    Sem emoji: ícones são SVG. Frases em português passam pelo mesmo
    mecanismo de tradução do resto do jogo (localizeStaticPhrase /
@@ -27,6 +28,10 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
+  function sanLoc(value) {
+    return window.CapybaraNotation
+      ? window.CapybaraNotation.san(value) : value;
+  }
   function icon(path) {
     return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" ' +
       'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
@@ -51,7 +56,11 @@
     carta: 'M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5z',
     dois: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8',
     relogio: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
-    importar: 'M12 3v12M7 10l5 5 5-5M4 21h16'
+    importar: 'M12 3v12M7 10l5 5 5-5M4 21h16',
+    hoje: 'M4 18h16M7 18a5 5 0 0 1 10 0M12 6V4M5.5 9 4.1 7.6M18.5 9l1.4-1.4',
+    desafios: 'M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1',
+    treinar: 'M12 4a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM9.5 21l1-7h3l1 7zM7 21h10',
+    progresso: 'M4 19L9 13l3.5 3L20 7M15 7h5v5'
   };
 
   function api(path, options) {
@@ -195,7 +204,7 @@
             var square = file + rank;
             var btn = document.createElement('button');
             btn.type = 'button';
-            var light = ('abcdefgh'.indexOf(file) + rank) % 2 === 1;
+            var light = ('abcdefgh'.indexOf(file) + rank) % 2 === 0;  // Beta 352: a1 escura, h1 clara
             btn.className = 'imr-sq ' + (light ? 'clara' : 'escura');
             if (square === selected) btn.classList.add('selecionada');
             if (lastMove && (square === lastMove.from ||
@@ -374,8 +383,11 @@
     timers.forEach(clearInterval);
     timers = [];
   }
-  function card(title, iconName, description) {
-    return '<section class="imr-card"><h3>' + icon(ICONS[iconName] || '') +
+  function card(title, iconName, description, extraClass, id) {
+    return '<section class="imr-card' +
+      (extraClass ? ' ' + extraClass : '') + '"' +
+      (id ? ' id="' + id + '"' : '') + '><h3>' +
+      icon(ICONS[iconName] || '') +
       esc(L(title)) + '</h3>' +
       (description ? '<p>' + esc(L(description)) + '</p>' : '');
   }
@@ -416,21 +428,26 @@
     overlay.hidden = true;
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
-    overlay.setAttribute('aria-label', L('Central de imersão'));
+    overlay.setAttribute('aria-label', L('Meu xadrez'));
     overlay.innerHTML =
-      '<div class="imr-head"><h2>' + esc(L('Central de imersão')) +
-      '<small>' + esc(L('Seu jogo, seu treino e suas séries num lugar só.')) +
+      '<div class="imr-head"><h2>' + esc(L('Meu xadrez')) +
+      '<small>' + esc(L('O desafio de hoje, seus desafios e o seu progresso — no seu ritmo.')) +
       '</small></h2>' +
       '<button type="button" class="imr-close" id="imr-close" aria-label="' +
       esc(L('Fechar')) + '">' + icon('M6 6l12 12M18 6 6 18') +
       '</button></div>' +
       '<div class="imr-tabs" role="tablist">' +
-      ['hoje', 'meu-jogo', 'treinar', 'jogar'].map(function (tab) {
-        var label = { 'hoje': 'Hoje', 'meu-jogo': 'Meu jogo',
-                      'treinar': 'Treinar', 'jogar': 'Jogar' }[tab];
+      ['hoje', 'jogar', 'treinar', 'meu-jogo'].map(function (tab) {
+        var label = { 'hoje': 'Hoje', 'jogar': 'Desafios',
+                      'treinar': 'Treinar',
+                      'meu-jogo': 'Meu progresso' }[tab];
+        var tabIcon = { 'hoje': 'hoje', 'jogar': 'desafios',
+                        'treinar': 'treinar',
+                        'meu-jogo': 'progresso' }[tab];
         return '<button type="button" role="tab" class="imr-tab" ' +
           'data-tab="' + tab + '" aria-selected="false">' +
-          esc(L(label)) + '</button>';
+          icon(ICONS[tabIcon]) + '<span>' + esc(L(label)) +
+          '</span></button>';
       }).join('') + '</div>' +
       '<div class="imr-body" id="imr-body"></div>';
     document.body.appendChild(overlay);
@@ -449,7 +466,24 @@
     buildOverlay();
     overlay.hidden = false;
     document.body.style.overflow = 'hidden';
-    showTab(tab || currentTab || 'hoje', true);
+    return showTab(tab || currentTab || 'hoje', true);
+  }
+  /* Volta 1 (juiz UX): atalho pos-partida aguarda a pintura real da
+     aba (fetch + paint), sem setTimeout fixo que desistia em rede
+     lenta, e rola ate o alvo gerado. */
+  function scrollToEl(el) {
+    if (!el || !el.scrollIntoView) return;
+    var reduced = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth',
+                        block: 'start' });
+  }
+  function afterPaint(fn) {
+    if (window.requestAnimationFrame) {
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(fn);
+      });
+    } else { fn(); }
   }
   function close() {
     if (!overlay) return;
@@ -465,10 +499,10 @@
         btn.dataset.tab === tab ? 'true' : 'false');
     });
     bodyEl.scrollTop = 0;
-    if (tab === 'hoje') renderHoje(force);
-    else if (tab === 'meu-jogo') renderMeuJogo(force);
-    else if (tab === 'treinar') renderTreinar(force);
-    else renderJogar(force);
+    if (tab === 'hoje') return renderHoje(force);
+    if (tab === 'meu-jogo') return renderMeuJogo(force);
+    if (tab === 'treinar') return renderTreinar(force);
+    return renderJogar(force);
   }
   function loading() {
     bodyEl.innerHTML = '<div class="imr-vazio">' +
@@ -489,14 +523,23 @@
       '</div>' : '';
   }
 
-  /* ---------------- aba Hoje ---------------- */
+  /* ---------------- Hoje ---------------- */
   function renderHoje(force) {
-    if (!force && tabData.hoje) { paintHoje(tabData.hoje); return; }
+    if (!force && tabData.hoje) {
+      paintHoje(tabData.hoje);
+      return Promise.resolve(true);
+    }
     loading();
-    apiCached('/imersao/hoje', 'hoje').then(function (result) {
-      tabData.hoje = result;
-      if (currentTab === 'hoje') paintHoje(result);
-    }).catch(loadError);
+    return apiCached('/imersao/hoje', 'hoje')
+      .then(function (result) {
+        tabData.hoje = result;
+        if (currentTab !== 'hoje') return false;
+        paintHoje(result);
+        return true;
+      }).catch(function (error) {
+        if (currentTab === 'hoje') loadError(error);
+        return false;
+      });
   }
   function paintHoje(result) {
     var d = result.dados;
@@ -506,7 +549,8 @@
     var html = offlineNote(result.offline);
     /* 3. Problema do dia */
     html += card('Problema do dia', 'diario',
-      'O mesmo problema para todo mundo hoje. Acerte para manter a sequência.') +
+      'O mesmo problema para todo mundo hoje. Acerte para manter a sequência.',
+      'imr-hero') +
       '<div class="imr-numeros">' +
       '<div class="imr-num"><strong>' + (diario.sequencia || 0) +
       '</strong><small>' + esc(L('dias seguidos')) + '</small></div>' +
@@ -528,7 +572,7 @@
     html += card('Meta da semana', 'meta',
       'Você escolhe a meta. Trocar no meio da semana zera o progresso da nova.') +
       (meta.atual
-        ? '<p><strong style="color:#f1f5f9">' + esc(L(meta.atual.nome)) +
+        ? '<p><strong style="color:#f6f0df">' + esc(L(meta.atual.nome)) +
           '</strong> — ' + meta.atual.progresso + '/' + meta.atual.alvo +
           (meta.atual.cumprida
             ? ' <span class="imr-badge">' + esc(L('Meta cumprida')) +
@@ -545,7 +589,7 @@
           (meta.atual && meta.atual.id === o.id ? ' selected' : '') +
           '>' + esc(L(o.nome)) + '</option>';
       }).join('') + '</select>' +
-      '<button type="button" class="imr-btn" id="imr-meta-save">' +
+      '<button type="button" class="imr-btn secondary" id="imr-meta-save">' +
       esc(L('Valer esta meta')) + '</button>' +
       statusHtml('imr-meta-status') + '</section>';
     /* 8. Calendário */
@@ -569,12 +613,12 @@
             ': ' + day.n + '"></div>';
         }).join('') + '</div>';
       }).join('') + '</div></section>';
-    /* 10. Relatório do Camargo */
-    html += card('Relatório do Camargo', 'relatorio',
+    /* Resumo do Camargo */
+    html += card('Resumo do Camargo', 'relatorio',
       'Resumo dos últimos 7 dias, só com o que os seus dados mostram.') +
       relatorioHtml(rel) +
       ((d.historico_relatorios || []).length
-        ? '<p><strong style="color:#f1f5f9">' +
+        ? '<p><strong style="color:#f6f0df">' +
           esc(L('Semanas anteriores')) + '</strong></p><ul class="imr-lista">' +
           d.historico_relatorios.map(function (h) {
             return '<li class="imr-item"><div class="imr-grow"><strong>' +
@@ -706,14 +750,23 @@
     }
   }
 
-  /* ---------------- aba Meu jogo ---------------- */
+  /* ---------------- Meu progresso ---------------- */
   function renderMeuJogo(force) {
-    if (!force && tabData.meuJogo) { paintMeuJogo(tabData.meuJogo); return; }
+    if (!force && tabData.meuJogo) {
+      paintMeuJogo(tabData.meuJogo);
+      return Promise.resolve(true);
+    }
     loading();
-    apiCached('/imersao/meu-jogo', 'meu-jogo').then(function (result) {
-      tabData.meuJogo = result;
-      if (currentTab === 'meu-jogo') paintMeuJogo(result);
-    }).catch(loadError);
+    return apiCached('/imersao/meu-jogo', 'meu-jogo')
+      .then(function (result) {
+        tabData.meuJogo = result;
+        if (currentTab !== 'meu-jogo') return false;
+        paintMeuJogo(result);
+        return true;
+      }).catch(function (error) {
+        if (currentTab === 'meu-jogo') loadError(error);
+        return false;
+      });
   }
   function resultadoLabel(result) {
     return { win: L('Vitória'), draw: L('Empate'),
@@ -722,27 +775,7 @@
   function paintMeuJogo(result) {
     var d = result.dados;
     var html = offlineNote(result.offline);
-    /* 1. Rivalidades */
-    html += card('Suas rivalidades', 'rival',
-      'Seu histórico contra cada bot e amigo. Partida de treino não conta.') +
-      ((d.rivalidades || []).length
-        ? '<ul class="imr-lista">' + d.rivalidades.map(function (r, i) {
-            return '<li class="imr-item"><div class="imr-grow"><strong>' +
-              esc(r.nome) + '</strong><small>' +
-              TF('{v}V {e}E {d}D', { v: r.vitorias, e: r.empates,
-                d: r.derrotas }) +
-              (r.ultima_vitoria
-                ? ' · ' + TF('última vitória em {data}',
-                              { data: r.ultima_vitoria }) : '') +
-              '</small></div>' +
-              '<button type="button" class="imr-btn secondary" ' +
-              'data-revanche="' + i + '">' + esc(L('Revanche')) +
-              '</button></li>';
-          }).join('') + '</ul>'
-        : '<div class="imr-vazio">' +
-          esc(L('Jogue contra um bot ou amigo para começar uma rivalidade.')) +
-          '</div>') + statusHtml('imr-rival-status') + '</section>';
-    /* 2. Gráfico de rating */
+    /* Gráfico de rating */
     html += card('Evolução do rating', 'grafico',
       'Últimos pontos registrados de cada rating. A curva começa onde há dado.') +
       ((d.rating || []).length
@@ -756,9 +789,9 @@
         : '<div class="imr-vazio">' +
           esc(L('Ainda sem partida valendo rating registrada.')) +
           '</div>') + '</section>';
-    /* 7. Estatísticas + 6. Abertura */
+    /* Seus números (inclui abertura mais jogada) */
     var st = d.estatisticas || {};
-    html += card('Suas estatísticas', 'stats',
+    html += card('Seus números', 'stats',
       'Só suas, só partidas de verdade.') +
       (st.partidas
         ? (st.amostra_pequena
@@ -780,7 +813,7 @@
                 { n: st.precisao_media, q: st.analises_contadas }) + '</p>'
             : '<p>' + esc(L('Analise uma partida para ver sua precisão média.')) + '</p>') +
           ((st.aberturas || []).length
-            ? '<p><strong style="color:#f1f5f9">' +
+            ? '<p><strong style="color:#f6f0df">' +
               esc(L('Aberturas mais jogadas')) + '</strong></p>' +
               '<ul class="imr-lista">' + st.aberturas.map(function (a) {
                 return '<li class="imr-item"><div class="imr-grow">' +
@@ -792,15 +825,26 @@
         : '<div class="imr-vazio">' +
           esc(L('Sem partidas encerradas ainda.')) + '</div>') +
       '</section>';
-    html += card('Nome da abertura', 'abertura',
-      'Reconhecida pela posição no livro de aberturas, com o lance em que saiu do livro.') +
-      '<label class="imr-label" for="imr-abertura-input">' +
-      esc(L('Lances em UCI, separados por espaço')) + '</label>' +
-      '<input class="imr-input" id="imr-abertura-input" ' +
-      'placeholder="e2e4 c7c5 g1f3 d7d6" autocomplete="off">' +
-      '<button type="button" class="imr-btn" id="imr-abertura-btn">' +
-      esc(L('Identificar abertura')) + '</button>' +
-      statusHtml('imr-abertura-status') + '</section>';
+    /* Rivalidades */
+    html += card('Suas rivalidades', 'rival',
+      'Seu histórico contra cada bot e amigo. Partida de treino não conta.') +
+      ((d.rivalidades || []).length
+        ? '<ul class="imr-lista">' + d.rivalidades.map(function (r, i) {
+            return '<li class="imr-item"><div class="imr-grow"><strong>' +
+              esc(r.nome) + '</strong><small>' +
+              TF('{v}V {e}E {d}D', { v: r.vitorias, e: r.empates,
+                d: r.derrotas }) +
+              (r.ultima_vitoria
+                ? ' · ' + TF('última vitória em {data}',
+                              { data: r.ultima_vitoria }) : '') +
+              '</small></div>' +
+              '<button type="button" class="imr-btn secondary" ' +
+              'data-revanche="' + i + '">' + esc(L('Revanche')) +
+              '</button></li>';
+          }).join('') + '</ul>'
+        : '<div class="imr-vazio">' +
+          esc(L('Jogue contra um bot ou amigo para começar uma rivalidade.')) +
+          '</div>') + statusHtml('imr-rival-status') + '</section>';
     /* Recentes: quiz, cartão, posição (atalhos das funções 5, 12, 17) */
     html += card('Partidas recentes', 'relatorio',
       'Reveja onde errou, gere o cartão da posição ou jogue dali.') +
@@ -852,17 +896,17 @@
     holder.innerHTML =
       '<svg class="imr-grafico" viewBox="0 0 ' + width + ' ' + height +
       '" role="img" aria-label="' + esc(L('Gráfico de rating')) + '">' +
-      '<polyline fill="none" stroke="#f59e0b" stroke-width="3" points="' +
+      '<polyline fill="none" stroke="#e8ae3e" stroke-width="3" points="' +
       line + '"/>' +
       '<circle cx="' + x(record) + '" cy="' + y(points[record].rating) +
-      '" r="6" fill="#a3e635"/>' +
+      '" r="6" fill="#7fb069"/>' +
       '<text x="' + x(record) + '" y="' + (y(points[record].rating) - 12) +
-      '" fill="#e2e8f0" font-size="15" text-anchor="middle">' +
+      '" fill="#f6f0df" font-size="15" text-anchor="middle">' +
       esc(L('recorde')) + ' ' + points[record].rating + '</text>' +
       '<text x="' + pad + '" y="' + (height - 8) +
-      '" fill="#94a3b8" font-size="13">' + esc(points[0].dia) + '</text>' +
+      '" fill="#9db3a8" font-size="13">' + esc(points[0].dia) + '</text>' +
       '<text x="' + (width - pad) + '" y="' + (height - 8) +
-      '" fill="#94a3b8" font-size="13" text-anchor="end">' +
+      '" fill="#9db3a8" font-size="13" text-anchor="end">' +
       esc(points[points.length - 1].dia) + '</text></svg>';
   }
   function wireMeuJogo(d) {
@@ -881,11 +925,14 @@
               setStatus('imr-rival-status', error.message, true);
             });
         } else {
-          showTab('jogar', true);
-          setTimeout(function () {
+          showTab('jogar', true).then(function () {
+            if (currentTab !== 'jogar') return;
             var input = document.getElementById('imr-serie-oponente');
-            if (input) input.value = rival.nome;
-          }, 400);
+            if (input) {
+              input.value = rival.nome;
+              afterPaint(function () { scrollToEl(input); });
+            }
+          });
         }
       });
     });
@@ -942,14 +989,23 @@
     return text;
   }
 
-  /* ---------------- aba Treinar ---------------- */
+  /* ---------------- Treinar ---------------- */
   function renderTreinar(force) {
-    if (!force && tabData.treino) { paintTreinar(tabData.treino); return; }
+    if (!force && tabData.treino) {
+      paintTreinar(tabData.treino);
+      return Promise.resolve(true);
+    }
     loading();
-    apiCached('/imersao/treino', 'treino').then(function (result) {
-      tabData.treino = result;
-      if (currentTab === 'treinar') paintTreinar(result);
-    }).catch(loadError);
+    return apiCached('/imersao/treino', 'treino')
+      .then(function (result) {
+        tabData.treino = result;
+        if (currentTab !== 'treinar') return false;
+        paintTreinar(result);
+        return true;
+      }).catch(function (error) {
+        if (currentTab === 'treinar') loadError(error);
+        return false;
+      });
   }
   function botsOptions(bots, selected) {
     return (bots || []).map(function (b) {
@@ -963,16 +1019,19 @@
     var html = offlineNote(result.offline);
     /* 4. Corrida de problemas */
     html += card('Corrida de problemas: 3 minutos', 'corrida',
-      'Resolva o máximo que conseguir. Acertou, fica mais difícil; errou, alivia. Sem moeda: vale o recorde.') +
+      'Resolva o máximo que conseguir. Acertou, fica mais difícil; errou, alivia. Sem moeda: vale o recorde.',
+      'imr-hero') +
       '<p>' + TF('Seu recorde: {n} problema(s).',
         { n: d.corrida_recorde || 0 }) + '</p>' +
       '<div id="imr-corrida-area"></div>' +
       statusHtml('imr-corrida-status') +
+      '<div class="imr-row">' +
       '<button type="button" class="imr-btn" id="imr-corrida-start">' +
-      esc(L('Começar a corrida')) + '</button></section>';
+      esc(L('Começar a corrida')) + '</button></div></section>';
     /* 5. Onde eu errei */
-    html += card('Onde eu errei', 'quiz',
-      'O Camargo mostra até 3 momentos críticos da sua partida e pede o lance certo antes de revelar.') +
+    html += card('Onde eu errei?', 'quiz',
+      'O Camargo mostra até 3 momentos críticos da sua partida e pede o lance certo antes de revelar.',
+      '', 'imr-quiz-card') +
       ((d.recentes || []).length
         ? '<label class="imr-label" for="imr-quiz-select">' +
           esc(L('Partida')) + '</label>' +
@@ -982,7 +1041,7 @@
               esc(g.adversario) + ' — ' + esc(resultadoLabel(g.resultado)) +
               ' (' + esc(g.data) + ')</option>';
           }).join('') + '</select>' +
-          '<button type="button" class="imr-btn" id="imr-quiz-start">' +
+          '<button type="button" class="imr-btn secondary" id="imr-quiz-start">' +
           esc(L('Começar o quiz')) + '</button>' +
           '<div id="imr-quiz-area2"></div>'
         : '<div class="imr-vazio">' +
@@ -990,8 +1049,10 @@
       '</section>';
     /* 12. Jogar esta posição */
     html += card('Jogar esta posição', 'posicao',
-      'Cole um FEN e jogue dali contra o bot ou mande o link para um amigo. Treino amistoso: sem rating, moeda, missão ou selo.') +
-      '<label class="imr-label" for="imr-pos-fen">FEN</label>' +
+      'Cole o código da posição (FEN) e jogue dali contra o bot ou mande o link para um amigo. Treino amistoso: sem rating, moeda, missão ou selo.',
+      '', 'imr-pos-card') +
+      '<label class="imr-label" for="imr-pos-fen">' +
+      esc(L('Código da posição (FEN)')) + '</label>' +
       '<input class="imr-input" id="imr-pos-fen" autocomplete="off" ' +
       'placeholder="rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2">' +
       '<div class="imr-row">' +
@@ -1005,9 +1066,9 @@
           '>Bot ' + r + '</option>';
       }).join('') + '</select></div>' +
       '<div class="imr-row">' +
-      '<button type="button" class="imr-btn" id="imr-pos-bot">' +
+      '<button type="button" class="imr-btn secondary" id="imr-pos-bot">' +
       esc(L('Jogar contra o bot')) + '</button>' +
-      '<button type="button" class="imr-btn secondary" id="imr-pos-amigo">' +
+      '<button type="button" class="imr-btn ghost" id="imr-pos-amigo">' +
       esc(L('Link para amigo')) + '</button></div>' +
       statusHtml('imr-pos-status') + '</section>';
     /* 13. Finais */
@@ -1026,8 +1087,8 @@
           i + '">' + esc(L('Jogar')) + '</button></li>';
       }).join('') + '</ul>' + statusHtml('imr-final-status') + '</section>';
     /* 14. Vantagem de peça */
-    html += card('Vantagem de peça', 'vantagem',
-      'Comece sem dama, torre ou cavalo — ou dê a vantagem. Amistoso sempre, marcado como treino.') +
+    html += card('Comece ganhando', 'vantagem',
+      'Vantagem de peça: comece sem dama, torre ou cavalo — ou dê a vantagem. Amistoso sempre, marcado como treino.') +
       '<div class="imr-row">' +
       '<select class="imr-select" id="imr-vant-peca" aria-label="' +
       esc(L('Peça')) + '"><option value="dama">' + esc(L('Sem dama')) +
@@ -1039,14 +1100,24 @@
       esc(L('O adversário')) + '</option><option value="voce">' +
       esc(L('Você')) + '</option></select></div>' +
       '<div class="imr-row">' +
-      '<button type="button" class="imr-btn" id="imr-vant-bot">' +
+      '<select class="imr-select" id="imr-vant-cor" aria-label="' +
+      esc(L('Sua cor')) + '"><option value="white">' + esc(L('Brancas')) +
+      '</option><option value="black">' + esc(L('Pretas')) + '</option></select>' +
+      '<select class="imr-select" id="imr-vant-forca" aria-label="' +
+      esc(L('Força do bot')) + '">' +
+      [800, 1200, 1500, 1800, 2200].map(function (r) {
+        return '<option value="' + r + '"' + (r === 1500 ? ' selected' : '') +
+          '>Bot ' + r + '</option>';
+      }).join('') + '</select></div>' +
+      '<div class="imr-row">' +
+      '<button type="button" class="imr-btn secondary" id="imr-vant-bot">' +
       esc(L('Contra o bot')) + '</button>' +
-      '<button type="button" class="imr-btn secondary" id="imr-vant-amigo">' +
+      '<button type="button" class="imr-btn ghost" id="imr-vant-amigo">' +
       esc(L('Link para amigo')) + '</button></div>' +
       statusHtml('imr-vant-status') + '</section>';
     /* 15. Repertório */
-    html += card('Repertório: jogue sua abertura', 'repertorio',
-      'Escolha uma linha de gambito. O bot segue o livro enquanto você seguir; desviou, ele joga normal e aponta onde foi.') +
+    html += card('Suas aberturas', 'repertorio',
+      'Repertório de gambitos: escolha uma linha de gambito. O bot segue o livro enquanto você seguir; desviou, ele joga normal e aponta onde foi.') +
       '<div id="imr-repertorio-ativo"></div>' +
       '<ul class="imr-lista">' + (d.repertorio || []).map(function (r, i) {
         return '<li class="imr-item"><div class="imr-grow"><strong>' +
@@ -1057,16 +1128,28 @@
           i + '">' + esc(L('Jogar a linha')) + '</button></li>';
       }).join('') + '</ul>' + statusHtml('imr-repertorio-status') +
       '</section>';
-    /* 16. Importar PGN */
-    html += card('Importar partida (PGN)', 'importar',
+    /* Que abertura é essa? (veio de Meu progresso na Beta 351:
+       é treino/consulta, não número do jogador) */
+    html += card('Que abertura é essa?', 'abertura',
+      'Reconhecida pela posição no livro de aberturas, com o lance em que saiu do livro.') +
+      '<label class="imr-label" for="imr-abertura-input">' +
+      esc(L('Lances em UCI, separados por espaço')) + '</label>' +
+      '<input class="imr-input" id="imr-abertura-input" ' +
+      'placeholder="e2e4 c7c5 g1f3 d7d6" autocomplete="off">' +
+      '<button type="button" class="imr-btn secondary" id="imr-abertura-btn">' +
+      esc(L('Identificar abertura')) + '</button>' +
+      statusHtml('imr-abertura-status') + '</section>';
+    /* Rever partida de fora (PGN) */
+    html += card('Rever partida de fora', 'importar',
       'Cole o PGN do clube ou de outro app e reveja aqui. Importado é treino: nunca vira rating, moeda, missão ou selo.') +
-      '<label class="imr-label" for="imr-pgn">PGN</label>' +
+      '<label class="imr-label" for="imr-pgn">' +
+      esc(L('Partida no formato PGN (padrão de arquivo)')) + '</label>' +
       '<textarea class="imr-textarea" id="imr-pgn" ' +
       'placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6"></textarea>' +
       '<div class="imr-row">' +
-      '<button type="button" class="imr-btn" id="imr-pgn-importar">' +
+      '<button type="button" class="imr-btn secondary" id="imr-pgn-importar">' +
       esc(L('Importar e rever')) + '</button>' +
-      '<button type="button" class="imr-btn secondary" id="imr-exportar">' +
+      '<button type="button" class="imr-btn ghost" id="imr-exportar">' +
       esc(L('Exportar minhas partidas do mês')) + '</button></div>' +
       '<div id="imr-importado-area"></div>' +
       statusHtml('imr-pgn-status') + '</section>';
@@ -1192,6 +1275,19 @@
       renderSessao(document.getElementById('imr-repertorio-ativo'),
         d.sessoes_repertorio[0], 'imr-repertorio-status');
     }
+    var aberturaBtn = document.getElementById('imr-abertura-btn');
+    if (aberturaBtn) {
+      aberturaBtn.addEventListener('click', function () {
+        var moves = document.getElementById('imr-abertura-input').value
+          .trim().split(/\s+/).filter(Boolean);
+        api('/imersao/abertura', { method: 'POST', body: { moves: moves } })
+          .then(function (info) {
+            setStatus('imr-abertura-status', aberturaTexto(info));
+          }).catch(function (error) {
+            setStatus('imr-abertura-status', error.message, true);
+          });
+      });
+    }
     var importar = document.getElementById('imr-pgn-importar');
     if (importar) {
       importar.addEventListener('click', function () {
@@ -1216,7 +1312,7 @@
         window.location.href = '/imersao/exportar?mes=' + mes;
       });
     }
-    /* Confere cenário de final pendente ao voltar para a central. */
+    /* Confere cenário de final pendente ao voltar para o Meu xadrez. */
     try {
       var pending = localStorage.getItem(
         'capybara-imersao-final-pendente');
@@ -1331,7 +1427,7 @@
         if (data.precisa_analise) {
           area.innerHTML = '<div class="imr-vazio">' +
             esc(L('Esta partida ainda não foi analisada.')) +
-            '<br><br><button type="button" class="imr-btn" ' +
+            '<br><br><button type="button" class="imr-btn secondary" ' +
             'id="imr-quiz-analisar">' + esc(L('Analisar agora')) +
             '</button></div>';
           document.getElementById('imr-quiz-analisar')
@@ -1359,11 +1455,11 @@
         function showMoment() {
           var moment = data.momentos[index];
           area.innerHTML =
-            '<p><strong style="color:#f1f5f9">' +
+            '<p><strong style="color:#f6f0df">' +
             TF('Momento {i} de {n}: ache o lance certo.',
                { i: index + 1, n: data.momentos.length }) +
             '</strong><br>' +
-            TF('Na partida você jogou {san}.', { san: moment.jogou_san }) +
+            TF('Na partida você jogou {san}.', { san: sanLoc(moment.jogou_san) }) +
             '</p><div id="imr-quiz-board"></div>' +
             '<div class="imr-status" id="imr-quiz-status" role="status"></div>' +
             '<div class="imr-row">' +
@@ -1382,9 +1478,9 @@
                 if (right) acertos += 1;
                 setStatus('imr-quiz-status', right
                   ? TF('Isso. O Camargo aprova: {san} era o lance.',
-                       { san: moment.melhor_san })
+                       { san: sanLoc(moment.melhor_san) })
                   : TF('Não era esse. O lance certo era {san}.',
-                       { san: moment.melhor_san }), !right);
+                       { san: sanLoc(moment.melhor_san) }), !right);
                 if (moment.melhor_uci) {
                   board.setFen(moment.fen, {
                     from: moment.melhor_uci.slice(0, 2),
@@ -1395,7 +1491,7 @@
             });
           function nextButton() {
             var row = area.querySelector('.imr-row');
-            row.innerHTML = '<button type="button" class="imr-btn" ' +
+            row.innerHTML = '<button type="button" class="imr-btn secondary" ' +
               'id="imr-quiz-next">' +
               esc(L(index + 1 < data.momentos.length
                 ? 'Próximo momento' : 'Ver resultado')) + '</button>';
@@ -1416,7 +1512,7 @@
               if (answered) return;
               answered = true;
               setStatus('imr-quiz-status',
-                TF('O lance certo era {san}.', { san: moment.melhor_san }));
+                TF('O lance certo era {san}.', { san: sanLoc(moment.melhor_san) }));
               if (moment.melhor_uci) {
                 board.setFen(moment.fen, {
                   from: moment.melhor_uci.slice(0, 2),
@@ -1432,7 +1528,7 @@
       });
   }
 
-  /* Sessão jogável na central (repertório e correspondência). */
+  /* Sessão jogável no Meu xadrez (repertório e correspondência). */
   function renderSessao(area, sessao, statusId) {
     if (!area || !sessao) return;
     var meta = sessao.meta || {};
@@ -1451,7 +1547,7 @@
     } else if (sessao.sua_vez) {
       extra += '<p>' + esc(L('Sua vez.')) + '</p>';
     }
-    area.innerHTML = '<p><strong style="color:#f1f5f9">' + esc(titulo) +
+    area.innerHTML = '<p><strong style="color:#f6f0df">' + esc(titulo) +
       '</strong></p>' + extra + '<div id="imr-sessao-board-' +
       esc(sessao.id) + '"></div>' +
       (sessao.status === 'active'
@@ -1516,11 +1612,11 @@
     var index = 0;
     var headers = data.headers || {};
     area.innerHTML =
-      '<p><strong style="color:#f1f5f9">' +
+      '<p><strong style="color:#f6f0df">' +
       esc((headers.White || '?') + ' x ' + (headers.Black || '?')) +
       '</strong> <span class="imr-badge cinza">' +
       esc(L('importado')) + '</span><br><small>' +
-      esc(data.sans.join(' ')) + '</small></p>' +
+      esc(data.sans.map(function (san) { return sanLoc(san); }).join(' ')) + '</small></p>' +
       '<div id="imr-replay-board"></div>' +
       '<div class="imr-row">' +
       '<button type="button" class="imr-btn secondary" id="imr-replay-prev">' +
@@ -1554,7 +1650,7 @@
           var pos = result.position || {};
           var best = pos.best_san || pos.best_uci || '-';
           setStatus('imr-replay-status',
-            TF('Melhor lance: {san}.', { san: best }));
+            TF('Melhor lance: {san}.', { san: sanLoc(best) }));
         }).catch(function (error) {
           setStatus('imr-replay-status', error.message, true);
         });
@@ -1562,14 +1658,23 @@
     paint();
   }
 
-  /* ---------------- aba Jogar ---------------- */
+  /* ---------------- Desafios ---------------- */
   function renderJogar(force) {
-    if (!force && tabData.jogar) { paintJogar(tabData.jogar); return; }
+    if (!force && tabData.jogar) {
+      paintJogar(tabData.jogar);
+      return Promise.resolve(true);
+    }
     loading();
-    apiCached('/imersao/jogar', 'jogar').then(function (result) {
-      tabData.jogar = result;
-      if (currentTab === 'jogar') paintJogar(result);
-    }).catch(loadError);
+    return apiCached('/imersao/jogar', 'jogar')
+      .then(function (result) {
+        tabData.jogar = result;
+        if (currentTab !== 'jogar') return false;
+        paintJogar(result);
+        return true;
+      }).catch(function (error) {
+        if (currentTab === 'jogar') loadError(error);
+        return false;
+      });
   }
   function serieStatusLabel(serie) {
     return { pending: L('Convite aguardando aceite'),
@@ -1580,7 +1685,43 @@
   function paintJogar(result) {
     var d = result.dados;
     var html = offlineNote(result.offline);
-    /* 11. Série melhor de 3/5 */
+    /* Torneio contra bots: mesmo destino do cartão em Bots e do
+       banner em Partidas; aqui é a porta dentro de Desafios. */
+    var torneioCache = null;
+    try {
+      torneioCache = JSON.parse(
+        localStorage.getItem('bt_last_tournament') || 'null');
+    } catch (e) { torneioCache = null; }
+    var torneioAtivo = torneioCache &&
+      (torneioCache.status === 'ativo' ||
+       torneioCache.status === 'partida_em_andamento');
+    html += card('Torneio contra bots', 'desafios',
+      'Monte seu campeonato: mata-mata, grupos ou liga contra os bots.',
+      'imr-hero') +
+      (torneioAtivo
+        ? '<p><strong style="color:#f6f0df">' +
+          esc(TF('Torneio em andamento: {nome}',
+                 { nome: torneioCache.name || '' })) + '</strong>' +
+          (torneioCache.next_match
+            ? '<br>' + esc(TF('Próxima partida: você x {nome} ({rating})',
+                { nome: torneioCache.next_match.opponent_name,
+                  rating: torneioCache.next_match.opponent_rating }))
+            : '') + '</p>'
+        : '') +
+      '<div class="imr-row">' +
+      '<button type="button" class="imr-btn" id="imr-torneio-abrir">' +
+      esc(L(torneioAtivo ? 'Continuar' : 'Criar torneio')) +
+      '</button></div>' + statusHtml('imr-torneio-status') + '</section>' +
+      /* Beta 352: torneio online logo depois do de bots. */
+      card('Torneio online', 'desafios',
+        'Campeonato com gente de verdade: crie, convide pelo link, escolha se vale rating e como a chave é montada.',
+        'imr-hero') +
+      '<div class="imr-row">' +
+      '<button type="button" class="imr-btn" id="imr-torneio-online-abrir">' +
+      esc(L('Abrir torneios online')) +
+      '</button></div>' + statusHtml('imr-torneio-online-status') +
+      '</section>';
+    /* Série melhor de 3/5 */
     html += card('Série melhor de 3 ou de 5', 'serie',
       'Revanche com placar: cores alternam, empate não conta ponto e repete com cores invertidas.') +
       '<div class="imr-row">' +
@@ -1599,19 +1740,19 @@
       '<label class="imr-label" for="imr-serie-oponente">' +
       esc(L('Nick do amigo (se for contra amigo)')) + '</label>' +
       '<input class="imr-input" id="imr-serie-oponente" autocomplete="off">' +
-      '<button type="button" class="imr-btn" id="imr-serie-criar">' +
+      '<button type="button" class="imr-btn secondary" id="imr-serie-criar">' +
       esc(L('Criar série')) + '</button>' +
       statusHtml('imr-serie-status') +
       ((d.series || []).length
         ? '<ul class="imr-lista">' + d.series.map(function (s, i) {
             var acoes = '';
             if (s.status === 'pending' && !s.sou_criador) {
-              acoes = '<button type="button" class="imr-btn" data-serie-aceitar="' +
+              acoes = '<button type="button" class="imr-btn secondary" data-serie-aceitar="' +
                 i + '">' + esc(L('Aceitar')) + '</button>' +
                 '<button type="button" class="imr-btn ghost" data-serie-recusar="' +
                 i + '">' + esc(L('Recusar')) + '</button>';
             } else if (s.status === 'active') {
-              acoes = '<button type="button" class="imr-btn" data-serie-jogar="' +
+              acoes = '<button type="button" class="imr-btn secondary" data-serie-jogar="' +
                 i + '">' + esc(L(s.partida_ativa || s.partida_aguardando
                   ? 'Entrar na partida' : 'Próxima partida')) + '</button>' +
                 '<button type="button" class="imr-btn ghost" data-serie-abandonar="' +
@@ -1632,8 +1773,8 @@
           esc(L('Nenhuma série ainda. Crie a primeira acima.')) + '</div>') +
       '</section>';
     /* 19. Correspondência */
-    html += card('Partida sem relógio contra o bot', 'relogio',
-      'Pense com calma e volte quando quiser. Uma ativa por vez, expira em 14 dias sem lance. Amistosa: sem rating, moeda ou selo, e sem dica.') +
+    html += card('Partida sem relógio', 'relogio',
+      'Correspondência contra o bot: pense com calma e volte quando quiser. Uma ativa por vez, expira em 14 dias sem lance. Amistosa: sem rating, moeda ou selo, e sem dica.') +
       '<div id="imr-correspondencia-ativa"></div>' +
       ((d.correspondencia || []).length
         ? ''
@@ -1644,11 +1785,11 @@
           esc(L('Sua cor')) + '"><option value="white">' +
           esc(L('Brancas')) + '</option><option value="black">' +
           esc(L('Pretas')) + '</option></select></div>' +
-          '<button type="button" class="imr-btn" id="imr-corr-criar">' +
+          '<button type="button" class="imr-btn secondary" id="imr-corr-criar">' +
           esc(L('Começar sem relógio')) + '</button>') +
       statusHtml('imr-corr-status') + '</section>';
     /* 18. Dois no mesmo aparelho */
-    html += card('Dois jogadores no mesmo aparelho', 'dois',
+    html += card('Dois jogadores, um aparelho', 'dois',
       'Passe o celular para quem está do lado. Sem conta, sem rede depois de abrir, e não mexe em rating nem moeda.') +
       '<div id="imr-dois-area"></div>' +
       '<div class="imr-row">' +
@@ -1661,20 +1802,22 @@
       esc(L('Tabuleiro')) + '"><option value="virar">' +
       esc(L('Virar a cada lance')) + '</option><option value="fixo">' +
       esc(L('Tabuleiro fixo')) + '</option></select></div>' +
-      '<button type="button" class="imr-btn" id="imr-dois-comecar">' +
+      '<button type="button" class="imr-btn secondary" id="imr-dois-comecar">' +
       esc(L('Começar partida local')) + '</button>' +
       statusHtml('imr-dois-status') + '</section>';
     /* 17. Cartão para WhatsApp */
-    html += card('Cartão de posição para o WhatsApp', 'carta',
-      'Imagem do tabuleiro pronta para mandar no grupo, sem dado privado.') +
-      '<label class="imr-label" for="imr-cartao-fen">FEN</label>' +
+    html += card('Cartão da posição', 'carta',
+      'Imagem do tabuleiro pronta para mandar no grupo do WhatsApp, sem dado privado.',
+      '', 'imr-cartao-card') +
+      '<label class="imr-label" for="imr-cartao-fen">' +
+      esc(L('Código da posição (FEN)')) + '</label>' +
       '<input class="imr-input" id="imr-cartao-fen" autocomplete="off" ' +
       'placeholder="rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2">' +
       '<label class="imr-label" for="imr-cartao-titulo">' +
       esc(L('Texto do cartão')) + '</label>' +
       '<input class="imr-input" id="imr-cartao-titulo" autocomplete="off" ' +
       'placeholder="' + esc(L('Sua vez: acha o mate')) + '">' +
-      '<button type="button" class="imr-btn" id="imr-cartao-gerar">' +
+      '<button type="button" class="imr-btn secondary" id="imr-cartao-gerar">' +
       esc(L('Gerar cartão')) + '</button>' +
       '<div id="imr-cartao-area2"></div>' +
       statusHtml('imr-cartao-status') + '</section>';
@@ -1682,6 +1825,31 @@
     wireJogar(d);
   }
   function wireJogar(d) {
+    var torneioOnlineBtn = document.getElementById(
+      'imr-torneio-online-abrir');
+    if (torneioOnlineBtn) {
+      torneioOnlineBtn.addEventListener('click', function () {
+        if (window.CapybaraTorneio) {
+          close();
+          window.CapybaraTorneio.openOnline();
+        } else {
+          setStatus('imr-torneio-online-status',
+            L('Algo deu errado. Tente de novo.'), true);
+        }
+      });
+    }
+    var torneioBtn = document.getElementById('imr-torneio-abrir');
+    if (torneioBtn) {
+      torneioBtn.addEventListener('click', function () {
+        if (window.CapybaraTorneio) {
+          close();
+          window.CapybaraTorneio.open();
+        } else {
+          setStatus('imr-torneio-status',
+            L('Algo deu errado. Tente de novo.'), true);
+        }
+      });
+    }
     var criar = document.getElementById('imr-serie-criar');
     if (criar) {
       criar.addEventListener('click', function () {
@@ -1903,34 +2071,34 @@
     area.innerHTML = '<canvas class="imr-canvas" width="720" height="860" ' +
       'aria-label="' + esc(L('Cartão da posição')) + '"></canvas>' +
       '<div class="imr-row">' +
-      '<button type="button" class="imr-btn" id="imr-cartao-compartilhar">' +
+      '<button type="button" class="imr-btn secondary" id="imr-cartao-compartilhar">' +
       esc(L('Compartilhar imagem')) + '</button>' +
-      '<button type="button" class="imr-btn secondary" id="imr-cartao-baixar">' +
+      '<button type="button" class="imr-btn ghost" id="imr-cartao-baixar">' +
       esc(L('Baixar imagem')) + '</button></div>';
     var canvas = area.querySelector('canvas');
     var ctx = canvas.getContext('2d');
     var parsed = parseFen(options.fen);
-    ctx.fillStyle = '#0f172a';
+    ctx.fillStyle = '#14231d';
     ctx.fillRect(0, 0, 720, 860);
-    ctx.fillStyle = '#fbbf24';
+    ctx.fillStyle = '#e8ae3e';
     ctx.font = 'bold 40px sans-serif';
     ctx.textAlign = 'center';
     wrapText(ctx, options.titulo || 'Capybara Chess', 360, 62, 640, 46);
     if (options.subtitulo) {
-      ctx.fillStyle = '#94a3b8';
+      ctx.fillStyle = '#9db3a8';
       ctx.font = '28px sans-serif';
       ctx.fillText(options.subtitulo, 360, 112);
     }
     var size = 80, offsetX = 40, offsetY = 140;
     for (var rank = 8; rank >= 1; rank--) {
       for (var f = 0; f < 8; f++) {
-        var light = (f + rank) % 2 === 1;
+        var light = (f + rank) % 2 === 0;  // Beta 352: a1 escura, h1 clara
         ctx.fillStyle = light ? '#ecdcb9' : '#a97c50';
         ctx.fillRect(offsetX + f * size, offsetY + (8 - rank) * size,
           size, size);
       }
     }
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = '#9db3a8';
     ctx.font = '26px sans-serif';
     ctx.fillText('Capybara Chess · ' + window.location.host, 360, 836);
     var pending = Object.keys(parsed.squares).length;
@@ -2004,19 +2172,19 @@
   }
 
   /* ---------------- ganchos para o integrador ----------------
-     - Ligar a central: incluir static/css/immersao.css e
+     - Ligar o Meu xadrez: incluir static/css/immersao.css e
        static/js/immersao.js na página e chamar
        CapybaraImersao.open('hoje'|'meu-jogo'|'treinar'|'jogar').
      - Abrir partida criada aqui sem recarregar: definir
        window.__capybaraOpenGame(gameId, {join}) no script principal
        (join=true: entrar em desafio aguardando; senão montar a
-       partida ativa). Sem o gancho, a central recarrega (retoma a
+       partida ativa). Sem o gancho, o Meu xadrez recarrega (retoma a
        ativa mais recente) ou usa /?join= para desafio.
      - Cartão do bot / perfil do amigo: CapybaraImersao.rivalidade(
        'oficial:2' ou 'amigo:Nick', elemento) preenche o placar.
      - Faixa de abertura na partida/replay:
        CapybaraImersao.abertura([uci...], elemento).
-     - Pós-partida: CapybaraImersao.quiz(gameId) abre a central no
+     - Pós-partida: CapybaraImersao.quiz(gameId) abre o Meu xadrez no
        quiz; CapybaraImersao.cartao({fen, titulo}) abre no cartão. */
   window.CapybaraImersao = {
     open: open,
@@ -2045,25 +2213,49 @@
       });
     },
     quiz: function (gameId) {
-      open('treinar');
-      setTimeout(function () {
+      return open('treinar').then(function () {
+        if (currentTab !== 'treinar') return;
         var area = document.getElementById('imr-quiz-area2');
-        if (area) startQuiz(gameId, area);
-      }, 600);
+        if (area) {
+          startQuiz(gameId, area);
+          afterPaint(function () { scrollToEl(area); });
+        } else {
+          /* Sem recentes: o card mostra o estado vazio; erro de
+             rede mostra o Tentar de novo. Nos dois, rola ate la
+             em vez de desistir em silencio. */
+          afterPaint(function () {
+            scrollToEl(document.getElementById('imr-quiz-card') ||
+                       document.getElementById('imr-retry'));
+          });
+        }
+      });
     },
     cartao: function (options) {
-      open('jogar');
-      setTimeout(function () {
+      return open('jogar').then(function () {
+        if (currentTab !== 'jogar') return;
         var area = document.getElementById('imr-cartao-area2');
-        if (area) renderCartao(area, options || {});
-      }, 600);
+        if (area) {
+          renderCartao(area, options || {});
+          afterPaint(function () { scrollToEl(area); });
+        } else {
+          afterPaint(function () {
+            scrollToEl(document.getElementById('imr-cartao-card') ||
+                       document.getElementById('imr-retry'));
+          });
+        }
+      });
     },
     posicao: function (fen) {
-      open('treinar');
-      setTimeout(function () {
+      return open('treinar').then(function () {
+        if (currentTab !== 'treinar') return;
         var input = document.getElementById('imr-pos-fen');
-        if (input) input.value = fen || '';
-      }, 600);
+        if (input) {
+          input.value = fen || '';
+          afterPaint(function () {
+            scrollToEl(document.getElementById('imr-pos-card') || input);
+          });
+        }
+      });
     }
   };
 })();

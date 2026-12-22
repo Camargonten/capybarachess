@@ -160,27 +160,27 @@ class Ciclo9ArteTest(unittest.TestCase):
     def test_5_cache_c9_coerente_e_precache_sem_estourar(self):
         # ciclo 10: CSS/capas/skins sobem p/ beta344; i18n,
         # molduras do ciclo 9, rei e minerais seguem beta344
-        self.assertIn("capybara-beta.css?v=beta350", HTML)  # ciclo 12
-        self.assertIn("'/static/capybara-beta.css?v=beta350'", SW)
-        self.assertIn("i18n/en.js?v=beta350", HTML)
-        self.assertIn("'/static/i18n/en.js?v=beta350'", SW)
-        self.assertIn("skins/${skin}/wN.svg?v=beta350", SW)
-        self.assertIn("${safePiece}.svg?v=beta350", HTML)
-        self.assertIn("?v=beta350`;  // Ciclo 15: capas refeitas", HTML)
-        self.assertIn("frames/frame_sakura.svg?v=beta350", CSS)
+        self.assertIn("capybara-beta.css?v=beta351", HTML)  # ciclo 12
+        self.assertIn("'/static/capybara-beta.css?v=beta351'", SW)
+        self.assertIn("i18n/en.js?v=beta351", HTML)
+        self.assertIn("'/static/i18n/en.js?v=beta351'", SW)
+        self.assertIn("skins/${skin}/wN.svg?v=beta351", SW)
+        self.assertIn("${safePiece}.svg?v=beta351", HTML)
+        self.assertIn("?v=beta351`;  // Ciclo 15: capas refeitas", HTML)
+        self.assertIn("frames/frame_sakura.svg?v=beta351", CSS)
         for name in MOLDURAS_REFEITAS:
             # ciclo 12: marble refeita de novo sobe p/ beta344
             sufixo = "beta350"  # Beta 350: cache uniforme renumerado
             self.assertIn(f"frames/{name}.svg?v={sufixo}", CSS, name)
             self.assertIn(f"'{name}'", SW, name)
-        self.assertIn("/static/stickers/rei.svg?v=beta350", HTML)
-        self.assertIn("minerals/mineral_${id}.svg?v=beta350", HTML)
-        self.assertIn("minerals/mineral_${id}.svg?v=beta350", SW)
+        self.assertIn("/static/stickers/rei.svg?v=beta351", HTML)
+        self.assertIn("minerals/mineral_${id}.svg?v=beta351", HTML)
+        self.assertIn("minerals/mineral_${id}.svg?v=beta351", SW)
         # nao tocados seguem no sufixo deles (sem bump global)
-        self.assertIn("frames/frame_junina.svg?v=beta350", CSS)
-        self.assertIn("'/static/frames/frame_junina.svg?v=beta350'", SW)
-        self.assertIn("capybara-beta.js?v=beta350", HTML)
-        self.assertIn("empty/empty_${id}.svg?v=beta350", SW)
+        self.assertIn("frames/frame_junina.svg?v=beta351", CSS)
+        self.assertIn("'/static/frames/frame_junina.svg?v=beta351'", SW)
+        self.assertIn("capybara-beta.js?v=beta351", HTML)
+        self.assertIn("empty/empty_${id}.svg?v=beta351", SW)
         # precache: conjunto novo entra (capa+moldura+par da skin),
         # as 13 capas antigas fora NAO entram por conta propria e o
         # teto de runtime 270 na Beta 350 (shell cresceu).

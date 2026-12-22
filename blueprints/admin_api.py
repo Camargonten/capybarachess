@@ -2380,6 +2380,127 @@ def admin_api_bug_status(bug_id: int):
     return jsonify(payload)
 
 
+@admin_api_bp.route('/admin-api/online-tournaments', methods=['GET'])
+@_admin_rate_limit(240)
+def admin_api_online_tournaments():
+    """Torneios online recentes p/ o painel (Beta 352), 200 com ok.
+
+    Acesso: painel assinado, owner/admin/support (readonly fora:
+    nome do torneio e texto livre). Sem hash de convite nem dado
+    privado: so o necessario p/ achar torneio abusivo.
+    """
+    _ctx, err = _require_internal_api(
+        allowed_roles={'owner', 'admin', 'support'})
+    if err:
+        return err
+    status_filter = (request.args.get('status') or 'all').strip().lower()
+    if status_filter not in ('all', 'aguardando', 'ativo', 'encerrado',
+                             'cancelado', 'expirado'):
+        return jsonify({'error': 'Status inválido.'}), 400
+    where = ''
+    params = []
+    if status_filter != 'all':
+        where = " WHERE CAST(t.status AS TEXT) = ?"
+        params.append(status_filter)
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT t.id, t.owner, t.name, t.format, t.size, t.legs, "
+            "t.time_control, t.rated, t.draw_mode, t.status, "
+            "t.champion_username, t.created_at, t.finished_at, "
+            "(SELECT COUNT(*) FROM online_tournament_players p "
+            " WHERE p.tournament_id = t.id) AS player_count "
+            "FROM online_tournaments t" + where +
+            " ORDER BY t.id DESC LIMIT 100", params).fetchall()
+    return jsonify({'ok': True, 'tournaments': [{
+        'id': _safe_int(r['id']), 'owner': _as_text(r['owner']),
+        'name': _as_text(r['name']), 'format': _as_text(r['format']),
+        'size': _safe_int(r['size']), 'legs': _safe_int(r['legs'], 1),
+        'time_control': _as_text(r['time_control']),
+        'rated': bool(_safe_int(r['rated'], 0)),
+        'draw_mode': _as_text(r['draw_mode']),
+        'status': _as_text(r['status']),
+        'champion_username': _as_text(r['champion_username']),
+        'player_count': _safe_int(r['player_count'], 0),
+        'created_at': _as_text(r['created_at']),
+        'finished_at': _as_text(r['finished_at']),
+    } for r in rows]})
+
+
+@admin_api_bp.route(
+    '/admin-api/online-tournaments/<int:tournament_id>/close',
+    methods=['POST'])
+@_admin_rate_limit(60)
+def admin_api_online_tournament_close(tournament_id: int):
+    """Encerra torneio online abusivo, 200 com ok (Beta 352).
+
+    Acesso: painel assinado, owner/admin. Confrontos abertos fecham
+    sem resultado e o convite morre; partida em andamento segue
+    como partida comum (rating dela e o de sempre) e nao avanca
+    mais o torneio. Auditoria + idempotencia como o resto.
+    """
+    if tournament_id > 9223372036854775807:
+        return jsonify({'error': 'Torneio não encontrado.'}), 404
+    ctx, err = _require_internal_api(allowed_roles={'owner', 'admin'})
+    if err:
+        return err
+    data = _json_object()
+    if data is None or _unknown_fields(data, {'reason'}):
+        return jsonify({'error': 'Dados inválidos.'}), 400
+    reason = _strict_str(data.get('reason') or '', 300) or ''
+    idem_key = ctx['idem_key']
+    endpoint = f"{ctx['operator']}:online_tournament_close:{tournament_id}"
+    with get_db() as conn:
+        _begin(conn, f'admin_idem:{endpoint}:{idem_key}',
+               f'online-tournament:{tournament_id}',
+               f"admin_team:{ctx['operator'].casefold()}")
+        cached = _check_idempotency(
+            conn, idem_key, endpoint, _payload_hash(data))
+        if cached:
+            conn.rollback()
+            return cached
+        revoked = _revalidate_ctx(conn, ctx)
+        if revoked:
+            conn.rollback()
+            return revoked
+        existing = conn.execute(
+            'SELECT owner, name, status FROM online_tournaments '
+            'WHERE id = ?', (tournament_id,)).fetchone()
+        if not existing:
+            conn.rollback()
+            return jsonify({'error': 'Torneio não encontrado.'}), 404
+        from core.online_tournament import cancel_tournament
+        closed = cancel_tournament(conn, tournament_id)
+        conn.execute(
+            """
+            INSERT INTO admin_audit_log (
+                operator_name, action, target_user, detail,
+                before_val, after_val, reason, ip_address,
+                idempotency_key
+            ) VALUES (?, 'online_tournament_close', ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                _audit_text(ctx['operator'], 50),
+                _audit_text(_as_text(existing['owner']), 80),
+                _audit_text(
+                    f"torneio online #{tournament_id} "
+                    f"({_as_text(existing['name'])})", 500),
+                _audit_text(_as_text(existing['status']), 300),
+                _audit_text('cancelado' if closed else
+                            _as_text(existing['status']), 300),
+                _audit_text(_redact_secrets(reason), 300),
+                _audit_text(ctx['ip'], 64),
+                _audit_text(idem_key, 120),
+            ),
+        )
+        payload = {'ok': True, 'id': tournament_id, 'closed': closed,
+                   'status': 'cancelado' if closed else
+                   _as_text(existing['status'])}
+        _save_idempotency(conn, idem_key, endpoint, payload, 200,
+                          _payload_hash(data))
+        conn.commit()
+    return jsonify(payload)
+
+
 @admin_api_bp.route('/admin-api/auth/verify', methods=['POST'])
 @_admin_rate_limit(30, identity=False)
 def admin_api_auth_verify():

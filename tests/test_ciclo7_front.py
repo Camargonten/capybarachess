@@ -501,40 +501,40 @@ class Ciclo7AdversarialTest(unittest.TestCase):
 class Ciclo7ArteTest(unittest.TestCase):
     def test_12_fiacao_c7(self):
         for marker in (
-                "/static/avatars/capivara_king.svg?v=beta350",
-                "capivara_king.svg?v=beta350",
-                "?v=beta350`;  // Ciclo 15: capas refeitas",
-                "/static/camargo-bust.svg?v=beta350",
+                "/static/avatars/capivara_king.svg?v=beta351",
+                "capivara_king.svg?v=beta351",
+                "?v=beta351`;  // Ciclo 15: capas refeitas",
+                "/static/camargo-bust.svg?v=beta351",
                 "object-cover object-right",
-                "/static/capybara-beta.js?v=beta350",
-                "/static/capybara-beta.css?v=beta350",  # Ciclo 12: molduras classicas/capas
-                "/static/capybara-studies.js?v=beta350",  # Ciclo 9 front
-                "/static/capybara-kids.js?v=beta350",
-                "/static/capybara-abc.js?v=beta350",
-                "/static/i18n/en.js?v=beta350"):
+                "/static/capybara-beta.js?v=beta351",
+                "/static/capybara-beta.css?v=beta351",  # Ciclo 12: molduras classicas/capas
+                "/static/capybara-studies.js?v=beta351",  # Ciclo 9 front
+                "/static/capybara-kids.js?v=beta351",
+                "/static/capybara-abc.js?v=beta351",
+                "/static/i18n/en.js?v=beta351"):
             self.assertIn(marker, HTML, marker)
         for name in ("capivara_king", "pirate", "sailor", "governor",
                      "emperor", "pedro", "erick", "rafachess", "camargo",
                      "gm_legend", "bot_generic"):
-            self.assertIn(f"/static/avatars/{name}.svg?v=beta350", HTML,
+            self.assertIn(f"/static/avatars/{name}.svg?v=beta351", HTML,
                           name)
         # paleta inline unificada; Kids mantem corpo inteiro
         self.assertNotIn('fill="#748da3"', HTML)
         self.assertNotIn('fill="#7f97ab"', HTML)
         self.assertIn('fill="#5b84ad" stroke="#33506e"', HTML)
         self.assertIn('fill="#6d97bd" stroke="#33506e"', HTML)
-        self.assertIn("camargo-guide.svg?v=beta350", KIDS)
-        self.assertIn("camargo-bust.svg?v=beta350", BETA_JS)
+        self.assertIn("camargo-guide.svg?v=beta351", KIDS)
+        self.assertIn("camargo-bust.svg?v=beta351", BETA_JS)
         self.assertIn(".object-right { object-position: right; }", BETA_CSS)
         # precache SW
-        for marker in ("'/static/camargo-bust.svg?v=beta350'",
-                       "`/static/avatars/${id}.svg?v=beta350`",
+        for marker in ("'/static/camargo-bust.svg?v=beta351'",
+                       "`/static/avatars/${id}.svg?v=beta351`",
                        "'banner_rook','banner_king','banner_grandmaster'",
-                       "`/static/banners/${id}.svg?v=beta350`",  # Ciclo 15: capas refeitas
-                       "'/static/capybara-beta.js?v=beta350'",
-                       "'/static/capybara-kids.js?v=beta350'",
-                       "'/static/i18n/en.js?v=beta350'",
-                       "'/static/camargo-guide.svg?v=beta350'"):
+                       "`/static/banners/${id}.svg?v=beta351`",  # Ciclo 15: capas refeitas
+                       "'/static/capybara-beta.js?v=beta351'",
+                       "'/static/capybara-kids.js?v=beta351'",
+                       "'/static/i18n/en.js?v=beta351'",
+                       "'/static/camargo-guide.svg?v=beta351'"):
             self.assertIn(marker, SW, marker)
         self.assertTrue((ROOT / "static" / "camargo-bust.svg").exists())
 

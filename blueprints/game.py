@@ -47,6 +47,7 @@ from core.analysis import (
 from core.rating import (
     settle_pvp_ratings, settle_bermuda_rating, settle_bermuda_pvp_rating,
     ensure_bermuda_profiles, describe_ratings, get_rating_summary, clamp_bot_rating,  # Beta 105: faixa de rating de bot
+    pair_rating_factor,  # Beta 351: antifarm da previsao de rating
     BOT_RATING_MIN, BOT_RATING_MAX, RATING_PRE_NOT_READ, online_class_mode, online_profile_rating,  # Beta 186 (300#100): faixa valida unica do rating de bot (200..3000); Beta 327: sentinela de leitura previa do poll
 )
 from core.sanitize import safe_float as _safe_float, safe_int as _safe_int, as_text as _as_text, json_dict as _json_dict, text_field as _text_field  # Beta 99: text_field  # Beta 95: helpers únicos (antes copiados em 6 módulos)
@@ -56,6 +57,11 @@ from core.pentacoin import is_reserved_sticker_text, resolve_sticker  # Ciclo 2:
 from core.bot_tournament import (  # Torneio contra bots: avanco idempotente + travas
     advance_tournament_for_game, is_active_tournament_game,
     tournament_for_game,
+)
+from core.online_tournament import (  # Beta 352: torneio online
+    advance_for_game as advance_online_tournament_for_game,
+    is_active_online_tournament_game,
+    tournament_for_game as online_tournament_for_game,
 )
 from core.seals import (  # Beta 349: selo numa fonte so (core/seals.py)
     SEAL_FINISHED_STATUSES, SEAL_REAL_GAME_MIN_PLIES,
@@ -4596,7 +4602,8 @@ def request_rematch(game_id):
             return jsonify({"error": "Você não participou desta partida."}), 403
         # Torneio contra bots: sem revanche dentro do torneio (a
         # mensagem certa mesmo sem Google vinculado).
-        if is_active_tournament_game(conn, game_id):
+        if is_active_tournament_game(conn, game_id) or \
+                is_active_online_tournament_game(conn, game_id):
             return jsonify({"error": "Não há revanche dentro do torneio. Volte ao torneio para a próxima partida."}), 409
         if not google_account_is_linked(conn, username):
             return jsonify({"error": "Para jogar online, conecte uma conta Google ao seu perfil.", "error_code": "google_required"}), 403
@@ -4809,6 +4816,27 @@ def attach_rating_summary(response):
                         'stage': tournament_info['stage'],
                     }
                 changed = True
+            else:
+                # Beta 352: torneio online avanca no mesmo funil; o
+                # payload marca online p/ a tela voltar a central
+                # certa e esconder revanche/voltar lance.
+                online_info = online_tournament_for_game(conn, game_id)
+                if online_info:
+                    if finished:
+                        begin_scoped_transaction(
+                            conn,
+                            f"online-tournament:{online_info['tournament_id']}")
+                        payload['tournament'] = \
+                            advance_online_tournament_for_game(
+                                conn, game_id)
+                    else:
+                        payload['tournament'] = {
+                            'tournament_id': online_info['tournament_id'],
+                            'status': online_info['tournament_status'],
+                            'stage': online_info['stage'],
+                            'online': True,
+                        }
+                    changed = True
             if finished and username:
                 row = conn.execute("SELECT classic_mode FROM games WHERE CAST(id AS TEXT) = ?", (game_id,)).fetchone()
                 prefer = 'bermuda' if row and _as_text(row['classic_mode']) else 'online'  # Beta 100
@@ -5147,6 +5175,10 @@ def game_state(game_id):
         classic_bot_number = _safe_int(row['classic_bot_number'], 0)
         bot_seal = seal_for_game_fields(row['bot_seal'], row['classic_bot_number'], row['classic_mode'])  # Beta 349: Bermuda antigo sem bot_seal deriva o selo
         rated = _safe_int(row['rated'], 0)  # Beta 89: texto '0' não conta como ranqueada
+        # Beta 351: assistida/restaurada nao liquida Bermuda (previsao fora).
+        _rating_blocked = bool(_safe_int(row['assisted'], 0) or _safe_int(row['restored'], 0)
+                               or _as_text(row['assisted']).strip().lower() in ('true', 'yes', 'sim')
+                               or _as_text(row['restored']).strip().lower() in ('true', 'yes', 'sim'))
         draw_offered_by = _as_text(row['draw_offered_by']) or None  # Beta 93
         takeback_requested_by = _as_text(row['takeback_requested_by']) or None  # Beta 168 (300#51): coluna garantida
         missions_completed = []
@@ -5200,6 +5232,7 @@ def game_state(game_id):
         # de rating a cada 800 ms. So vale ate a 1a chamada e so com
         # exatamente 0/1 linha por conta (gemeo volta ao legado);
         # as chamadas pos-liquidacao seguem releendo frescas.
+        _pair_factor = None  # Beta 351: antifarm pronto do cabecalho
         _pre_user = RATING_PRE_NOT_READ
         _pre_opp_user = RATING_PRE_NOT_READ
         _pre_profile = RATING_PRE_NOT_READ
@@ -5233,14 +5266,39 @@ def game_state(game_id):
             _state_online_mode = (
                 online_class_mode(time_initial, time_increment)
                 if game_type == 'pvp' and not classic_mode else '')
+            # Beta 351: contagem antifarm do par (previsao de rating)
+            # como subquery escalar nesta mesma leitura — o poll
+            # ranqueado nao ganha SQL novo. Mesma regra de
+            # _pair_settlements_last_day (24h, partida atual fora).
+            _pair_sql = (
+                "(SELECT COUNT(*) FROM (SELECT CAST(r.game_id AS TEXT) AS gid "
+                "FROM game_rating_results r "
+                "JOIN games g ON CAST(g.id AS TEXT) = CAST(r.game_id AS TEXT) "
+                "WHERE CAST(r.kind AS TEXT) = 'online' "
+                "AND CAST(r.username AS TEXT) IN (?, ?) "
+                "AND CAST(r.game_id AS TEXT) <> ? "
+                "AND ((CAST(g.white_user AS TEXT) = ? AND CAST(g.black_user AS TEXT) = ?) "
+                "OR (CAST(g.white_user AS TEXT) = ? AND CAST(g.black_user AS TEXT) = ?)) "
+                "AND (datetime(CAST(r.created_at AS TEXT)) IS NULL "
+                "OR datetime(CAST(r.created_at AS TEXT)) > datetime('now', '+5 minutes') "
+                "OR datetime(CAST(r.created_at AS TEXT)) >= datetime('now', '-1 day')) "
+                "GROUP BY CAST(r.game_id AS TEXT)) AS pair_games) AS pair_settlements, "
+                if rated and _state_online_mode else "0 AS pair_settlements, ")
+            _pair_params = ((white_user, black_user, game_id,
+                             white_user, black_user, black_user, white_user)
+                            if rated and _state_online_mode else ())
             _id_rows = conn.execute(
                 "SELECT id, username, display_name, active_banner, active_frame, active_piece_skin, country_code, avatar_hash, rating, calib2_games, "
+                + _pair_sql +
                 "(SELECT op.rating FROM online_profiles op WHERE CAST(op.username AS TEXT) = CAST(users.username AS TEXT) AND CAST(op.mode AS TEXT) = ? LIMIT 1) AS online_rating, "
                 "(SELECT op.calib2_games FROM online_profiles op WHERE CAST(op.username AS TEXT) = CAST(users.username AS TEXT) AND CAST(op.mode AS TEXT) = ? LIMIT 1) AS online_calib2_games, "
                 "CAST(EXISTS (SELECT 1 FROM online_profiles op WHERE CAST(op.username AS TEXT) = CAST(users.username AS TEXT) AND CAST(op.mode AS TEXT) = ?) AS INTEGER) AS online_profile_present "
                 "FROM users WHERE CAST(username AS TEXT) IN (?, ?)",
-                (_state_online_mode, _state_online_mode,
+                _pair_params + (_state_online_mode, _state_online_mode,
                  _state_online_mode, white_user, black_user)).fetchall()
+            if _id_rows and rated and _state_online_mode:
+                _pair_factor = pair_rating_factor(
+                    _id_rows[0]['pair_settlements'])
             _by_user = {_as_text(r['username']): r for r in _id_rows}
             # Beta 327: reuso so com 0/1 linha por conta — com gemeo
             # (2+ linhas do mesmo username) o mapa fica com a ultima e
@@ -5370,6 +5428,9 @@ def game_state(game_id):
             pre_user=_pre_user, pre_opp_user=_pre_opp_user,
             pre_profile=_pre_profile, pre_opp_profile=_pre_opp_profile,
             online_mode=online_class_mode(time_initial, time_increment) if game_type == 'pvp' and not classic_mode else '',
+            rated=bool(rated), game_id=game_id,
+            classic_bot_number=classic_bot_number,
+            rating_blocked=_rating_blocked, pair_factor=_pair_factor,
         )
         if status == 'active':  # Beta 118/121: futuro/lixo nao congela
             _repaired = _repair_future_last_move(conn, gid, raw_last_move_time)
@@ -5383,7 +5444,10 @@ def game_state(game_id):
             display_ratings = describe_ratings(
                 conn, game_type, classic_mode, bot_number, bot_rating,
                 white_user, black_user, current_user,
-                online_mode=online_class_mode(time_initial, time_increment) if game_type == 'pvp' and not classic_mode else '')
+                online_mode=online_class_mode(time_initial, time_increment) if game_type == 'pvp' and not classic_mode else '',
+            rated=bool(rated), game_id=game_id,
+            classic_bot_number=classic_bot_number,
+            rating_blocked=_rating_blocked, pair_factor=_pair_factor)
         if auto_abort_idle_game(conn, game_id, history, turn, raw_last_move_time, status, fen, clock_row=row):  # Beta 315: linha ja lida no topo do poll
             status = 'aborted'
             winner = 'aborted'
@@ -5874,7 +5938,10 @@ def game_state(game_id):
         if initial_status == 'active' and status != 'active':
             display_ratings = describe_ratings(
                 conn, game_type, classic_mode, bot_number, bot_rating, white_user, black_user, current_user,
-                online_mode=online_class_mode(time_initial, time_increment) if game_type == 'pvp' and not classic_mode else '')
+                online_mode=online_class_mode(time_initial, time_increment) if game_type == 'pvp' and not classic_mode else '',
+            rated=bool(rated), game_id=game_id,
+            classic_bot_number=classic_bot_number,
+            rating_blocked=_rating_blocked, pair_factor=_pair_factor)
             draw_offered_by = None  # Beta 103 (300#8)
             takeback_requested_by = None  # Beta 103 (300#8)
     player_color = 'white' if current_user and white_user == current_user else ('black' if current_user and black_user == current_user else 'spectator')
@@ -7844,9 +7911,11 @@ def game_takeback(game_id):
         if expired_response:
             return expired_response
 
-        # Torneio contra bots: voltar lance desligado (ajuda nao pode
-        # decidir classificacao nem premio, nem queimar selo/rating).
-        if is_active_tournament_game(conn, game_id):
+        # Torneio (bots ou online): voltar lance desligado (ajuda nao
+        # pode decidir classificacao nem premio, nem queimar
+        # selo/rating).
+        if is_active_tournament_game(conn, game_id) or \
+                is_active_online_tournament_game(conn, game_id):
             return jsonify({"error": "Voltar lance não é permitido em partida de torneio."}), 403
 
         # --- Contra bot: desfaz na hora (2 lances: o do bot e o seu) ---

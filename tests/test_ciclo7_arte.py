@@ -185,7 +185,7 @@ class Ciclo7ArteTest(unittest.TestCase):
         self.assertEqual(frames, frame_ids)
         self.assertEqual(frames, stems("frames"))
         css_frames = set(re.findall(r"frames/(frame_[a-z0-9_]+)\.svg"
-                                    r"\?v=beta350", CSS))
+                                    r"\?v=beta351", CSS))
         # ciclo 8: junina em beta344; ciclo 9: sakura + 4 refeitas
         # em beta344 (marble subiu p/ c12 no ciclo 12).
         frames_c9 = {"frame_sakura", "frame_steel",
@@ -208,15 +208,15 @@ class Ciclo7ArteTest(unittest.TestCase):
             - frames_c11
             - {"frame_jardim", "frame_biblioteca", "frame_farol", "frame_varzea", "frame_cerrado", "frame_serra", "frame_sertao", "frame_capoeira", "frame_maria_fumaca", "frame_lencois", "frame_frevo", "frame_boi_bumba", "frame_egito", "frame_estrelada", "frame_amazonia"}, frames_c12)  # rodada 350
         self.assertEqual(css_frames, frames)  # mescla: uniforme beta344
-        self.assertIn("frames/frame_junina.svg?v=beta350", CSS)
+        self.assertIn("frames/frame_junina.svg?v=beta351", CSS)
         for name in frames_c9:
-            self.assertIn(f"frames/{name}.svg?v=beta350", CSS, name)
+            self.assertIn(f"frames/{name}.svg?v=beta351", CSS, name)
         for name in frames_c10:
-            self.assertIn(f"frames/{name}.svg?v=beta350", CSS, name)
+            self.assertIn(f"frames/{name}.svg?v=beta351", CSS, name)
         for name in frames_c11:
-            self.assertIn(f"frames/{name}.svg?v=beta350", CSS, name)
+            self.assertIn(f"frames/{name}.svg?v=beta351", CSS, name)
         for name in frames_c12:
-            self.assertIn(f"frames/{name}.svg?v=beta350", CSS, name)
+            self.assertIn(f"frames/{name}.svg?v=beta351", CSS, name)
         # skins: catalogo = PIECE_SKIN_FOLDERS = pastas, 12 pecas cada
         skin_seg = segment(HTML, "const PIECE_SKIN_FOLDERS = new Set([",
                            "]);")
@@ -233,17 +233,17 @@ class Ciclo7ArteTest(unittest.TestCase):
         self.assertEqual(stems("pieces"), PIECES)
         # adesivos: template = STICKER_IDS do back = arquivos
         tpl_stickers = set(re.findall(
-            r"/static/stickers/([a-z0-9_]+)\.svg\?v=beta350", HTML))
+            r"/static/stickers/([a-z0-9_]+)\.svg\?v=beta351", HTML))
         # ciclo 9: adesivo rei refeito sobe p/ beta344 sozinho
         tpl_stickers |= set(re.findall(
-            r"/static/stickers/([a-z0-9_]+)\.svg\?v=beta350", HTML))
+            r"/static/stickers/([a-z0-9_]+)\.svg\?v=beta351", HTML))
         back_seg = segment(PENTACOIN_PY, "STICKER_IDS = frozenset({", "})")
         back_stickers = set(re.findall(r"'([a-z0-9_]+)'", back_seg))
         self.assertEqual(tpl_stickers, back_stickers)
         self.assertEqual(tpl_stickers, stems("stickers"))
         # vazios e minerais: ids citados no template = arquivos
         tpl_empty = {"empty_" + i for i in re.findall(
-            r"/static/empty/empty_([a-z0-9_]+)\.svg\?v=beta350", HTML)}
+            r"/static/empty/empty_([a-z0-9_]+)\.svg\?v=beta351", HTML)}
         self.assertEqual(tpl_empty, stems("empty"))
         mineral_seg = segment(HTML, "const known = ['livro'", "];")
         mineral_ids = {"mineral_" + i for i in
@@ -335,12 +335,12 @@ class Ciclo7ArteTest(unittest.TestCase):
         self.assertEqual(set(re.findall(r"'(banner_[a-z0-9_]+)'", shell)),
                          PRECACHE_BANNERS)
         self.assertIn(".map(id => `/static/banners/${id}.svg"
-                      "?v=beta350`)", shell)  # ciclo 15: capas refeitas
+                      "?v=beta351`)", shell)  # ciclo 15: capas refeitas
         avatar_seg = segment(shell, "...['capivara_king'", ".map(id =>")
         self.assertEqual(set(re.findall(r"'([a-z0-9_]+)'", avatar_seg)),
                          PRECACHE_AVATARS_C7)
-        self.assertIn("`/static/avatars/${id}.svg?v=beta350`", shell)
-        self.assertIn("'/static/camargo-bust.svg?v=beta350'", shell)
+        self.assertIn("`/static/avatars/${id}.svg?v=beta351`", shell)
+        self.assertIn("'/static/camargo-bust.svg?v=beta351'", shell)
         frames_c9 = {"frame_sakura", "frame_steel",
                      "frame_bronze", "frame_cafe", "frame_rio"}
         frames_c10 = {"frame_penta_prism", "frame_penta_void",
@@ -356,53 +356,53 @@ class Ciclo7ArteTest(unittest.TestCase):
             stems("frames") - {"frame_junina"} - frames_c9
             - frames_c10 - frames_c11
             - {"frame_jardim", "frame_biblioteca", "frame_farol", "frame_varzea", "frame_cerrado", "frame_serra", "frame_sertao", "frame_capoeira", "frame_maria_fumaca", "frame_lencois", "frame_frevo", "frame_boi_bumba", "frame_egito", "frame_estrelada", "frame_amazonia"})  # rodada 350: lista propria
-        self.assertIn("`/static/frames/${id}.svg?v=beta350`", shell)
+        self.assertIn("`/static/frames/${id}.svg?v=beta351`", shell)
         self.assertNotIn("`/static/frames/${id}.svg?v=beta339c6`",
                          shell)
-        self.assertIn("'/static/frames/frame_junina.svg?v=beta350'",
+        self.assertIn("'/static/frames/frame_junina.svg?v=beta351'",
                       shell)
         frame_c9_seg = segment(shell, "...['frame_bronze'",
                                ".map(id =>")
         self.assertEqual(set(re.findall(r"'(frame_[a-z0-9_]+)'",
                                         frame_c9_seg)), frames_c9)
-        self.assertIn("`/static/frames/${id}.svg?v=beta350`", shell)
+        self.assertIn("`/static/frames/${id}.svg?v=beta351`", shell)
         frame_c10_seg = segment(shell, "...['frame_penta_aurora'",
                                 ".map(id =>")
         self.assertEqual(set(re.findall(r"'(frame_[a-z0-9_]+)'",
                                         frame_c10_seg)), frames_c10)
-        self.assertIn("`/static/frames/${id}.svg?v=beta350`",
+        self.assertIn("`/static/frames/${id}.svg?v=beta351`",
                       shell)
         frame_c11_seg = segment(shell, "...['frame_penta_nebula'",
                                 ".map(id =>")
         self.assertEqual(set(re.findall(r"'(frame_[a-z0-9_]+)'",
                                         frame_c11_seg)), frames_c11)
-        self.assertIn("`/static/frames/${id}.svg?v=beta350`",
+        self.assertIn("`/static/frames/${id}.svg?v=beta351`",
                       shell)
         sticker_seg = segment(shell, "...['capivara','camargo'",
                               ".map(id =>")
         self.assertEqual(set(re.findall(r"'([a-z0-9_]+)'", sticker_seg)),
                          stems("stickers") - {"rei"})
-        self.assertIn("`/static/stickers/${id}.svg?v=beta350`", shell)
+        self.assertIn("`/static/stickers/${id}.svg?v=beta351`", shell)
         # ciclo 9: rei refeito em lista propria beta344
         self.assertIn("...['rei'].map(id => "
-                      "`/static/stickers/${id}.svg?v=beta350`)", shell)
+                      "`/static/stickers/${id}.svg?v=beta351`)", shell)
         mineral_seg = segment(shell, "...['super_brilhante'", ".map(id =>")
         self.assertEqual({"mineral_" + i for i in
                           re.findall(r"'([a-z0-9_]+)'", mineral_seg)},
                          stems("minerals"))
-        self.assertIn("`/static/minerals/mineral_${id}.svg?v=beta350`",
+        self.assertIn("`/static/minerals/mineral_${id}.svg?v=beta351`",
                       shell)  # ciclo 9: mineral capivara, URL unica
         empty_seg = segment(shell, "...['procurando'", ".map(id =>")
         self.assertEqual({"empty_" + i for i in
                           re.findall(r"'([a-z0-9_]+)'", empty_seg)},
                          stems("empty"))
-        self.assertIn("`/static/empty/empty_${id}.svg?v=beta350`", shell)
+        self.assertIn("`/static/empty/empty_${id}.svg?v=beta351`", shell)
         skin_seg = segment(shell, "...['emerald'", ".flatMap")
         skin_ids = set(re.findall(r"'([a-z0-9_]+)'", skin_seg))
         self.assertEqual(skin_ids,
                          {p.name for p in (STATIC / "skins").iterdir()})
-        self.assertIn("`/static/skins/${skin}/wN.svg?v=beta350`", shell)
-        self.assertIn("`/static/skins/${skin}/bQ.svg?v=beta350`", shell)
+        self.assertIn("`/static/skins/${skin}/wN.svg?v=beta351`", shell)
+        self.assertIn("`/static/skins/${skin}/bQ.svg?v=beta351`", shell)
 
 
 if __name__ == "__main__":

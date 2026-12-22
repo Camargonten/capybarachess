@@ -208,3 +208,22 @@
 .kids-pick:focus-visible, .kids-card:focus-visible {
   outline: 3px solid #be185d; outline-offset: -3px;
 }
+
+/* Beta 352: adaptacao celular x PC de botoes/imagens do Estudos.
+   SVG escala sem borrar; alvos >=44px no toque; no PC o tabuleiro
+   cresce um pouco e os cards nao esticam a tela inteira. */
+.abc-chapter-icon img, .abc-chapter-icon svg,
+.kids-phase img, .kids-pick img { object-fit: contain; }
+@media (max-width: 420px) {
+  .kids-phase { width: calc(50% - .4rem); min-height: 118px; }
+  .kids-guide-svg { width: 68px; height: 62px; }
+  .kids-big-btn { padding: .65rem 1rem; font-size: 1rem; }
+  .abc-btn { padding: .6rem 1rem; }
+  .abc-chapter { padding: .55rem .65rem; gap: .6rem; }
+  .abc-rank { font-size: .62rem; }
+}
+@media (min-width: 1024px) {
+  .abc-board-holder, .kids-board, .kids-memory-grid { width: min(100%, 560px); }
+  .abc-list { max-width: 760px; }
+  .abc-chapter:hover, .abc-entry-card:hover, .kids-entry-card:hover { transform: translateY(-1px); }
+}

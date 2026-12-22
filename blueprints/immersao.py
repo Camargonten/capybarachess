@@ -1,4 +1,4 @@
-"""Central de imersão (Beta 350): as 19 funções do desenho.
+"""Meu xadrez (Beta 350 central, renomeada na 351): as funções do desenho.
 
 Tudo aqui é leitura de dado real do jogador ou treino amistoso.
 Nenhuma rota cria moeda, rating, missão ou selo: partida de treino
@@ -24,7 +24,7 @@ from core.constants import (
     OFFICIAL_BOT_RATINGS, TIME_CONTROLS, is_preset_time_control,
     parse_time_control,
 )
-from core.daily_missions import server_today
+from core.daily_missions import add_daily_progress, server_today
 from core.db import begin_scoped_transaction, get_db, insert_game, release_request_db
 from core.engine import EngineBusyError, categorize_time_control, get_bot_move_fide
 from core.immersao import (
@@ -719,12 +719,15 @@ def immersao_diario_resolver():
         and not isinstance(attempts, bool) else 1
     attempts = max(1, min(99, attempts))
     with get_db() as conn:
-        conn.execute(
+        inserted = conn.execute(
             "INSERT OR IGNORE INTO immersao_diario "
             "(username, day, puzzle_id, attempts, solved_at) "
             "VALUES (?, ?, ?, ?, ?)",
             (username, today.isoformat(), puzzle['id'], attempts,
              _now_iso()))
+        if inserted.rowcount == 1:
+            # Beta 352: missao do dia do problema do dia (1x/dia).
+            add_daily_progress(conn, username, {'daily_puzzle': 1})
         payload = _daily_payload(conn, username)
     return jsonify({'success': True, 'diario': payload})
 
@@ -748,6 +751,10 @@ def immersao_corrida_recorde():
             "ON CONFLICT(username, chave) DO UPDATE SET "
             "valor = excluded.valor, atualizado_em = excluded.atualizado_em",
             (username, best, _now_iso()))
+        if solved >= 3:
+            # Beta 352: missao do dia da corrida (so corrida de
+            # verdade, 3+ problemas, sem farm de abrir e fechar).
+            add_daily_progress(conn, username, {'race_runs': 1})
     return jsonify({'success': True, 'recorde': best,
                     'novo_recorde': solved > current})
 

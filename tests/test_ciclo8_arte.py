@@ -118,16 +118,16 @@ class Ciclo8ArteTest(unittest.TestCase):
         # ciclo 10: CSS/skins/capas sobem p/ beta344
         # (template=SW); moldura junina e avatares do ciclo 8
         # seguem beta344.
-        self.assertIn("capybara-beta.css?v=beta350", HTML)  # ciclo 12
-        self.assertIn("'/static/capybara-beta.css?v=beta350'", SW)
-        self.assertIn("skins/${skin}/wN.svg?v=beta350", SW)
-        self.assertIn("${safePiece}.svg?v=beta350", HTML)
-        self.assertIn("?v=beta350`;  // Ciclo 15: capas refeitas", HTML)
-        self.assertIn("frames/frame_junina.svg?v=beta350", CSS)
-        self.assertIn("'/static/frames/frame_junina.svg?v=beta350'", SW)
-        self.assertIn("${BONUS_BOT_AVATARS[num]}.svg?v=beta350", HTML)
+        self.assertIn("capybara-beta.css?v=beta351", HTML)  # ciclo 12
+        self.assertIn("'/static/capybara-beta.css?v=beta351'", SW)
+        self.assertIn("skins/${skin}/wN.svg?v=beta351", SW)
+        self.assertIn("${safePiece}.svg?v=beta351", HTML)
+        self.assertIn("?v=beta351`;  // Ciclo 15: capas refeitas", HTML)
+        self.assertIn("frames/frame_junina.svg?v=beta351", CSS)
+        self.assertIn("'/static/frames/frame_junina.svg?v=beta351'", SW)
+        self.assertIn("${BONUS_BOT_AVATARS[num]}.svg?v=beta351", HTML)
         for name in ("dill", "anonimus", "fish", "mendes"):
-            self.assertIn(f"/static/avatars/{name}.svg?v=beta350", HTML)
+            self.assertIn(f"/static/avatars/{name}.svg?v=beta351", HTML)
         # precache: conjunto novo entra (capa+moldura+par da skin),
         # as 13 capas antigas fora NAO entram por conta propria e o
         # teto de runtime segue 220.

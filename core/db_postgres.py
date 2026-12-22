@@ -62,6 +62,7 @@ SERIAL_TABLES = {
     # sem traduzir o DDL antes (teste, script, worker futuro) gravava
     # presente/banimento/bug SEM RETURNING id e devolvia id nulo.
     'bug_reports', 'admin_audit_log', 'admin_users',
+    'online_tournaments', 'online_tournament_fixtures',  # Beta 352
     'player_bans', 'player_gifts', 'security_events', 'message_reports',
 }
 

@@ -600,6 +600,28 @@ MISSION_DEFINITIONS = [
     MissionDefinition(99, 'Contra o tempo: resolva 10 problemas em até 15s', 10, 50, 'Média', 'study_fast'),
     MissionDefinition(100, 'Contra o tempo: resolva 25 problemas em até 15s', 25, 90, 'Difícil', 'study_fast'),
     MissionDefinition(101, 'Contra o tempo: resolva 50 problemas em até 15s', 50, 160, 'Difícil', 'study_fast'),
+    # --- Beta 352: torneios e Meu xadrez (progresso das tabelas
+    # reais em core/feature_missions.py; quem já fez, já conta) ---
+    MissionDefinition(102, 'Torneio contra bots: termine um campeonato', 1, 20, 'Fácil', 'bot_tournament_finished'),
+    MissionDefinition(103, 'Torneio contra bots: termine 3 campeonatos', 3, 45, 'Média', 'bot_tournament_finished'),
+    MissionDefinition(104, 'Torneio contra bots: termine 10 campeonatos', 10, 110, 'Difícil', 'bot_tournament_finished'),
+    MissionDefinition(105, 'Torneio contra bots: seja campeão', 1, 60, 'Média', 'bot_tournament_title'),
+    MissionDefinition(106, 'Torneio contra bots: seja campeão 3 vezes', 3, 150, 'Difícil', 'bot_tournament_title'),
+    MissionDefinition(107, 'Torneio contra bots: termine um ida e volta', 1, 35, 'Média', 'bot_tournament_legs_finished'),
+    MissionDefinition(108, 'Torneio online: termine um campeonato', 1, 30, 'Média', 'online_tournament_finished'),
+    MissionDefinition(109, 'Torneio online: termine 3 campeonatos', 3, 70, 'Média', 'online_tournament_finished'),
+    MissionDefinition(110, 'Torneio online: crie e comece um campeonato', 1, 25, 'Fácil', 'online_tournament_hosted'),
+    MissionDefinition(111, 'Torneio online: termine um valendo rating', 1, 40, 'Média', 'online_tournament_rated_finished'),
+    MissionDefinition(112, 'Torneio online: termine um ida e volta', 1, 45, 'Média', 'online_tournament_legs_finished'),
+    MissionDefinition(113, 'Torneio online: seja campeão', 1, 120, 'Difícil', 'online_tournament_title'),
+    MissionDefinition(114, 'Meu xadrez: resolva o problema do dia', 1, 15, 'Fácil', 'daily_puzzle_solved'),
+    MissionDefinition(115, 'Meu xadrez: resolva o problema do dia 7 vezes', 7, 50, 'Média', 'daily_puzzle_solved'),
+    MissionDefinition(116, 'Meu xadrez: resolva o problema do dia 30 vezes', 30, 150, 'Difícil', 'daily_puzzle_solved'),
+    MissionDefinition(117, 'Meu xadrez: faça 5 na corrida de problemas', 5, 25, 'Fácil', 'race_record'),
+    MissionDefinition(118, 'Meu xadrez: faça 10 na corrida de problemas', 10, 60, 'Média', 'race_record'),
+    MissionDefinition(119, 'Meu xadrez: cumpra um cenário de final', 1, 20, 'Fácil', 'finals_done'),
+    MissionDefinition(120, 'Meu xadrez: cumpra 4 cenários de finais', 4, 60, 'Média', 'finals_done'),
+    MissionDefinition(121, 'Meu xadrez: vença uma série melhor de 3 ou 5', 1, 35, 'Média', 'series_won'),
     # MISSOES_EXTRA_FIM
 ]
 

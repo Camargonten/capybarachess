@@ -1,4 +1,4 @@
-"""Rotas do torneio contra bots (modo competição).
+"""Rotas dos torneios: contra bots e online entre pessoas.
 
 Todas exigem conta logada (o hook global barra convidado: endpoint
 não está em PUBLIC_ENDPOINTS) e só enxergam torneio do próprio dono.
@@ -19,11 +19,20 @@ from core.bot_tournament import (
     reconcile_tournament, tournament_payload,
 )
 from core.constants import CLASSIC_MODES, is_preset_time_control, parse_time_control
-from core.db import begin_scoped_transaction, get_db, IntegrityError
+from core.db import (
+    begin_scoped_transaction, block_between, get_db, insert_game,
+    IntegrityError, lock_user_games_pair, resolve_user_ban_status,
+)
 from core.engine import categorize_time_control
-from core.rating import clamp_bot_rating
+from core.rating import (
+    clamp_bot_rating, online_class_mode, online_profile_rating,
+    pair_factor_for, preview_deltas,
+)
+from core import online_tournament as ot
 from core.sanitize import as_text as _as_text, json_dict as _json_dict, safe_int as _safe_int
-from core.security import parse_bounded_integer, rate_limit
+from core.security import (
+    google_account_is_linked, parse_bounded_integer, rate_limit,
+)
 from blueprints.game import create_bot_game_record, game_resign
 from blueprints.user import classic_bot_rating, ensure_classic_profile
 
@@ -229,6 +238,10 @@ def tournament_create():
             size not in TOURNAMENT_FORMATS.get(fmt, ()):
         return jsonify({
             "error": "Formato ou tamanho de torneio inválido."}), 400
+    legs = data.get('legs', 1)
+    if isinstance(legs, bool) or legs not in (1, 2):
+        return jsonify({
+            "error": "Escolha jogo único ou ida e volta."}), 400
     time_control = data.get('time_control', '180,2')
     category = _category_for(time_control)
     if not category:
@@ -281,7 +294,7 @@ def tournament_create():
         try:
             tournament_id = create_tournament(
                 conn, username, name, fmt, size, time_control, category,
-                player_name, player_rating, bots)
+                player_name, player_rating, bots, legs=legs)
         except IntegrityError:
             return jsonify({
                 "error": "Você já tem um torneio em andamento."}), 409
@@ -560,3 +573,684 @@ def tournament_history():
             'finished_at': row['finished_at'],
         } for row in rows],
     })
+
+
+# ---------------------------------------------------------------------------
+# Torneio online entre pessoas (Beta 352)
+# ---------------------------------------------------------------------------
+
+ONLINE_CREATE_RATE_LIMIT = 10
+ONLINE_JOIN_RATE_LIMIT = 20
+ONLINE_ACTION_RATE_LIMIT = 30
+ONLINE_READ_RATE_LIMIT = 90
+ONLINE_MAX_WAITING_OWNER = 2
+ONLINE_MAX_PARTICIPATING = 4
+
+
+def _online_actor(conn, username):
+    """(erro_json, status) ou None: conta, Google e sem banimento,
+    as mesmas regras do online de sempre."""
+    if not username:
+        return jsonify({
+            "error": "Entre na sua conta para o torneio online.",
+            "error_code": "login_required"}), 401
+    user = conn.execute(
+        "SELECT username, is_banned, ban_reason, ban_expires_at "
+        "FROM users WHERE CAST(username AS TEXT) = ?",
+        (username,)).fetchone()
+    if not user:
+        return jsonify({
+            "error": "Entre na sua conta para o torneio online.",
+            "error_code": "login_required"}), 401
+    if resolve_user_ban_status(conn, user)[0]:
+        return jsonify({
+            "error": "Sua conta não pode jogar online agora."}), 403
+    if not google_account_is_linked(conn, username):
+        return jsonify({
+            "error": "Para jogar online, conecte uma conta Google "
+                     "ao seu perfil.",
+            "error_code": "google_required"}), 403
+    return None
+
+
+def _online_rating(conn, username, category):
+    user = conn.execute(
+        "SELECT rating, calib2_games FROM users "
+        "WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+    mirror = _safe_int(user['rating'], 400) if user else 400
+    mirror_calib = _safe_int(user['calib2_games'], 0) if user else 0
+    rating, calib = online_profile_rating(
+        conn, username, category, mirror or 400, mirror_calib)
+    return max(100, min(3000, rating or 400)), calib
+
+
+def _online_payload(conn, tournament, viewer):
+    payload = ot.tournament_payload(conn, tournament, viewer)
+    # Previsão de rating do próximo confronto (regra real, com
+    # antifarm do par). Casual não mostra variação que não existe.
+    payload['rating_preview'] = None
+    if payload['rated'] and payload['next_match'] and \
+            payload['status'] == 'ativo':
+        opponent = payload['next_match']['opponent_user']
+        my_rating, my_calib = _online_rating(
+            conn, viewer, tournament['category'])
+        opp_rating, _calib = _online_rating(
+            conn, opponent, tournament['category'])
+        payload['rating_preview'] = preview_deltas(
+            my_rating, my_calib, opp_rating,
+            pair_factor_for(conn, viewer, opponent))
+        payload['my_rating'] = my_rating
+        payload['opponent_rating'] = opp_rating
+    return payload
+
+
+def _participating_count(conn, username):
+    row = conn.execute(
+        "SELECT COUNT(*) AS n FROM online_tournament_players p "
+        "JOIN online_tournaments t ON t.id = p.tournament_id "
+        "WHERE CAST(p.username AS TEXT) = ? "
+        "AND CAST(t.status AS TEXT) IN ('aguardando', 'ativo') "
+        "AND CAST(p.status AS TEXT) = 'ativo'",
+        (username,)).fetchone()
+    return _safe_int(row['n'], 0) if row else 0
+
+
+@tournament_bp.route('/tournaments/online', methods=['POST'])
+@rate_limit(max_requests=ONLINE_CREATE_RATE_LIMIT, window_seconds=60)
+def online_tournament_create():
+    """Cria a sala do torneio online e devolve o link de convite
+    (só aqui e ao trocar o link: no banco fica o hash)."""
+    username = session.get('username')
+    data = _json_dict(request.get_json(silent=True))
+    fmt = data.get('format')
+    size = data.get('size')
+    legs = data.get('legs', 1)
+    rated = data.get('rated', False)
+    draw_mode = data.get('draw_mode', 'rating')
+    if fmt not in ot.ONLINE_FORMATS or isinstance(size, bool) or \
+            size not in ot.ONLINE_FORMATS.get(fmt, ()):
+        return jsonify({
+            "error": "Formato ou tamanho de torneio inválido."}), 400
+    if isinstance(legs, bool) or legs not in (1, 2):
+        return jsonify({
+            "error": "Escolha jogo único ou ida e volta."}), 400
+    if not isinstance(rated, bool):
+        return jsonify({
+            "error": "A opção de valer rating deve ser sim ou não."}), 400
+    if draw_mode not in ot.DRAW_MODES:
+        return jsonify({"error": "Sorteio inválido."}), 400
+    time_control = data.get('time_control', '180,2')
+    category = _category_for(time_control)
+    if not category:
+        return jsonify({
+            "error": "Escolha um ritmo pronto de bullet, blitz ou "
+                     "rápidas."}), 400
+    name, name_error = clean_tournament_name(
+        data.get('name'), fallback_index=secrets.randbelow(6))
+    if name_error:
+        return jsonify({"error": name_error}), 400
+    with get_db() as conn:
+        error = _online_actor(conn, username)
+        if error:
+            return error
+        begin_scoped_transaction(conn, f"online-tournament-owner:{username}")
+        waiting = conn.execute(
+            "SELECT COUNT(*) AS n FROM online_tournaments "
+            "WHERE CAST(owner AS TEXT) = ? "
+            "AND CAST(status AS TEXT) = 'aguardando'",
+            (username,)).fetchone()
+        if _safe_int(waiting['n'], 0) >= ONLINE_MAX_WAITING_OWNER:
+            return jsonify({
+                "error": "Você já tem 2 salas esperando gente. "
+                         "Comece ou cancele uma antes de criar outra."}), 409
+        if _participating_count(conn, username) >= \
+                ONLINE_MAX_PARTICIPATING:
+            return jsonify({
+                "error": "Você já está em 4 torneios online. "
+                         "Termine um antes de criar outro."}), 409
+        rating, _calib = _online_rating(conn, username, category)
+        tournament_id, token = ot.create_tournament(
+            conn, username, name, fmt, size, legs, time_control,
+            category, rated, draw_mode, rating)
+        tournament = ot.load_tournament(conn, tournament_id)
+        payload = _online_payload(conn, tournament, username)
+    invite_url = f"{request.host_url}?torneio={token}"
+    return jsonify({
+        "success": True, "tournament": payload,
+        "invite_url": invite_url,
+    }), 201
+
+
+@tournament_bp.route('/tournaments/online/mine', methods=['GET'])
+@rate_limit(max_requests=ONLINE_READ_RATE_LIMIT, window_seconds=60)
+def online_tournament_mine():
+    """Meus torneios online: salas, ativos e histórico recente."""
+    username = session.get('username')
+    if not username:
+        return jsonify({"error": "Entre na sua conta.",
+                        "error_code": "login_required"}), 401
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT t.id FROM online_tournaments t "
+            "JOIN online_tournament_players p ON p.tournament_id = t.id "
+            "WHERE CAST(p.username AS TEXT) = ? "
+            "ORDER BY CASE WHEN CAST(t.status AS TEXT) IN "
+            "('aguardando', 'ativo') THEN 0 ELSE 1 END, t.id DESC "
+            "LIMIT 30", (username,)).fetchall()
+        items = []
+        titles = 0
+        for row in rows:
+            tournament_id = row['id']
+            begin_scoped_transaction(
+                conn, f"online-tournament:{tournament_id}")
+            tournament = ot.reconcile_tournament(conn, tournament_id)
+            if not tournament:
+                continue
+            payload = _online_payload(conn, tournament, username)
+            # Lista enxuta: sem confrontos (a central busca o detalhe).
+            payload.pop('fixtures', None)
+            payload.pop('standings', None)
+            items.append(payload)
+            if tournament['status'] == 'encerrado' and \
+                    tournament['champion_username'] == username:
+                titles += 1
+    return jsonify({"success": True, "tournaments": items,
+                    "titles": titles})
+
+
+def _invite_tournament_or_404(conn, token):
+    if not isinstance(token, str) or not 16 <= len(token) <= 80:
+        return None
+    row = conn.execute(
+        "SELECT id FROM online_tournaments "
+        "WHERE CAST(invite_hash AS TEXT) = ?",
+        (ot.invite_token_hash(token),)).fetchone()
+    if not row:
+        return None
+    begin_scoped_transaction(conn, f"online-tournament:{row['id']}")
+    tournament = ot.reconcile_tournament(conn, row['id'])
+    if not tournament or tournament['status'] != 'aguardando':
+        return None
+    return tournament
+
+
+@tournament_bp.route('/tournaments/online/invite/<token>',
+                     methods=['GET'])
+@rate_limit(max_requests=ONLINE_READ_RATE_LIMIT, window_seconds=60)
+def online_tournament_invite_preview(token):
+    """Quem abre o link vê a sala antes de entrar (logado)."""
+    username = session.get('username')
+    if not username:
+        return jsonify({"error": "Entre na sua conta para ver o "
+                                 "convite do torneio.",
+                        "error_code": "login_required"}), 401
+    with get_db() as conn:
+        tournament = _invite_tournament_or_404(conn, token)
+        if not tournament:
+            return jsonify({
+                "error": "Este convite não vale mais. Peça um link "
+                         "novo para quem criou o torneio."}), 404
+        payload = _online_payload(conn, tournament, username)
+    return jsonify({"success": True, "tournament": payload})
+
+
+@tournament_bp.route('/tournaments/online/invite/<token>/join',
+                     methods=['POST'])
+@rate_limit(max_requests=ONLINE_JOIN_RATE_LIMIT, window_seconds=60)
+def online_tournament_invite_join(token):
+    """Entra na sala pelo link, se houver vaga e regra."""
+    username = session.get('username')
+    with get_db() as conn:
+        error = _online_actor(conn, username)
+        if error:
+            return error
+        tournament = _invite_tournament_or_404(conn, token)
+        if not tournament:
+            return jsonify({
+                "error": "Este convite não vale mais. Peça um link "
+                         "novo para quem criou o torneio."}), 404
+        players = ot.load_players(conn, tournament['id'])
+        if any(p['username'] == username for p in players):
+            return jsonify({
+                "success": True, "already_in": True,
+                "tournament": _online_payload(conn, tournament,
+                                              username)})
+        active = [p for p in players if p['status'] == 'ativo']
+        if len(active) >= tournament['size']:
+            return jsonify({
+                "error": "Este torneio já está cheio."}), 409
+        if _participating_count(conn, username) >= \
+                ONLINE_MAX_PARTICIPATING:
+            return jsonify({
+                "error": "Você já está em 4 torneios online. "
+                         "Termine um antes de entrar em outro."}), 409
+        # Bloqueio respeitado: não entra quem tem bloqueio com
+        # alguém da sala (erro genérico, sem revelar quem).
+        for player in active:
+            if block_between(conn, username, player['username']):
+                return jsonify({
+                    "error": "Não foi possível entrar neste "
+                             "torneio."}), 409
+        rating, _calib = _online_rating(
+            conn, username, tournament['category'])
+        try:
+            conn.execute(
+                "INSERT INTO online_tournament_players "
+                "(tournament_id, username, rating) VALUES (?, ?, ?)",
+                (tournament['id'], username, rating))
+        except IntegrityError:
+            conn.rollback()
+            return jsonify({
+                "error": "Não foi possível entrar neste torneio."}), 409
+        ot._touch(conn, tournament['id'])
+        payload = _online_payload(conn, tournament, username)
+    return jsonify({"success": True, "tournament": payload})
+
+
+def _participant_tournament_or_404(conn, tournament_id, username):
+    tournament = ot.load_tournament(conn, tournament_id)
+    if not tournament:
+        return None
+    players = ot.load_players(conn, tournament_id)
+    if username != tournament['owner'] and not any(
+            p['username'] == username for p in players):
+        return None
+    return tournament
+
+
+@tournament_bp.route('/tournaments/online/<int:tournament_id>',
+                     methods=['GET'])
+@rate_limit(max_requests=ONLINE_READ_RATE_LIMIT, window_seconds=60)
+def online_tournament_detail(tournament_id):
+    """Central do torneio online (participantes; reconcilia)."""
+    username = session.get('username')
+    if not username:
+        return jsonify({"error": "Entre na sua conta.",
+                        "error_code": "login_required"}), 401
+    with get_db() as conn:
+        begin_scoped_transaction(
+            conn, f"online-tournament:{tournament_id}")
+        tournament = _participant_tournament_or_404(
+            conn, tournament_id, username)
+        if not tournament:
+            return jsonify({"error": "Torneio não encontrado."}), 404
+        tournament = ot.reconcile_tournament(conn, tournament_id)
+        payload = _online_payload(conn, tournament, username)
+    return jsonify({"success": True, "tournament": payload})
+
+
+@tournament_bp.route('/tournaments/online/<int:tournament_id>/start',
+                     methods=['POST'])
+@rate_limit(max_requests=ONLINE_ACTION_RATE_LIMIT, window_seconds=60)
+def online_tournament_start(tournament_id):
+    """Criador começa: cheio, ou menor com confirmação explícita."""
+    username = session.get('username')
+    data = _json_dict(request.get_json(silent=True))
+    with get_db() as conn:
+        error = _online_actor(conn, username)
+        if error:
+            return error
+        begin_scoped_transaction(
+            conn, f"online-tournament:{tournament_id}")
+        tournament = ot.reconcile_tournament(conn, tournament_id)
+        if not tournament or tournament['owner'] != username:
+            return jsonify({"error": "Torneio não encontrado."}), 404
+        if tournament['status'] != 'aguardando':
+            return jsonify({
+                "error": "Este torneio já começou ou terminou."}), 409
+        players = [p for p in ot.load_players(conn, tournament_id)
+                   if p['status'] == 'ativo']
+        present = len(players)
+        if present < tournament['size']:
+            smaller = ot.shrink_size(
+                tournament['format'], tournament['size'], present)
+            if smaller is None:
+                return jsonify({
+                    "error": "Ainda falta gente: este formato "
+                             "precisa de pelo menos "
+                             f"{min(ot.ONLINE_FORMATS[tournament['format']])} "
+                             "jogadores para começar."}), 409
+            if data.get('shrink') is not True:
+                return jsonify({
+                    "error": f"Entraram {present} de "
+                             f"{tournament['size']}. Dá para começar "
+                             f"com {smaller} jogadores.",
+                    "error_code": "shrink_available",
+                    "present": present, "smaller_size": smaller}), 409
+            conn.execute(
+                "UPDATE online_tournaments SET size = ? WHERE id = ?",
+                (smaller, tournament_id))
+            tournament = ot.load_tournament(conn, tournament_id)
+            # Quem sobra além do tamanho menor? Ninguém: present
+            # pode ser maior que smaller (ex.: 7 num mata-mata de 8
+            # vira 4 e 3 ficam fora) — isso NÃO é aceitável em
+            # silêncio. Só encolhe quando todo mundo joga.
+            if present != smaller:
+                conn.rollback()
+                return jsonify({
+                    "error": f"Com {present} jogadores não fecha um "
+                             "formato justo sem deixar ninguém de "
+                             "fora. Espere encher ou peça para "
+                             "alguém sair."}), 409
+        manual_order = data.get('manual_order')
+        if tournament['draw_mode'] == 'decisao' and \
+                not isinstance(manual_order, list):
+            seeded = sorted(
+                players,
+                key=lambda p: (p['seed'] if p['seed'] > 0 else 999,
+                               _as_text(p.get('joined_at'))))
+            manual_order = [p['username'] for p in seeded]
+        if isinstance(manual_order, list) and \
+                sorted(str(u) for u in manual_order) != \
+                sorted(p['username'] for p in players):
+            return jsonify({
+                "error": "A ordem decidida precisa ter todo mundo "
+                         "da sala, uma vez cada."}), 400
+        if not ot.start_tournament(
+                conn, tournament,
+                manual_order=[str(u) for u in manual_order]
+                if isinstance(manual_order, list) else None):
+            return jsonify({
+                "error": "Este torneio já começou ou terminou."}), 409
+        tournament = ot.load_tournament(conn, tournament_id)
+        payload = _online_payload(conn, tournament, username)
+    return jsonify({"success": True, "tournament": payload})
+
+
+@tournament_bp.route('/tournaments/online/<int:tournament_id>/reorder',
+                     methods=['POST'])
+@rate_limit(max_requests=ONLINE_ACTION_RATE_LIMIT, window_seconds=60)
+def online_tournament_reorder(tournament_id):
+    """Sorteio por decisão: criador ordena a sala antes de começar."""
+    username = session.get('username')
+    data = _json_dict(request.get_json(silent=True))
+    order = data.get('order')
+    if not isinstance(order, list) or \
+            any(not isinstance(u, str) for u in order):
+        return jsonify({"error": "Ordem inválida."}), 400
+    with get_db() as conn:
+        begin_scoped_transaction(
+            conn, f"online-tournament:{tournament_id}")
+        tournament = ot.reconcile_tournament(conn, tournament_id)
+        if not tournament or tournament['owner'] != username:
+            return jsonify({"error": "Torneio não encontrado."}), 404
+        if tournament['status'] != 'aguardando' or \
+                tournament['draw_mode'] != 'decisao':
+            return jsonify({
+                "error": "A ordem só muda na sala de espera de um "
+                         "torneio com sorteio por decisão."}), 409
+        players = [p for p in ot.load_players(conn, tournament_id)
+                   if p['status'] == 'ativo']
+        if sorted(order) != sorted(p['username'] for p in players):
+            return jsonify({
+                "error": "A ordem precisa ter todo mundo da sala, "
+                         "uma vez cada."}), 400
+        for seed, target in enumerate(order, start=1):
+            conn.execute(
+                "UPDATE online_tournament_players SET seed = ? "
+                "WHERE tournament_id = ? "
+                "AND CAST(username AS TEXT) = ?",
+                (seed, tournament_id, target))
+        payload = _online_payload(conn, tournament, username)
+    return jsonify({"success": True, "tournament": payload})
+
+
+@tournament_bp.route('/tournaments/online/<int:tournament_id>/cancel',
+                     methods=['POST'])
+@rate_limit(max_requests=ONLINE_ACTION_RATE_LIMIT, window_seconds=60)
+def online_tournament_cancel(tournament_id):
+    """Criador cancela antes de começar."""
+    username = session.get('username')
+    data = _json_dict(request.get_json(silent=True))
+    if data.get('confirm') is not True:
+        return jsonify({"error": "Confirme o cancelamento."}), 400
+    with get_db() as conn:
+        begin_scoped_transaction(
+            conn, f"online-tournament:{tournament_id}")
+        tournament = ot.reconcile_tournament(conn, tournament_id)
+        if not tournament or tournament['owner'] != username:
+            return jsonify({"error": "Torneio não encontrado."}), 404
+        if tournament['status'] != 'aguardando':
+            return jsonify({
+                "error": "Depois que começa, o torneio não "
+                         "cancela: você pode abandonar como "
+                         "jogador."}), 409
+        ot.cancel_tournament(conn, tournament_id)
+        tournament = ot.load_tournament(conn, tournament_id)
+        payload = _online_payload(conn, tournament, username)
+    return jsonify({"success": True, "tournament": payload})
+
+
+@tournament_bp.route(
+    '/tournaments/online/<int:tournament_id>/rotate-invite',
+    methods=['POST'])
+@rate_limit(max_requests=ONLINE_ACTION_RATE_LIMIT, window_seconds=60)
+def online_tournament_rotate_invite(tournament_id):
+    """Troca o link de convite (o antigo para de valer na hora)."""
+    username = session.get('username')
+    with get_db() as conn:
+        begin_scoped_transaction(
+            conn, f"online-tournament:{tournament_id}")
+        tournament = ot.reconcile_tournament(conn, tournament_id)
+        if not tournament or tournament['owner'] != username:
+            return jsonify({"error": "Torneio não encontrado."}), 404
+        if tournament['status'] != 'aguardando':
+            return jsonify({
+                "error": "O convite só existe na sala de espera."}), 409
+        token = ot.rotate_invite(conn, tournament_id)
+    return jsonify({
+        "success": True,
+        "invite_url": f"{request.host_url}?torneio={token}"})
+
+
+@tournament_bp.route('/tournaments/online/<int:tournament_id>/kick',
+                     methods=['POST'])
+@rate_limit(max_requests=ONLINE_ACTION_RATE_LIMIT, window_seconds=60)
+def online_tournament_kick(tournament_id):
+    """Criador remove alguém da sala antes de começar."""
+    username = session.get('username')
+    data = _json_dict(request.get_json(silent=True))
+    target = _as_text(data.get('username')).strip()
+    with get_db() as conn:
+        begin_scoped_transaction(
+            conn, f"online-tournament:{tournament_id}")
+        tournament = ot.reconcile_tournament(conn, tournament_id)
+        if not tournament or tournament['owner'] != username:
+            return jsonify({"error": "Torneio não encontrado."}), 404
+        if tournament['status'] != 'aguardando':
+            return jsonify({
+                "error": "Depois que começa ninguém é removido: "
+                         "quem não aparece perde por WO."}), 409
+        if not target or target == username:
+            return jsonify({"error": "Jogador inválido."}), 400
+        removed = conn.execute(
+            "DELETE FROM online_tournament_players "
+            "WHERE tournament_id = ? AND CAST(username AS TEXT) = ?",
+            (tournament_id, target))
+        if removed.rowcount < 1:
+            return jsonify({
+                "error": "Este jogador não está na sala."}), 404
+        payload = _online_payload(conn, tournament, username)
+    return jsonify({"success": True, "tournament": payload})
+
+
+@tournament_bp.route('/tournaments/online/<int:tournament_id>/leave',
+                     methods=['POST'])
+@rate_limit(max_requests=ONLINE_ACTION_RATE_LIMIT, window_seconds=60)
+def online_tournament_leave(tournament_id):
+    """Sair da sala antes de começar; abandonar depois (WO no
+    resto, partida em andamento desiste pela rota de sempre)."""
+    username = session.get('username')
+    data = _json_dict(request.get_json(silent=True))
+    active_game_id = None
+    with get_db() as conn:
+        begin_scoped_transaction(
+            conn, f"online-tournament:{tournament_id}")
+        tournament = ot.reconcile_tournament(conn, tournament_id)
+        if not tournament or not _participant_tournament_or_404(
+                conn, tournament_id, username):
+            return jsonify({"error": "Torneio não encontrado."}), 404
+        if tournament['status'] == 'aguardando':
+            if username == tournament['owner']:
+                return jsonify({
+                    "error": "Você criou a sala: cancele o torneio "
+                             "para sair."}), 409
+            conn.execute(
+                "DELETE FROM online_tournament_players "
+                "WHERE tournament_id = ? "
+                "AND CAST(username AS TEXT) = ?",
+                (tournament_id, username))
+            return jsonify({"success": True, "left": True})
+        if tournament['status'] != 'ativo':
+            return jsonify({"success": True, "left": True})
+        if data.get('confirm') is not True:
+            return jsonify({
+                "error": "Confirme o abandono do torneio."}), 400
+        fixtures = ot.load_fixtures(conn, tournament_id)
+        active_game_id = next(
+            (f['game_id'] for f in fixtures
+             if f['status'] == 'jogando' and f['game_id']
+             and username in (f['white_user'], f['black_user'])), None)
+    if active_game_id:
+        try:
+            game_resign(active_game_id)
+        except Exception:
+            pass
+    with get_db() as conn:
+        begin_scoped_transaction(
+            conn, f"online-tournament:{tournament_id}")
+        ot.advance_for_game(conn, active_game_id) \
+            if active_game_id else None
+        tournament = ot.abandon_participant(
+            conn, tournament_id, username)
+        payload = _online_payload(conn, tournament, username)
+    return jsonify({"success": True, "tournament": payload})
+
+
+@tournament_bp.route(
+    '/tournaments/online/<int:tournament_id>/fixtures/'
+    '<int:fixture_id>/ready', methods=['POST'])
+@rate_limit(max_requests=ONLINE_ACTION_RATE_LIMIT, window_seconds=60)
+def online_tournament_ready(tournament_id, fixture_id):
+    """Estou pronto: com os dois prontos (vale 15 min) a partida
+    nasce na hora, valendo rating só se o torneio foi criado assim."""
+    import time as _time
+    username = session.get('username')
+    with get_db() as conn:
+        error = _online_actor(conn, username)
+        if error:
+            return error
+        begin_scoped_transaction(
+            conn, f"online-tournament:{tournament_id}")
+        tournament = ot.reconcile_tournament(conn, tournament_id)
+        if not tournament or tournament['status'] != 'ativo':
+            return jsonify({
+                "error": "Este torneio não está em andamento."}), 409
+        fixture = next(
+            (f for f in ot.load_fixtures(conn, tournament_id)
+             if f['id'] == fixture_id), None)
+        if not fixture or username not in (
+                fixture['white_user'], fixture['black_user']):
+            return jsonify({"error": "Confronto não encontrado."}), 404
+        if fixture['status'] == 'jogando' and fixture['game_id']:
+            return jsonify({
+                "success": True, "already_started": True,
+                "game_id": fixture['game_id'],
+                "tournament": _online_payload(
+                    conn, tournament, username)})
+        if fixture['status'] != 'pendente':
+            return jsonify({
+                "error": "Este confronto ainda não abriu ou já "
+                         "terminou.",
+                "tournament": _online_payload(
+                    conn, tournament, username)}), 409
+        opponent = fixture['black_user'] \
+            if username == fixture['white_user'] else fixture['white_user']
+        players = {p['username']: p
+                   for p in ot.load_players(conn, tournament_id)}
+        if players.get(opponent, {}).get('status') != 'ativo':
+            return jsonify({
+                "error": "Seu adversário abandonou o torneio. "
+                         "Atualize a central.",
+                "tournament": _online_payload(
+                    conn, tournament, username)}), 409
+        if block_between(conn, username, opponent):
+            return jsonify({
+                "error": "Não foi possível começar este confronto "
+                         "com bloqueio ativo entre vocês. Quem "
+                         "bloqueou precisa desbloquear até o prazo, "
+                         "senão perde por WO."}), 409
+        opp_error = _online_actor(conn, opponent)
+        if opp_error:
+            return jsonify({
+                "error": "Seu adversário não pode jogar online "
+                         "agora (conta/Google). O prazo do confronto "
+                         "segue valendo."}), 409
+        now = _time.time()
+        mine = 'ready_white_at' if username == fixture['white_user'] \
+            else 'ready_black_at'
+        theirs = 'ready_black_at' if mine == 'ready_white_at' \
+            else 'ready_white_at'
+        conn.execute(
+            f"UPDATE online_tournament_fixtures SET {mine} = ?, "
+            "updated_at = CURRENT_TIMESTAMP WHERE id = ? "
+            "AND CAST(status AS TEXT) = 'pendente'",
+            (now, fixture_id))
+        fixture = next(
+            f for f in ot.load_fixtures(conn, tournament_id)
+            if f['id'] == fixture_id)
+        opponent_ready_at = float(fixture[theirs] or 0)
+        if not opponent_ready_at or \
+                now - opponent_ready_at > ot.READY_WINDOW_SECONDS:
+            return jsonify({
+                "success": True, "waiting_opponent": True,
+                "ready_window_seconds": ot.READY_WINDOW_SECONDS,
+                "tournament": _online_payload(
+                    conn, tournament, username)})
+        # Os dois prontos: trava comum do par e conferência de
+        # partida ativa, igual a todos os caminhos PvP.
+        lock_user_games_pair(
+            conn, fixture['white_user'], fixture['black_user'])
+        active = conn.execute(
+            "SELECT 1 FROM games WHERE CAST(status AS TEXT) = 'active' "
+            "AND (CAST(white_user AS TEXT) IN (?, ?) "
+            "OR CAST(black_user AS TEXT) IN (?, ?)) LIMIT 1",
+            (fixture['white_user'], fixture['black_user'],
+             fixture['white_user'], fixture['black_user'])).fetchone()
+        if active:
+            return jsonify({
+                "error": "Um dos dois já está em outra partida. "
+                         "Termine ela e aperte Estou pronto de novo.",
+                "error_code": "active_game"}), 409
+        time_initial, time_increment = parse_time_control(
+            tournament['time_control'])
+        white_time = black_time = float(time_initial)
+        if fixture['armagedom']:
+            white_time, black_time = armagedom_clocks(time_initial)
+            time_increment = 0
+        game_id = secrets.token_urlsafe(12)
+        insert_game(
+            conn, game_id=game_id, white_user=fixture['white_user'],
+            black_user=fixture['black_user'],
+            creator_user=fixture['white_user'], creator_color='white',
+            game_type='pvp', time_initial=time_initial,
+            time_increment=time_increment, white_time=white_time,
+            black_time=black_time, last_move_time=now, status='active',
+            rated=1 if tournament['rated'] else 0)
+        claimed = conn.execute(
+            "UPDATE online_tournament_fixtures SET status = 'jogando', "
+            "game_id = ?, updated_at = CURRENT_TIMESTAMP "
+            "WHERE id = ? AND CAST(status AS TEXT) = 'pendente'",
+            (game_id, fixture_id))
+        if claimed.rowcount < 1:
+            conn.rollback()
+            return jsonify({
+                "error": "Este confronto já começou. Atualize a "
+                         "central."}), 409
+        ot._touch(conn, tournament_id, now)
+        payload = _online_payload(conn, tournament, username)
+    return jsonify({
+        "success": True, "game_id": game_id,
+        "player_color": 'white' if username == fixture['white_user']
+        else 'black',
+        "tournament": payload})

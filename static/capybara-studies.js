@@ -1324,7 +1324,7 @@
     drawArrow(expected);
     var probe = new Chess(studyGame.fen());
     var move = probe.move({ from: expected.slice(0, 2), to: expected.slice(2, 4), promotion: expected[4] || 'q' });
-    $('study-status').textContent = '' + (move ? move.san : expected);
+    $('study-status').textContent = '' + (move ? sanLocalized(move.san) : expected);
   }
 
   function gambitText() { var lg = appState().language; return GAMBIT_TEXT[lg] || GAMBIT_TEXT.pt; }  // Beta 243: fatia 4 dos +4 idiomas (Estudos completo nos +4, sem fallback en)
@@ -1567,27 +1567,36 @@
       .filter(function (part) { return !!part; });
     return parts.join(' ');
   }
-  // SAN em português: K->R, Q->D, R->T, B->B, N->C (o chess.js fala inglês).
+  // Beta 351: notação no idioma da interface, função central
+  // (capybara-beta.js). Antes só português; agora os 10 idiomas
+  // com padrão conhecido, resto em inglês.
   function sanLocalized(san) {
-    if (!san || appState().language !== 'pt') return san;
-    var map = { K: 'R', Q: 'D', R: 'T', B: 'B', N: 'C' };
-    return String(san)
-      .replace(/^([KQRBN])/, function (m, p) { return map[p]; })
-      .replace(/=([KQRBN])/, function (m, p) { return '=' + map[p]; });
+    if (!san) return san;
+    if (window.CapybaraNotation) {
+      return window.CapybaraNotation.san(san, appState().language);
+    }
+    // Fallback PT se o script central nao carregou (cache velho):
+    // mesmo comportamento de antes da Beta 351, sem quebrar a licao.
+    if (appState().language !== 'pt') return san;
+    return String(san).replace(/^([KQRBN])/, function (m, p) {
+      return { K: 'R', Q: 'D', R: 'T', B: 'B', N: 'C' }[p];
+    }).replace(/=([QRBN])/, function (m, p) {
+      return '=' + { Q: 'D', R: 'T', B: 'B', N: 'C' }[p];
+    });
   }
-  // Ideias/notas em PT citam lance em notação inglesa (Qh4, Nf3): traduz
+  // Ideias/notas citam lance em notação inglesa (Qh4, Nf3): traduz
   // só o token de lance, sem tocar no resto da frase.
   function sanTextLocalized(value) {
-    if (!value || appState().language !== 'pt') return value || '';
-    var map = { K: 'R', Q: 'D', R: 'T', B: 'B', N: 'C' };
-    return String(value)
-      .replace(/\b([KQRBN])([a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?)/g,
-        function (m, p, rest) {
-          return map[p] + rest.replace(/=([QRBN])/, function (mm, pp) {
-            return '=' + map[pp];
-          });
-        })
-      .replace(/=([QRBN])\b/g, function (m, p) { return '=' + map[p]; });
+    if (!value) return value || '';
+    if (window.CapybaraNotation) {
+      return window.CapybaraNotation.text(value, appState().language);
+    }
+    if (appState().language !== 'pt') return value;
+    return String(value).replace(
+      /\b([KQRBN])([a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?[+#]?)/g,
+      function (m, p, rest) {
+        return { K: 'R', Q: 'D', R: 'T', B: 'B', N: 'C' }[p] + rest;
+      });
   }
   function localizedIdea(obj) { return glossaryPt(sanTextLocalized(localized(obj))); }
   function moveOf(game, uci) {
