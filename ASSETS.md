@@ -21,7 +21,7 @@ substituição do ativo.
 | `core/data/opening_book.tsv.gz` | livro de aberturas | lichess-org/chess-openings, CC0-1.0 | conferido |
 | Ícones de interface (SVG inline no template) | botões/símbolos | Desenhados no projeto; nenhuma biblioteca identificada | INCERTO: auditar origem |
 | Fontes | — | Nenhuma embutida (pilha do sistema) | conferido |
-| Sons/músicas | — | Playlist removida (Beta 350); nenhum arquivo de áudio no repo | conferido |
+| Sons/músicas | — | Gerados por código (WebAudio): efeitos + 7 trilhas novas da Beta 358, composições do projeto; nenhum arquivo/sample de áudio no repo; playlist do aparelho fora desde a Beta 350 | conferido |
 | Fotos de perfil de usuários | enviadas por usuários | Do usuário; moderação/termos tratam | fora do repo |
 
 ## Regras

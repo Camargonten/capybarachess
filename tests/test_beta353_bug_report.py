@@ -364,30 +364,30 @@ r = assinado('GET', '/admin-api/bugs?status=all&q=&page=1&per_page=200',
 check(r.status_code in (401, 403),
       f'readonly nao le relatos (permissao mantida) ({r.status_code})')
 
-# --- renumeracao 357/357 (checklist ARQUITETURA secao 7) ---
+# --- renumeracao 358/359 (checklist ARQUITETURA secao 7) ---
 import re as _re  # noqa: E402
-check("APP_VERSION = '0.9.0-beta.357'" in read('core', 'config.py'),
-      'APP_VERSION jogo 0.9.0-beta.357')
+check("APP_VERSION = '0.9.0-beta.358'" in read('core', 'config.py'),
+      'APP_VERSION jogo 0.9.0-beta.358')
 sw = read('static', 'sw.js')
-check('capybara-beta-shell-v357' in sw, 'CACHE_NAME v357')
-check(set(_re.findall(r'\?v=beta(\d+)', tpl)) == {'357'},
-      'assets do template todos ?v=beta357')
-check('beta.357' in read('BETA_CHANGELOG.md').splitlines()[0]
-      and 'Admin Beta 358' in read('BETA_CHANGELOG.md').splitlines()[0],
-      'changelog no topo 357/357')
+check('capybara-beta-shell-v358' in sw, 'CACHE_NAME v358')
+check(set(_re.findall(r'\?v=beta(\d+)', tpl)) == {'358'},
+      'assets do template todos ?v=beta358')
+check('beta.358' in read('BETA_CHANGELOG.md').splitlines()[0]
+      and 'Admin Beta 359' in read('BETA_CHANGELOG.md').splitlines()[0],
+      'changelog no topo 358/359')
 arq = read('ARQUITETURA.txt')
-check('Admin Beta 358 + Chess Beta 357' in arq
-      and '?v=358 no painel' in arq and '?v=beta357' in arq
+check('Admin Beta 359 + Chess Beta 358' in arq
+      and '?v=359 no painel' in arq and '?v=beta358' in arq
       and '153 IDs' in arq,
-      'ARQUITETURA topo/secao7/secao10 357/357')
-check('Beta 357 (0.9.0-beta.357)' in read('README.md').splitlines()[0],
-      'README jogo 357')
-check('beta.357' in read('.env.example')
-      and 'Admin Beta 358' in read('.env.example'),
-      '.env.example jogo 357/357')
-check('Beta 357' in read('render.yaml')
-      and 'painel Beta 358' in read('render.yaml'),
-      'render.yaml 357/357')
+      'ARQUITETURA topo/secao7/secao10 358/359')
+check('Beta 358 (0.9.0-beta.358)' in read('README.md').splitlines()[0],
+      'README jogo 358')
+check('beta.358' in read('.env.example')
+      and 'Admin Beta 359' in read('.env.example'),
+      '.env.example jogo 358/359')
+check('Beta 358' in read('render.yaml')
+      and 'painel Beta 359' in read('render.yaml'),
+      'render.yaml 358/359')
 
 print()
 if errors:

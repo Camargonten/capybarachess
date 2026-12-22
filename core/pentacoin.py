@@ -100,8 +100,15 @@ DUAL_PRICE_ITEM_NAMES = {
 import json as _json
 import re as _re
 
-STICKER_IDS = frozenset({'capivara', 'camargo', 'cavalo', 'dama',
-                         'rei', 'peao', 'torre', 'penta'})
+# Beta 358: adesivo 'dama' (Xeque-mate!) saiu; entrou o
+# 'premium_ouro' (Usuario Premium dourado). O pacote
+# stickers_penta e o mesmo: quem tinha continua com tudo,
+# sem pagar de novo. Token antigo no historico segue valido
+# p/ leitura (front mostra o novo no lugar).
+STICKER_IDS = frozenset({'capivara', 'camargo', 'cavalo',
+                         'premium_ouro', 'rei', 'peao', 'torre',
+                         'penta'})
+STICKER_LEGACY_IDS = frozenset({'dama'})
 _STICKER_TOKEN_RE = _re.compile(r'^\[sticker:([a-z0-9_]{1,32})\]$')
 _STICKER_RESERVED_RE = _re.compile(r'^\[sticker:.*\]$', _re.S)
 
@@ -110,7 +117,8 @@ def parse_sticker_token(content):
     if not isinstance(content, str):
         return None
     match = _STICKER_TOKEN_RE.match(content.strip())
-    return match.group(1) if match and match.group(1) in STICKER_IDS else None
+    return match.group(1) if match and match.group(1) in (
+        STICKER_IDS | STICKER_LEGACY_IDS) else None
 
 
 def is_reserved_sticker_text(content):

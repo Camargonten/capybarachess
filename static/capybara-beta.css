@@ -1546,57 +1546,57 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
 .frame-wrap::after { content: ""; position: absolute; inset: -7%;
   pointer-events: none; z-index: var(--z-local-raised); }
 .frame-wrap > img { border-radius: 9999px; }
-.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta358') center / contain no-repeat; }
 /* Ciclo 8 (arte): Festa Junina — bandeirinhas, milho e fogueira. */
 .frame-frame_junina { box-shadow: 0 0 16px 5px rgba(245,158,11,.55); }
-.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta358') center / contain no-repeat; }
 /* Ciclo 9 (arte): Sakura — galho de cerejeira e ponte vermelha. */
 .frame-frame_sakura { box-shadow: 0 0 16px 5px rgba(244,114,182,.5); }
-.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta358') center / contain no-repeat; }
 /* Rodada 350: 15 molduras novas (overlay SVG, centro livre). */
-.frame-frame_jardim::after { background: url('/static/frames/frame_jardim.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_biblioteca::after { background: url('/static/frames/frame_biblioteca.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_farol::after { background: url('/static/frames/frame_farol.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_varzea::after { background: url('/static/frames/frame_varzea.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_cerrado::after { background: url('/static/frames/frame_cerrado.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_serra::after { background: url('/static/frames/frame_serra.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_sertao::after { background: url('/static/frames/frame_sertao.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_capoeira::after { background: url('/static/frames/frame_capoeira.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_maria_fumaca::after { background: url('/static/frames/frame_maria_fumaca.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_lencois::after { background: url('/static/frames/frame_lencois.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_jardim::after { background: url('/static/frames/frame_jardim.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_biblioteca::after { background: url('/static/frames/frame_biblioteca.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_farol::after { background: url('/static/frames/frame_farol.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_varzea::after { background: url('/static/frames/frame_varzea.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_cerrado::after { background: url('/static/frames/frame_cerrado.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_serra::after { background: url('/static/frames/frame_serra.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_sertao::after { background: url('/static/frames/frame_sertao.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_capoeira::after { background: url('/static/frames/frame_capoeira.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_maria_fumaca::after { background: url('/static/frames/frame_maria_fumaca.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_lencois::after { background: url('/static/frames/frame_lencois.svg?v=beta358') center / contain no-repeat; }
 .frame-frame_frevo { box-shadow: 0 0 16px 5px rgba(239,68,68,.45); }
-.frame-frame_frevo::after { background: url('/static/frames/frame_frevo.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_frevo::after { background: url('/static/frames/frame_frevo.svg?v=beta358') center / contain no-repeat; }
 .frame-frame_boi_bumba { box-shadow: 0 0 16px 5px rgba(59,130,246,.5); }
-.frame-frame_boi_bumba::after { background: url('/static/frames/frame_boi_bumba.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_boi_bumba::after { background: url('/static/frames/frame_boi_bumba.svg?v=beta358') center / contain no-repeat; }
 .frame-frame_egito { box-shadow: 0 0 16px 5px rgba(245,158,11,.5); }
-.frame-frame_egito::after { background: url('/static/frames/frame_egito.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_egito::after { background: url('/static/frames/frame_egito.svg?v=beta358') center / contain no-repeat; }
 .frame-frame_estrelada { box-shadow: 0 0 16px 5px rgba(250,204,21,.45); }
-.frame-frame_estrelada::after { background: url('/static/frames/frame_estrelada.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_estrelada::after { background: url('/static/frames/frame_estrelada.svg?v=beta358') center / contain no-repeat; }
 .frame-frame_amazonia { box-shadow: 0 0 16px 5px rgba(34,197,94,.5); }
-.frame-frame_amazonia::after { background: url('/static/frames/frame_amazonia.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_amazonia::after { background: url('/static/frames/frame_amazonia.svg?v=beta358') center / contain no-repeat; }
 
 /* Ciclo 6: painel de adesivos da guerra em overlay acima do
    input (nao empurra o input no celular). */
@@ -3059,57 +3059,57 @@ body.beta-in-game [class*="frame-frame_penta_"], body.beta-in-game [class*="piec
 .frame-wrap::after { content: ""; position: absolute; inset: -7%;
   pointer-events: none; z-index: var(--z-local-raised); }
 .frame-wrap > img { border-radius: 9999px; }
-.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_oak::after { background: url('/static/frames/frame_oak.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_bronze::after { background: url('/static/frames/frame_bronze.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_steel::after { background: url('/static/frames/frame_steel.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_marble::after { background: url('/static/frames/frame_marble.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_royal::after { background: url('/static/frames/frame_royal.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_ruby::after { background: url('/static/frames/frame_ruby.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_emerald::after { background: url('/static/frames/frame_emerald.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_sapphire::after { background: url('/static/frames/frame_sapphire.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_obsidian::after { background: url('/static/frames/frame_obsidian.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_crown::after { background: url('/static/frames/frame_crown.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_rio::after { background: url('/static/frames/frame_rio.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_pantanal::after { background: url('/static/frames/frame_pantanal.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_cafe::after { background: url('/static/frames/frame_cafe.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_carnaval::after { background: url('/static/frames/frame_carnaval.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_aurora::after { background: url('/static/frames/frame_penta_aurora.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_nebula::after { background: url('/static/frames/frame_penta_nebula.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_solar::after { background: url('/static/frames/frame_penta_solar.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_ocean::after { background: url('/static/frames/frame_penta_ocean.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_ember::after { background: url('/static/frames/frame_penta_ember.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_frost::after { background: url('/static/frames/frame_penta_frost.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_prism::after { background: url('/static/frames/frame_penta_prism.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_void::after { background: url('/static/frames/frame_penta_void.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_bloom::after { background: url('/static/frames/frame_penta_bloom.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_penta_storm::after { background: url('/static/frames/frame_penta_storm.svg?v=beta358') center / contain no-repeat; }
 /* Ciclo 8 (arte): Festa Junina — bandeirinhas, milho e fogueira. */
 .frame-frame_junina { box-shadow: 0 0 16px 5px rgba(245,158,11,.55); }
-.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_junina::after { background: url('/static/frames/frame_junina.svg?v=beta358') center / contain no-repeat; }
 /* Ciclo 9 (arte): Sakura — galho de cerejeira e ponte vermelha. */
 .frame-frame_sakura { box-shadow: 0 0 16px 5px rgba(244,114,182,.5); }
-.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_sakura::after { background: url('/static/frames/frame_sakura.svg?v=beta358') center / contain no-repeat; }
 /* Rodada 350: 15 molduras novas (overlay SVG, centro livre). */
-.frame-frame_jardim::after { background: url('/static/frames/frame_jardim.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_biblioteca::after { background: url('/static/frames/frame_biblioteca.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_farol::after { background: url('/static/frames/frame_farol.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_varzea::after { background: url('/static/frames/frame_varzea.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_cerrado::after { background: url('/static/frames/frame_cerrado.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_serra::after { background: url('/static/frames/frame_serra.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_sertao::after { background: url('/static/frames/frame_sertao.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_capoeira::after { background: url('/static/frames/frame_capoeira.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_maria_fumaca::after { background: url('/static/frames/frame_maria_fumaca.svg?v=beta357') center / contain no-repeat; }
-.frame-frame_lencois::after { background: url('/static/frames/frame_lencois.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_jardim::after { background: url('/static/frames/frame_jardim.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_biblioteca::after { background: url('/static/frames/frame_biblioteca.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_farol::after { background: url('/static/frames/frame_farol.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_varzea::after { background: url('/static/frames/frame_varzea.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_cerrado::after { background: url('/static/frames/frame_cerrado.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_serra::after { background: url('/static/frames/frame_serra.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_sertao::after { background: url('/static/frames/frame_sertao.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_capoeira::after { background: url('/static/frames/frame_capoeira.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_maria_fumaca::after { background: url('/static/frames/frame_maria_fumaca.svg?v=beta358') center / contain no-repeat; }
+.frame-frame_lencois::after { background: url('/static/frames/frame_lencois.svg?v=beta358') center / contain no-repeat; }
 .frame-frame_frevo { box-shadow: 0 0 16px 5px rgba(239,68,68,.45); }
-.frame-frame_frevo::after { background: url('/static/frames/frame_frevo.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_frevo::after { background: url('/static/frames/frame_frevo.svg?v=beta358') center / contain no-repeat; }
 .frame-frame_boi_bumba { box-shadow: 0 0 16px 5px rgba(59,130,246,.5); }
-.frame-frame_boi_bumba::after { background: url('/static/frames/frame_boi_bumba.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_boi_bumba::after { background: url('/static/frames/frame_boi_bumba.svg?v=beta358') center / contain no-repeat; }
 .frame-frame_egito { box-shadow: 0 0 16px 5px rgba(245,158,11,.5); }
-.frame-frame_egito::after { background: url('/static/frames/frame_egito.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_egito::after { background: url('/static/frames/frame_egito.svg?v=beta358') center / contain no-repeat; }
 .frame-frame_estrelada { box-shadow: 0 0 16px 5px rgba(250,204,21,.45); }
-.frame-frame_estrelada::after { background: url('/static/frames/frame_estrelada.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_estrelada::after { background: url('/static/frames/frame_estrelada.svg?v=beta358') center / contain no-repeat; }
 .frame-frame_amazonia { box-shadow: 0 0 16px 5px rgba(34,197,94,.5); }
-.frame-frame_amazonia::after { background: url('/static/frames/frame_amazonia.svg?v=beta357') center / contain no-repeat; }
+.frame-frame_amazonia::after { background: url('/static/frames/frame_amazonia.svg?v=beta358') center / contain no-repeat; }
 
 /* Ciclo 6: painel de adesivos da guerra em overlay acima do
    input (nao empurra o input no celular). */
@@ -3977,3 +3977,18 @@ img, svg, video, canvas { max-width: 100%; }
 #coords-board .pointer-events-none, .imr-coord {
   border-radius: 4px; padding: 0 2px; font-weight: 900;
 }
+
+/* Beta 358: nome colorido legivel em toda superficie — cor +
+   sublinhado sutil (nao depende so da cor; ajuda daltonismo) e
+   sombra leve no tema escuro p/ contraste sobre capa/fundo. */
+.name-color-mata, .name-color-atlantico, .name-color-ipe,
+.penta-name-effect {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, .65);
+}
+[data-theme="light"] .name-color-mata,
+[data-theme="light"] .name-color-atlantico,
+[data-theme="light"] .name-color-ipe,
+[data-theme="light"] .penta-name-effect { text-shadow: none; }

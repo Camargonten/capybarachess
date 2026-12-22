@@ -26,14 +26,14 @@
         #auth-screen input[type="checkbox"] { width: 20px; height: 20px; flex: 0 0 20px; margin: 0; }
         input, select, textarea { font-size: 16px; }
     </style>
-    <meta name="description" content="Jogue xadrez no Capybara Chess Beta: tabuleiro fluido no celular, pré-lances por toque e sessão salva.">
+    <meta name="description" content="Jogue xadrez no Capybara Chess: tabuleiro fluido no celular, pré-lances por toque e sessão salva.">
     <link rel="manifest" href="/static/manifest.webmanifest">
     <!-- Beta 136 (500#58): sem preconnect p/ CDNs (privacidade/conexoes). -->
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta357">
-    <script src="/static/capybara-beta.js?v=beta357"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta358">
+    <script src="/static/capybara-beta.js?v=beta358"></script>
     <!-- Beta 134 (500#472): puzzles/gambitos/estudos carregam sob
          demanda na primeira abertura de Estudos (loader abaixo). -->
-    <link rel="icon" href="/static/capybara-icon-small.svg?v=beta357" type="image/svg+xml">  <!-- Ciclo 6: versao pequena legivel a 16/32px -->
+    <link rel="icon" href="/static/capybara-icon-small.svg?v=beta358" type="image/svg+xml">  <!-- Ciclo 6: versao pequena legivel a 16/32px -->
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <!-- Beta 293 (item 5): Tailwind estatico no fim do head -->
     <!-- Beta 288 (500#56): revisao EOL das libs de CDN (ver SEGURANCA.md,
@@ -347,20 +347,20 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta357">  <!-- Ciclo 12: molduras classicas/capas refeitas -->
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta358">  <!-- Ciclo 12: molduras classicas/capas refeitas -->
     <!-- Beta 230: estilos do Modo Kids e do ABC do Xadrez -->
-    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta357">
+    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta358">
     <!-- Beta 293 (item 5): CSS estatico gerado pelo CLI do Tailwind v3;
          fica no fim do head, mesma posicao do CSS que o CDN injetava,
          sem compilar no aparelho nem observar o DOM na partida. -->
-    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta357">
+    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta358">
     <!-- Beta 350: torneio contra bots + central de imersao -->
-    <link rel="stylesheet" href="/static/css/tournament.css?v=beta357">
-    <link rel="stylesheet" href="/static/css/immersao.css?v=beta357">
+    <link rel="stylesheet" href="/static/css/tournament.css?v=beta358">
+    <link rel="stylesheet" href="/static/css/immersao.css?v=beta358">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><span>Carregando Capybara Chess…</span><button type="button" class="btn btn-secondary" onclick="location.reload()">Recarregar</button></div>
-    <h1 class="sr-only">Capybara Chess Beta</h1>
+    <h1 class="sr-only">Capybara Chess</h1>
 
     <div id="connection-toast" class="hidden" role="status" aria-live="polite" aria-atomic="true"></div>
     <button type="button" id="beta-exit-focus" class="btn btn-secondary" onclick="CapybaraBeta.exitFocus()">Sair do foco</button>
@@ -412,10 +412,10 @@
             <option value="pt">Português</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="hi">हिन्दी</option><option value="zh">中文（简体）</option><option value="uk">Українська</option><option value="tr">Türkçe</option><option value="ar">العربية</option>
         </select>
         <div class="relative"><button id="auth-language-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="auth-language-menu" onclick="toggleLanguageMenu('auth')" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-sm text-left"><span class="picker-label">Português</span><span class="picker-chevron" aria-hidden="true">▾</span></button><div id="auth-language-menu" class="hidden absolute z-20 mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg overflow-hidden" role="listbox"><button role="option" aria-selected="true" onclick="setLanguage('pt')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Português</button><button role="option" aria-selected="false" onclick="setLanguage('en')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">English</button><button role="option" aria-selected="false" onclick="setLanguage('es')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Español</button><button role="option" aria-selected="false" onclick="setLanguage('fr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Français</button><button role="option" aria-selected="false" onclick="setLanguage('ru')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Русский</button><button role="option" aria-selected="false" onclick="setLanguage('de')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Deutsch</button><button role="option" aria-selected="false" onclick="setLanguage('hi')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">हिन्दी</button><button role="option" aria-selected="false" onclick="setLanguage('zh')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">中文（简体）</button><button role="option" aria-selected="false" onclick="setLanguage('uk')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Українська</button><button role="option" aria-selected="false" onclick="setLanguage('tr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Türkçe</button><button role="option" aria-selected="false" onclick="setLanguage('ar')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">العربية</button></div></div>
-        <img class="auth-mascot" src="/static/avatars/capivara_king.svg?v=beta357" alt="" aria-hidden="true">
-        <h2 class="text-2xl font-bold text-center text-amber-400">Capybara Chess <span class="align-middle text-xs font-extrabold uppercase tracking-wider text-emerald-300">Beta</span></h2>
+        <img class="auth-mascot" src="/static/avatars/capivara_king.svg?v=beta358" alt="" aria-hidden="true">
+        <h2 class="text-2xl font-bold text-center text-amber-400">Capybara Chess</h2>
         <!-- Beta 157 (500#499): notas/rodapes fora da partida sobem de 11px p/ 12px (text-xs); bloco quebra linha, sem estourar. -->
-        <p id="auth-note" class="text-xs text-slate-400 text-center">O nick é grátis uma única vez. Contas sem atividade por 24 meses são excluídas conforme os termos.</p>
+        <p id="auth-note" class="text-xs text-slate-400 text-center">O nick é grátis uma única vez.</p>
         <!-- Beta 143 (500#499): rotulo visivel ligado ao campo (for=),
              alvo de toque >=44px e fonte 16px (iPhone nao da zoom). -->
         <label class="text-xs font-bold text-slate-300" for="reg-username">Nome de usuário único</label>
@@ -444,11 +444,10 @@
             </div>
             <p class="text-xs text-slate-400">Exemplo: quem nasceu em 7 de maio de 1990 preenche dia 7, mês 5 e ano 1990.</p>
             <p id="reg-birth-error" class="hidden text-xs font-semibold text-red-300" role="alert"></p>
-            <p class="text-xs text-slate-400">Guardamos só a faixa de idade, não a data. Menor de 13 anos não cria conta comum: um responsável cria a conta de criança em Configurações.</p>
+            <p class="text-xs text-slate-400">Menor de 13 anos: um responsável cria a conta de criança em Configurações.</p>
         </div>
         <button id="auth-submit" onclick="submitAuth()" class="min-h-[48px] py-3 rounded-lg transition btn btn-primary">Entrar</button>
-        <button id="auth-google" onclick="startGoogleAuth()" disabled class="hidden min-h-[48px] bg-white py-3 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed btn btn-secondary">Google: configuração necessária</button>
-        <p id="auth-google-status" class="hidden text-center text-xs text-slate-400">O login Google será ativado quando o servidor receber as credenciais OAuth.</p>
+        <button id="auth-google" onclick="startGoogleAuth()" disabled class="hidden min-h-[48px] bg-white py-3 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed btn btn-secondary">Continuar com Google</button>
         <button id="auth-switch" onclick="switchAuthMode()" class="min-h-[44px] underline hover: btn btn-ghost">Criar uma conta</button>
         <button id="auth-forgot" type="button" aria-expanded="false" aria-controls="recovery-panel" onclick="toggleRecoveryPanel()" class="min-h-[44px] underline hover: btn btn-ghost">Esqueci minha senha</button>
         <div id="recovery-panel" class="hidden flex-col gap-2 rounded-lg border border-slate-700 bg-slate-900/60 p-3">
@@ -471,7 +470,7 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <span id="lbl-username" class="font-bold text-lg">Jogador</span>
-                        <span id="lbl-seal" class="text-xs px-1.5 py-0.5 rounded bg-red-600 font-bold text-white hidden" title="Selo interno do jogo ativo" aria-label="Selo interno do jogo ativo">C</span>
+                        <span id="lbl-seal" class="text-xs px-1.5 py-0.5 rounded bg-red-600 font-bold text-white hidden" title="Selo ativo" aria-label="Selo ativo">C</span>
                     </div>
                     <span class="text-xs text-slate-400">Pontuação: <span id="lbl-rating">1200</span></span>
                 </div>
@@ -481,7 +480,7 @@
                     <span id="lbl-coins">100</span>
                 </div>
                 <div class="flex items-center gap-1 bg-slate-900 px-3 py-1.5 rounded-lg border border-violet-700 font-bold text-amber-200" title="Pentacoin">
-                    <img src="/static/pentacoin.svg?v=beta357" alt="Pentacoin" class="h-5 w-5">
+                    <img src="/static/pentacoin.svg?v=beta358" alt="Pentacoin" class="h-5 w-5">
                     <span id="lbl-pentacoins">0</span>
                 </div>
                 <select id="language-select" onchange="setLanguage(this.value)" class="hidden">
@@ -528,21 +527,20 @@
                     <h3 class="text-lg font-bold text-amber-400">Bots Oficiais</h3>
                     <button id="btn-engine-open" type="button" onclick="toggleEnginePanel(true)" aria-haspopup="dialog" aria-expanded="false" aria-controls="engine-panel" class="min-h-[44px] shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-slate-600 bg-slate-900 px-3 py-2 text-xs font-bold text-slate-200 hover:border-emerald-400"><svg class="h-5 w-5 text-emerald-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2"/><rect x="10.5" y="10.5" width="3" height="3" rx="0.8"/><path d="M9 7V4M15 7V4M9 20v-3M15 20v-3M7 9H4M7 15H4M20 9h-3M20 15h-3"/></svg><span>Engine</span></button>
                 </div>
-                <p class="text-xs text-slate-400">Todos os bots são personagens fictícios do Capybara Chess, sem relação nem endosso de pessoas reais. Selos NM/FM/IM/GM são títulos internos do jogo.</p>
-                <select id="select-bot" onchange="clearCustomStrength()" class="hidden">
+                                <select id="select-bot" onchange="clearCustomStrength()" class="hidden">
                     <option value="500" data-name="Capivarão" data-seal="C">Bot 1: Capivarão (500) - Selo C</option>
                     <option value="1000" data-name="Pirata" data-seal="P">Bot 2: Pirata (1000) - Selo P</option>
                     <option value="1500" data-name="Marinheiro" data-seal="M">Bot 3: Marinheiro (1500) - Selo M</option>
                     <option value="2100" data-name="Governador" data-seal="G">Bot 4: Governador (2100) - Selo G</option>
                     <option value="2150" data-name="Imperador" data-seal="I">Bot 5: Imperador (2150) - Selo I</option>
-                    <option value="2300" data-name="Capitão Pedra" data-seal="NM">Bot 6: Capitão Pedra (2300) - Mestre Nacional (título interno do jogo)</option>
-                    <option value="2400" data-name="Mestre do Rio" data-seal="FM">Bot 7: Mestre do Rio (2400) - Mestre FIDE (título interno do jogo)</option>
-                    <option value="2500" data-name="Cavalo Elétrico" data-seal="IM">Bot 8: Cavalo Elétrico (2500) - Mestre Internacional (título interno do jogo)</option>
-                    <option value="2700" data-name="Anonimus" data-seal="GM">Bot 9: Anonimus (2700) - Grande Mestre (título interno do jogo)</option>
-                    <option value="2850" data-name="Super GM Camargo" data-seal="SP" data-guide="1">Bot 10: Super GM Camargo (2850) - Super GM (título interno do jogo)</option>
+                    <option value="2300" data-name="Pedro" data-seal="NM">Bot 6: Pedro (2300) - Mestre Nacional</option>
+                    <option value="2400" data-name="Dill" data-seal="FM">Bot 7: Dill (2400) - Mestre FIDE</option>
+                    <option value="2500" data-name="Erick" data-seal="IM">Bot 8: Erick (2500) - Mestre Internacional</option>
+                    <option value="2700" data-name="Anonimus" data-seal="GM">Bot 9: Anonimus (2700) - Grande Mestre</option>
+                    <option value="2850" data-name="Super GM Camargo" data-seal="SP" data-guide="1">Bot 10: Super GM Camargo (2850) - Super GM</option>
                     <option value="3000" data-name="Fish Stockfish" data-seal="ST">Bot 11: Fish (3000) - Selo ST</option>
-                    <option value="2300" data-name="Capivara Carinhosa" data-seal="" data-trait="Carinho e força">Bot 12: Capivara Carinhosa (2300)</option>
-                    <option value="1967" data-name="Rei da Lagoa" data-seal="" data-trait="Guardião da lagoa">Bot 13: Rei da Lagoa (1967)</option>
+                    <option value="2300" data-name="Rafachess" data-seal="" data-trait="Carinho e força">Bot 12: Rafachess (2300)</option>
+                    <option value="1967" data-name="Mendes, rei deles" data-seal="" data-trait="Cavanhaque e óculos">Bot 13: Mendes, rei deles (1967)</option>
                     {# Bots extras (core/constants.py:CLASSIC_BONUS_BOTS): desafiáveis, não calibram e não dão selo #}
                     {% for bot in bonus_bots %}<option value="{{ bot.rating }}" data-name="{{ bot.name }}" data-seal="" data-number="{{ bot.number }}" data-country="{{ bot.country }}">Desafio: {{ bot.name }} ({{ bot.rating }})</option>
                     {% endfor %}
@@ -854,7 +852,7 @@
                                     <button onclick="createClubChallengePrompt()" class="min-h-[44px] btn btn-primary px-2.5 py-1 rounded-lg text-white">+ Criar Desafio</button>
                                 </div>
                                 <div id="club-challenges-list" class="max-h-32 overflow-y-auto flex flex-col gap-1.5 text-xs">
-                                    <span class="beta-empty beta-empty--inline"><img src="/static/empty/empty_tabuleiro.svg?v=beta357" alt="" loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>
+                                    <span class="beta-empty beta-empty--inline"><img src="/static/empty/empty_tabuleiro.svg?v=beta358" alt="" loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>
                                 </div>
                             </div>
                             <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800 flex flex-col gap-2 flex-1">
@@ -983,7 +981,7 @@
                         <span id="gambit-progress" class="text-xs font-bold text-emerald-300"></span>
                     </div>
                     <div id="gambit-guide" class="gambit-guide">
-                        <img id="gambit-guide-capy" src="/static/camargo-bust.svg?v=beta357" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
+                        <img id="gambit-guide-capy" src="/static/camargo-bust.svg?v=beta358" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
                         <p id="gambit-guide-text-wrap"><strong class="capybara-guide-name">Super GM Camargo</strong><span id="gambit-guide-text" aria-live="polite"></span><span id="gambit-guide-more" class="gambit-guide-more"></span></p>
                     </div>
                     <div class="gambit-prompt-row">
@@ -1175,7 +1173,7 @@
             </svg>
         </div>
         <section id="guide-panel" role="dialog" aria-label="Super GM Camargo, seu guia">
-            <div class="guide-panel-head"><span class="guide-identity"><img src="/static/camargo-bust.svg?v=beta357" alt="" aria-hidden="true"><strong id="guide-identity-name">Super GM Camargo · seu guia</strong></span><span id="guide-badge" aria-hidden="true"></span><span id="guide-step"></span></div>
+            <div class="guide-panel-head"><span class="guide-identity"><img src="/static/camargo-bust.svg?v=beta358" alt="" aria-hidden="true"><strong id="guide-identity-name">Super GM Camargo · seu guia</strong></span><span id="guide-badge" aria-hidden="true"></span><span id="guide-step"></span></div>
             <div class="guide-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span id="guide-progress-fill"></span></div>
             <h2 id="guide-title"></h2>
             <p id="guide-text"></p>
@@ -1308,7 +1306,7 @@
             <div id="replay-analysis-summary" class="hidden rounded-lg border border-slate-700 bg-slate-900/60 p-3 text-xs text-slate-200"></div>
             <div id="replay-moves" class="flex max-h-28 flex-wrap gap-1 overflow-y-auto text-xs"></div>
             <div class="flex flex-col gap-2 border-t border-slate-700 pt-3">
-                <div class="flex items-center justify-between gap-2"><h3 class="text-xs font-bold text-slate-300">PGN da partida</h3><span class="text-xs text-slate-400">Arquivo PGN no padrão internacional (inglês), pronto para copiar.</span><button onclick="copyReplayPgn()" class="min-h-[44px] rounded-lg bg-slate-700 px-3 text-xs font-semibold hover:bg-slate-600">Copiar PGN</button></div>
+                <div class="flex items-center justify-between gap-2"><h3 class="text-xs font-bold text-slate-300">PGN da partida</h3><span class="text-xs text-slate-400">Pronto para copiar e colar onde quiser.</span><button onclick="copyReplayPgn()" class="min-h-[44px] rounded-lg bg-slate-700 px-3 text-xs font-semibold hover:bg-slate-600">Copiar PGN</button></div>
                 <textarea id="replay-pgn" aria-label="PGN da partida" readonly rows="5" class="w-full resize-none rounded-lg border border-slate-700 bg-slate-950 p-2 font-mono text-xs text-slate-300"></textarea>
             </div>
             <div id="replay-exit-bar"><button id="replay-return-menu" class="btn btn-secondary" type="button" onclick="closeGameReplay(); backToLobby()">← Voltar ao Menu</button><button id="replay-exit-button" class="btn btn-secondary" type="button" onclick="closeGameReplay()">✕ Sair da análise</button></div>
@@ -1379,7 +1377,7 @@
                 <span></span> Perfil
             </button>
             <button id="cfg-tab-audio" role="tab" tabindex="-1" aria-controls="cfg-sec-audio" aria-selected="false" onclick="switchConfigSection('audio')" class="choice p-2.5 rounded-xl flex items-center justify-center gap-1.5 border btn btn-chip">
-                <img src="/static/pieces/bN.svg" alt="" aria-hidden="true" class="beta-cat-icon"> Áudio
+                <img src="/static/pieces/bN.svg" alt="" aria-hidden="true" class="beta-cat-icon"> Áudio &amp; BGM
             </button>
             <button id="cfg-tab-access" role="tab" tabindex="-1" aria-controls="cfg-sec-access" aria-selected="false" onclick="switchConfigSection('access')" class="choice p-2.5 rounded-xl flex items-center justify-center gap-1.5 border btn btn-chip">
                 <img src="/static/pieces/bP.svg" alt="" aria-hidden="true" class="beta-cat-icon"> Acessibilidade
@@ -1456,23 +1454,47 @@
 
                     <div class="pt-2 border-t border-slate-800">
                         <h5 class="text-xs font-bold text-amber-400 mb-2">Selos Conquistados (Badges):</h5>
-                        <p class="mb-2 text-xs text-slate-400">Selos e títulos são conquistas internas do jogo, sem valor fora dele.</p>
-                        <div id="achievement-list" class="flex flex-wrap gap-2 text-xs text-slate-300"></div>
+                                                <div id="achievement-list" class="flex flex-wrap gap-2 text-xs text-slate-300"></div>
                     </div>
                 </div>
 
-                <!-- Seção 2: Áudio (so sons do jogo) -->
+                <!-- Seção 2: Áudio & BGM (Beta 358: trilha gratis de volta) -->
                 <div id="cfg-sec-audio" role="tabpanel" aria-labelledby="cfg-tab-audio" class="hidden flex flex-col gap-3">
                     <div class="flex items-center gap-2 text-amber-400 font-bold text-sm">
                         <img src="/static/pieces/bN.svg" alt="" aria-hidden="true" class="beta-cat-icon">
-                        <h4>Efeitos Sonoros</h4>
+                        <h4>Efeitos Sonoros &amp; Trilha Sonora (BGM)</h4>
                     </div>
-                    <label class="flex items-center gap-2 text-xs text-slate-200">
-                        <input type="checkbox" id="toggle-sound" checked onchange="toggleSoundPref(this.checked)" class="accent-amber-500">
+                    <label class="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-slate-200">
+                        <input type="checkbox" id="toggle-sound" checked onchange="toggleSoundPref(this.checked)" class="h-5 w-5 shrink-0 accent-amber-500">
                         <span>Sons de Lances e Capturas</span>
                     </label>
-                    <div class="grid grid-cols-1 gap-2 pt-1">
+                    <label class="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-slate-200">
+                        <input type="checkbox" id="toggle-music" onchange="toggleMusic(this.checked)" class="h-5 w-5 shrink-0 accent-amber-500">
+                        <span>Música de Fundo (grátis, também durante a partida)</span>
+                    </label>
+
+                    <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800 flex flex-col gap-1.5">
+                        <label for="select-bgm-track" class="text-xs font-bold text-slate-300">Escolha a Trilha Sonora (7 opções):</label>
+                        <select id="select-bgm-track" onchange="changeBgmTrack(this.value)" class="min-h-[44px] w-full rounded-lg border border-slate-700 bg-slate-900 p-2 text-xs font-semibold text-amber-300">
+                            <option value="1">1. Capivara no Tabuleiro (tema do jogo)</option>
+                            <option value="2">2. Funk da Lagoa (funk dançante)</option>
+                            <option value="3">3. Rock do Cavalo Louco (rock animado)</option>
+                            <option value="4">4. Brisa do Pantanal (relaxante)</option>
+                            <option value="5">5. Neon do Xeque-Mate (eletrônica)</option>
+                            <option value="6">6. Samba do Peão (samba brasileiro)</option>
+                            <option value="7">7. Arena dos Reis (épica de torneio)</option>
+                        </select>
+                    </div>
+
+                    <div class="bg-slate-900/60 p-3 rounded-xl border border-slate-800 flex flex-col gap-1.5">
+                        <label for="music-volume" class="text-xs font-bold text-slate-300"><span>Volume da música</span>: <span id="music-volume-label">100%</span></label>
+                        <input type="range" id="music-volume" min="0" max="100" step="1" value="100" oninput="setMusicVolume(this.value)" class="w-full accent-amber-500 min-h-[44px]" aria-label="Volume da música">
+                        <span class="text-xs text-slate-400">Vale só para a trilha do jogo. Não altera os efeitos sonoros.</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-1">
                         <button onclick="testSound()" class="min-h-[44px] btn btn-secondary">Testar Som</button>
+                        <button onclick="testMusic()" class="min-h-[44px] btn btn-secondary">Testar Trilha</button>
                     </div>
                 </div>
 
@@ -1492,7 +1514,7 @@
                     </label>
                     <label class="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="toggle-seal-view" onchange="toggleSealPref()" class="h-5 w-5 shrink-0 accent-amber-500">
-                        <span>Exibir selo interno de mestre no nick</span>
+                        <span>Exibir selo de mestre no nick</span>
                     </label>
                     <label class="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="cfg-toggle-focus" onchange="CapybaraBeta.toggleFocus()" class="h-5 w-5 shrink-0 accent-amber-500">
@@ -1709,7 +1731,7 @@
         <div id="shop-panel" class="hidden flex flex-col gap-3 md:col-span-2">
             <div class="flex items-center justify-between border-b border-slate-700 pb-2">
                 <h4 class="font-bold text-sm text-amber-400">Loja de Cosméticos</h4>
-                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-amber-200 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta357" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
+                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-amber-200 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta358" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
             </div>
 
             <!-- Preview Visual Interativo de Item -->
@@ -1764,8 +1786,6 @@
                 <span class="text-xs text-slate-300">Prévia da capa selecionada</span>
             </div>
 
-            <p class="text-xs text-slate-400">Do mais barato ao mais caro em cada aba: camarcoins primeiro, depois pentacoins; exclusivos de missão no fim.</p>
-            <p class="text-xs text-slate-400">Peças e skins derivam do conjunto cburnett, de Colin M.L. Burnett (BSD-3-Clause). Veja Créditos.</p>
             <div id="shop-items" role="tabpanel" aria-labelledby="tab-shop-frames" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
             <div id="utilities-panel" class="hidden rounded-xl border border-slate-700 bg-slate-900/80 p-3"></div>
         </div>
@@ -2091,9 +2111,9 @@
             try { saved = localStorage.getItem('capybara-language'); } catch (e) { saved = null; }
             var active = (saved || navigator.language || 'pt').slice(0, 2).toLowerCase();
             if (langs.indexOf(active) < 0) active = 'pt';
-            document.write('<script src="/static/i18n/en.js?v=beta357"><\/script>');
+            document.write('<script src="/static/i18n/en.js?v=beta358"><\/script>');
             if (active !== 'en' && active !== 'pt') {
-                document.write('<script src="/static/i18n/' + active + '.js?v=beta357"><\/script>');
+                document.write('<script src="/static/i18n/' + active + '.js?v=beta358"><\/script>');
             }
         })();
     </script>
@@ -2107,7 +2127,7 @@
            exibimos e enviamos intenções, sempre com guarda de
            partida/sequência para resposta fora de ordem.
            ============================================================ */
-        let userData = { user_id: 0, username: "", display_name: "", bio: "", rating: 1200, coins: 100, pentacoins: 0, seal: "", showSeal: false, active_frame: "", active_banner: "", active_piece_skin: "", active_name_effect: "", is_admin: false };
+        let userData = { user_id: 0, username: "", display_name: "", bio: "", rating: 1200, coins: 100, pentacoins: 0, seal: "", showSeal: false, active_frame: "", active_banner: "", active_piece_skin: "", active_name_effect: "", is_admin: false, bgm_choice: 1 };
         let board = null;
         let game = new Chess();
         let currentGameHistory = [];
@@ -2128,8 +2148,8 @@
             9: { start:{pt:'Você não sabe quem eu sou. Nem o que vem.',en:'You do not know who I am. Or what is coming.',es:'No sabes quién soy. Ni lo que viene.',fr:'Tu ne sais pas qui je suis. Ni ce qui arrive.',ru:'Ты не знаешь, кто я. И что будет дальше.',de:'Du weißt nicht, wer ich bin. Oder was kommt.',hi:'तुम नहीं जानते मैं कौन हूँ। और आगे क्या होगा।',zh:'你不知道我是谁。也不知道接下来会怎样。',uk:'Ти не знаєш, хто я. І що буде далі.',tr:'Kim olduğumu bilmiyorsun. Nelerin geldiğini de.',ar:'أنت لا تعرف من أنا. ولا ما سيأتي.'}, catch:{pt:'...',en:'...',es:'...',fr:'...',ru:'...',de:'...',hi:'...',zh:'……',uk:'...',tr:'...',ar:'...'} },
             10: { start:{pt:'Pode vir. Eu não entrego partida fácil.',en:'Bring it on. I do not give easy games.',es:'Ven. No regalo partidas fáciles.',fr:'Viens. Je ne donne pas de partie facile.',ru:'Давай. Лёгких партий я не отдаю.',de:'Nur zu. Leichte Partien gebe ich nicht her.',hi:'आओ। मैं आसान खेल नहीं देता।',zh:'来吧。我不会送出轻松的对局。',uk:'Давай. Легких партій я не віддаю.',tr:'Gel bakalım. Kolay maç vermem.',ar:'تعال. لا أسلّم مباريات سهلة.'}, catch:{pt:'É assim que se joga.',en:'That is how it is played.',es:'Así se juega.',fr:'C’est comme ça qu’on joue.',ru:'Вот так и играют.',de:'So spielt man das.',hi:'ऐसे ही खेला जाता है।',zh:'就该这样下。',uk:'Ось так і грають.',tr:'İşte böyle oynanır.',ar:'هكذا تُلعب الشطرنج.'} },
             11: { start:{pt:'Avaliação inicial: posição jogável.',en:'Initial evaluation: playable position.',es:'Evaluación inicial: posición jugable.',fr:'Évaluation initiale : position jouable.',ru:'Начальная оценка: позиция играбельна.',de:'Erste Bewertung: spielbare Stellung.',hi:'प्रारंभिक मूल्यांकन: स्थिति खेलने योग्य है।',zh:'初始评估：局面可下。',uk:'Початкова оцінка: грабельна позиція.',tr:'İlk değerlendirme: oynanabilir konum.',ar:'التقييم الأولي: موقف قابل للعب.'}, catch:{pt:'Linha calculada.',en:'Line calculated.',es:'Línea calculada.',fr:'Ligne calculée.',ru:'Линия рассчитана.',de:'Linie berechnet.',hi:'लाइन का हिसाब लग गया।',zh:'线路已算清。',uk:'Лінію розраховано.',tr:'Hat hesaplandı.',ar:'تم حساب الخط.'} },
-            12: { start:{pt:'Sou a Capivara Carinhosa. Vou te testar com carinho e força.',en:'I am Capivara Carinhosa. I will test you with care and strength.',es:'Soy Capivara Carinhosa. Te probaré con cariño y fuerza.',fr:'Je suis Capivara Carinhosa. Je vais te tester avec douceur et force.',ru:'Я Капивара Кариньоза. Проверю тебя с заботой и силой.',de:'Ich bin Capivara Carinhosa. Ich prüfe dich mit Sorgfalt und Stärke.',hi:'मैं कापिवारा कारिन्योज़ा हूँ। मैं तुम्हें प्यार और ताक़त से परखूँगी।',zh:'我是 Capivara Carinhosa。我会温柔而有力地考验你。',uk:'Я Капивара Кариньоза. Перевірю тебе з турботою і силою.',tr:'Ben Capivara Carinhosa. Seni özen ve güçle sınayacağım.',ar:'أنا كابيفارا كارينيوزا. سأختبرك بلطف وقوة.'}, catch:{pt:'O Super GM Camargo, seu guia, também compete.',en:'Super GM Camargo, your guide, also competes.',es:'Super GM Camargo, tu guía, también compite.',fr:'Super GM Camargo, votre guide, sait aussi rivaliser.',ru:'Супер GM Camargo, твой гид, тоже соревнуется.',de:'Super GM Camargo, dein Guide, kämpft auch mit.',hi:'गाइड सुपर GM Camargo भी मुक़ाबला करता है।',zh:'向导超级 GM Camargo 也会参赛。',uk:'Супер GM Camargo, твій гід, теж змагається.',tr:'Rehber Süper GM Camargo da yarışır.',ar:'المرشد سوبر GM Camargo ينافس أيضًا.'} },
-            13: { start:{pt:'Sou o Rei da Lagoa. Calma de lagoa, olhar atento e coroa firme.',en:'I am Rei da Lagoa. Lagoon calm, a sharp eye and a steady crown.',es:'Soy Rei da Lagoa. Calma de laguna, mirada atenta y corona firme.',fr:'Je suis Rei da Lagoa. Calme de lagune, œil attentif et couronne ferme.',ru:'Я Рей да Лагоа. Спокойствие лагуны, внимательный взгляд и твёрдая корона.',de:'Ich bin Rei da Lagoa. Lagunenruhe, wacher Blick und feste Krone.',hi:'मैं रेई दा लागोआ हूँ। झील की शांति, सतर्क नज़र और मज़बूत ताज।',zh:'我是雷达拉戈阿。湖面的平静、敏锐的目光和稳固的王冠。',uk:'Я Рей да Лагоа. Спокій лагуни, уважний погляд і тверда корона.',tr:'Ben Rei da Lagoa. Lagün sakinliği, dikkatli bakış ve sağlam taç.',ar:'أنا ري دا لاغوا. هدوء البحيرة ونظرة يقظة وتاج ثابت.'}, catch:{pt:'A lagoa não entrega a coroa.',en:'The lagoon does not give up its crown.',es:'La laguna no entrega la corona.',fr:'La lagune ne rend pas sa couronne.',ru:'Лагуна не отдаёт корону.',de:'Die Lagune gibt ihre Krone nicht her.',hi:'झील अपना ताज नहीं देती।',zh:'湖面不会交出王冠。',uk:'Лагуна не віддає корону.',tr:'Lagün tacını vermez.',ar:'البحيرة لا تسلّم تاجها.'} },
+            12: { start:{pt:'Sou a Rafachess. Vou te testar com carinho e força.',en:'I am Rafachess. I will test you with care and strength.',es:'Soy Rafachess. Te probaré con cariño y fuerza.',fr:'Je suis Rafachess. Je vais te tester avec douceur et force.',ru:'Я Рафачесс. Проверю тебя с заботой и силой.',de:'Ich bin Rafachess. Ich prüfe dich mit Sorgfalt und Stärke.',hi:'मैं राफ़ाचेस हूँ। मैं तुम्हें प्यार और ताक़त से परखूँगी।',zh:'我是 Rafachess。我会温柔而有力地考验你。',uk:'Я Рафачесс. Перевірю тебе з турботою і силою.',tr:'Ben Rafachess. Seni özen ve güçle sınayacağım.',ar:'أنا رافاتشيس. سأختبرك بلطف وقوة.'}, catch:{pt:'O Super GM Camargo guia também compete.',en:'Super GM Camargo the guide also competes.',es:'Super GM Camargo, el guía, también compite.',fr:'Super GM Camargo le guide sait aussi rivaliser.',ru:'Супер GM Camargo-гид тоже соревнуется.',de:'Super GM Camargo, der Guide, kämpft auch mit.',hi:'गाइड Super GM Camargo भी मुक़ाबला करता है।',zh:'向导 Super GM Camargo 也会参赛。',uk:'Супер GM Camargo-гід теж змагається.',tr:'Rehber Super GM Camargo da yarışır.',ar:'المرشد Super GM Camargo ينافس أيضًا.'} },
+            13: { start:{pt:'Sou Mendes, rei deles. Cavanhaque, óculos e 1967 de respeito.',en:'I am Mendes, king of them all. Goatee, glasses and 1967 of respect.',es:'Soy Mendes, rey de ellos. Perilla, gafas y 1967 de respeto.',fr:'Je suis Mendes, roi de tous. Barbiche, lunettes et 1967 de respect.',ru:'Я Мендес, король всех. Бородка, очки и 1967 уважения.',de:'Ich bin Mendes, König von allen. Spitzbart, Brille und 1967 Respekt.',hi:'मैं मेंडेस हूँ, सबका राजा। दाढ़ी, चश्मा और 1967 का सम्मान।',zh:'我是Mendes，众人之王。山羊胡、眼镜，1967的尊重。',uk:'Я Мендес, король усіх. Бородка, окуляри і 1967 поваги.',tr:'Ben Mendes, hepsinin kralı. Keçi sakalı, gözlük ve 1967 saygı.',ar:'أنا مينديس، ملكهم جميعًا. لحية ونظارة و1967 من الاحترام.'}, catch:{pt:'O rei deles não entrega a coroa.',en:'The king of them all does not give up the crown.',es:'El rey de ellos no entrega la corona.',fr:'Le roi de tous ne rend pas la couronne.',ru:'Король всех не отдаёт корону.',de:'Der König von allen gibt die Krone nicht her.',hi:'सबका राजा ताज नहीं देता।',zh:'众人之王不会交出王冠。',uk:'Король усіх не віддає корону.',tr:'Hepsinin kralı tacı vermez.',ar:'ملكهم جميعًا لا يسلّم التاج.'} },
                         };
         const botEventLines = {
             capture:{pt:'Essa peça agora é minha.',en:'That piece is mine now.',es:'Esa pieza ahora es mía.',fr:'Cette pièce est à moi maintenant.',ru:'Эта фигура теперь моя.',de:'Diese Figur gehört jetzt mir.',hi:'यह मोहरा अब मेरा है।',zh:'这个棋子现在归我了。',uk:'Ця фігура тепер моя.',tr:'Bu taş artık benim.',ar:'هذه القطعة أصبحت لي الآن.'},
@@ -2150,7 +2170,7 @@
             const number = Number(activeGameMeta?.botNumber || preMatchBotNumber || 0);
             if (botPersonalities[number]) return botPersonalities[number];
             const byName = Object.values(botPersonalities).find((_, index) => {
-                const names = ['Capivarão','Pirata','Marinheiro','Governador','Imperador','Capitão Pedra','Mestre do Rio','Cavalo Elétrico','Anonimus','Super GM Camargo','Fish','Capivara Carinhosa','Rei da Lagoa'];
+                const names = ['Capivarão','Pirata','Marinheiro','Governador','Imperador','Pedro','Dill','Erick','Anonimus','Super GM Camargo','Fish','Rafachess','Mendes, rei deles'];
                 return names[index] === currentBot.name;
             });
             return byName || botPersonalities[1];
@@ -2485,11 +2505,15 @@ let clockExpiredShown = false;
         let currentLanguage = (['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar'].includes(_savedLang) ? _savedLang : null)  // Beta 240: +4 idiomas (fatia 1)
             || (navigator.languages || [navigator.language || 'pt']).map(_normLang)
                 .find(l => ['pt','en','es','fr','ru','de','hi','zh','uk','tr','ar'].includes(l)) || 'pt';
-        // Rodada 350: musica/playlist removidas; limpa as chaves
-        // antigas deste aparelho uma vez no boot (sons ficam).
-        ['capybara-music', 'capybara-music-volume',
-         'capybara-playlist-names'].forEach(safeStorageRemove);
+        // Beta 358: BGM de volta (gratis); padrao DESLIGADO --
+        // so toca se o jogador ligar. A playlist do aparelho
+        // continua fora: a chave antiga dela e limpa no boot.
+        ['capybara-playlist-names'].forEach(safeStorageRemove);
+        let musicEnabled = safeStorageGet('capybara-music') === 'true';
+        document.getElementById('toggle-music').checked = musicEnabled;
         document.getElementById('toggle-sound').checked = soundEnabled;
+        let musicTimer = null;
+        let musicStep = 0;
         let profileAvatar = '';
         // Beta 156 (300#149): hash da foto que o cliente ja tem; o
         // /auth/me repetido manda ?avatar_hash= e o servidor omite
@@ -2643,7 +2667,7 @@ let clockExpiredShown = false;
         function safeColorHex(value) { return /^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value) : '#64748b'; } // Beta 132 (500#429)
         function skinPieceUrl(skinId, piece) {
             const folder = pieceSkinFolder(skinId);
-            const safePiece = /^[wb][KQRBNP]$/.test(String(piece || '')) ? piece : 'wP'; return folder ? `${skinAssetBase}${folder}/${safePiece}.svg?v=beta357` : `${pieceAssetBase}${safePiece}.svg`; // Beta 132 (500#428); Ciclo 8: skin meme refeita + junina, cache novo
+            const safePiece = /^[wb][KQRBNP]$/.test(String(piece || '')) ? piece : 'wP'; return folder ? `${skinAssetBase}${folder}/${safePiece}.svg?v=beta358` : `${pieceAssetBase}${safePiece}.svg`; // Beta 132 (500#428); Ciclo 8: skin meme refeita + junina, cache novo
         }
         function pieceSrc(piece) { return skinPieceUrl(userData.active_piece_skin, piece); }
         // Ciclo 2: cada cor com a skin do dono (online, padrao ligado).
@@ -2794,11 +2818,11 @@ let clockExpiredShown = false;
 
         function shopItemImageUrl(itemId) {
             itemId = String(itemId || '');  // id corrompido não quebra o startsWith
-            if (itemId.startsWith('frame_')) return `${avatarAssetBase}capivara_king.svg?v=beta357`;  // Ciclo 7: focinho novo
+            if (itemId.startsWith('frame_')) return `${avatarAssetBase}capivara_king.svg?v=beta358`;  // Ciclo 7: focinho novo
             if (itemId.startsWith('skin_')) return skinPieceUrl(itemId, 'wN');
             const assetPath = bannerArtFiles[itemId] || 'pieces/wQ.svg';
             if (assetPath.startsWith('banners/')) {
-                return `${bannerAssetBase}${assetPath.slice('banners/'.length)}?v=beta357`;  // Ciclo 15: capas refeitas
+                return `${bannerAssetBase}${assetPath.slice('banners/'.length)}?v=beta358`;  // Ciclo 15: capas refeitas
             }
             return assetPath.startsWith('avatars/')
                 ? `${avatarAssetBase}${assetPath.slice('avatars/'.length)}`
@@ -2841,6 +2865,9 @@ let clockExpiredShown = false;
             name_color_atlantico: 'name-color-atlantico',
             name_color_ipe: 'name-color-ipe'
         };
+        function nameEffectClassOf(effectId) {
+            return NAME_EFFECT_CLASSES[effectId] || '';
+        }
         function applyNameEffectClass(el, effectId) {
             if (!el) return;
             Object.values(NAME_EFFECT_CLASSES).forEach(cls =>
@@ -2875,6 +2902,7 @@ let clockExpiredShown = false;
             const label = String(identity.label || '');
             const signature = [identity.username || '', label,
                 identity.banner || '', identity.frame || '',
+                identity.nameEffect || '',
                 identity.clickable ? '1' : '0'].join('|');
             if (bar.dataset.identitySignature === signature) return;
             bar.dataset.identitySignature = signature;
@@ -2888,6 +2916,7 @@ let clockExpiredShown = false;
                 bar.style.backgroundPosition = '';
             }
             applyFrameClass(wrap, identity.frame);
+            applyNameEffectClass(nameEl, identity.nameEffect);
             const openProfile = identity.clickable && identity.username
                 ? () => openPlayerProfile(encodeURIComponent(identity.username)) : null;
             wrap.onclick = openProfile;
@@ -2979,7 +3008,7 @@ let clockExpiredShown = false;
             const names = { classic: 'Clássico', rapid: 'Rápida', blitz: 'Blitz', bullet: 'Bullet' };
             return names[mode] ? localizeStaticPhrase(names[mode]) : (mode || '');
         }
-        const tutorialSteps = [["Bem-vindo ao Capybara Chess", "Eu sou o Super GM Camargo, seu guia aqui — e também o bot de 2850 na grade de Bots. Primeiro eu te ensino. Depois, quando quiser, você tenta me vencer. Você só aperta Próximo."], ["Pontuação sem trava inicial", "Você começa com 400 de pontuação e já pode jogar. Nas primeiras partidas os pontos sobem e descem bastante; depois o ajuste fica normal."], ["Bots com personalidade", "Eu criei bots com personalidade: escolha um pela foto, nome e pontuação. Cada um tem jeito próprio e fala durante a partida. Bot nomeado sempre joga na força dele (tem até o Rei da Lagoa, Guardião da lagoa); para ajustar a força e jogar contra o Stockfish, toque no botão Engine no topo da tela de Bots. Ajuste cor e ritmo antes de começar."], ["Online valendo pontos", "No online as cores são sorteadas e só ele pede Google. Você pode limitar a pontuação dos adversários ou deixar qualquer pontuação para baixo e para cima."], ["Modo Bermuda", "O Bermuda é contra bots com pontuação própria por ritmo e classificação pública. Não precisa de Google: nome e senha bastam."], ["Desafio por link", "Crie um link amistoso, Bermuda ou valendo pontos e envie para quem quiser. A cor também é sorteada quando o outro entra."], ["Lances, lance antecipado e recaptura", "Toque ou arraste para mover. Fora da sua vez, deixe um lance antecipado; para recapturar, toque na sua peça e depois na peça adversária."], ["Relógio e controles", "Durante a partida ficam à mão menu, empate, desistência, foco, ameaças e reivindicar vitória quando o tempo do adversário acaba."], ["Depois da partida", "Ao terminar, você pode ir direto para a próxima partida, pedir revanche, copiar o PGN, compartilhar o resumo ou voltar ao menu."], ["Análise com minerais", "Em Revisar partida, o Stockfish mostra precisão, barrinha, seta do melhor lance e minerais sobre as peças. Dá para testar lances alternativos e sair pelo botão vermelho."], ["Estudos: 2.500 problemas", "São 250 problemas em cada tema: ataque, defesa, mate em 1, 2 e 3, peão, cavalo, bispo, dama e rei. Progresso e tempo ficam salvos. E tem Estudos de gambitos, treino de Coordenadas (de brancas e de pretas), Modo Kids e o ABC do Xadrez, tudo na aba Estudos."], ["Missões de Estudos", "Todo dia tem 5 missões do dia com recompensa, além das missões únicas de Estudos, gambitos e partidas. Resgate na aba Missões."], ["Classificação", "São 6 pontuações: online e Bermuda, cada um em bullet, blitz e rápidas. Pesquise qualquer jogador pelo nick e toque para abrir o perfil. O botão Atualizar busca a lista nova sem sair e voltar."], ["Conquistas e selos", "Três abas: Títulos (selos dos bots, vença três vezes para conquistar), Diplomas (30 marcos com recompensa para resgatar) e Vitrine (fixe até 3 conquistas para exibir no perfil)."], ["Clubes", "Entre em clubes, converse, participe de desafios ou crie sua própria comunidade."], ["Amigos e presentes", "Adicione amigos, converse, desafie direto e envie presentes da loja. Partidas de amigos também podem ser acompanhadas."], ["Loja", "Use Camarcoins em molduras, capas e skins de peças. Itens premium em Pentacoin ficam nas mesmas abas, com selo Premium e prévia real. Veja a prévia antes de comprar e equipe no perfil."], ["Acessibilidade e ajuda", "Em Configurações ficam foco, coordenadas, vibração, animações, brilho do tabuleiro, confirmar lance e o botão O que fazer?."], ["Perfil, foto e conta", "Troque foto, bio e idioma. Em Suporte & Conta dá para trocar a senha, sair de todos os aparelhos ou excluir a conta. Pronto, agora é com você: boas partidas! — Super GM Camargo"]];
+        const tutorialSteps = [["Bem-vindo ao Capybara Chess", "Eu sou o Super GM Camargo, seu guia aqui — e também o bot de 2850 na grade de Bots. Primeiro eu te ensino. Depois, quando quiser, você tenta me vencer. Você só aperta Próximo."], ["Pontuação sem trava inicial", "Você começa com 400 de pontuação e já pode jogar. Nas primeiras partidas os pontos sobem e descem bastante; depois o ajuste fica normal."], ["Bots com personalidade", "Eu criei bots com personalidade: escolha um pela foto, nome e pontuação. Cada um tem jeito próprio e fala durante a partida. Bot nomeado sempre joga na força dele (tem até o Mendes, rei deles, de cavanhaque e óculos); para ajustar a força e jogar contra o Stockfish, toque no botão Engine no topo da tela de Bots. Ajuste cor e ritmo antes de começar."], ["Online valendo pontos", "No online as cores são sorteadas e só ele pede Google. Você pode limitar a pontuação dos adversários ou deixar qualquer pontuação para baixo e para cima."], ["Modo Bermuda", "O Bermuda é contra bots com pontuação própria por ritmo e classificação pública. Não precisa de Google: nome e senha bastam."], ["Desafio por link", "Crie um link amistoso, Bermuda ou valendo pontos e envie para quem quiser. A cor também é sorteada quando o outro entra."], ["Lances, lance antecipado e recaptura", "Toque ou arraste para mover. Fora da sua vez, deixe um lance antecipado; para recapturar, toque na sua peça e depois na peça adversária."], ["Relógio e controles", "Durante a partida ficam à mão menu, empate, desistência, foco, ameaças e reivindicar vitória quando o tempo do adversário acaba."], ["Depois da partida", "Ao terminar, você pode ir direto para a próxima partida, pedir revanche, copiar o PGN, compartilhar o resumo ou voltar ao menu."], ["Análise com minerais", "Em Revisar partida, o Stockfish mostra precisão, barrinha, seta do melhor lance e minerais sobre as peças. Dá para testar lances alternativos e sair pelo botão vermelho."], ["Estudos: 2.500 problemas", "São 250 problemas em cada tema: ataque, defesa, mate em 1, 2 e 3, peão, cavalo, bispo, dama e rei. Progresso e tempo ficam salvos. E tem Estudos de gambitos, treino de Coordenadas (de brancas e de pretas), Modo Kids e o ABC do Xadrez, tudo na aba Estudos."], ["Missões de Estudos", "Todo dia tem 5 missões do dia com recompensa, além das missões únicas de Estudos, gambitos e partidas. Resgate na aba Missões."], ["Classificação", "São 6 pontuações: online e Bermuda, cada um em bullet, blitz e rápidas. Pesquise qualquer jogador pelo nick e toque para abrir o perfil. O botão Atualizar busca a lista nova sem sair e voltar."], ["Conquistas e selos", "Três abas: Títulos (selos dos bots, vença três vezes para conquistar), Diplomas (30 marcos com recompensa para resgatar) e Vitrine (fixe até 3 conquistas para exibir no perfil)."], ["Clubes", "Entre em clubes, converse, participe de desafios ou crie sua própria comunidade."], ["Amigos e presentes", "Adicione amigos, converse, desafie direto e envie presentes da loja. Partidas de amigos também podem ser acompanhadas."], ["Loja", "Use Camarcoins em molduras, capas e skins de peças. Itens premium em Pentacoin ficam nas mesmas abas, com selo Premium e prévia real. Veja a prévia antes de comprar e equipe no perfil."], ["Acessibilidade e ajuda", "Em Configurações ficam foco, coordenadas, vibração, animações, brilho do tabuleiro, confirmar lance e o botão O que fazer?."], ["Perfil, foto e conta", "Troque foto, bio e idioma. Em Suporte & Conta dá para trocar a senha, sair de todos os aparelhos ou excluir a conta. Pronto, agora é com você: boas partidas! — Super GM Camargo"]];
         // Beta 351: notação exibida no idioma da interface
         // (função central em capybara-beta.js); PGN de arquivo e
         // dados internos seguem em inglês.
@@ -3054,15 +3083,15 @@ let clockExpiredShown = false;
             ['util_profile_bg', 'Fundo de Perfil', 4]
         ];
         const sealDescriptions = {
-            C: 'Capivarão (selo interno do jogo): venceu o bot de 500.', P: 'Pirata (selo interno do jogo): venceu o bot de 1000.', M: 'Marinheiro (selo interno do jogo): venceu o bot de 1500.', G: 'Governador (selo interno do jogo): venceu o bot de 2100.',
-            I: 'Imperador (selo interno do jogo): venceu o bot de 2150.', NM: 'Mestre Nacional (título interno do jogo): venceu Capitão Pedra.', FM: 'Mestre FIDE (título interno do jogo): venceu Mestre do Rio.', IM: 'Mestre Internacional (título interno do jogo): venceu Cavalo Elétrico.',
-            GM: 'Grande Mestre (título interno do jogo): venceu Anonimus.', SP: 'Super Grande Mestre (título interno do jogo): venceu o Super GM Camargo, seu guia.', ST: 'Stockfish (selo interno do jogo): venceu Fish.'
+            C: 'Capivarão: venceu o bot de 500.', P: 'Pirata: venceu o bot de 1000.', M: 'Marinheiro: venceu o bot de 1500.', G: 'Governador: venceu o bot de 2100.',
+            I: 'Imperador: venceu o bot de 2150.', NM: 'Mestre Nacional: venceu Pedro.', FM: 'Mestre FIDE: venceu Dill.', IM: 'Mestre Internacional: venceu Erick.',
+            GM: 'Grande Mestre: venceu Anonimus.', SP: 'Super Grande Mestre: venceu o Super GM Camargo, seu guia.', ST: 'Stockfish: venceu Fish.'
         };
         const sealDescriptionsFr = {
-            C: 'Capybara (badge interne du jeu) : a vaincu le bot de 500.', P: 'Pirate (badge interne du jeu) : a vaincu le bot de 1000.', M: 'Marin (badge interne du jeu) : a vaincu le bot de 1500.',
-            G: 'Gouverneur (badge interne du jeu) : a vaincu le bot de 2100.', I: 'Empereur (badge interne du jeu) : a vaincu le bot de 2150.', NM: 'Maître national (titre interne du jeu) : a vaincu Capitão Pedra.',
-            FM: 'Maître FIDE (titre interne du jeu) : a vaincu Mestre do Rio.', IM: 'Maître international (titre interne du jeu) : a vaincu Cavalo Elétrico.', GM: 'Grand maître (titre interne du jeu) : a vaincu Anonimus.',
-            SP: 'Super grand maître (titre interne du jeu) : a vaincu Super GM Camargo, votre guide.', ST: 'Stockfish (badge interne du jeu) : a vaincu Fish.'
+            C: 'Capybara : a vaincu le bot de 500.', P: 'Pirate : a vaincu le bot de 1000.', M: 'Marin : a vaincu le bot de 1500.',
+            G: 'Gouverneur : a vaincu le bot de 2100.', I: 'Empereur : a vaincu le bot de 2150.', NM: 'Maître national : a vaincu Pedro.',
+            FM: 'Maître FIDE : a vaincu Dill.', IM: 'Maître international : a vaincu Erick.', GM: 'Grand maître : a vaincu Anonimus.',
+            SP: 'Super grand maître : a vaincu Super GM Camargo, votre guide.', ST: 'Stockfish : a vaincu Fish.'
         };
         const languageText = {
             pt: { bots: 'Bots', play: 'Partidas', ranks: 'Classificação', clubs: 'Clubes', missions: 'Missões', shop: 'Loja', friends: 'Amigos', guide: 'Guia', settings: 'Configurações', tutorial: [["Bem-vindo ao Capybara Chess", "Eu sou o Super GM Camargo, seu guia aqui — e também o bot de 2850 na grade de Bots. Primeiro eu te ensino, em 6 passos rápidos; depois, quando quiser, você tenta me vencer. Ou toque em Pular tutorial e jogue já: você começa com 400 de pontuação."], ["Sua primeira partida: contra um bot", "Escolha um bot perto da sua pontuação, como o Capivarão (500). Bot nomeado sempre joga na força dele. Para ajustar a força e jogar contra o Stockfish, toque no botão Engine no topo da tela de Bots. Ajuste cor e ritmo e comece."], ["Os modos em Jogar", "Contra Bot e Bermuda (bots com pontuação própria) não pedem nada. Partida online valendo pontos é online e pede conta Google vinculada. Desafio por Link convida quem você quiser. Online, as cores são sorteadas."], ["Durante e depois da partida", "Toque ou arraste para mover; fora da sua vez, dá para deixar o lance antecipado pronto. Na partida ficam empate, desistência e foco. Ao terminar, Revisar partida mostra onde você errou."], ["Estudos e missões dão moedas", "Estudos têm problemas por tema e gambitos, com progresso salvo. Missões do dia e conquistas pagam Camarcoins para gastar na loja. Resgate na aba Missões."], ["O resto fica no menu", "Amigos para conversar e desafiar, Clubes para jogar em comunidade, Classificação para se comparar e Configurações para foto, idioma e acessibilidade. Boas partidas! — Super GM Camargo, seu guia (e futuro desafio)"]] },
@@ -3145,7 +3174,7 @@ let clockExpiredShown = false;
             if (!_i18nLoading[lang]) {
                 _i18nLoading[lang] = new Promise(resolve => {
                     const script = document.createElement('script');
-                    script.src = '/static/i18n/' + lang + '.js?v=beta357';
+                    script.src = '/static/i18n/' + lang + '.js?v=beta358';
                     script.onload = () => { applyI18nData(); resolve(true); };
                     // Offline sem o arquivo: mantem o idioma atual/reserva.
                     script.onerror = () => { delete _i18nLoading[lang]; resolve(false); };
@@ -3235,12 +3264,10 @@ let clockExpiredShown = false;
             const names = namesByLang[currentLanguage] || namesByLang.en;
             const parts = description.split(': venceu ');
             if (parts.length !== 2) return description;
-            const internalSuffix = { en:' (in-game title)', es:' (título interno del juego)', fr:' (titre interne du jeu)', ru:' (внутренний титул игры)', de:' (spielinterner Titel)', hi:' (खेल का आंतरिक खिताब)', zh:'（游戏内称号）', uk:' (внутрішній титул гри)', tr:' (oyun içi unvan)', ar:' (لقب داخل اللعبة)' }[currentLanguage] || ' (in-game title)';
-            const isInternal = parts[0].includes('(título interno do jogo)') || parts[0].includes('(selo interno do jogo)');
-            const titleKey = parts[0].replace(' (título interno do jogo)', '').replace(' (selo interno do jogo)', '');
+            const titleKey = parts[0].trim();  // Beta 358: sem juridiquês na tela
             const who = parts[1].replace(/^o bot de /, '').replace(/^o (?:Super GM )?Camargo, seu guia\.$/, 'Super GM Camargo').replace(/\.$/, '');  // Beta 346: guia = Camargo
             const botLabel = /^\d+$/.test(who) ? `${who}` : who;
-            return `${names[titleKey] || titleKey}${isInternal ? internalSuffix : ''}: ${beat} ${botLabel}.`;
+            return `${names[titleKey] || titleKey}: ${beat} ${botLabel}.`;
         }
 
         function switchAuthMode() {
@@ -3251,12 +3278,12 @@ let clockExpiredShown = false;
 
         function updateAuthCopy() {
             const allLabels = {
-                pt: { submit: ['Entrar', 'Criar Conta e Jogar'], switch: ['Criar uma conta', 'Já tenho conta'], note: ['Entre com o nick e a senha que você cadastrou.', 'O nick é grátis uma única vez. Contas sem atividade por 24 meses são excluídas conforme os termos.'] },
-                en: { submit: ['Sign In', 'Create Account and Play'], switch: ['Create an account', 'I already have an account'], note: ['Sign in with your registered username and password.', 'Your username can only be chosen once for free. Accounts with no activity for 24 months are deleted under the terms.'] },
-                es: { submit: ['Entrar', 'Crear cuenta y jugar'], switch: ['Crear una cuenta', 'Ya tengo cuenta'], note: ['Inicia sesión con tu apodo y contraseña registrados.', 'El apodo solo se puede elegir gratis una vez. Las cuentas sin actividad durante 24 meses se eliminan según las condiciones.'] },
-                fr: { submit: ['Connexion', 'Créer un compte et jouer'], switch: ['Créer un compte', 'J’ai déjà un compte'], note: ['Connectez-vous avec votre pseudo et votre mot de passe.', 'Le pseudo ne peut être choisi gratuitement qu’une fois. Les comptes sans activité pendant 24 mois sont supprimés selon les conditions.'] },
+                pt: { submit: ['Entrar', 'Criar Conta e Jogar'], switch: ['Criar uma conta', 'Já tenho conta'], note: ['Entre com o nick e a senha que você cadastrou.', 'O nick é grátis uma única vez.'] },
+                en: { submit: ['Sign In', 'Create Account and Play'], switch: ['Create an account', 'I already have an account'], note: ['Sign in with your registered username and password.', 'Your username can only be chosen once for free.'] },
+                es: { submit: ['Entrar', 'Crear cuenta y jugar'], switch: ['Crear una cuenta', 'Ya tengo cuenta'], note: ['Inicia sesión con tu apodo y contraseña registrados.', 'El apodo solo se puede elegir gratis una vez.'] },
+                fr: { submit: ['Connexion', 'Créer un compte et jouer'], switch: ['Créer un compte', 'J’ai déjà un compte'], note: ['Connectez-vous avec votre pseudo et votre mot de passe.', 'Le pseudo ne peut être choisi gratuitement qu’une fois.'] },
                 ru: { submit: ['Войти', 'Создать аккаунт и играть'], switch: ['Создать аккаунт', 'У меня уже есть аккаунт'], note: ['Войдите с зарегистрированным именем и паролем.', 'Имя можно выбрать бесплатно только один раз. Аккаунты без активности 24 месяца удаляются согласно условиям.'] },
-                de: { submit: ['Anmelden', 'Konto erstellen und spielen'], switch: ['Konto erstellen', 'Ich habe bereits ein Konto'], note: ['Melde dich mit deinem registrierten Nick und Passwort an.', 'Dein Nick kann nur einmal kostenlos gewählt werden. Konten ohne Aktivität seit 24 Monaten werden gemäß den Bedingungen gelöscht.'] },
+                de: { submit: ['Anmelden', 'Konto erstellen und spielen'], switch: ['Konto erstellen', 'Ich habe bereits ein Konto'], note: ['Melde dich mit deinem registrierten Nick und Passwort an.', 'Dein Nick kann nur einmal kostenlos gewählt werden.'] },
                 hi: { submit: ['लॉग इन', 'खाता बनाएँ और खेलें'], switch: ['खाता बनाएँ', 'मेरा खाता पहले से है'], note: ['अपने पंजीकृत नाम और पासवर्ड से लॉग इन करें।', 'उपयोगकर्ता नाम केवल एक बार मुफ्त चुना जा सकता है। 24 महीने तक कोई गतिविधि न होने पर खाते शर्तों के अनुसार हटाए जाते हैं।'] },
                 // Beta 244 (fatia 5 dos +4): tela de login completa
                 // em zh/uk/tr/ar. Sem estas entradas, allLabels[lang]
@@ -4034,8 +4061,7 @@ let clockExpiredShown = false;
                     // tradutor guardar/restaurar fazia voltar a frase anterior
                     // (ex.: "configuração necessária") após habilitar. Escreve
                     // já localizado e limpa o original guardado do nó.
-                    setLocalizedText(googleButton, data.google_enabled ? 'Continuar com Google' : 'Google: configuração necessária');
-                    document.getElementById('auth-google-status').classList.add('hidden');
+                    setLocalizedText(googleButton, data.google_enabled ? 'Continuar com Google' : 'Continuar com Google');
                     document.getElementById('google-link-button').classList.toggle('hidden', !data.google_enabled);
                     translateStaticPage('auth-screen');
                 })
@@ -4619,6 +4645,12 @@ let clockExpiredShown = false;
             // depois do parse, só lista vale (objeto/texto corrompido vira []).
             inventory = normalizeInventory(data.inventory);
             userData.skip_animation = Boolean(data.skip_animation);
+            // Beta 358: faixa salva no perfil (1..7; valor antigo
+            // 1..4 segue valido e lixo vira 1, sem quebrar).
+            userData.bgm_choice = Math.min(7, Math.max(1,
+                Number(data.bgm_choice) || 1));
+            const bgmSelect = document.getElementById('select-bgm-track');
+            if (bgmSelect) bgmSelect.value = String(userData.bgm_choice);
             const skipAnimToggle = document.getElementById('toggle-skip-anim');
             if (skipAnimToggle) skipAnimToggle.checked = userData.skip_animation;
             userData.calibrated = Boolean(data.calibrated);
@@ -4719,7 +4751,7 @@ let clockExpiredShown = false;
             try {
                 if (!activeGameMeta || spectatorMode || activeGameMeta.gameType !== 'bot' || !userData.username) return;
                 const bot = activeGameMeta.botNumber;
-                if (!((bot >= 1 && bot <= 13) || bot >= 701)) return;  // Beta 295: Rei da Lagoa
+                if (!((bot >= 1 && bot <= 13) || bot >= 701)) return;  // Beta 295: Mendes (13)
                 const whiteTime = playerColorChoice === 'white' ? playerTime : opponentTime;
                 const blackTime = playerColorChoice === 'white' ? opponentTime : playerTime;
                 localStorage.setItem(gameSnapshotKey(), JSON.stringify({
@@ -5262,9 +5294,9 @@ let clockExpiredShown = false;
             // executa e a proxima abertura tenta de novo, igual ao
             // caminho sequencial -- sem modulo meio-carregado.
             const sources = [
-                '/static/capybara-puzzles.js?v=beta357',
-                '/static/capybara-gambits.js?v=beta357',
-                '/static/capybara-studies.js?v=beta357',  // Ciclo 9: re-fatia do teto desconta fast
+                '/static/capybara-puzzles.js?v=beta358',
+                '/static/capybara-gambits.js?v=beta358',
+                '/static/capybara-studies.js?v=beta358',  // Ciclo 9: re-fatia do teto desconta fast
             ];
             studiesLoadPromise = Promise.all(sources.map(src =>
                 fetch(src).then(response => {
@@ -5369,7 +5401,7 @@ let clockExpiredShown = false;
             if (window.CapybaraKids) { try { window.CapybaraKids.open(); } catch (e) { learningAreaState('kids-root', 'kids'); learningAreaError('kids-root'); } return; }
             learningAreaState('kids-root', 'kids');
             if (!kidsLoadPromise) {
-                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta357')
+                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta358')
                     .then(() => { if (!window.CapybaraKids) throw new Error('kids'); })
                     .catch(error => { kidsLoadPromise = null; throw error; });
             }
@@ -5386,7 +5418,7 @@ let clockExpiredShown = false;
             if (window.CapybaraAbc) { try { window.CapybaraAbc.open(); } catch (e) { learningAreaState('abc-root', 'abc'); learningAreaError('abc-root'); } return; }
             learningAreaState('abc-root', 'abc');
             if (!abcLoadPromise) {
-                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta357')
+                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta358')
                     .then(() => { if (!window.CapybaraAbc) throw new Error('abc'); })
                     .catch(error => { abcLoadPromise = null; throw error; });
             }
@@ -5492,6 +5524,7 @@ let clockExpiredShown = false;
 
         function openConfig(section) {
             if (guardTutorialNavigation()) return;
+            if (musicAllowedNow()) startBackgroundMusic();  // Beta 358
             // Beta 141 (500#470): secao/loja no estado hidden certo
             // ANTES de mostrar; uma varredura so (a do showOnlyScreen)
             // traduz abas + secao visivel, sem retraduzir a tela toda
@@ -5710,6 +5743,7 @@ let clockExpiredShown = false;
                 return;
             }
             resetBoardInteraction();  // Beta 138 (500#453)
+            if (musicAllowedNow()) startBackgroundMusic();  // Beta 358
             applyTournamentPayload(null);  // Beta 350: destrava botoes fora do torneio
             showOnlyScreen('lobby-screen');
             document.body.classList.remove('beta-in-game', 'beta-check', 'beta-low-time', 'beta-game-over', 'beta-loser-white', 'beta-loser-black');
@@ -6073,18 +6107,21 @@ let clockExpiredShown = false;
         // Ciclo 2: adesivos SVG do chat (stickers_penta ativo). Token
         // reservado montado pelo servidor; src sempre do mapa fechado.
         const STICKERS = {
-            capivara: ['/static/stickers/capivara.svg?v=beta357', 'Olá!'],
-            camargo: ['/static/stickers/camargo.svg?v=beta357', 'Pensando…'],
-            cavalo: ['/static/stickers/cavalo.svg?v=beta357', 'Boa jogada!'],
-            dama: ['/static/stickers/dama.svg?v=beta357', 'Xeque-mate!'],
-            rei: ['/static/stickers/rei.svg?v=beta357', 'GG'],  // Ciclo 9: adesivo refeito
-            peao: ['/static/stickers/peao.svg?v=beta357', 'Ops!'],
-            torre: ['/static/stickers/torre.svg?v=beta357', 'Defendi!'],
-            penta: ['/static/stickers/penta.svg?v=beta357', 'Premium']
+            capivara: ['/static/stickers/capivara.svg?v=beta358', 'Olá!'],
+            camargo: ['/static/stickers/camargo.svg?v=beta358', 'Pensando…'],
+            cavalo: ['/static/stickers/cavalo.svg?v=beta358', 'Boa jogada!'],
+            premium_ouro: ['/static/stickers/premium_ouro.svg?v=beta358', 'Usuário Premium'],
+            rei: ['/static/stickers/rei.svg?v=beta358', 'GG'],  // Ciclo 9: adesivo refeito
+            peao: ['/static/stickers/peao.svg?v=beta358', 'Ops!'],
+            torre: ['/static/stickers/torre.svg?v=beta358', 'Defendi!'],
+            penta: ['/static/stickers/penta.svg?v=beta358', 'Premium']
         };
         function stickerIdOf(content) {
             const match = /^\[sticker:([a-z0-9_]{1,32})\]$/.exec(String(content ?? '').trim());
-            return match && STICKERS[match[1]] ? match[1] : '';
+            if (!match) return '';
+            // Beta 358: historico com o adesivo antigo mostra o novo.
+            if (match[1] === 'dama') return 'premium_ouro';
+            return STICKERS[match[1]] ? match[1] : '';
         }
         function stickerHtml(content, size) {
             const id = stickerIdOf(content);
@@ -6584,7 +6621,7 @@ let clockExpiredShown = false;
                 results.innerHTML = users.length ? users.map(user => {
                         const isSelfSearch = user.username === userData.username;
                         return `<div${bannerRowStyle(user.active_banner)} class="bg-slate-900 border border-slate-700 rounded-lg p-2 flex flex-wrap items-center justify-between gap-2"><button onclick="openPlayerProfile('${inlineArg(user.username)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: playerDisplayName(user)}))}" class="min-h-[44px] min-w-0 flex-1 truncate text-left text-xs"><span class="text-sky-300">${escapeHtml(user.formatted_id)}</span> ${escapeHtml(playerDisplayName(user))} <small class="text-slate-300">${safeNum(user.rating)} Elo</small></button><span class="text-xs shrink-0 ${user.online ? 'text-emerald-300' : 'text-slate-400'}">${user.online ? localizeStaticPhrase('Online') : localizeStaticPhrase('Offline')}  <!-- Beta 87 (E7) --></span>${isSelfSearch ? `<span class="text-xs px-1 rounded bg-amber-600/60 text-amber-200 font-bold shrink-0">${escapeHtml(localizeStaticPhrase('Você'))}</span>` : `<button onclick="sendFriendRequest('${inlineArg(user.username)}')" class="text-xs text-amber-300 hover:text-amber-100">${localizeStaticPhrase('Adicionar')}</button>  <!-- Beta 100 -->`}</div>`;
-                    }).join('') : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta357', 'Nenhum usuário encontrado.', '', '', true);
+                    }).join('') : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta358', 'Nenhum usuário encontrado.', '', '', true);
                 })
                 .catch(() => {  // Beta 121: sem catch, falha de rede era rejeição muda
                     if (seq !== userSearchSeq) return;
@@ -6792,7 +6829,7 @@ let clockExpiredShown = false;
                     const markup = giftsSection + directMarkup + clubMarkup + clubChallengeMarkup + friendMarkup + rematchMarkup + updateMarkup;
                     // Beta 44: só troca o conteúdo se ele mudou (antes os botões eram
                     // recriados sob o dedo a cada consulta, a cada 60 s).
-                    const newMarkup = markup || emptyStateHtml('/static/empty/empty_dormindo.svg?v=beta357', 'Nenhuma notificação nova.', '', '', true);  // Beta 85: traduzido
+                    const newMarkup = markup || emptyStateHtml('/static/empty/empty_dormindo.svg?v=beta358', 'Nenhuma notificação nova.', '', '', true);  // Beta 85: traduzido
                     if (list.dataset.markup !== newMarkup) { list.dataset.markup = newMarkup; list.innerHTML = newMarkup; }
                     for (const update of updates) {
                         const alreadyLaunched = update.game_id && (
@@ -6888,7 +6925,7 @@ let clockExpiredShown = false;
                 const selected = giftSelectedItem === id
                     && giftSelectedCurrency === currency;
                 const priceHtml = premium
-                    ? `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta357" alt="" class="h-4 w-4">${price} Pentacoin</span>`
+                    ? `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta358" alt="" class="h-4 w-4">${price} Pentacoin</span>`
                     : `<span class="text-xs font-bold text-amber-400">${price} Camarcoins</span>`;
                 return `<button type="button" onclick="selectGiftItem('${id}', '${currency}')" aria-pressed="${selected}" class="flex min-h-[44px] flex-col gap-1 rounded-xl border p-2 text-left ${selected ? 'border-amber-400 bg-amber-950/40 ring-1 ring-amber-400' : 'border-slate-700 bg-slate-900/80'}">
                     <span class="flex h-16 items-center justify-center overflow-hidden rounded bg-slate-800">${giftItemPreviewHtml(id)}</span>
@@ -7209,13 +7246,13 @@ let clockExpiredShown = false;
                         return `<div${bannerRowStyle(detail.active_banner)} class="flex flex-wrap items-center gap-2 bg-slate-900 border border-slate-700 rounded-lg p-2">
                             <button onclick="openPlayerProfile('${inlineArg(friend)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: label}))}" class="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-left">
                                 <span class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 ${frameCls} bg-slate-800 text-xs font-bold">${avatar ? `<img loading="lazy" decoding="async" src="${escapeHtml(avatar)}" class="profile-photo" alt="">` : escapeHtml(label.charAt(0).toUpperCase())}</span>
-                                <span class="min-w-0"><span class="block truncate text-sm font-bold text-slate-100">${escapeHtml(label)}</span><span class="block text-xs ${detail.online ? 'text-emerald-300' : 'text-slate-400'}">${escapeHtml(localizeStaticPhrase(detail.online ? 'Online' : 'Offline'))} · ${Math.floor(safeNum(detail.rating))} Elo</span></span>
+                                <span class="min-w-0"><span class="block truncate text-sm font-bold ${nameEffectClassOf(detail.active_name_effect) || 'text-slate-100'}">${escapeHtml(label)}</span><span class="block text-xs ${detail.online ? 'text-emerald-300' : 'text-slate-400'}">${escapeHtml(localizeStaticPhrase(detail.online ? 'Online' : 'Offline'))} · ${Math.floor(safeNum(detail.rating))} Elo</span></span>
                             </button>
                             <button onclick="sendDirectChallenge('${inlineArg(friend)}')" class="min-h-[44px] shrink-0 rounded-lg btn btn-secondary px-3 text-white">${escapeHtml(localizeStaticPhrase('Desafiar'))}</button>
                             <button onclick="openChat('${inlineArg(friend)}')" class="min-h-[44px] shrink-0 rounded-lg bg-slate-800/80 px-3 text-xs font-bold text-sky-300 hover:bg-slate-700">${escapeHtml(localizeStaticPhrase('Conversar'))}</button>
                             <button onclick="removeFriend('${inlineArg(friend)}')" aria-label="${escapeHtml(localizeStaticPhrase('Desfazer amizade'))}" class="min-h-[44px] min-w-[44px] shrink-0 rounded-lg bg-slate-800/80 px-2 text-xs font-bold text-red-300 hover:bg-slate-700">${escapeHtml(localizeStaticPhrase('Desfazer'))}</button>
                         </div>`;
-                    }).join('') : emptyStateHtml('/static/empty/empty_amigos.svg?v=beta357', 'Você ainda não tem amigos por aqui.', 'Buscar', "document.getElementById('friend-search').focus()", false);
+                    }).join('') : emptyStateHtml('/static/empty/empty_amigos.svg?v=beta358', 'Você ainda não tem amigos por aqui.', 'Buscar', "document.getElementById('friend-search').focus()", false);
                     const incomingDetails = {};
                     safeArray(data && data.incoming_details).forEach(detail => {
                         if (detail && typeof detail.username === 'string') incomingDetails[detail.username] = detail;
@@ -7223,8 +7260,8 @@ let clockExpiredShown = false;
                     document.getElementById('incoming-requests').innerHTML = incoming.length ? incoming.map(sender => {
                         const detail = incomingDetails[sender] || {};
                         const label = detail.display_name || sender;
-                        return `<div${bannerRowStyle(detail.active_banner)} class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs"><button onclick="openPlayerProfile('${inlineArg(sender)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: label}))}" class="min-h-[44px] break-all text-left font-bold text-slate-100 hover:text-amber-300">${escapeHtml(label)}</button><div class="flex flex-wrap gap-2 mt-2"><button onclick="respondToRequest('${inlineArg(sender)}', true)" class="min-h-[44px] px-2 text-emerald-300">${escapeHtml(localizeStaticPhrase('Aceitar'))}</button><button onclick="respondToRequest('${inlineArg(sender)}', false)" class="min-h-[44px] px-2 text-red-400">${escapeHtml(localizeStaticPhrase('Recusar'))}</button><button onclick="toggleBlockUser('${inlineArg(sender)}')" class="min-h-[44px] px-2 text-red-300">${escapeHtml(localizeStaticPhrase('Bloquear'))}</button></div></div>`;  <!-- Beta 80 -->
-                    }).join('') : emptyStateHtml('/static/empty/empty_caixa.svg?v=beta357', 'Sem pedidos pendentes.', '', '', true);
+                        return `<div${bannerRowStyle(detail.active_banner)} class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs"><button onclick="openPlayerProfile('${inlineArg(sender)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: label}))}" class="min-h-[44px] break-all text-left font-bold ${nameEffectClassOf(detail.active_name_effect) || 'text-slate-100 hover:text-amber-300'}">${escapeHtml(label)}</button><div class="flex flex-wrap gap-2 mt-2"><button onclick="respondToRequest('${inlineArg(sender)}', true)" class="min-h-[44px] px-2 text-emerald-300">${escapeHtml(localizeStaticPhrase('Aceitar'))}</button><button onclick="respondToRequest('${inlineArg(sender)}', false)" class="min-h-[44px] px-2 text-red-400">${escapeHtml(localizeStaticPhrase('Recusar'))}</button><button onclick="toggleBlockUser('${inlineArg(sender)}')" class="min-h-[44px] px-2 text-red-300">${escapeHtml(localizeStaticPhrase('Bloquear'))}</button></div></div>`;  <!-- Beta 80 -->
+                    }).join('') : emptyStateHtml('/static/empty/empty_caixa.svg?v=beta358', 'Sem pedidos pendentes.', '', '', true);
                     return Promise.all([refreshNotifications(), loadFriendActiveGames()]);
                 })
                 .catch(error => {  // Beta 121: fallback localizado sem apagar lista boa
@@ -7261,7 +7298,7 @@ let clockExpiredShown = false;
                     container.replaceChildren();
                     if (!games.length) {
                         container.appendChild(emptyStateNode(
-                            '/static/empty/empty_dormindo.svg?v=beta357',
+                            '/static/empty/empty_dormindo.svg?v=beta358',
                             'Nenhuma partida ao vivo agora.'));
                         return;
                     }
@@ -7462,7 +7499,7 @@ let clockExpiredShown = false;
                 list.replaceChildren();
                 if (!names.length) {
                     list.appendChild(emptyStateNode(
-                        '/static/empty/empty_amigos.svg?v=beta357',
+                        '/static/empty/empty_amigos.svg?v=beta358',
                         'Ninguém bloqueado.'));
                 }
                 names.forEach(name => {
@@ -7842,7 +7879,7 @@ let clockExpiredShown = false;
                         list.appendChild(empty);
                     } else {
                         list.appendChild(emptyStateNode(
-                            '/static/empty/empty_dormindo.svg?v=beta357',
+                            '/static/empty/empty_dormindo.svg?v=beta358',
                             'Ninguém silenciado.'));
                     }
                 }
@@ -8229,7 +8266,7 @@ let clockExpiredShown = false;
             if (!accountSessionsKnown) return;  // aviso acima explica
             if (!accountSessions.length) {
                 list.appendChild(emptyStateNode(
-                    '/static/empty/empty_dormindo.svg?v=beta357',
+                    '/static/empty/empty_dormindo.svg?v=beta358',
                     'Nenhum aparelho conectado encontrado.'));
                 return;
             }
@@ -8580,7 +8617,7 @@ let clockExpiredShown = false;
                     history.innerHTML = data.history.length
                         ? data.history.map(profileHistoryRowHtml).join('')
                             + (data.history.length >= 25 ? profileHistoryMoreButtonHtml() : '')
-                        : emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta357', 'Nenhuma partida concluída.', '', '', true);  // Beta 80
+                        : emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta358', 'Nenhuma partida concluída.', '', '', true);  // Beta 80
                     showTranslated('player-profile-modal');
                 })
                 .catch(error => {
@@ -8796,7 +8833,7 @@ let clockExpiredShown = false;
                 'excelente', 'melhor', 'bom', 'ok', 'imprecisao',
                 'erro', 'gafe', 'capivara'];
             const id = known.includes(category) ? category : 'ok';
-            return `<img src="/static/minerals/mineral_${id}.svg?v=beta357" width="22" height="22" alt="" aria-hidden="true" loading="lazy">`;
+            return `<img src="/static/minerals/mineral_${id}.svg?v=beta358" width="22" height="22" alt="" aria-hidden="true" loading="lazy">`;
         }
 
         
@@ -8888,7 +8925,7 @@ let clockExpiredShown = false;
             const mineralRows = MINERAL_ORDER.map(cat =>
                 `<button type="button" onclick="showMineralMeaning('${cat}')" aria-label="${escapeHtml(catLabel(cat))}" class="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-slate-800"><span class="flex items-center gap-2">${mineralSvg(cat)}<span>${escapeHtml(catLabel(cat))}</span></span><span class="w-14 text-right font-bold tabular-nums">${data.counts.white[cat]}</span><span class="w-14 text-right font-bold tabular-nums">${data.counts.black[cat]}</span></button>`).join('');
             summary.innerHTML =
-                `<div class="flex items-center gap-3"><img src="/static/camargo-bust.svg?v=beta357" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
+                `<div class="flex items-center gap-3"><img src="/static/camargo-bust.svg?v=beta358" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
                 + `<div class="mt-3 grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 border-b border-slate-700 pb-1 text-xs font-bold text-slate-300"><span>${escapeHtml(text.precision)}</span><span class="w-14 truncate text-right">${escapeHtml(whiteName)}</span><span class="w-14 truncate text-right">${escapeHtml(blackName)}</span></div>`
                 + phaseRow(text.phases.opening, data.phases.white.opening, data.phases.black.opening)
                 + phaseRow(text.phases.middle, data.phases.white.middle, data.phases.black.middle)
@@ -9729,6 +9766,9 @@ let clockExpiredShown = false;
             matchActive = false;
             clearInterval(pvpPollInterval); pvpPollInterval = null;
             clearInterval(challengeWaitInterval); challengeWaitInterval = null;
+            // Beta 358: trilha nao segue na tela de login.
+            clearTimeout(window._musicPreviewTimer);
+            if (typeof stopBackgroundMusic === 'function') stopBackgroundMusic();
             currentGameId = null;
             // Ciclo 1: logout ja confirmado no servidor no inicio.
             // Ciclo 7: memoria de Estudos/Kids/ABC zerada antes de
@@ -9738,7 +9778,7 @@ let clockExpiredShown = false;
             clearAccountCaches();
             clearUserLocalData(userData.username);  // Beta 134 (500#431): antes de zerar
             publishAuthPing('');  // Ciclo 7: outras abas viram aba velha
-            userData = { username: '', display_name: '', bio: '', rating: 1200, coins: 100, pentacoins: 0, seal: '', showSeal: false };
+            userData = { username: '', display_name: '', bio: '', rating: 1200, coins: 100, pentacoins: 0, seal: '', showSeal: false, bgm_choice: 1 };
             profileAvatar = ''; profileAvatarHash = ''; clearAvatarCopyCache();  // Beta 131 (500#430) + 156/158: foto/hash/copias nao vazam p/ proxima conta
             if (typeof updateAvatarUI === 'function') updateAvatarUI();
             inventory = [];
@@ -9829,7 +9869,7 @@ let clockExpiredShown = false;
         }
 
         // Bandeiras dos bots (SVG em static/flags). Código vazio = sem bandeira.
-        const OFFICIAL_BOT_COUNTRIES = { 1: 'BR', 2: 'BR', 3: 'BR', 4: 'BR', 5: 'BR', 6: 'BR', 7: 'BR', 8: 'BR', 9: '', 10: 'BR', 11: '', 12: 'BR', 13: 'BR' };  // Beta 295: Rei da Lagoa
+        const OFFICIAL_BOT_COUNTRIES = { 1: 'BR', 2: 'BR', 3: 'BR', 4: 'BR', 5: 'BR', 6: 'BR', 7: 'BR', 8: 'BR', 9: '', 10: 'BR', 11: '', 12: 'BR', 13: 'BR' };  // Beta 295: Mendes (13)
         function flagUrl(code) {
             return /^[A-Za-z]{2}$/.test(code || '') ? `${document.body.dataset.flagAssetBase}${code.toLowerCase()}.svg` : '';
         }
@@ -9839,57 +9879,57 @@ let clockExpiredShown = false;
         }
 
         // Avatares dos bots extras (701+), na ordem de CLASSIC_BONUS_BOTS em core/constants.py.
-        const BONUS_BOT_AVATARS = { 701: 'capivara_do_grau', 702: 'grilo_do_tabuleiro', 703: 'capivara_alegre', 704: 'javali_de_ataque', 705: 'relampago_do_tabuleiro', 706: 'capivara_veloz',
-            707: 'mito_da_lagoa', 708: 'alienigena_do_tabuleiro', 709: 'dama_da_lagoa', 710: 'dama_de_cristal', 711: 'rainha_da_lagoa' };
+        const BONUS_BOT_AVATARS = { 701: 'guilhermao', 702: 'kri_kri', 703: 'supi', 704: 'leitao', 705: 'fier', 706: 'molina',
+            707: 'lucas_mito', 708: 'alien_gotham', 709: 'julia_alvoredo', 710: 'dama_safira', 711: 'rainha_brasil' };
 
         function getBotAvatar(botNumber, botName = '', seal = '') {
             const num = Number(botNumber) || 0;
             const nameLower = (botName || '').toLowerCase();
-            if (BONUS_BOT_AVATARS[num]) return `/static/avatars/${BONUS_BOT_AVATARS[num]}.svg?v=beta357`;  // Ciclo 8: avatares refeitos
+            if (BONUS_BOT_AVATARS[num]) return `/static/avatars/${BONUS_BOT_AVATARS[num]}.svg?v=beta358`;  // Ciclo 8: avatares refeitos
 
             if (num === 1 || nameLower.includes('capivarão') || nameLower.includes('capivarao')) {
-                return '/static/avatars/capivara_king.svg?v=beta357';
+                return '/static/avatars/capivara_king.svg?v=beta358';
             }
             if (num === 2 || nameLower.includes('pirata')) {
-                return '/static/avatars/pirate.svg?v=beta357';
+                return '/static/avatars/pirate.svg?v=beta358';
             }
             if (num === 3 || nameLower.includes('marinheiro')) {
-                return '/static/avatars/sailor.svg?v=beta357';
+                return '/static/avatars/sailor.svg?v=beta358';
             }
             if (num === 4 || nameLower.includes('governador')) {
-                return '/static/avatars/governor.svg?v=beta357';
+                return '/static/avatars/governor.svg?v=beta358';
             }
             if (num === 5 || nameLower.includes('imperador')) {
-                return '/static/avatars/emperor.svg?v=beta357';
+                return '/static/avatars/emperor.svg?v=beta358';
             }
             if (num === 6 || nameLower.includes('capitão pedra')) {
-                return '/static/avatars/capitao_pedra.svg?v=beta357';
+                return '/static/avatars/pedro.svg?v=beta358';
             }
             if (num === 7 || nameLower.includes('mestre do rio')) {
-                return '/static/avatars/mestre_do_rio.svg?v=beta357';
+                return '/static/avatars/dill.svg?v=beta358';
             }
             if (num === 8 || nameLower.includes('cavalo elétrico')) {
-                return '/static/avatars/cavalo_eletrico.svg?v=beta357';
+                return '/static/avatars/erick.svg?v=beta358';
             }
             if (num === 9 || nameLower.includes('anonimus')) {
-                return '/static/avatars/anonimus.svg?v=beta357';
+                return '/static/avatars/anonimus.svg?v=beta358';
             }
             if (num === 10 || nameLower.includes('camargo')) {
-                return '/static/avatars/camargo.svg?v=beta357';  // Ciclo 7: busto sem texto
+                return '/static/avatars/camargo.svg?v=beta358';  // Ciclo 7: busto sem texto
             }
             if (num === 11 || nameLower.includes('fish') || nameLower.includes('stockfish')) {
-                return '/static/avatars/fish.svg?v=beta357';
+                return '/static/avatars/fish.svg?v=beta358';
             }
             if (num === 12 || nameLower.includes('capivara carinhosa')) {
-                return '/static/avatars/capivara_carinhosa.svg?v=beta357';
+                return '/static/avatars/rafachess.svg?v=beta358';
             }
             if (num === 13 || nameLower.includes('rei da lagoa')) {
-                return '/static/avatars/rei_da_lagoa.svg?v=beta357';
+                return '/static/avatars/mendes.svg?v=beta358';
             }
             if (num > 0 && num <= 30) {
-                return '/static/avatars/gm_legend.svg?v=beta357';
+                return '/static/avatars/gm_legend.svg?v=beta358';
             }
-            return '/static/avatars/bot_generic.svg?v=beta357';
+            return '/static/avatars/bot_generic.svg?v=beta358';
         }
 
         // Beta 51: ranking clássico com uma consulta por vez (o timer de 15 s e o
@@ -10080,7 +10120,7 @@ let clockExpiredShown = false;
                             <span class="w-7 text-amber-300 font-bold">#${rank}</span>
                             <button onclick="openPlayerProfile('${inlineArg(pl.username)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: label}))}" class="flex min-h-[44px] items-center gap-2 min-w-0 text-left hover:opacity-80">
                                 <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${frameCls} bg-slate-900 font-bold text-amber-200">${escapeHtml(label.charAt(0).toUpperCase())}</span>
-                                <span class="flex items-center gap-1.5 font-semibold ${isMe ? 'text-amber-100' : 'text-slate-200'}"><span class="truncate">${escapeHtml(label)}</span>${flagHtml(pl.country_code)}</span>
+                                <span class="flex items-center gap-1.5 font-semibold ${nameEffectClassOf(pl.active_name_effect) || (isMe ? 'text-amber-100' : 'text-slate-200')}"><span class="truncate">${escapeHtml(label)}</span>${flagHtml(pl.country_code)}</span>
                             </button>
                         </div>
                         <span class="font-mono text-emerald-400 font-bold">${Math.floor(safeNum(pl.rating))} Elo</span>
@@ -10106,7 +10146,8 @@ let clockExpiredShown = false;
                         rating: classicPlayer.rating,
                         active_banner: classicPlayer.active_banner
                             || userData.active_banner,
-                        active_frame: userData.active_frame
+                        active_frame: userData.active_frame,
+                        active_name_effect: userData.active_name_effect
                     }, playersRank, true);
                 }
                 if (!legacy && data.players_total != null
@@ -10419,15 +10460,15 @@ let clockExpiredShown = false;
         const SEAL_MEDAL = {
             C: ['capivara_king', 'bronze'], P: ['pirate', 'bronze'],
             M: ['sailor', 'bronze'], G: ['governor', 'prata'],
-            I: ['emperor', 'prata'], NM: ['capitao_pedra', 'ouro'],
-            FM: ['mestre_do_rio', 'ouro'], IM: ['cavalo_eletrico', 'ouro'],
+            I: ['emperor', 'prata'], NM: ['pedro', 'ouro'],
+            FM: ['dill', 'ouro'], IM: ['erick', 'ouro'],
             GM: ['anonimus', 'epico'], SP: ['camargo', 'epico'],
             ST: ['fish', 'lendario']  // Beta 346: RF/MD fora dos titulos
         };
         function sealMedalHtml(seal, unlocked, extraClass) {
             const meta = SEAL_MEDAL[seal] || ['capivara_king', 'bronze'];
             return `<span class="rd-medal rd-medal--${meta[1]}${unlocked ? '' : ' is-locked'}${extraClass ? ' ' + extraClass : ''}">` +
-                `<img src="/static/avatars/${meta[0]}.svg?v=beta357" alt="" loading="lazy" draggable="false">` +
+                `<img src="/static/avatars/${meta[0]}.svg?v=beta358" alt="" loading="lazy" draggable="false">` +
                 (unlocked ? '' : `<span class="rd-medal-lock">${rdIcon('lock', 'rd-medal-lock-icon')}</span>`) +
                 `</span>`;
         }
@@ -10842,7 +10883,7 @@ let clockExpiredShown = false;
                 const shelfHtml = `<div class="rd-shelf-head"><span class="rd-shelf-count">${escapeHtml(translateFeaturePhrase('{pinned} de {limit} fixados', { pinned: pinnedItems.length, limit: showcaseLimit }))}</span><span class="rd-shelf-hint">${escapeHtml(texts.showcaseHint.replace('3', String(showcaseLimit)))}</span></div>` +
                     `<div class="rd-shelf">${niches.join('')}</div>` +
                     (pinnedItems.length ? ''
-                        : `<div class="rd-showcase-empty"><img src="/static/empty/empty_caixa.svg?v=beta357" alt="" loading="lazy"><p>${escapeHtml(localizeStaticPhrase('Fixe uma conquista para ela aparecer aqui no seu perfil.'))}</p></div>`);
+                        : `<div class="rd-showcase-empty"><img src="/static/empty/empty_caixa.svg?v=beta358" alt="" loading="lazy"><p>${escapeHtml(localizeStaticPhrase('Fixe uma conquista para ela aparecer aqui no seu perfil.'))}</p></div>`);
                 const diplomaByItem = item => item.startsWith('diploma:')
                     ? diplomas.find(d => d.key === item.slice(8)) : null;
                 const claimableFirst = earnedItems.slice().sort((a, b) => {
@@ -11303,11 +11344,11 @@ let clockExpiredShown = false;
                     document.getElementById('missions-daily-title').textContent = dailyText.daily;
                     const mainMissions = sortMissionsForDisplay(missions);
                     list.innerHTML = mainMissions.map(missionRow).join('')
-                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta357', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
+                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta358', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
                     const doneList = document.getElementById('missions-done-list');
                     const doneMissions = missions.filter(mission => mission && mission.claimed);
                     doneList.innerHTML = doneMissions.map(missionRow).join('')
-                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta357', dailyText.emptyDone, '', '', true, true);
+                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta358', dailyText.emptyDone, '', '', true, true);
                     const dailyList = document.getElementById('missions-daily-list');
                     const dailyMissions = safeArray(data && data.daily && data.daily.missions).slice().sort((a,b)=>((b.completed&&!b.claimed)?1:0)-((a.completed&&!a.claimed)?1:0)); // Beta 347: diaria pronta primeiro
                     dailyList.innerHTML = dailyMissions.map(mission => {
@@ -11320,7 +11361,7 @@ let clockExpiredShown = false;
                             claimed: !!mission.claimed,
                             claimOnclick: `claimDailyMission('${escapeHtml(mission.key)}', this)`
                         });
-                    }).join('') || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta357', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
+                    }).join('') || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta358', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
                     setMissionSectionCount('missions-daily-count', dailyMissions.length);
                     setMissionSectionCount('missions-main-count', mainMissions.length);
                     setMissionSectionCount('missions-done-count', doneMissions.length);
@@ -11568,7 +11609,7 @@ let clockExpiredShown = false;
         }
 
         // Beta 346: Camargo e o guia (etiqueta no cartao dele);
-        // Capivara Carinhosa/Rei da Lagoa sem selo mostram traco de personalidade
+        // Rafachess/Mendes sem selo mostram traco de personalidade
         // no lugar, sem buraco na grade.
         const GUIDE_BOT_NUMBER = 10;
         function displayBotName(name) {
@@ -11816,7 +11857,7 @@ let clockExpiredShown = false;
             return '<span class="rounded-2xl bg-violet-700 px-3 py-2 text-sm font-black text-white">Xeque-mate!</span>';
         }
         function pentaBadgeHtml(price) {
-            return `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta357" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
+            return `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta358" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
         }
 
         // (C) compra real desligada: sem pacotes/precos em R$ na tela.
@@ -12351,9 +12392,9 @@ let clockExpiredShown = false;
                     const results = safeArray(data && data.results);
                     box.innerHTML = results.length ? results.map(r =>
                         `<button type="button" onclick="openPlayerProfile('${inlineArg(r.username)}')" class="flex min-h-[44px] items-center justify-between gap-2 rounded-lg border border-slate-700 px-3 py-2 text-left text-sm"${bannerRowStyle(r.active_banner)}>
-                            <span class="font-bold text-slate-100">#${safeNum(r.rank)} ${escapeHtml(r.display_name || r.username)}</span>
+                            <span class="font-bold ${nameEffectClassOf(r.active_name_effect) || 'text-slate-100'}">#${safeNum(r.rank)} ${escapeHtml(r.display_name || r.username)}</span>
                             <span class="font-mono text-amber-300">${safeNum(r.rating)} Elo</span></button>`).join('')
-                        : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta357', 'Nenhum jogador com esse nick.', '', '', true);
+                        : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta358', 'Nenhum jogador com esse nick.', '', '', true);
                 })
                 .catch(() => {
                     box.innerHTML = `<p class="text-xs text-red-300">${escapeHtml(localizeStaticPhrase('Erro de conexão. Tente novamente.'))}</p>`;
@@ -12483,9 +12524,9 @@ let clockExpiredShown = false;
                                     </button>
                                     <div class="flex flex-col min-w-0">
                                         <div class="flex items-center gap-1.5">
-                                            <button onclick="openPlayerProfile('${inlineArg(player.username)}')" class="min-h-[44px] max-w-40 truncate text-left text-xs font-bold ${isMe ? 'text-amber-300' : 'text-slate-200 hover:text-amber-300'}">${escapeHtml(player.display_name || player.username)}</button>
+                                            <button onclick="openPlayerProfile('${inlineArg(player.username)}')" class="min-h-[44px] max-w-40 truncate text-left text-xs font-bold ${nameEffectClassOf(player.active_name_effect) || (isMe ? 'text-amber-300' : 'text-slate-200 hover:text-amber-300')}">${escapeHtml(player.display_name || player.username)}</button>
                                             ${isMe ? `<span class="text-xs px-1 rounded bg-amber-600/60 text-amber-200 font-bold shrink-0">${escapeHtml(localizeStaticPhrase('Você'))}</span>` : ''}
-                                            ${player.seal ? `<span class="text-xs px-1 rounded bg-red-600 font-bold text-white shrink-0" title="${escapeHtml(sealDescriptions[player.seal] ? (currentLanguage === 'fr' ? (sealDescriptionsFr[player.seal] || localizeSealDescription(sealDescriptions[player.seal])) : localizeSealDescription(sealDescriptions[player.seal])) : localizeStaticPhrase('Selo interno do jogo ativo'))}" aria-label="${escapeHtml(sealDescriptions[player.seal] ? (currentLanguage === 'fr' ? (sealDescriptionsFr[player.seal] || localizeSealDescription(sealDescriptions[player.seal])) : localizeSealDescription(sealDescriptions[player.seal])) : localizeStaticPhrase('Selo interno do jogo ativo'))}">${escapeHtml(player.seal)}</span>` : ''}
+                                            ${player.seal ? `<span class="text-xs px-1 rounded bg-red-600 font-bold text-white shrink-0" title="${escapeHtml(sealDescriptions[player.seal] ? (currentLanguage === 'fr' ? (sealDescriptionsFr[player.seal] || localizeSealDescription(sealDescriptions[player.seal])) : localizeSealDescription(sealDescriptions[player.seal])) : localizeStaticPhrase('Selo ativo'))}" aria-label="${escapeHtml(sealDescriptions[player.seal] ? (currentLanguage === 'fr' ? (sealDescriptionsFr[player.seal] || localizeSealDescription(sealDescriptions[player.seal])) : localizeSealDescription(sealDescriptions[player.seal])) : localizeStaticPhrase('Selo ativo'))}">${escapeHtml(player.seal)}</span>` : ''}
                                         </div>
                                         <span class="text-xs text-slate-400">${escapeHtml(player.formatted_id)} · ${escapeHtml(localizeStaticPhrase(player.online ? 'Online' : 'Offline'))}</span>
                                     </div>
@@ -12499,7 +12540,7 @@ let clockExpiredShown = false;
                     }).join('');
                     // Beta 121: assinatura do markup — poll de 15 s sem mudança
                     // não recria os botões nem rouba o foco de quem navega.
-                    const finalOnlineMarkup = onlineRankingMarkup || emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta357', 'Nenhum jogador na classificação ainda.', 'Jogar uma partida', "showLobbyArea('play', true)", false);
+                    const finalOnlineMarkup = onlineRankingMarkup || emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta358', 'Nenhum jogador na classificação ainda.', 'Jogar uma partida', "showLobbyArea('play', true)", false);
                     onlineRankCache[onlineMode] = finalOnlineMarkup;
                     onlineRankCacheOwner[onlineMode] = username;
                     if (!modeIsCurrent) return;
@@ -13293,12 +13334,14 @@ let clockExpiredShown = false;
                         username: state.black_user,
                         label: state.black_display_name || state.black_user,
                         banner: state.black_banner, frame: state.black_frame,
+                        nameEffect: state.black_name_effect,
                         clickable: human(state.black_user)});
                 applyMatchIdentity('match-player-bar', 'match-player-avatar-wrap',
                     'match-player-name', {
                         username: state.white_user,
                         label: state.white_display_name || state.white_user,
                         banner: state.white_banner, frame: state.white_frame,
+                        nameEffect: state.white_name_effect,
                         clickable: human(state.white_user)});
                 return;
             }
@@ -13310,6 +13353,7 @@ let clockExpiredShown = false;
                                    : (state.white_display_name || state.white_user),
                     banner: oppIsBot ? '' : (isWhite ? state.black_banner : state.white_banner),
                     frame: oppIsBot ? '' : (isWhite ? state.black_frame : state.white_frame),
+                    nameEffect: oppIsBot ? '' : (isWhite ? state.black_name_effect : state.white_name_effect),
                     clickable: !oppIsBot && human(isWhite ? state.black_user : state.white_user)});
             applyMatchIdentity('match-player-bar', 'match-player-avatar-wrap',
                 'match-player-name', {
@@ -13321,6 +13365,8 @@ let clockExpiredShown = false;
                         || userData.active_banner,
                     frame: (isWhite ? state.white_frame : state.black_frame)
                         || userData.active_frame,
+                    nameEffect: (isWhite ? state.white_name_effect : state.black_name_effect)
+                        || userData.active_name_effect,
                     clickable: !!userData.username});
         }
         function setupActiveGame(state) {
@@ -13350,6 +13396,8 @@ let clockExpiredShown = false;
             if (board && typeof board.destroy === 'function') { try { board.destroy(); } catch (e) {} }
             board = null;
             lastBoardFen = null;
+            // Beta 358: BGM gratis tambem durante a partida.
+            if (musicAllowedNow()) startBackgroundMusic();
 
             playerColorChoice = spectatorMode ? 'white' : (state.player_color || 'white');
             spectatorClockLastAt = performance.now();  // Beta 137 (500#438)
@@ -13439,7 +13487,7 @@ let clockExpiredShown = false;
             const oppSealEl = document.getElementById('match-opp-seal');
             if (!spectatorMode && state.game_type === 'bot' && state.bot_seal) {
                 oppSealEl.innerText = state.bot_seal;
-                oppSealEl.title = sealDescriptions[state.bot_seal] ? (currentLanguage === 'fr' ? (sealDescriptionsFr[state.bot_seal] || localizeSealDescription(sealDescriptions[state.bot_seal])) : localizeSealDescription(sealDescriptions[state.bot_seal])) : translateFeaturePhrase('Selo interno do jogo {seal}', { seal: state.bot_seal });
+                oppSealEl.title = sealDescriptions[state.bot_seal] ? (currentLanguage === 'fr' ? (sealDescriptionsFr[state.bot_seal] || localizeSealDescription(sealDescriptions[state.bot_seal])) : localizeSealDescription(sealDescriptions[state.bot_seal])) : translateFeaturePhrase('Selo {seal}', { seal: state.bot_seal });
                 oppSealEl.setAttribute('aria-label', oppSealEl.title);
                 oppSealEl.classList.remove('hidden');
             } else {
@@ -13449,7 +13497,7 @@ let clockExpiredShown = false;
             const pSealEl = document.getElementById('match-player-seal');
             if (!spectatorMode && userData.showSeal && userData.seal) {
                 pSealEl.innerText = userData.seal;
-                pSealEl.title = translateFeaturePhrase('Seu selo interno ativo: {seal}', { seal: userData.seal });
+                pSealEl.title = translateFeaturePhrase('Seu selo ativo: {seal}', { seal: userData.seal });
                 pSealEl.setAttribute('aria-label', pSealEl.title);
                 pSealEl.classList.remove('hidden');
             } else {
@@ -15867,7 +15915,7 @@ let clockExpiredShown = false;
                 const row = document.createElement('div');
                 row.className = `flex flex-col ${mine ? 'items-end' : 'items-start'}`;
                 const name = document.createElement('span');
-                name.className = 'text-xs text-slate-400';
+                name.className = 'text-xs font-bold ' + (nameEffectClassOf(item.sender_name_effect) || 'text-slate-400');
                 name.textContent = mine ? uiText('Você') : (item.sender_display_name || item.sender);  // Beta 294
                 const bubble = document.createElement('span');
                 bubble.className = `max-w-[85%] rounded-2xl px-3 py-2 break-words ${mine ? 'bg-amber-700 text-white' : 'bg-slate-700 text-slate-100'}`;
@@ -16432,6 +16480,8 @@ let clockExpiredShown = false;
                 if (!sessionStillCurrent(owner, generation)) return;  // Ciclo 16: nao limpa local/recarrega a conta seguinte
                 if (!res.ok) throw new Error('logout_all');
                 resetLearningModules();  // Ciclo 7: beforeunload nao ressuscita
+                clearTimeout(window._musicPreviewTimer);  // Beta 358
+                if (typeof stopBackgroundMusic === 'function') stopBackgroundMusic();
                 clearAccountCaches();
                 clearUserLocalData(owner);  // Beta 134 (500#431) + Ciclo 16
                 publishAuthPing('');
@@ -16900,8 +16950,10 @@ let clockExpiredShown = false;
         }
 
         // --- SISTEMA DE ÁUDIO (Web Audio sintetizado, sem arquivos externos) ---
-        // Barramento: sfxBus (sons do jogo) -> compressor -> saída.
+        // Barramentos: sfxBus (sons do jogo) e musicBus (trilha)
+        // -> compressor -> saída. Independentes de propósito.
         let sfxBus = null;
+        let musicBus = null;
         let noiseBuffer = null;
         let lastUiSoundAt = 0;
 
@@ -16915,6 +16967,7 @@ let clockExpiredShown = false;
                 sfxBus = audioContext.createGain();
                 sfxBus.gain.value = 0.9;
                 sfxBus.connect(compressor);
+                musicBus = createMusicBus(compressor);
                 noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate);
                 const data = noiseBuffer.getChannelData(0);
                 for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -16923,6 +16976,14 @@ let clockExpiredShown = false;
             return audioContext;
         }
 
+
+        function createMusicBus(destination) {
+            const bus = audioContext.createGain();
+            bus.gain.value = 0.55 * ((typeof musicVolume === 'number') ? musicVolume : 100) / 100;
+            bus.connect(destination);
+            bus._destination = destination;
+            return bus;
+        }
 
         function unlockAudio() {
             const ctx = activateAudio();
@@ -16938,6 +16999,10 @@ let clockExpiredShown = false;
         ['pointerdown', 'touchstart', 'keydown'].forEach(eventName => {
             document.addEventListener(eventName, () => {
                 if (!audioContext || audioContext.state !== 'running') unlockAudio();
+                // Beta 358: autoplay so apos gesto; ligada + logado
+                // comeca no primeiro toque/clique/tecla.
+                if (typeof musicAllowedNow === 'function' && musicAllowedNow()
+                        && !musicTimer) startBackgroundMusic();
             }, { passive: true });
         });
 
@@ -17142,12 +17207,390 @@ let clockExpiredShown = false;
         }
 
 
+        function testMusic() {
+            unlockAudio();
+            stopBackgroundMusic();
+            startBackgroundMusic(true);
+            if (!musicEnabled) {
+                clearTimeout(window._musicPreviewTimer);
+                window._musicPreviewTimer = setTimeout(() => { if (!musicEnabled) stopBackgroundMusic(); }, 14000);
+            }
+        }
+
         function toggleSoundPref(enabled) {
             soundEnabled = enabled;
             safeStorageSet('capybara-sfx', String(enabled));  // Beta 120
             if (enabled) { unlockAudio(); sfxClick(); }
         }
 
+        // Beta 358: trilha sonora (BGM) de volta como recurso
+        // GRATUITO para todos, inclusive durante a partida. A
+        // Beta 350 removeu junto a playlist do aparelho (o pedido
+        // era so a playlist); quem tinha os itens antigos foi
+        // reembolsado e NAO paga de novo -- os itens nao voltam
+        // a loja e a playlist do aparelho continua fora. As 7
+        // faixas sao composicoes NOVAS geradas por codigo
+        // (WebAudio) neste projeto: sem arquivo/sample e sem
+        // melodia de terceiro (genero sim, copia nao).
+        // Volume so da musica; efeitos sonoros sao independentes.
+        var musicVolume = 100;
+        try {
+            const savedVolume = parseInt(localStorage.getItem('capybara-music-volume'), 10);
+            if (Number.isFinite(savedVolume)) musicVolume = Math.min(100, Math.max(0, savedVolume));
+        } catch (e) {}
+        function applyMusicVolume() {
+            if (typeof musicBus !== 'undefined' && musicBus && audioContext) {
+                musicBus.gain.setTargetAtTime(0.55 * musicVolume / 100, audioContext.currentTime, 0.03);
+            }
+            const slider = document.getElementById('music-volume');
+            if (slider && Number(slider.value) !== musicVolume) slider.value = String(musicVolume);
+            const label = document.getElementById('music-volume-label');
+            if (label) label.textContent = musicVolume + '%';
+        }
+        function setMusicVolume(value) {
+            const parsed = parseInt(value, 10);
+            musicVolume = Number.isFinite(parsed) ? Math.min(100, Math.max(0, parsed)) : 100;
+            try { localStorage.setItem('capybara-music-volume', String(musicVolume)); } catch (e) {}
+            applyMusicVolume();
+        }
+        applyMusicVolume();  // slider/rotulo nascem no volume salvo
+        function musicAllowedNow() {
+            // Gratis em qualquer tela logada, partida incluida.
+            // Sem conta (tela de login) nunca toca.
+            return musicEnabled && Boolean(userData.username);
+        }
+        function toggleMusic(enabled) {
+            musicEnabled = enabled;
+            safeStorageSet('capybara-music', String(musicEnabled));  // Beta 120
+            unlockAudio();
+            if (musicAllowedNow()) startBackgroundMusic();
+            if (!musicEnabled) {
+                clearTimeout(window._musicPreviewTimer);
+                stopBackgroundMusic();
+            }
+        }
+        function changeBgmTrack(val) {
+            const parsed = parseInt(val, 10);
+            userData.bgm_choice = Number.isFinite(parsed)
+                ? Math.min(7, Math.max(1, parsed)) : 1;
+            postProfileSettings({ bgm_choice: userData.bgm_choice });  // Beta 118: fila serial
+            if (musicTimer) {  // troca reinicia ja na faixa nova
+                stopBackgroundMusic();
+                startBackgroundMusic(true);
+                if (!musicEnabled) {  // previa segue com o teto dela
+                    clearTimeout(window._musicPreviewTimer);
+                    window._musicPreviewTimer = setTimeout(() => { if (!musicEnabled) stopBackgroundMusic(); }, 14000);
+                }
+            }
+        }
+
+        // Trilhas NOVAS da Beta 358: 7 composicoes geradas por
+        // codigo neste projeto (WebAudio, sem arquivo/sample e
+        // sem melodia de terceiro; genero como referencia, nao
+        // copia de artista/musica). Cada uma com andamento,
+        // harmonia, baixo, percussao e melodia proprios, loop
+        // fechado na progressao e variacao a cada volta p/ nao
+        // enjoar. Ganhos de fundo: a trilha nao compete com os
+        // sons de lance/captura/xeque (barramento separado).
+        const midiToHz = note => 440 * Math.pow(2, (note - 69) / 12);
+        const bgmKick = (t, gain = 0.3) =>
+            musicTone(118, t, 0.18, gain, 'sine', 0.003, null, 44);
+        const bgmSnare = (t, gain = 0.09) => {
+            musicNoise(t, 0.11, gain, 'bandpass', 1900);
+            musicTone(196, t, 0.08, gain * 0.55, 'triangle', 0.003);
+        };
+        const bgmHat = (t, open = false, gain = 0.028) =>
+            musicNoise(t, open ? 0.16 : 0.035, gain, 'highpass', 8200);
+        const bgmShaker = (t, gain = 0.02) =>
+            musicNoise(t, 0.05, gain, 'highpass', 6200);
+        // Melodia por passos (0 = pausa); div = passos por tempo.
+        const bgmMelody = (notes, t, beat, div, gain, type, legato = 1.7) => {
+            notes.forEach((note, s) => {
+                if (note) musicTone(midiToHz(note), t + beat * s / div,
+                    beat / div * legato, gain, type, 0.008);
+            });
+        };
+        const MUSIC_TRACKS = {
+            // 1. Tema do jogo: C maior, I-vi-IV-V, melodia
+            // pentatonica assobiavel; 2a volta ganha harmonia.
+            1: { bpm: 96, bars: [[60, 64, 67], [57, 60, 64], [53, 57, 60], [55, 59, 62]],
+                 bass: [36, 33, 29, 31],
+                 melody: [[76, 0, 79, 81, 79, 0, 76, 74],
+                          [72, 0, 76, 79, 76, 0, 74, 72],
+                          [77, 0, 81, 79, 77, 76, 74, 76],
+                          [74, 0, 71, 74, 79, 0, 76, 74]],
+                 play(chord, bass, t, beat, bar) {
+                     const idx = bar % 4, volta = Math.floor(bar / 4) % 2;
+                     chord.forEach(note => musicTone(midiToHz(note), t,
+                         beat * 3.8, 0.032, 'triangle', 0.04));
+                     bgmMelody(this.melody[idx], t, beat, 2, 0.055, 'triangle');
+                     if (volta) bgmMelody(this.melody[idx].map(n => n ? n - 4 : 0),
+                         t, beat, 2, 0.02, 'sine');
+                     [0, 2].forEach(b => musicTone(midiToHz(bass + (b ? 7 : 0)),
+                         t + beat * b, beat * 1.7, 0.13, 'sine', 0.02));
+                     bgmKick(t, 0.2); bgmKick(t + beat * 2, 0.16);
+                     bgmSnare(t + beat, 0.045); bgmSnare(t + beat * 3, 0.045);
+                     for (let s = 0; s < 8; s++) bgmShaker(t + beat * s / 2, s % 2 ? 0.016 : 0.01);
+                 } },
+            // 2. Funk: Re menor, groove sincopado em semicolcheias,
+            // baixo com slap (oitava), stabs com wah (passa-baixa),
+            // caixa nos tempos 2 e 4, chimbal aberto no fim.
+            2: { bpm: 102, bars: [[62, 65, 69, 72], [62, 65, 69, 72], [58, 62, 65, 69], [57, 61, 64, 67]],
+                 bass: [38, 38, 34, 33],
+                 play(chord, bass, t, beat, bar) {
+                     const st = beat / 4, volta = Math.floor(bar / 4) % 2;
+                     [0, 3, 6, 10, 12].forEach((s, i) => musicTone(
+                         midiToHz(bass + [0, 12, 0, 10, 12][i]), t + st * s,
+                         st * 2.2, 0.15, 'triangle', 0.004));
+                     [2, 7, 11, 14].forEach(s => chord.forEach(note =>
+                         musicTone(midiToHz(note), t + st * s, st * 1.6,
+                             0.02, 'sawtooth', 0.004, 950)));
+                     bgmKick(t); bgmKick(t + st * 7, 0.24); bgmKick(t + st * 10, 0.2);
+                     bgmSnare(t + beat, 0.1); bgmSnare(t + beat * 3, 0.1);
+                     for (let s = 0; s < 16; s++) bgmHat(t + st * s, s === 14,
+                         s % 4 === 2 ? 0.04 : 0.022);
+                     if (volta && bar % 4 < 2) bgmMelody([74, 0, 0, 72, 0, 69, 0, 0,
+                         67, 0, 69, 0, 72, 0, 0, 0], t, beat, 4, 0.04, 'square', 1.1);
+                     if (bar % 4 === 3) [12, 13, 14, 15].forEach(s =>
+                         bgmSnare(t + st * s, 0.05));  // virada p/ o loop
+                 } },
+            // 3. Rock: Mi menor, i-VI-III-VII, power chords em
+            // colcheias abafadas, baixo reto, riff pentatonico.
+            3: { bpm: 132, bars: [[52, 59, 64], [48, 55, 60], [55, 62, 67], [50, 57, 62],
+                                   [52, 59, 64], [48, 55, 60], [55, 62, 67], [50, 57, 62]],
+                 bass: [40, 36, 43, 38, 40, 36, 43, 38],
+                 riff: [[76, 0, 74, 71, 74, 0, 76, 79],
+                        [76, 0, 74, 71, 72, 0, 74, 71],
+                        [74, 0, 71, 69, 71, 0, 74, 76],
+                        [74, 0, 71, 69, 67, 0, 69, 71],
+                        [76, 0, 74, 71, 74, 0, 76, 79],
+                        [81, 0, 79, 76, 79, 0, 76, 74],
+                        [76, 0, 74, 71, 72, 0, 74, 76],
+                        [79, 0, 76, 74, 71, 0, 74, 0]],
+                 play(chord, bass, t, beat, bar) {
+                     const idx = bar % 8;
+                     for (let s = 0; s < 8; s++) {
+                         chord.forEach(note => musicTone(midiToHz(note),
+                             t + beat * s / 2, beat * 0.42, 0.026,
+                             'sawtooth', 0.003, 1350));
+                         musicTone(midiToHz(bass), t + beat * s / 2,
+                             beat * 0.45, 0.11, 'triangle', 0.004);
+                         bgmHat(t + beat * s / 2, s === 7, 0.03);
+                     }
+                     bgmMelody(this.riff[idx], t, beat, 2, 0.042, 'square', 1.2);
+                     [0, 2].forEach(b => bgmKick(t + beat * b, 0.3));
+                     bgmSnare(t + beat, 0.11); bgmSnare(t + beat * 3, 0.11);
+                     if (idx === 0) musicNoise(t, 0.5, 0.05, 'highpass', 6000);
+                 } },
+            // 4. Relaxante: Fa maior, acordes com setima em pad
+            // longo, sinos esparsos, sem bateria (so escova leve).
+            4: { bpm: 62, bars: [[53, 57, 60, 64], [57, 60, 64, 67], [58, 62, 65, 69], [60, 62, 64, 67]],
+                 bass: [29, 33, 34, 36],
+                 bells: [[77, 0, 0, 0, 76, 0, 0, 0],
+                         [76, 0, 0, 74, 0, 0, 72, 0],
+                         [74, 0, 0, 0, 77, 0, 0, 0],
+                         [76, 0, 74, 0, 72, 0, 0, 0]],
+                 play(chord, bass, t, beat, bar) {
+                     const idx = bar % 4, volta = Math.floor(bar / 4) % 2;
+                     chord.forEach(note => {
+                         musicTone(midiToHz(note), t, beat * 4.1, 0.03, 'sine', beat * 0.9);
+                         musicTone(midiToHz(note + 12), t, beat * 4.1, 0.012, 'triangle', beat * 1.1);
+                     });
+                     musicTone(midiToHz(bass), t, beat * 3.8, 0.12, 'sine', 0.08);
+                     bgmMelody(this.bells[idx], t, beat, 2, 0.045, 'sine', 5);
+                     if (volta) bgmMelody(this.bells[idx].map(n => n ? n + 12 : 0),
+                         t + beat * 0.5, beat, 2, 0.014, 'sine', 5);
+                     musicNoise(t + beat, beat * 0.8, 0.012, 'bandpass', 900);
+                     musicNoise(t + beat * 3, beat * 0.8, 0.012, 'bandpass', 900);
+                 } },
+            // 5. Eletronica: La menor, four-on-the-floor, baixo
+            // no contratempo, arpejo em semicolcheias, palma 2/4.
+            5: { bpm: 124, bars: [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]],
+                 bass: [33, 29, 36, 31],
+                 play(chord, bass, t, beat, bar) {
+                     const st = beat / 4, volta = Math.floor(bar / 4) % 2;
+                     for (let b = 0; b < 4; b++) {
+                         bgmKick(t + beat * b, 0.34);
+                         bgmHat(t + beat * b + beat / 2, true, 0.038);
+                         musicTone(midiToHz(bass), t + beat * b + beat / 2,
+                             beat * 0.42, 0.13, 'sawtooth', 0.004, 520);
+                     }
+                     [1, 3].forEach(b => musicNoise(t + beat * b, 0.14, 0.07, 'bandpass', 1500));
+                     const arp = [0, 1, 2, 1, 0, 1, 2, 1, 0, 1, 2, 1, 2, 1, 0, 1];
+                     arp.forEach((ci, s) => musicTone(
+                         midiToHz(chord[ci] + 12 + (volta && s >= 8 ? 12 : 0)),
+                         t + st * s, st * 1.7, 0.03, 'square', 0.003, 3200));
+                     chord.forEach(note => musicTone(midiToHz(note), t,
+                         beat * 3.9, 0.016, 'sawtooth', 0.3, 1100));
+                     if (bar % 4 === 3) for (let s = 12; s < 16; s++)
+                         bgmSnare(t + st * s, 0.04 + (s - 12) * 0.015);
+                 } },
+            // 6. Samba: Sol maior em 2/4, I-vi-ii-V (2 voltas),
+            // surdo, tamborim sincopado, cavaquinho e flauta.
+            6: { bpm: 100, beats: 2,
+                 bars: [[55, 59, 62], [52, 55, 59], [57, 60, 64], [54, 57, 60, 64],
+                        [55, 59, 62], [52, 55, 59], [57, 60, 64], [54, 57, 60, 64]],
+                 bass: [31, 28, 33, 26, 31, 28, 33, 26],
+                 flute: [[74, 0, 71, 74, 79, 0, 76, 74],
+                         [76, 0, 74, 71, 72, 0, 0, 0],
+                         [72, 0, 76, 79, 76, 0, 74, 72],
+                         [74, 0, 78, 81, 78, 0, 74, 0],
+                         [79, 0, 76, 74, 71, 0, 74, 76],
+                         [76, 0, 74, 71, 72, 0, 0, 0],
+                         [72, 0, 76, 79, 81, 0, 79, 76],
+                         [78, 0, 74, 0, 71, 0, 0, 0]],
+                 play(chord, bass, t, beat, bar) {
+                     const idx = bar % 8, st = beat / 4;
+                     musicTone(82, t, 0.22, 0.3, 'sine', 0.004, null, 52);
+                     musicTone(104, t + beat, 0.16, 0.2, 'sine', 0.004, null, 68);
+                     [0, 3, 4, 6].forEach(s => musicNoise(t + st * s, 0.045,
+                         0.05, 'bandpass', 2600));  // tamborim
+                     for (let s = 0; s < 8; s++) bgmShaker(t + st * s, 0.02);
+                     [2, 5, 7].forEach(s => chord.forEach(note =>
+                         musicTone(midiToHz(note + 12), t + st * s, st * 1.5,
+                             0.018, 'triangle', 0.003)));  // cavaquinho
+                     musicTone(midiToHz(bass), t, beat * 0.9, 0.14, 'sine', 0.01);
+                     musicTone(midiToHz(bass + 7), t + beat * 1.5, beat * 0.45,
+                         0.11, 'sine', 0.01);
+                     bgmMelody(this.flute[idx], t, beat, 4, 0.045, 'sine', 1.9);
+                 } },
+            // 7. Epica de torneio: Re menor, i-VI-III-V, cordas,
+            // tímpanos, motivo de metais e virada no ultimo compasso.
+            7: { bpm: 84, bars: [[50, 53, 57], [46, 50, 53], [53, 57, 60], [45, 49, 52]],
+                 bass: [38, 34, 41, 33],
+                 horn: [[62, 0, 65, 69, 67, 0, 65, 64],
+                        [65, 0, 62, 58, 62, 0, 0, 0],
+                        [65, 0, 69, 72, 69, 0, 67, 65],
+                        [64, 0, 61, 64, 69, 0, 0, 0]],
+                 play(chord, bass, t, beat, bar) {
+                     const idx = bar % 4, volta = Math.floor(bar / 4) % 2;
+                     chord.forEach(note => {
+                         musicTone(midiToHz(note), t, beat * 4.05, 0.034,
+                             'sawtooth', beat * 0.5, 820);
+                         musicTone(midiToHz(note + 12), t, beat * 4.05, 0.014,
+                             'sine', beat * 0.7);
+                     });
+                     bgmMelody(this.horn[idx], t, beat, 2, 0.05, 'sawtooth', 1.8);
+                     if (volta) bgmMelody(this.horn[idx].map(n => n ? n + 12 : 0),
+                         t, beat, 2, 0.018, 'triangle', 1.8);
+                     [0, 2].forEach(b => musicTone(midiToHz(bass), t + beat * b,
+                         beat * 1.8, 0.15, 'triangle', 0.02));
+                     [0, 1.5, 2, 3].forEach(at => {
+                         musicTone(92, t + beat * at, 0.26, 0.3, 'sine', 0.004, null, 46);
+                         musicNoise(t + beat * at, 0.12, 0.07, 'lowpass', 420);
+                     });
+                     if (idx === 3) for (let s = 0; s < 8; s++)
+                         bgmSnare(t + beat * 3 + beat * s / 8, 0.03 + s * 0.008);
+                 } }
+        };
+
+        function musicTone(freq, when, dur, gain, type, attack, cutoff = null, slideTo = null) {
+            const ctx = audioContext;
+            if (!ctx || !musicBus) return;
+            const osc = ctx.createOscillator();
+            const amp = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, when);
+            if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, when + dur);
+            amp.gain.setValueAtTime(0.0001, when);
+            amp.gain.exponentialRampToValueAtTime(Math.max(gain, 0.0002), when + Math.max(attack, 0.002));
+            amp.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+            let node = osc;
+            if (cutoff) {
+                const lp = ctx.createBiquadFilter();
+                lp.type = 'lowpass';
+                lp.frequency.value = cutoff;
+                osc.connect(lp);
+                node = lp;
+            }
+            node.connect(amp);
+            amp.connect(musicBus);
+            osc.start(when);
+            osc.stop(when + dur + 0.05);
+        }
+
+        function musicNoise(when, dur, gain, filter, freq) {
+            const ctx = audioContext;
+            if (!ctx || !musicBus || !noiseBuffer) return;
+            const src = ctx.createBufferSource();
+            src.buffer = noiseBuffer;
+            const biquad = ctx.createBiquadFilter();
+            biquad.type = filter;
+            biquad.frequency.value = freq;
+            const amp = ctx.createGain();
+            amp.gain.setValueAtTime(gain, when);
+            amp.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+            src.connect(biquad);
+            biquad.connect(amp);
+            amp.connect(musicBus);
+            src.start(when, Math.random() * 0.5);
+            src.stop(when + dur + 0.02);
+        }
+
+        // Agendador com antecedencia: programa um compasso por vez
+        // usando o relogio do audio. So comeca apos gesto do
+        // usuario (toggle/teste/clique que destrava o audio);
+        // padrao desligado, nada toca sozinho no boot.
+        function startBackgroundMusic(force = false) {
+            if (musicTimer || document.hidden || (!musicEnabled && !force)) return;
+            if (!userData.username) return;  // tela de login: silencio
+            const ctx = activateAudio();
+            if (!ctx) return;
+            const track = MUSIC_TRACKS[userData.bgm_choice] || MUSIC_TRACKS[1];
+            const beat = 60 / track.bpm;
+            const barLength = beat * (track.beats || 4);
+            let nextBarTime = ctx.currentTime + 0.1;
+            let bar = 0;
+            const schedule = () => {
+                if (!audioContext || !userData.username) return;
+                // Beta 87 (E6): aba escondida atrasa o timer; sem reancorar,
+                // todos os compassos atrasados tocavam de uma vez ao voltar.
+                if (nextBarTime < audioContext.currentTime) nextBarTime = audioContext.currentTime + 0.1;
+                while (nextBarTime < audioContext.currentTime + 1.5) {
+                    const index = bar % track.bars.length;
+                    track.play(track.bars[index], track.bass[index], nextBarTime, beat, bar);
+                    nextBarTime += barLength;
+                    bar++;
+                }
+            };
+            schedule();
+            musicTimer = setInterval(schedule, 250);
+        }
+
+        function stopBackgroundMusic() {
+            clearInterval(musicTimer);
+            musicTimer = null;
+            musicStep = 0;
+            if (audioContext && musicBus) {
+                // Troca o barramento para cortar imediatamente as notas ja agendadas.
+                const old = musicBus;
+                old.gain.setTargetAtTime(0, audioContext.currentTime, 0.05);
+                setTimeout(() => { try { old.disconnect(); } catch (e) {} }, 400);
+                musicBus = createMusicBus(old._destination);
+            }
+        }
+
+        // Beta 295/358: sair/minimizar para a trilha na hora
+        // (visibilitychange + pagehide); voltar retoma so se ela
+        // estava tocando com a preferencia ligada. Previa
+        // (Testar Trilha) nao retoma.
+        let musicResumeOnReturn = false;
+        function pauseMusicForBackground() {
+            musicResumeOnReturn = Boolean(musicTimer && musicAllowedNow());
+            if (musicTimer) stopBackgroundMusic();
+            clearTimeout(window._musicPreviewTimer);
+        }
+        function resumeMusicOnReturn() {
+            if (document.hidden) return;
+            if (musicResumeOnReturn && musicAllowedNow()) startBackgroundMusic();
+            musicResumeOnReturn = false;
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) pauseMusicForBackground();
+            else resumeMusicOnReturn();
+        });
+        window.addEventListener('pagehide', pauseMusicForBackground);
+        window.addEventListener('pageshow', resumeMusicOnReturn);
 
         // Utilidade premium por posse (adesivos do chat).
         function ownsPremium(id) {
@@ -17156,7 +17599,7 @@ let clockExpiredShown = false;
 
         // --- SISTEMA DE ACESSIBILIDADE & CONFIGURAÇÕES ---
         function switchConfigSection(sec, options) {  // Beta 141 (500#470): options p/ openConfig nao repetir varredura
-            const titles = { profile: 'Perfil', audio: 'Áudio', access: 'Acessibilidade', support: 'Suporte & Conta' };
+            const titles = { profile: 'Perfil', audio: 'Áudio & BGM', access: 'Acessibilidade', support: 'Suporte & Conta' };
             ['profile', 'audio', 'access', 'support'].forEach(s => {
                 const tab = document.getElementById(`cfg-tab-${s}`);
                 tab.classList.toggle('active', s === sec);
@@ -17297,7 +17740,7 @@ let clockExpiredShown = false;
                 .then(data => {
                     if (seq !== clubsListSeq) return;  // Beta 87 (E4)
                     if (!data || !data.success || !Array.isArray(data.clubs) || !data.clubs.length) {  // Beta 115
-                        container.innerHTML = emptyStateHtml('/static/empty/empty_procurando.svg?v=beta357', 'Nenhum clube encontrado. Seja o primeiro a fundar um!', 'Recomendados', "loadClubs('', 'recommended')", false);  // Beta 80
+                        container.innerHTML = emptyStateHtml('/static/empty/empty_procurando.svg?v=beta358', 'Nenhum clube encontrado. Seja o primeiro a fundar um!', 'Recomendados', "loadClubs('', 'recommended')", false);  // Beta 80
                         return;
                     }
                     container.innerHTML = data.clubs.map(c => `
@@ -17585,7 +18028,7 @@ let clockExpiredShown = false;
                     </div>
                 `).join('');
             } else {
-                chContainer.innerHTML = emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta357', 'Nenhum desafio aberto no momento.', '', '', true);  // Ciclo 6: vazio ilustrado
+                chContainer.innerHTML = emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta358', 'Nenhum desafio aberto no momento.', '', '', true);  // Ciclo 6: vazio ilustrado
             }
 
             // Chat
@@ -17595,14 +18038,14 @@ let clockExpiredShown = false;
             const msgContainer = document.getElementById('club-chat-messages');
             const clubMessages = safeArray(data.messages);
             const clubChatSignature = `${activeClubId}:${currentLanguage}:${userData.username}:${clubIsOfficer() ? 1 : 0}:`
-                + clubMessages.map(m => `${safeId(m.id)}:${Math.floor(safeNum(m.likes))}:${m.sender_display_name || ''}`).join('|');  // Beta 294
+                + clubMessages.map(m => `${safeId(m.id)}:${Math.floor(safeNum(m.likes))}:${m.sender_display_name || ''}:${m.sender_name_effect || ''}`).join('|');  // Beta 294
             if (msgContainer.dataset.chatSignature !== clubChatSignature) {
                 const wasNearBottom = msgContainer.scrollHeight - msgContainer.scrollTop - msgContainer.clientHeight < 40;
                 const previousScrollTop = msgContainer.scrollTop;
                 msgContainer.dataset.chatSignature = clubChatSignature;
                 msgContainer.innerHTML = clubMessages.map(m => `  // Beta 121
                 <div class="${m.sender === userData.username ? 'text-right' : 'text-left'}">
-                    <button onclick="openPlayerProfile('${inlineArg(m.sender)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: m.sender_display_name || m.sender}))}" class="min-h-[44px] text-xs text-slate-300 font-bold hover:text-amber-300">${escapeHtml(m.sender_display_name || m.sender)}: </button>
+                    <button onclick="openPlayerProfile('${inlineArg(m.sender)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: m.sender_display_name || m.sender}))}" class="min-h-[44px] text-xs font-bold ${nameEffectClassOf(m.sender_name_effect) || 'text-slate-300 hover:text-amber-300'}">${escapeHtml(m.sender_display_name || m.sender)}: </button>
                     <span class="inline-block bg-slate-900 border border-slate-800 rounded px-2 py-0.5 text-xs text-slate-200">${stickerHtml(m.content) || escapeHtml(m.content)}</span>
                     <button onclick="clubAction('/clubs/${safeId(activeClubId)}/messages/${safeId(m.id)}/like')" class="min-h-[44px] min-w-[44px] text-xs text-amber-300 font-bold px-1.5" aria-label="${escapeHtml(localizeStaticPhrase('Curtir'))}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg> ${Math.floor(safeNum(m.likes))}</button>
                     ${clubIsOfficer() ? `<button onclick="clubAction('/clubs/${safeId(activeClubId)}/pin', {message_id: ${safeId(m.id)}})" class="min-h-[44px] min-w-[44px] text-xs text-slate-400 font-bold px-1.5">${escapeHtml(ct('pin'))}</button>` : ''}
@@ -17639,7 +18082,7 @@ let clockExpiredShown = false;
                             <span class="w-2 h-2 rounded-full shrink-0 ${st.online ? 'bg-emerald-400' : 'bg-slate-600'}"></span>
                             <button onclick="openPlayerProfile('${encoded}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: memberLabel}))}" class="flex min-h-[44px] min-w-0 items-center gap-2 text-left">
                                 <span class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 ${frameClassOf(m.active_frame) || 'border-slate-700'} bg-slate-800 text-xs font-bold text-slate-100">${memberAvatar ? `<img loading="lazy" decoding="async" src="${escapeHtml(memberAvatar)}" class="profile-photo" alt="">` : escapeHtml(memberLabel.charAt(0).toUpperCase())}</span>
-                                <span class="min-w-0"><span class="block font-bold text-xs truncate ${m.username === userData.username ? 'text-amber-200' : 'text-slate-100'}">${escapeHtml(memberLabel)}</span>${nicknameNote}</span>
+                                <span class="min-w-0"><span class="block font-bold text-xs truncate ${nameEffectClassOf(m.active_name_effect) || (m.username === userData.username ? 'text-amber-200' : 'text-slate-100')}">${escapeHtml(memberLabel)}</span>${nicknameNote}</span>
                             </button>
                             <span class="text-xs px-1 rounded bg-amber-600 text-white font-bold shrink-0">${escapeHtml(clubRoleLabel(m.role))}</span>
                             ${m.title ? `<span class="text-xs px-1 rounded bg-slate-700 text-slate-200 shrink-0">${escapeHtml(m.title)}</span>` : ''}
@@ -18574,7 +19017,7 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
                 }
                 html += '</div>';
                 html += `<div id="club-war-messages" class="flex flex-col gap-1 max-h-40 overflow-y-auto">${war.messages.map(m =>
-                    `<span class="text-xs text-slate-300 break-words"><button onclick="openPlayerProfile('${inlineArg(m.sender)}')" class="min-h-[44px] font-bold hover:text-amber-300">${escapeHtml(m.sender_display_name || m.sender)}:</button> ${stickerHtml(m.content, 'sm') || escapeHtml(m.content)}${m.sender !== userData.username && m.id ? ` <button onclick="openReportModal('war_chat', ${safeId(m.id)}, '')" class="min-h-[44px] text-xs text-slate-400 font-bold px-1.5">${escapeHtml(localizeStaticPhrase('Denunciar'))}</button>` : ''}</span>`).join('')}</div>
+                    `<span class="text-xs text-slate-300 break-words"><button onclick="openPlayerProfile('${inlineArg(m.sender)}')" class="min-h-[44px] font-bold ${nameEffectClassOf(m.sender_name_effect) || 'hover:text-amber-300'}">${escapeHtml(m.sender_display_name || m.sender)}:</button> ${stickerHtml(m.content, 'sm') || escapeHtml(m.content)}${m.sender !== userData.username && m.id ? ` <button onclick="openReportModal('war_chat', ${safeId(m.id)}, '')" class="min-h-[44px] text-xs text-slate-400 font-bold px-1.5">${escapeHtml(localizeStaticPhrase('Denunciar'))}</button>` : ''}</span>`).join('')}</div>
                     <div class="relative flex gap-2">
                         <div id="sticker-panel-war" class="hidden grid grid-cols-4 gap-2 absolute left-0 right-0 z-20 rounded-lg border border-slate-700 bg-slate-900 p-2 shadow-xl"></div>
                         <button type="button" id="sticker-btn-war" onclick="toggleStickerPanel('war')" aria-label="Adesivos" aria-expanded="false" class="hidden min-h-[44px] min-w-[44px] shrink-0 rounded-lg bg-slate-800 px-2 text-amber-300"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/><path d="m12 7 1.2 2.6L16 10l-2 2 .5 2.8L12 13.4 9.5 14.8 10 12 8 10l2.8-.4z"/></svg></button>
@@ -18703,7 +19146,7 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
                 <p class="text-xs text-slate-400">${escapeHtml(localizeStaticPhrase('Vagas'))}: ${Math.floor(safeNum(extra.member_count))}/${Math.floor(safeNum(extra.max_members))} (${Math.floor(safeNum(extra.base_max_members))} + ${Math.floor(safeNum(extra.level_bonus_slots))} ${escapeHtml(localizeStaticPhrase('do nível'))}) · ${escapeHtml(ct('treasury'))}: ${Math.floor(safeNum(extra.treasury))} camarcoins</p>
             </div>`;
             if (extra.announcement) html += `<p class="text-xs text-amber-200 bg-amber-950/40 border border-amber-800/50 rounded-lg p-2">${escapeHtml(extra.announcement)}</p>`;
-            if (extra.pinned_message) html += `<p class="text-xs break-words text-slate-300"><b>${escapeHtml(ct('pinned'))}:</b> ${escapeHtml(extra.pinned_message.sender_display_name || extra.pinned_message.sender)}: ${escapeHtml(extra.pinned_message.content)}</p>`;
+            if (extra.pinned_message) html += `<p class="text-xs break-words text-slate-300"><b>${escapeHtml(ct('pinned'))}:</b> <span class="font-bold ${nameEffectClassOf(extra.pinned_message.sender_name_effect)}">${escapeHtml(extra.pinned_message.sender_display_name || extra.pinned_message.sender)}</span>: ${escapeHtml(extra.pinned_message.content)}</p>`;
             if (extra.welcome_message) html += `<p class="text-xs break-words text-slate-400">${escapeHtml(extra.welcome_message)}</p>`;
             if (extra.rules) html += `<p class="text-xs break-words text-slate-400"><b>${escapeHtml(ct('rules'))}:</b> ${escapeHtml(extra.rules)}</p>`;
             html += `<div class="flex flex-wrap gap-1.5">
@@ -19307,7 +19750,8 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
         // Não toca idioma, Estudos, tutorial, partida salva nem a conta.
         async function resetLocalPreferences() {
             if (!(await uiConfirm(localizeStaticPhrase('Restaurar as preferências deste aparelho? Estudos, idioma e conta não mudam.'), { okText: localizeStaticPhrase('Restaurar preferências deste aparelho') }))) return;
-            ['capybara-sfx', 'capybara-board-glow', 'capybara-beta-coords',
+            ['capybara-sfx', 'capybara-music', 'capybara-music-volume',
+             'capybara-board-glow', 'capybara-beta-coords',
              'capybara-beta-haptics', 'capybara-immersion100', 'capybara-review-toggles',
              'capybara-animations', 'capybara-opponent-skin']
                 .forEach(key => { try { localStorage.removeItem(key); } catch (error) {} });
@@ -19744,7 +20188,7 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
     <!-- Beta 350: depois do script principal (CSRF, Chess.js e
          funcoes da pagina ja existem). Cartao/banner do torneio se
          automontam; a central abre pelo menu "Central de imersao". -->
-    <script src="/static/js/tournament.js?v=beta357"></script>
-    <script src="/static/js/immersao.js?v=beta357"></script>
+    <script src="/static/js/tournament.js?v=beta358"></script>
+    <script src="/static/js/immersao.js?v=beta358"></script>
 </body>
 </html>

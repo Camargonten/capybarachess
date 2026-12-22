@@ -1606,7 +1606,7 @@ def init_db():
                 calibration_games INTEGER DEFAULT 0,
                 colorblind_mode INTEGER DEFAULT 0,
                 skip_animation INTEGER DEFAULT 0,
-                bgm_choice INTEGER DEFAULT 1,  -- Rodada 350: coluna morta (musica removida; nao dropar, nao ler/escrever)
+                bgm_choice INTEGER DEFAULT 1,  -- Beta 358: faixa da trilha gratis (1..7), lida/gravada de novo
                 confirm_moves INTEGER DEFAULT 0,
                 show_seal INTEGER DEFAULT 0,
                 show_opponent_piece_skin INTEGER DEFAULT 1,
@@ -1856,6 +1856,55 @@ def init_db():
             if not _tables_failed:
                 cursor.execute("INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)", ("bot_fictional_names_v2",))
                 cursor.execute("INSERT INTO schema_migrations (version) VALUES (?)", ("bot_fictional_names_v3",))
+
+        # Beta 358 (pedido do Gabriel): nomes originais dos bots
+        # de volta. Quem conquistou selo/progresso com o nome
+        # ficticio (354-357) nao perde nada: progresso e por
+        # numero/selo; aqui so o nome gravado volta ao original,
+        # nas mesmas tabelas da troca. Idempotente pelo marcador;
+        # nome ja original nao casa e nada muda.
+        if not cursor.execute("SELECT 1 FROM schema_migrations WHERE version = ?", ("bot_original_names_v1",)).fetchone():
+            from core.constants import bot_name_restoration
+            _tables = {r[0] for r in cursor.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()}
+            _tables_failed = getattr(cursor, 'failed', False)
+            if 'classic_bots' in _tables:
+                for _num, _old in cursor.execute(
+                        "SELECT DISTINCT bot_number, name_pt FROM classic_bots").fetchall():
+                    _new = bot_name_restoration(_old)
+                    if _new:
+                        cursor.execute(
+                            "UPDATE classic_bots SET name_pt=?, name_en=?, name_es=?, name_fr=? WHERE bot_number=? AND name_pt=?",
+                            (_new, _new, _new, _new, _num, _old))
+            if 'games' in _tables:
+                for _col in ('white_user', 'black_user', 'creator_user'):
+                    for (_old,) in cursor.execute(
+                            f"SELECT DISTINCT {_col} FROM games WHERE CAST({_col} AS TEXT) LIKE 'Bot: %'").fetchall():
+                        _txt = _old.decode('utf-8', 'replace') if isinstance(_old, bytes) else str(_old)
+                        _new = bot_name_restoration(_txt[5:])
+                        if _new:
+                            cursor.execute(
+                                f"UPDATE games SET {_col}=? WHERE CAST({_col} AS TEXT)=?",
+                                (f"Bot: {_new}", _txt))
+            if 'bot_tournament_players' in _tables:
+                for (_old,) in cursor.execute(
+                        "SELECT DISTINCT name FROM bot_tournament_players").fetchall():
+                    _new = bot_name_restoration(_old)
+                    if _new:
+                        cursor.execute(
+                            "UPDATE bot_tournament_players SET name=? WHERE CAST(name AS TEXT)=?",
+                            (_new, _old))
+            if 'immersao_serie' in _tables:
+                for (_old,) in cursor.execute(
+                        "SELECT DISTINCT oponente FROM immersao_serie").fetchall():
+                    _new = bot_name_restoration(_old)
+                    if _new:
+                        cursor.execute(
+                            "UPDATE immersao_serie SET oponente=? WHERE CAST(oponente AS TEXT)=?",
+                            (_new, _old))
+            if not _tables_failed:
+                cursor.execute("INSERT INTO schema_migrations (version) VALUES (?)", ("bot_original_names_v1",))
 
         if has_bots_table and not cursor.execute("SELECT 1 FROM schema_migrations WHERE version = ?", ("classic_bot_identities_v1",)).fetchone():
             # Bots comuns (42-700) ganham nome multicultural; rating, estilo e número não mudam.

@@ -114,14 +114,17 @@ termos = pub.get('/termos').get_data(as_text=True)
 check('GPL-3.0-or-later' in termos and 'software livre' in termos
       and '/creditos' in termos and 'reservados' in termos,
       'J1.1 termos 6 GPL livre + nome/logo/artes reservados')
-check(TERMS_VERSION in termos and 'títulos internos do jogo' in termos,
-      'J1.1/3 versao nova + selos internos nos termos')
+# Beta 358 (Gabriel): lei so em Termos/Creditos; tela limpa.
+check(TERMS_VERSION in termos and 'paródias fictícias' in termos,
+      'J1.1/3 versao nova + parodia nos termos (358)')
 check('GPL-3.0-or-later' in read('README.md')
       and 'GPL-3.0-or-later' in read('pyproject.toml'),
       'J1.1 licenca README/pyproject')
 tpl = read('templates', 'index.html', 'index.html')
-check(tpl.count('(título interno do jogo)') >= 8,
-      'J1.3 selo interno em opcoes/descricoes/tooltip')
+check('(título interno do jogo)' not in tpl
+      and 'personagens fictícios' not in tpl
+      and 'cburnett' not in tpl,
+      'J1.3 sem juridiquês/tecnico na tela (358)')
 manifesto = read('licenses', 'THIRD_PARTY.md')
 check('Tailwind CSS | 3.4.19' in manifesto and 'MIT' in manifesto
       and 'canvas-confetti | 1.9.4' in manifesto
@@ -139,36 +142,35 @@ from core.constants import (  # noqa: E402
 oficiais = {b[0]: b for b in OFFICIAL_BOTS}
 bots = {num: {'name_pt': b[1], 'rating': b[2], 'seal': b[3]}
         for num, b in oficiais.items()}
-esperado = {6: ('Capitão Pedra', 2300, 'NM'),
-            7: ('Mestre do Rio', 2400, 'FM'),
-            8: ('Cavalo Elétrico', 2500, 'IM'),
-            12: ('Capivara Carinhosa', 2300, ''),
-            13: ('Rei da Lagoa', 1967, '')}
+esperado = {6: ('Pedro', 2300, 'NM'),
+            7: ('Dill', 2400, 'FM'),
+            8: ('Erick', 2500, 'IM'),
+            12: ('Rafachess', 2300, ''),
+            13: ('Mendes, rei deles', 1967, '')}
 for num, (nome, rating, seal) in esperado.items():
     row = bots.get(num) or {}
     check(row.get('name_pt') == nome and row.get('rating') == rating
           and (row.get('seal') or '') == seal,
-          f'J1.2 bot {num} ficticio forca/selo intactos')
-for avatar in ('capitao_pedra', 'mestre_do_rio', 'cavalo_eletrico',
-               'capivara_carinhosa', 'rei_da_lagoa',
-               'capivara_do_grau', 'capivara_alegre', 'rainha_da_lagoa'):
+          f'J1.2 bot {num} nome original forca/selo intactos (358)')
+for avatar in ('pedro', 'dill', 'erick', 'rafachess', 'mendes',
+               'guilhermao', 'supi', 'rainha_brasil'):
     check(os.path.exists(os.path.join(
         ROOT, 'static', 'avatars', avatar + '.svg')),
         f'J1.2 avatar {avatar}.svg existe')
 # migracao por hash: linha legada (nome montado, sem literal) renomeia
-velho = 'Ped' + 'ro'
-check(bot_name_replacement(velho) == 'Capitão Pedra',
-      'J1.2 replacement por hash')
+velho = 'Capitão ' + 'Pedra'
+check(bot_name_replacement(velho) == 'Pedro',
+      'J1.2 replacement restaura original (358)')
 db_exec("INSERT OR REPLACE INTO classic_bots (username, bot_number, "
         "mode, name_pt, name_en, name_es, name_fr, rating, style) "
         "VALUES ('migrajuiz', 6, 'blitz', ?, ?, ?, ?, 2300, 'x')",
         (velho, velho, velho, velho))
 db_exec("DELETE FROM schema_migrations "
-        "WHERE version='bot_fictional_names_v1'")
+        "WHERE version='bot_original_names_v1'")
 init_db()
 check(db("SELECT name_pt FROM classic_bots WHERE bot_number=6 "
-         "AND username='migrajuiz'")[0]['name_pt'] == 'Capitão Pedra',
-      'J1.2 migracao banco renomeia legado')
+         "AND username='migrajuiz'")[0]['name_pt'] == 'Pedro',
+      'J1.2 migracao banco restaura original (358)')
 
 # ---------- base: adulto, crianca, teen ----------
 adulto = register('adultojuiz')

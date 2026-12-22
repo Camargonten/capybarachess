@@ -1707,7 +1707,7 @@ def immersao_serie_proxima(serie_id):
             # Igual à partida oficial fora da série: selo e Bermuda
             # pelas regras de sempre. Identidade canônica (volta 1):
             # oficial 1-11 entra como clássico 31-41 (liquida rating
-            # Bermuda igual ao torneio); Capivara Carinhosa/Rei da Lagoa (12/13)
+            # Bermuda igual ao torneio); Rafachess/Mendes (12/13)
             # são amistosos: sem selo e sem classic_mode.
             oficial = 1 <= number <= 11
             game, error = _create_bot_game(

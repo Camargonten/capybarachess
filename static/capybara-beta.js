@@ -1,4 +1,4 @@
-/* Capybara Chess Beta — CSRF, navegação mobile e 10 recursos de imersão.
+/* Capybara Chess — CSRF, navegação mobile e 10 recursos de imersão.
    Carrega antes do script principal: só embrulha o fetch e expõe
    window.CapybaraBeta; o resto roda no DOMContentLoaded. */
 (function () {
@@ -453,11 +453,11 @@
   function shareSummary() {
     var state = gameState();
     var banner = $('match-result-banner');
-    var result = banner && banner.textContent.trim() ? banner.textContent.trim() : L('Partida no Capybara Chess Beta');  // Beta 125 (300#272)
-    var text = 'Capybara Chess Beta\n' + result + '\n' +
+    var result = banner && banner.textContent.trim() ? banner.textContent.trim() : L('Partida no Capybara Chess');  // Beta 125 (300#272)
+    var text = 'Capybara Chess\n' + result + '\n' +
       (state ? highlightsText(state) + '\n' : '') + window.location.origin;
     if (navigator.share) {
-      navigator.share({ title: 'Capybara Chess Beta', text: text }).catch(function () { /* cancelado */ });
+      navigator.share({ title: 'Capybara Chess', text: text }).catch(function () { /* cancelado */ });
       return;
     }
     // Beta 100: textos do resumo no idioma escolhido (antes sempre em português).
@@ -649,7 +649,7 @@
     sheet.id = 'beta-more-sheet';
     sheet.innerHTML =
       '<div id="beta-more-card" role="dialog" aria-modal="true" aria-label="' + L('Mais opções') + '">' +
-      '<h3>Capybara Chess Beta</h3><div class="beta-more-grid">' +
+      '<h3>Capybara Chess</h3><div class="beta-more-grid">' +
       navButton('more', 'ranks', navLabels().ranks) +
       navButton('more', 'clubs', navLabels().clubs) +
       navButton('more', 'missions', navLabels().missions, false, 'beta-more-missions-badge') +
@@ -829,7 +829,7 @@
     pt: { first_mate_given:'XEQUE-MATE! Seu primeiro mate, que orgulho! ', first_win:'Sua primeira vitória! Eu sabia que você conseguia!', first_mate_taken:'Levou mate dessa vez... acontece com todo mundo. Respira e vamos pra próxima, você consegue!', mission:'Missão concluída! Você tá voando!', win:'Vitória! Jogou demais!', draw:'Empate lutado até o fim. Respeito!', loss:'Não foi dessa vez, mas cada partida ensina. Bora de novo?', hello:'Oi! Eu sou o Super GM Camargo, seu guia. No fim da partida, Revisar mostra minerais, barrinha e seta do melhor lance. Dúvidas? Configurações > O que fazer?' },
     en: { first_mate_given:'CHECKMATE! Your first mate, so proud! ', first_win:'Your first win! I knew you could do it!', first_mate_taken:'You got mated this time... it happens to everyone. Breathe and let us go again, you got this!', mission:'Mission complete! You are flying!', win:'Victory! Great game!', draw:'A hard-fought draw. Respect!', loss:'Not this time, but every game teaches. One more?', hello:'Hi! I am Super GM Camargo, your guide. After the game, Review shows minerals, the bar and the best-move arrow. Questions? Settings > What to do?' },
     es: { first_mate_given:'¡JAQUE MATE! Tu primer mate, ¡qué orgullo! ', first_win:'¡Tu primera victoria! ¡Sabía que podías!', first_mate_taken:'Te dieron mate esta vez... le pasa a todo el mundo. Respira y vamos de nuevo, ¡tú puedes!', mission:'¡Misión completada! ¡Estás volando!', win:'¡Victoria! ¡Gran partida!', draw:'Tablas luchadas hasta el final. ¡Respeto!', loss:'No fue esta vez, pero cada partida enseña. ¿Otra?', hello:'¡Hola! Soy Súper GM Camargo, tu guía. Al final, Revisar muestra minerales, la barra y la flecha de la mejor jugada. ¿Dudas? Ajustes > ¿Qué hacer?' },
-    fr: { first_mate_given:'ÉCHEC ET MAT ! Ton premier mat, quelle relampago_do_tabuleiroté ! ', first_win:'Ta première victoire ! Je savais que tu pouvais !', first_mate_taken:'Mat cette fois... ça arrive à tout le monde. Respire et on repart, tu vas y arriver !', mission:'Mission accomplie ! Tu voles !', win:'Victoire ! Super partie !', draw:'Nulle combattue jusqu au bout. Respect !', loss:'Pas cette fois, mais chaque partie apprend. Encore une ?', hello:'Salut ! Je suis Super GM Camargo, ton guide. Après la partie, Revoir montre les minéraux, la barre et la flèche du meilleur coup. Des questions ? Réglages > Que faire ?' },
+    fr: { first_mate_given:'ÉCHEC ET MAT ! Ton premier mat, quelle fierté ! ', first_win:'Ta première victoire ! Je savais que tu pouvais !', first_mate_taken:'Mat cette fois... ça arrive à tout le monde. Respire et on repart, tu vas y arriver !', mission:'Mission accomplie ! Tu voles !', win:'Victoire ! Super partie !', draw:'Nulle combattue jusqu au bout. Respect !', loss:'Pas cette fois, mais chaque partie apprend. Encore une ?', hello:'Salut ! Je suis Super GM Camargo, ton guide. Après la partie, Revoir montre les minéraux, la barre et la flèche du meilleur coup. Des questions ? Réglages > Que faire ?' },
     ru: { first_mate_given:'МАТ! Твой первый мат, горжусь! ', first_win:'Твоя первая победа! Я знала, что получится!', first_mate_taken:'В этот раз мат тебе... бывает со всеми. Выдохни и давай ещё, ты сможешь!', mission:'Миссия выполнена! Ты летишь!', win:'Победа! Отличная партия!', draw:'Боевая ничья. Уважение!', loss:'Не в этот раз, но каждая партия учит. Ещё одну?', hello:'Привет! Я Супер GM Camargo, твой гид. После партии разбор покажет минералы, шкалу и стрелку лучшего хода. Вопросы? Настройки > Что делать?' },
     de: { first_mate_given:'SCHACHMATT! Dein erstes Matt, so stolz! ', first_win:'Dein erster Sieg! Ich wusste, du schaffst es!', first_mate_taken:'Diesmal matt... passiert jedem. Atme durch und weiter, du schaffst das!', mission:'Mission erfüllt! Du fliegst!', win:'Sieg! Starke Partie!', draw:'Hart umkämpftes Remis. Respekt!', loss:'Diesmal nicht, aber jede Partie lehrt. Noch eine?', hello:'Hallo! Ich bin Super GM Camargo, dein Guide. Nach der Partie zeigt die Prüfung Minerale, Balken und Bestzug-Pfeil. Fragen? Einstellungen > Was tun?' },
     hi: { first_mate_given:'शह-मात! तुम्हारी पहली मात, गर्व है! ', first_win:'तुम्हारी पहली जीत! मुझे पता था तुम कर सकते हो!', first_mate_taken:'इस बार मात मिली... सबके साथ होता है। साँस लो और फिर कोशिश करो, तुम कर सकते हो!', mission:'मिशन पूरा! तुम उड़ रहे हो!', win:'जीत! शानदार खेल!', draw:'अंत तक लड़ी बराबरी। सम्मान!', loss:'इस बार नहीं, लेकिन हर खेल सिखाता है। एक और?', hello:'नमस्ते! मैं सुपर GM Camargo हूँ, तुम्हारा गाइड। खेल के बाद समीक्षा में खनिज, बार और सर्वश्रेष्ठ चाल का तीर दिखेगा। सवाल? सेटिंग्स > क्या करें?' },
@@ -849,7 +849,7 @@
     el.id = 'capybara-guide';
     el.setAttribute('role', 'status');
     el.setAttribute('data-guide-bot', '10');  // Beta 346: guia = Camargo, bot 10
-    el.innerHTML = '<img src="/static/camargo-bust.svg?v=beta357" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"><strong class="capybara-guide-name">Super GM Camargo</strong><span class="capybara-guide-text"></span></div>';
+    el.innerHTML = '<img src="/static/camargo-bust.svg?v=beta358" alt="" class="capybara-guide-img"><div class="capybara-guide-bubble"><strong class="capybara-guide-name">Super GM Camargo</strong><span class="capybara-guide-text"></span></div>';
     el.addEventListener('click', hide);
     document.body.appendChild(el);
     return el;

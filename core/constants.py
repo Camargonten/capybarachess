@@ -51,18 +51,19 @@ def mark_new_account_welcome(conn, username, coins=NEW_ACCOUNT_COINS):
 OFFICIAL_BOTS = (
     (1, 'Capivarão', 500, 'C'), (2, 'Pirata', 1000, 'P'),
     (3, 'Marinheiro', 1500, 'M'), (4, 'Governador', 2100, 'G'),
-    (5, 'Imperador', 2150, 'I'), (6, 'Capitão Pedra', 2300, 'NM'),
-    (7, 'Mestre do Rio', 2400, 'FM'), (8, 'Cavalo Elétrico', 2500, 'IM'),
+    (5, 'Imperador', 2150, 'I'), (6, 'Pedro', 2300, 'NM'),
+    (7, 'Dill', 2400, 'FM'), (8, 'Erick', 2500, 'IM'),
     (9, 'Anonimus', 2700, 'GM'), (10, 'Super GM Camargo', 2850, 'SP'),
     (11, 'Fish', 3000, 'ST'),
     # Beta 346: bots 12/13 seguem jogaveis, mas SEM selo/premiacao
-    # (RF/MD removidos). Rodada 354/355 (juiz 1): nomes oficiais e
-    # bonus que identificavam pessoas reais viraram personagens
-    # ficticios claros (numero/forca/selo/progresso intactos; nome
-    # antigo so como hash em OLD_BOT_NAME_HASHES p/ migracao).
-    # Bot 10 e o mascote do dono (sobrenome dele, com autorizacao
-    # do proprio); os demais nao aludem a pessoa real.
-    (12, 'Capivara Carinhosa', 2300, ''), (13, 'Rei da Lagoa', 1967, ''),
+    # (RF/MD removidos). Beta 358 (pedido do Gabriel): nomes
+    # originais de volta (a rodada 354 tinha trocado sem ele
+    # pedir) -- parodias sem relacao nem endosso de pessoas
+    # reais; aviso so em /creditos, fora da tela do jogo
+    # (pedido do Gabriel: sem juridiquês na tela).
+    # Numero/forca/selo/progresso intactos. Bot 10 segue com o
+    # nome completo pedido depois: Super GM Camargo.
+    (12, 'Rafachess', 2300, ''), (13, 'Mendes, rei deles', 1967, ''),
 )
 OFFICIAL_BOT_NAMES = {number: name for number, name, _r, _s in OFFICIAL_BOTS}
 OFFICIAL_BOT_RATINGS = {number: rating for number, _n, rating, _s in OFFICIAL_BOTS}
@@ -469,7 +470,7 @@ def classic_legend_replacement(old_name):
     except ValueError:
         return None
 
-# Classico usa os oficiais 1-11 (sem o bot 12), derivados da
+# Classico usa os oficiais 1-11 (sem Rafachess), derivados da
 # fonte unica acima (Beta 138, 500#216).
 CLASSIC_OFFICIAL_BOTS = [(name, rating) for _number, name, rating, _seal
                          in OFFICIAL_BOTS[:11]]
@@ -477,7 +478,7 @@ CLASSIC_OFFICIAL_BOTS = [(name, rating) for _number, name, rating, _seal
 # (classico 31-41, depois das 30 lendas) e o MESMO bot oficial e
 # conta para o titulo. Mapa unico classico -> selo (e volta), usado
 # na criacao da partida, na contagem de vitoria limpa e no backfill.
-# Lenda (1-30), bonus (701+) e bots 12/13 seguem sem selo.
+# Lenda (1-30), bonus (701+) e Rafachess/Mendes seguem sem selo.
 CLASSIC_SEAL_BY_NUMBER = {
     len(CLASSIC_LEGENDS) + _number: _seal
     for _number, _name, _rating, _seal in OFFICIAL_BOTS[:11]
@@ -485,53 +486,63 @@ CLASSIC_SEAL_BY_NUMBER = {
 CLASSIC_NUMBER_BY_SEAL = {seal: number
                           for number, seal in CLASSIC_SEAL_BY_NUMBER.items()}
 
-# Personagens ficticios (juiz 1, rodada 354/355): nenhum nome,
-# sobrenome ou apelido de pessoa real; forca/ordem intactas.
+# Parodias originais inspiradas em personalidades do xadrez
+# (nomes da Beta 353, restaurados na Beta 358 a pedido do
+# Gabriel): nao sao contas de jogadores reais, sem relacao nem
+# endosso; forca/ordem intactas.
 CLASSIC_BONUS_BOTS = [
-    ("Capivara do Grau", 1750),
-    ("Grilo do Tabuleiro", 2500),
-    ("Capivara Alegre", 2600),
-    ("Javali de Ataque", 2500),
-    ("Relâmpago do Tabuleiro", 2450),
-    ("Capivara Veloz", 2300),
-    ("Mito da Lagoa", 2400),
-    ("Alienígena do Tabuleiro", 2500),
-    ("Dama da Lagoa", 2350),
-    ("Dama de Cristal", 2200),
-    ("Rainha da Lagoa", 2250),
+    ("Guilhermão do Grau", 1750),
+    ("Kri-Kri do Tabuleiro", 2500),
+    ("Supi Supimpa", 2600),
+    ("Leitão de Ataque", 2500),
+    ("Fier Relâmpago", 2450),
+    ("Molina Veloz", 2300),
+    ("Lucas Mitológico", 2400),
+    ("Alien de Gotham", 2500),
+    ("Júlia Alvoredo", 2350),
+    ("Dama Safira", 2200),
+    ("Rainha do Brasil", 2250),
 ]
-# Nomes antigos oficiais/bonus NAO ficam literais: so o SHA-256 de
-# cada um, pareado ao nome ficticio atual, p/ a migracao
-# bot_fictional_names_v1 (core/db.py) renomear classic_bots, games
-# (Bot: <nome>), torneio de bots e serie sem perder progresso.
-OLD_BOT_NAME_HASHES = {
-    # Beta 357: nome curto antigo do bot 10 -> nome completo.
-    "5aee6670541d602560b63ed8eca84ef19b78d3782a45e4ea6ff12d2d7940a360": "Super GM Camargo",
-    "a432d817e884eb8bd3953177b68c747b64d8d6a705b79787445750bf80fe55b6": "Capitão Pedra",
-    "23b429cd0d1d4d0ebeb795596cdcd861ac4c10683538d02b9fcd812d0b38d211": "Mestre do Rio",
-    "84d28ab6103f8b6aa1e72b7b74cb2385209ad04f5f6c1c6e1801b2d159585389": "Cavalo Elétrico",
-    "e1bd900fdd115871387895c64fcfd8969c76a36f97605d72e5ce052dcfd46863": "Capivara Carinhosa",
-    "df02492a45e5e278f073949afc04ffb750c98c65b5b063d1d66a5d09f0f72b84": "Rei da Lagoa",
-    "45b089e90b681f48d15e22dec31b85002cfb44d76b1f2729bbf4026bfbb5bfb3": "Capivara do Grau",
-    "e549f794eea7bf63fe4aab3e48f9e4e930096f873f49801dff2bcf715d02a8bd": "Grilo do Tabuleiro",
-    "e2a828eb57e0a12390bd1b52c4fb34a90006b0b02132b7622587b8d87b04067a": "Capivara Alegre",
-    "8d89d96fa23361195522c937a5a50c6736df8e40812665a61fb16f2357555e7b": "Javali de Ataque",
-    "2387482027ea302630c6893bf4226709b020965bab649e9968bb374e4ffdc833": "Relâmpago do Tabuleiro",
-    "00bcf3bfbb1880774c6aa76704643f3998666eda18fa3a5bb1bfced5ec672a97": "Capivara Veloz",
-    "eb35cdfd88abb5eb54493165866eef2d5475e27c777b813358a47fa629f15d0b": "Mito da Lagoa",
-    "1be4d1b39538fd019f17dffc0b2c4bc6cc1b96d307108e918c6d1826e9f163c0": "Alienígena do Tabuleiro",
-    "74d9f78236667a968f6440686fc367608d4afce6b505501f18b1709d34be7e4a": "Dama da Lagoa",
-    "34c6cd75ced8b8aa2c1ddd2a48fe670926be3fac8d948dc699011162334f98d4": "Dama de Cristal",
-    "1a94ad8278ea614f315d5b1461c813a57f41116de4d0adcd9360bbb17a0ee99e": "Rainha da Lagoa",
+# Beta 358 (pedido do Gabriel): os nomes que a rodada 354 trocou
+# voltam -- o mapa abaixo traduz o nome ficticio gravado nas
+# Betas 354-357 de volta ao nome original, p/ a migracao
+# bot_original_names_v1 (core/db.py) renomear classic_bots, games
+# (Bot: <nome>), torneio de bots e serie SEM perder progresso
+# (progresso e por numero/selo, nao por nome). "Camargo" curto
+# segue virando o nome completo atual do bot 10.
+RESTORED_BOT_NAMES = {
+    "Camargo": "Super GM Camargo",
+    "Capitão Pedra": "Pedro",
+    "Mestre do Rio": "Dill",
+    "Cavalo Elétrico": "Erick",
+    "Capivara Carinhosa": "Rafachess",
+    "Rei da Lagoa": "Mendes, rei deles",
+    "Capivara do Grau": "Guilhermão do Grau",
+    "Grilo do Tabuleiro": "Kri-Kri do Tabuleiro",
+    "Capivara Alegre": "Supi Supimpa",
+    "Javali de Ataque": "Leitão de Ataque",
+    "Relâmpago do Tabuleiro": "Fier Relâmpago",
+    "Capivara Veloz": "Molina Veloz",
+    "Mito da Lagoa": "Lucas Mitológico",
+    "Alienígena do Tabuleiro": "Alien de Gotham",
+    "Dama da Lagoa": "Júlia Alvoredo",
+    "Dama de Cristal": "Dama Safira",
+    "Rainha da Lagoa": "Rainha do Brasil",
 }
 
 
-def bot_name_replacement(old_name):
-    """Nome ficticio correspondente a um nome antigo, ou None."""
+def bot_name_restoration(old_name):
+    """Nome atual correspondente a um nome gravado, ou None."""
     if not isinstance(old_name, str):
         return None
-    return OLD_BOT_NAME_HASHES.get(
-        hashlib.sha256(old_name.encode("utf-8")).hexdigest())
+    return RESTORED_BOT_NAMES.get(old_name)
+
+
+# Nome antigo da funcao (rodada 354): mesmo contrato, direcao atual.
+def bot_name_replacement(old_name):
+    return bot_name_restoration(old_name)
+
+
 CLASSIC_BOT_NUMBER_MAX = 700 + len(CLASSIC_BONUS_BOTS)
 
 CLASSIC_FIRST_NAMES = {

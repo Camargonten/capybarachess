@@ -63,9 +63,9 @@ def main():
     assert index.count("getElementById('coords-status').textContent = '';") >= 2
 
     # Renumeracao.
-    assert "APP_VERSION = '0.9.0-beta.357'" in read('core/config.py')
-    assert "?v=beta354" not in index and "?v=beta357" in index
-    assert "capybara-beta-shell-v357" in read('static/sw.js')
+    assert "APP_VERSION = '0.9.0-beta.358'" in read('core/config.py')
+    assert "?v=beta354" not in index and "?v=beta358" in index
+    assert "capybara-beta-shell-v358" in read('static/sw.js')
     print('test_beta355_fila: ok')
 
 

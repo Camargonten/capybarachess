@@ -41,6 +41,7 @@ from core.constants import (
     OFFICIAL_BOT_RATINGS, BOT_SEAL_BY_NUMBER, BOT_NUMBER_BY_SEAL,
     CLASSIC_SEAL_BY_NUMBER,  # Beta 349: Bermuda classico 31-41 conta titulo
     NEW_ACCOUNT_RATING,  # Beta 185 (300#100): rating reserva unico (400)
+    NAME_EFFECT_ITEMS,  # Beta 358: nome colorido no cabecalho
 )
 from core.analysis import (
     CATEGORIES, PRECISION_VERSION, analysis_cache_versions_match,
@@ -52,7 +53,7 @@ from core.rating import (
     BOT_RATING_MIN, BOT_RATING_MAX, RATING_PRE_NOT_READ, online_class_mode, online_profile_rating,  # Beta 186 (300#100): faixa valida unica do rating de bot (200..3000); Beta 327: sentinela de leitura previa do poll
 )
 from core.sanitize import safe_float as _safe_float, safe_int as _safe_int, as_text as _as_text, json_dict as _json_dict, text_field as _text_field  # Beta 99: text_field  # Beta 95: helpers únicos (antes copiados em 6 módulos)
-from core.identity import display_name_of, banner_of, frame_of  # Beta 294: nome/capa/moldura atuais (Beta 330: player_identities saiu — ultimo uso era o /game/active, agora fundido na SELECT)
+from core.identity import display_name_of, banner_of, frame_of, name_effect_of  # Beta 294: nome/capa/moldura atuais (Beta 330: player_identities saiu — ultimo uso era o /game/active, agora fundido na SELECT)
 from core.daily_missions import add_daily_progress  # Beta 294: missoes do dia
 from core.pentacoin import is_reserved_sticker_text, resolve_sticker  # Ciclo 2: adesivos no chat da partida
 from core.bot_tournament import (  # Torneio contra bots: avanco idempotente + travas
@@ -327,7 +328,7 @@ GAME_CREATION_PENDING_MAX = 10  # ativas + waiting do criador na criacao
 # numa fonte so, com os MESMOS valores de antes. Bots 1..12 sao os
 # oficiais (RESTORE_OFFICIAL_RATINGS); a partir de 701 comecam os
 # bonus do catalogo classico (CLASSIC_BOT_NUMBER_MAX segue valendo).
-GAME_BOT_OFFICIAL_MAX_NUMBER = 13  # Beta 295: Rei da Lagoa (13) oficial jogavel na aba Bots
+GAME_BOT_OFFICIAL_MAX_NUMBER = 13  # Beta 295: Mendes (13) oficial jogavel na aba Bots
 GAME_BOT_BONUS_MIN_NUMBER = 701  # primeiro bot bonus do catalogo
 
 # Beta 191 (MELHORIAS_300 #100, parcial): tetos do restore e da
@@ -2571,7 +2572,7 @@ def game_create():
                 # Volta 1 da 350: identidade canonica 1-11 -> 31-41
                 # (antes gravava 1-11, a lenda de mesmo numero, e a
                 # rivalidade trocava o oficial pela lenda);
-                # Capivara Carinhosa/Rei da Lagoa (12/13) sao amistosos, sem
+                # Rafachess/Mendes (12/13) sao amistosos, sem
                 # classic_mode e sem liquidar Bermuda.
                 _mode = categorize_time_control(time_initial, time_increment)
                 if bot_number <= 11 and _mode in CLASSIC_MODES:
@@ -5201,6 +5202,8 @@ def game_state(game_id):
         black_banner = ''
         white_frame = ''  # Beta 294: moldura do avatar no cabecalho
         black_frame = ''
+        white_name_effect = ''  # Beta 358: nome colorido
+        black_name_effect = ''
         white_piece_skin = ''  # Ciclo 2: skin de pecas do dono da cor
         black_piece_skin = ''
         opponent_display_name = ''
@@ -5289,7 +5292,7 @@ def game_state(game_id):
                              white_user, black_user, black_user, white_user)
                             if rated and _state_online_mode else ())
             _id_rows = conn.execute(
-                "SELECT id, username, display_name, active_banner, active_frame, active_piece_skin, country_code, avatar_hash, rating, calib2_games, "
+                "SELECT id, username, display_name, active_banner, active_frame, active_name_effect, active_piece_skin, country_code, avatar_hash, rating, calib2_games, "
                 + _pair_sql +
                 "(SELECT op.rating FROM online_profiles op WHERE CAST(op.username AS TEXT) = CAST(users.username AS TEXT) AND CAST(op.mode AS TEXT) = ? LIMIT 1) AS online_rating, "
                 "(SELECT op.calib2_games FROM online_profiles op WHERE CAST(op.username AS TEXT) = CAST(users.username AS TEXT) AND CAST(op.mode AS TEXT) = ? LIMIT 1) AS online_calib2_games, "
@@ -5334,11 +5337,17 @@ def game_state(game_id):
                 white_display_name = _as_text(_w['display_name']) or white_user
                 white_banner = _as_text(_w['active_banner'])
                 white_frame = _as_text(_w['active_frame'])
+                white_name_effect = _as_text(
+                    _w['active_name_effect']) if _as_text(
+                    _w['active_name_effect']) in NAME_EFFECT_ITEMS else ''
                 white_piece_skin = _as_text(_w['active_piece_skin'])
             if _b:
                 black_display_name = _as_text(_b['display_name']) or black_user
                 black_banner = _as_text(_b['active_banner'])
                 black_frame = _as_text(_b['active_frame'])
+                black_name_effect = _as_text(
+                    _b['active_name_effect']) if _as_text(
+                    _b['active_name_effect']) in NAME_EFFECT_ITEMS else ''
                 black_piece_skin = _as_text(_b['active_piece_skin'])
             opponent_row = _by_user.get(opponent_name)
             opponent_country = _as_text(opponent_row['country_code']) if opponent_row else ''  # Beta 93 (conf. 5x)
@@ -5392,10 +5401,10 @@ def game_state(game_id):
             # describe_ratings so vale com 0/1 linha e humano == ator
             # (senao, legado).
             _h_rows = conn.execute(
-                "SELECT username, display_name, active_banner, active_frame, rating, calib2_games "
+                "SELECT username, display_name, active_banner, active_frame, active_name_effect, rating, calib2_games "
                 "FROM users WHERE CAST(username AS TEXT) = ?",
                 (_human,)).fetchall() if _human else []
-            _h_ids = {_human: {'display_name': _human, 'active_banner': '', 'active_frame': ''}} if _human else {}
+            _h_ids = {_human: {'display_name': _human, 'active_banner': '', 'active_frame': '', 'active_name_effect': ''}} if _human else {}
             for _r in _h_rows:
                 _hn = _as_text(_r['username'])
                 if _hn in _h_ids:
@@ -5403,6 +5412,10 @@ def game_state(game_id):
                         'display_name': _as_text(_r['display_name']) or _hn,
                         'active_banner': _as_text(_r['active_banner']),
                         'active_frame': _as_text(_r['active_frame']),
+                        'active_name_effect': _as_text(
+                            _r['active_name_effect']) if _as_text(
+                            _r['active_name_effect'])
+                        in NAME_EFFECT_ITEMS else '',
                     }
             if _human == current_user and len(_h_rows) <= 1:
                 _pre_user = _h_rows[0] if _h_rows else None
@@ -5417,10 +5430,12 @@ def game_state(game_id):
                 white_display_name = display_name_of(_h_ids, _human)
                 white_banner = banner_of(_h_ids, _human)
                 white_frame = frame_of(_h_ids, _human)
+                white_name_effect = name_effect_of(_h_ids, _human)
             else:
                 black_display_name = display_name_of(_h_ids, _human)
                 black_banner = banner_of(_h_ids, _human)
                 black_frame = frame_of(_h_ids, _human)
+                black_name_effect = name_effect_of(_h_ids, _human)
         # Beta 327: so esta 1a chamada reusa as linhas ja lidas no poll
         # (antes de qualquer escrita); as pos-liquidacao abaixo e no
         # fim do poll seguem sem os parametros, releendo o rating novo.
@@ -5640,7 +5655,7 @@ def game_state(game_id):
                             # a partida para sempre. Primeira falha adia
                             # (backoff curto); da segunda em diante, ou
                             # parado ha 20 s+, entra o fallback legal
-                            # heuristico -- inclusive bot forte (Rei da Lagoa
+                            # heuristico -- inclusive bot forte (Mendes
                             # parado era o relato). UCI invalido do
                             # motor tambem cai aqui apos repetir.
                             if list(board.legal_moves) and (
@@ -6011,6 +6026,8 @@ def game_state(game_id):
         "black_banner": black_banner,
         "white_frame": white_frame,
         "black_frame": black_frame,
+        "white_name_effect": white_name_effect,  # Beta 358
+        "black_name_effect": black_name_effect,
         "white_piece_skin": white_piece_skin,
         "black_piece_skin": black_piece_skin,
         "opponent_display_name": opponent_display_name,
@@ -7738,7 +7755,10 @@ def game_chat_list(game_id):
             # em users (conta apagada) a subconsulta devolve NULL e o
             # payload cai p/ o username, igual ao fallback de sempre.
             "SELECT id, sender, message, created_at, "
-            "(SELECT display_name FROM users WHERE CAST(username AS TEXT) = CAST(game_chat.sender AS TEXT) LIMIT 1) AS sender_name "
+            "(SELECT display_name FROM users WHERE CAST(username AS TEXT) = CAST(game_chat.sender AS TEXT) LIMIT 1) AS sender_name, "
+            # Beta 358 (juiz 2): nome colorido do remetente, na
+            # mesma SELECT (sem consulta extra no poll).
+            "(SELECT active_name_effect FROM users WHERE CAST(username AS TEXT) = CAST(game_chat.sender AS TEXT) LIMIT 1) AS sender_name_effect "
             "FROM game_chat WHERE CAST(game_id AS TEXT) = ? AND CAST(id AS INTEGER) > ? "
             "AND COALESCE(CAST(moderation_state AS TEXT), '') = '' "
             "AND NOT EXISTS (SELECT 1 FROM user_blocks WHERE CAST(blocker AS TEXT) = CAST(? AS TEXT) "
@@ -7760,6 +7780,7 @@ def game_chat_list(game_id):
     messages = [
         {"id": _safe_int(row['id'], 0), "sender": _as_text(row['sender']),
          "sender_display_name": _as_text(row['sender_name']) or _as_text(row['sender']),  # Beta 294/329: nome atual, fallback p/ username
+         "sender_name_effect": _as_text(row['sender_name_effect']) if _as_text(row['sender_name_effect']) in NAME_EFFECT_ITEMS else "",  # Beta 358 juiz 2: so id conhecido
          "message": _strip_unsafe_chat_chars(_as_text(row['message'])), "created_at": _as_text(row['created_at'])}  # Beta 94/120; Beta 138: legado bidi nao volta
         for row in rows
     ]

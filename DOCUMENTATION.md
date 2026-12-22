@@ -109,7 +109,7 @@ Implementado em `core/security.py` via `InMemoryRateLimiter` thread-safe com jan
 
 ## 5. Áudio, Interface & Sistema de Clubes
 - **Web Audio API Nativa:** Sons sintetizados leves para lances, capturas, fanfarras de vitória/derrota e efeito metálico da espada de xeque-mate.
-- **4 Trilhas de BGM:** Capivara Serena, Café & Xadrez, Batalha Medieval e Sintetizador 8-Bit, com silenciamento automático durante partidas.
+- **7 Trilhas de BGM (Beta 358, grátis p/ todos, também durante a partida):** Capivara no Tabuleiro (tema), Funk da Lagoa, Rock do Cavalo Louco, Brisa do Pantanal, Neon do Xeque-Mate, Samba do Peão e Arena dos Reis — composições geradas por código, sem arquivo/sample. Playlist do aparelho continua fora; itens antigos de música não voltam à loja e o reembolso da Beta 350 fica com o jogador.
 - **Acessibilidade:** Modo para daltônicos (alto contraste), pular animações de fim de jogo e suporte a 7 idiomas (pt, en, es, fr, ru, de, hi).
 - **Clubes de Xadrez:** Fundação com 600 Camacoins, 10 brasões de clã, privacidade por senha/aprovação, chat exclusivo e desafios internos diretos.
 - **Canal de Atendimento Oficial:** `camaleocamargo@gmail.com`.
@@ -175,7 +175,7 @@ Implementado em `core/security.py` via `InMemoryRateLimiter` thread-safe com jan
 - Web Audio sintetizado (sem arquivos): barramentos `sfxBus` e `musicBus`.
 - Efeitos: `sfxMove`, `sfxCapture`, `sfxCheck`, `sfxPromotion`, `sfxClick`, `sfxNotify`, `sfxCoin`, `playGiftOpenSound` etc. `playMoveSoundForSan(san)` escolhe o efeito pelo lance (captura `x`, xeque `+`, mate `#`, roque, promoção).
 - Clique: um listener global toca `sfxClick` em botões/abas; os menus (`playMenuSound`) não duplicam.
-- Música: 4 trilhas em `MUSIC_TRACKS` (lo-fi, jazz em 3/4, marcha medieval, 8-bit), agendadas por compasso. Começa desligada e só toca se o jogador ativar; pausa durante partidas. "Testar trilha" toca uma prévia de ~14 s.
+- Música: 7 trilhas em `MUSIC_TRACKS` (tema, funk, rock, relaxante, eletrônica, samba 2/4, épica), agendadas por compasso com variação por volta. Começa desligada, só toca após gesto do jogador, grátis inclusive em partida; pausa com aba oculta, para no logout. Volume próprio persistido; faixa em `bgm_choice` (1..7) no perfil. "Testar Trilha" toca prévia de ~14 s.
 
 ## Presentes
 
@@ -212,7 +212,7 @@ Limites conhecidos: o limitador e o bloqueio de login são em memória (zerados 
 
 - **Bandeira do perfil:** vem da região do perfil Google (`locale`); se o Google não informar, usa a região do idioma do aparelho (`Accept-Language`) uma única vez, no login ou em `POST /auth/country/detect`, e depois fica fixa.
 - **Relógio:** a tela mostra minutos, segundos e milésimos (`formatClock`), desenhada a cada quadro; `instrumentGameClock` acerta o relógio de quem estava na vez no instante exato em que a vez muda (lance, desfazer, sincronizar). O servidor desconta do jogador o tempo desde o lance anterior menos o crédito de internet: o app envia `client_elapsed_ms` (tempo medido no aparelho, congelado na primeira tentativa e reusado nos retries) e o servidor devolve a diferença, no máximo `LAG_COMPENSATION_MAX_SECONDS` (0,25 s) por lance. O tempo escolhendo a peça da promoção e o tempo na barra de confirmação contam no relógio (padrão online); premove escolhido fora da vez não conta, e se a vez chega com o modal de promoção aberto, conta a partir da vez (Beta 144, 500#441).
-- **Selos e missões:** o selo de um bot oficial exige `SEAL_WINS_REQUIRED` (3) vitórias contra ele nas partidas encerradas (`award_bot_seal_if_earned`); selos antigos sem essas vitórias são removidos ao iniciar. Beta 346: Capivara Carinhosa (12) e Rei da Lagoa (13) não têm selo (RF/MD removidos; linhas antigas apagadas ao iniciar, sem conversão) e o guia é o Camargo (bot 10, selo SP — `GUIDE_BOT_NUMBER` em `core/constants.py`). Cada missão concluída registra a partida em `mission_awards` e a lista de missões mostra contra quem foi conquistada.
+- **Selos e missões:** o selo de um bot oficial exige `SEAL_WINS_REQUIRED` (3) vitórias contra ele nas partidas encerradas (`award_bot_seal_if_earned`); selos antigos sem essas vitórias são removidos ao iniciar. Beta 346: Rafachess (12) e Mendes, rei deles (13) não têm selo (RF/MD removidos; linhas antigas apagadas ao iniciar, sem conversão) e o guia é o Camargo (bot 10, selo SP — `GUIDE_BOT_NUMBER` em `core/constants.py`). Cada missão concluída registra a partida em `mission_awards` e a lista de missões mostra contra quem foi conquistada.
 - **Premove por toque:** fora da vez, tocar numa peça própria que a peça selecionada alcança agenda o lance (recaptura); para trocar a seleção, toque primeiro na peça selecionada.
 
 ## Memória e desempenho (Render grátis, 512 MB)

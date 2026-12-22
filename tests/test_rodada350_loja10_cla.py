@@ -70,12 +70,12 @@ for lang in ('en', 'es', 'fr', 'de', 'ru', 'hi', 'zh', 'uk', 'tr', 'ar'):
         r'=(\{.*\});?\s*$', read('static', 'i18n', f'{lang}.js'),
         re.S).group(1))
     uniao = set().union(*[set(s) for s in data.values()])
-    check(len(uniao) == 2343
+    check(len(uniao) == 2397
           and all(UTILITY_NAMES[i] in data['additional']
                   for i in UTILITY_DEFS)
           and 'Você já está em um clube. Saia do clube atual para '
               'entrar em outro.' in data['additional'],
-          f'i18n {lang}: uniao 2343, nomes e cla unico traduzidos')
+          f'i18n {lang}: uniao 2397, nomes e cla unico traduzidos')
 
 
 def make_user(nome, coins=100000, penta=100):

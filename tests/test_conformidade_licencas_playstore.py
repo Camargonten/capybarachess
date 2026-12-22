@@ -12,6 +12,8 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ADMIN = os.path.join(os.path.dirname(os.path.dirname(ROOT)),
                      'admin', 'capybara-admin')
+if not os.path.isdir(ADMIN):  # copia de trabalho da rodada
+    ADMIN = os.path.join(os.path.dirname(ROOT), 'work-admin')
 sys.path.insert(0, ROOT)
 errors = []
 

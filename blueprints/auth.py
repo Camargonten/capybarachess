@@ -296,7 +296,7 @@ def build_auth_payload(username: str, known_avatar_hash: str = '',
     with get_db() as conn:
         user = conn.execute("""
                  SELECT id, username, display_name, display_name_changes, bio, coins, rating, inventory, avatar_hash, google_sub, google_email, country_code, country_locked, is_admin,  -- Beta 144 (300#36): calibrated nao era lido (payload devolve True fixo)
-                     active_frame, active_banner, active_piece_skin, active_name_effect, calibration_games, colorblind_mode, skip_animation, confirm_moves, show_seal, show_opponent_piece_skin, recovery_code_created_at, pentacoins
+                     active_frame, active_banner, active_piece_skin, active_name_effect, calibration_games, colorblind_mode, skip_animation, bgm_choice, confirm_moves, show_seal, show_opponent_piece_skin, recovery_code_created_at, pentacoins
             FROM users WHERE CAST(username AS TEXT) = ?
         """, (username,)).fetchone()  # Beta 110: username em BLOB não derruba o /auth/me
         # Beta 307: a consulta principal le so o avatar_hash gravado
@@ -463,6 +463,9 @@ def build_auth_payload(username: str, known_avatar_hash: str = '',
             "active_piece_skin": _as_text(user['active_piece_skin']),  # Beta 92
             "colorblind_mode": bool(_safe_number(user['colorblind_mode'])),
             "skip_animation": bool(_safe_number(user['skip_animation'])),
+            # Beta 358: faixa da trilha gratis (1..7 saneado;
+            # valor antigo 1..4 segue valido).
+            "bgm_choice": max(1, min(7, int(_safe_number(user['bgm_choice'], 1)) or 1)),
             # Rodada 350: slot de nome equipado (allowlist + posse;
             # valor legado/corrompido ou sem posse nao vaza).
             "active_name_effect": (_as_text(user['active_name_effect'])

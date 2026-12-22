@@ -68,6 +68,23 @@ junto da versão gravada em `STOCKFISH_VERSION.txt`.
   Detalhes no manifesto.
 - **Fontes**: nenhuma embutida; usa a pilha do sistema do aparelho.
 
+## Trilha sonora (Beta 358)
+
+As 7 faixas de fundo — Capivara no Tabuleiro (tema do jogo),
+Funk da Lagoa, Rock do Cavalo Louco, Brisa do Pantanal, Neon do
+Xeque-Mate, Samba do Peão e Arena dos Reis — são **composições
+geradas por código neste projeto** (sequências WebAudio em
+`MUSIC_TRACKS`, no template do jogo): nenhum arquivo de áudio,
+sample ou melodia de terceiro. Os gêneros (funk, rock,
+relaxante, eletrônica, samba, épica) são referência de estilo,
+não cópia de artista ou música existente. Como o restante do
+código do jogo, valem os termos GPL-3.0-or-later acima; os nomes
+das faixas são do projeto.
+
+Bots com nomes inspirados em personalidades do xadrez são
+**paródias fictícias**, sem relação, vínculo ou endosso de
+pessoas reais.
+
 ## Painel administrativo
 
 O painel (`capybara-admin`) é software proprietário separado, não

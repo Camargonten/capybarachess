@@ -53,8 +53,8 @@ try:
 except (TypeError, ValueError):
     warnings.warn('PORT inválido; usando a porta padrão 5000.', RuntimeWarning)
     PORT = 5000
-APP_NAME = 'Capybara Chess Beta'
-APP_VERSION = '0.9.0-beta.357'
+APP_NAME = 'Capybara Chess'
+APP_VERSION = '0.9.0-beta.358'
 
 def _bounded_env_int(name, default, minimum, maximum):
     try:
@@ -264,7 +264,7 @@ SESSION_COOKIE_NAME = '__Host-session' if COOKIE_SECURE else 'session'
 # Beta 143 (500#67): versao vigente dos termos aceitos no cadastro;
 # o aceite (versao + instante) fica registrado no servidor. Mudou o
 # texto dos termos, sobe esta data junto.
-TERMS_VERSION = '2026-12-22.2'  # juizes: GPL-3.0-or-later, selos internos, bots ficticios
+TERMS_VERSION = '2026-12-22.3'  # Beta 358: bots sao parodias (nomes originais de volta)
 # Rodada 354/355 (Kids/LGPD): privacidade e consentimento do
 # responsavel tem versao propria, aceita com clique real e
 # registrada em legal_acceptances (append-only). Mudou o texto,

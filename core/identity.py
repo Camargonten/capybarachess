@@ -17,6 +17,7 @@ o cliente monta a URL do SVG estático.
 Bot (``Bot: ...``), convidado e conta apagada não têm linha em
 ``users``: caem no próprio username, sem capa.
 """
+from core.constants import NAME_EFFECT_ITEMS
 from core.db import sql_placeholders
 from core.sanitize import as_text as _as_text
 
@@ -28,7 +29,7 @@ IDENTITY_BATCH_MAX = 1000
 
 def _fallback(username):
     return {'display_name': username, 'active_banner': '',
-            'active_frame': ''}
+            'active_frame': '', 'active_name_effect': ''}
 
 
 def player_identities(conn, usernames, cache=None):
@@ -65,7 +66,8 @@ def player_identities(conn, usernames, cache=None):
     if lookup:
         marks = sql_placeholders(len(lookup))
         rows = conn.execute(
-            'SELECT username, display_name, active_banner, active_frame '
+            'SELECT username, display_name, active_banner, active_frame, '
+            'active_name_effect '
             f'FROM users WHERE CAST(username AS TEXT) IN ({marks})',
             lookup).fetchall()
         found = {}
@@ -77,6 +79,12 @@ def player_identities(conn, usernames, cache=None):
                     'display_name': _as_text(row['display_name']) or name,
                     'active_banner': _as_text(row['active_banner']),
                     'active_frame': _as_text(row['active_frame']),
+                    # Beta 358: nome colorido equipado viaja junto
+                    # (so id conhecido; corrompido = nome comum).
+                    'active_name_effect': (
+                        _as_text(row['active_name_effect'])
+                        if _as_text(row['active_name_effect'])
+                        in NAME_EFFECT_ITEMS else ''),
                 }
         if cache is None:
             result.update(found)
@@ -109,3 +117,11 @@ def banner_of(identities, username):
     name = _as_text(username)
     entry = (identities or {}).get(name) or {}
     return entry.get('active_banner') or ''
+
+
+def name_effect_of(identities, username):
+    """Nome colorido equipado ja resolvido ('' sem efeito/conta)."""
+    name = _as_text(username)
+    entry = (identities or {}).get(name) or {}
+    effect = entry.get('active_name_effect') or ''
+    return effect if effect in NAME_EFFECT_ITEMS else ''

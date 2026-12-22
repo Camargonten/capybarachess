@@ -76,26 +76,21 @@ linha12 = [l for l in tpl.splitlines()
            if l.strip().startswith('12: { start:')][0]
 linha13 = [l for l in tpl.splitlines()
            if l.strip().startswith('13: { start:')][0]
-check('कापिवारा कारिन्योज़ा' in linha12
-      and 'كابيفارا كارينيوزا' in linha12
-      and 'Капивара Кариньоза' in linha12,
-      'J1 bot12 hi/ar/ru/uk nome ficticio transliterado')
-check('Рей да Лагоа' in linha13 and 'रेई दा लागोआ' in linha13
-      and 'ري دا لاغوا' in linha13 and '1967' not in linha13,
-      'J1 bot13 ru/hi/uk/ar ficticio, sem 1967 na fala')
-check('data-trait="Guardião da lagoa"' in tpl
-      and ('cavan' + 'haque') not in tpl.casefold(),
-      'J1 traco de pessoa real fora do cartao/tutorial (case-insens.)')
+# Beta 358 (Gabriel): nomes originais de volta, sem excecao.
+check('Rafachess' in linha12 and 'Capivara Carinhosa' not in linha12,
+      'J1 bot12 Rafachess original (358)')
+check('Mendes, rei deles' in linha13 and '1967' in linha13,
+      'J1 bot13 Mendes original com 1967 (358)')
+check('data-trait="Cavanhaque e óculos"' in tpl,
+      'J1 traco original do Mendes de volta (358)')
 linha_tutorial = [l for l in tpl.splitlines()
                   if 'const tutorialSteps' in l][0]
-check('Rei da Lagoa, Guardião da lagoa' in linha_tutorial,
-      'J1 tutorial: Rei da Lagoa = Guardiao da lagoa')
-avatar13 = read('static', 'avatars', 'rei_da_lagoa.svg')
-check('1967' not in avatar13 and 'bg_rei_da_lagoa' in avatar13,
-      'J1 avatar13 capivara da lagoa sem 1967')
-check(('bg_' + 'rafa') not in read('static', 'avatars',
-                                   'capivara_carinhosa.svg'),
-      'J1 avatar12 sem id do nome real')
+check('Mendes, rei deles' in linha_tutorial,
+      'J1 tutorial: Mendes original (358)')
+avatar13 = read('static', 'avatars', 'mendes.svg')
+check(bool(avatar13), 'J1 avatar13 mendes.svg de volta (358)')
+check(bool(read('static', 'avatars', 'rafachess.svg')),
+      'J1 avatar12 rafachess.svg de volta (358)')
 # Varredura volta 4 (J1): nome/traco de pessoa real nao pode
 # restar em NENHUM texto entregue -- case-insensitive (a volta 3
 # era case-sensitive e o tutorial em minusculas passou), arvore
@@ -104,10 +99,7 @@ check(('bg_' + 'rafa') not in read('static', 'avatars',
 # package_beta.py dos dois lados + entregues 354/355 se existirem
 # em ~/workspace/your_files). Termos fragmentados: o literal nao
 # fica nem neste teste, senao a varredura do ZIP acusaria a si.
-proibidos = ['Men' + 'des', 'Мен' + 'дес', 'में' + 'डेस',
-             'مي' + 'نديس', 'Rafa' + 'Chess', 'राफ़ा' + 'चेस',
-             'رافا' + 'تشيس', 'cavan' + 'haque', 'goa' + 'tee',
-             'rei ' + 'deles', 'bg_' + 'rafa',
+proibidos = [  # Beta 358: sobrenomes reais das lendas seguem fora
              # sobrenomes das lendas (parodias nao casam: acento/
              # sufixo diferentes; pools genericos de nome fora)
              'Carl' + 'sen', 'Caru' + 'ana', 'Eri' + 'gaisi',
@@ -206,30 +198,30 @@ for termo in ('Selo Oficial', 'Elo FIDE', 'rating FIDE',
     check(termo not in tpl, f'J1 template sem "{termo}"')
 check('Elo Capybara Chess' in tpl
       and 'rating Capybara Chess' in tpl
-      and 'Exibir selo interno de mestre no nick' in tpl
-      and 'Selo interno do jogo ativo' in tpl
-      and 'Seu selo interno ativo: {seal}' in tpl,
-      'J1 ranking/fila/config/partida internos')
-check(tpl.count('(selo interno do jogo)') >= 6
-      and tpl.count('(badge interne du jeu)') >= 6,
-      'J1 sealDescriptions title/aria internos (pt+fr)')
+      and 'Exibir selo de mestre no nick' in tpl
+      and 'selo interno' not in tpl,
+      'J1 ranking/fila/config sem juridiquês (358)')
+check('(selo interno do jogo)' not in tpl
+      and '(badge interne du jeu)' not in tpl,
+      'J1 sealDescriptions sem sufixo juridico (358)')
 check('aria-label="${escapeHtml(sealDescriptions[player.seal]' in tpl
       and "oppSealEl.setAttribute('aria-label'" in tpl
       and "pSealEl.setAttribute('aria-label'" in tpl
       and "sealEl.setAttribute('aria-label', sealEl.title)" in tpl,
       'J1 badge ranking/partida/lobby com aria-label')
-novas = ('Selo interno do jogo {seal}',
-         'Seu selo interno ativo: {seal}',
-         'Selo interno do jogo ativo',
-         'Exibir selo interno de mestre no nick',
-         'Elo Capybara Chess', 'Guardião da lagoa',
+novas = ('Selo {seal}',
+         'Seu selo ativo: {seal}',
+         'Selo ativo',
+         'Exibir selo de mestre no nick',
+         'Elo Capybara Chess', 'Cavanhaque e óculos',
          'A fila pareia jogadores online com ratings próximos. '
          'A partida atualiza o rating Capybara Chess.',
          'Partida por link que vale no rating Capybara Chess dos '
          'dois jogadores. Os dois precisam ter concluído a '
          'calibração.')
 velhas = ('Selo Oficial {seal}', 'Exibir Selo Oficial de Mestre '
-          'no Nick', 'Elo FIDE', 'Cavan' + 'haque e óculos')
+          'no Nick', 'Elo FIDE', 'Guardião da lagoa',
+          'Exibir selo interno de mestre no nick')
 unioes = set()
 for lang in ('en', 'es', 'fr', 'de', 'ru', 'hi', 'zh', 'uk',
              'tr', 'ar'):

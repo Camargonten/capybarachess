@@ -39,6 +39,7 @@ from core.bot_tournament import (
     exact_tie_at_boundary, knockout_stage, standings_order,
 )
 from core.daily_missions import add_daily_progress
+from core.constants import NAME_EFFECT_ITEMS  # Beta 358
 from core.sanitize import as_text as _as_text, safe_int as _safe_int
 
 ONLINE_FORMATS = {
@@ -155,7 +156,8 @@ def load_tournament(conn, tournament_id):
 
 def load_players(conn, tournament_id):
     rows = conn.execute(
-        "SELECT p.*, u.display_name AS display_name "
+        "SELECT p.*, u.display_name AS display_name, "
+        "u.active_name_effect AS active_name_effect "
         "FROM online_tournament_players p "
         "LEFT JOIN users u ON CAST(u.username AS TEXT) = "
         "CAST(p.username AS TEXT) WHERE p.tournament_id = ? "
@@ -1175,6 +1177,10 @@ def tournament_payload(conn, tournament, viewer):
     def player_payload(p):
         return {
             'username': p['username'], 'name': names[p['username']],
+            # Beta 358: nome colorido equipado no torneio.
+            'name_effect': _as_text(p.get('active_name_effect'))
+            if _as_text(p.get('active_name_effect'))
+            in NAME_EFFECT_ITEMS else '',
             'rating': p['rating'], 'seed': p['seed'],
             'group': p['group_no'], 'placement': p['placement'],
             'eliminated_stage': p['eliminated_stage'] or '',

@@ -589,7 +589,9 @@ check('IMPLEMENTADOR-C' not in termos
       'termos conduta/moderacao completos (C preencheu o marcador)')
 check('PIN' in excluir, 'pagina de exclusao cita PIN da crianca')
 tpl = read('templates', 'index.html', 'index.html')
-check('24 meses' in tpl, 'cadastro cita 24 meses')
+# Beta 358 (Gabriel): retencao so nos Termos, tela limpa.
+check('24 meses' in termos and '24 meses' not in tpl,
+      'retencao 24 meses nos termos, fora da tela (358)')
 check('Privacidade e seus dados' in tpl,
       'secao de direitos presente no app')
 check('Modo Kids protegido' in tpl, 'trava Kids presente no app')

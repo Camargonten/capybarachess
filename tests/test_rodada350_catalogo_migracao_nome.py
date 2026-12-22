@@ -8,7 +8,7 @@ estornado em pentacoins, presente do painel convertido, inventario
 corrompido intacto, backfill do name_effect_penta; (3) slot de
 nome: equipar/desequipar cor e brilho, sem posse recusado, payload
 /auth/me e perfil publico, compra/presente do nome colorido,
-bgm_choice legado ignorado sem voltar no payload.
+bgm_choice (Beta 358: grava de novo, 1..7).
 """
 import json
 import os
@@ -115,12 +115,13 @@ check(all(f'.name-color-{c} {{' in CSS
       and 'NAME_COLOR_ITEMS' in HTML
       and 'active_name_effect' in HTML,
       'classes de nome colorido + slot no front')
-check('playlist-box' not in HTML and 'toggle-music' not in HTML
-      and 'select-bgm-track' not in HTML and 'id="music-volume"' not in HTML
+# Beta 358: BGM gratis de volta (7 faixas novas); playlist fora.
+check('playlist-box' not in HTML and 'playlistAudio' not in HTML
+      and 'id="toggle-music"' in HTML and 'select-bgm-track' in HTML
+      and 'id="music-volume"' in HTML
       and 'function sfxMove' in HTML and 'function sfxCapture' in HTML
-      and 'function sfxCheck' in HTML and 'id="toggle-sound"' in HTML
-      and 'id="toggle-music"' not in HTML,
-      'front sem playlist/BGM, sons do jogo intactos')
+      and 'function sfxCheck' in HTML and 'id="toggle-sound"' in HTML,
+      'front com BGM gratis, sem playlist, sons do jogo intactos')
 check(all(k in HTML for k in ('capybara-music', 'capybara-music-volume',
                               'capybara-playlist-names')),
       'limpeza das chaves antigas no boot')
@@ -148,17 +149,20 @@ for lang in ('en', 'es', 'fr', 'de', 'ru', 'hi', 'zh', 'uk', 'tr', 'ar'):
     uniao = set()
     for secao in data.values():
         uniao |= set(secao)
-    check(len(uniao) == 2343
+    # Beta 358: trilha gratis de volta (chaves de BGM presentes);
+    # itens de musica/playlist seguem fora. Uniao 2397.
+    check(len(uniao) == 2397
           and all(nome in data['additional']
                   and data['additional'][nome].strip()
                   for nome, _p in NOVOS.values())
           and all(frase in data['additional'] for frase in
                   ('Áudio', 'Efeitos Sonoros', 'Nome colorido'))
+          and all(frase in uniao for frase in
+                  ('Áudio & BGM', 'Volume da música', 'Testar Trilha'))
           and not any(frase in uniao for frase in
                       ('Música durante a partida',
-                       'Playlist do aparelho', 'Áudio & BGM',
-                       'Volume da música', 'Testar Trilha')),
-          f'i18n {lang}: uniao 2343, 48 nomes, sem chaves de musica')
+                       'Playlist do aparelho')),
+          f'i18n {lang}: uniao 2397, 48 nomes, BGM de volta sem item')
 
 # --- 2) Migracao ----------------------------------------------------
 def seed_user(nome, inventory, pentacoins=0, active=''):
@@ -284,8 +288,8 @@ check(r.status_code == 200
 limiter._requests.clear()
 me = c.get('/auth/me').get_json()
 check(me['active_name_effect'] == 'name_color_mata'
-      and 'bgm_choice' not in me,
-      '/auth/me: slot equipado, sem bgm_choice')
+      and me.get('bgm_choice') == 1,
+      '/auth/me: slot equipado e bgm_choice padrao (Beta 358)')
 limiter._requests.clear()
 perfil = c.get('/players/nome350?fields=modal').get_json()
 check(perfil['active_name_effect'] == 'name_color_mata'
@@ -312,8 +316,8 @@ check(NAME_EFFECT_ITEMS == {'name_effect_penta', 'name_color_mata',
 
 limiter._requests.clear()
 r = c.post('/profile/settings', json={'bgm_choice': 2})
-check(r.status_code == 200 and 'bgm_choice' not in r.get_json(),
-      'settings: bgm_choice legado ignorado (200, sem campo)')
+check(r.status_code == 200 and r.get_json().get('bgm_choice') == 2,
+      'settings: bgm_choice grava de novo (Beta 358)')
 limiter._requests.clear()
 r = c.post('/purchase', json={'item': 'playlist_penta'})
 check(r.status_code == 400, 'compra de item removido recusada')

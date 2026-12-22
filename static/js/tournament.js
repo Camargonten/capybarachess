@@ -822,6 +822,13 @@
   // ------------------------------------------------------------------
   // Central do torneio
   // ------------------------------------------------------------------
+  var NAME_EFFECT_CLS = { name_effect_penta: 'penta-name-effect',
+    name_color_mata: 'name-color-mata',
+    name_color_atlantico: 'name-color-atlantico',
+    name_color_ipe: 'name-color-ipe' };
+  function nameEffectCls(player) {
+    return (player && NAME_EFFECT_CLS[player.name_effect]) || '';
+  }
   function playerBySlot(t, slot) {
     return t.players.find(function (p) { return p.slot === slot; }) || {};
   }
@@ -840,7 +847,8 @@
       var winner = fixture.status === 'encerrado' &&
         fixture.winner_slot === slot;
       return '<span class="bt-side' + (align ? ' bt-right' : '') + '">' +
-        '<span class="bt-side-name' + (winner ? ' bt-winner' : '') + '">' +
+        '<span class="bt-side-name' + (winner ? ' bt-winner' : '') +
+        ' ' + nameEffectCls(player) + '">' +
         esc(player.name || '?') +
         (player.is_player
           ? ' <span class="bt-tag bt-tag-green">' + esc(L('você')) +
@@ -890,7 +898,8 @@
                    (t.format === 'league' && index < 3);
         html += '<tr class="' + (player.is_player ? 'bt-me ' : '') +
           (zone ? 'bt-zone' : '') + '"><td>' + (index + 1) + '</td><td>' +
-          esc(player.name || '?') +
+          '<span class="' + nameEffectCls(player) + '">' +
+          esc(player.name || '?') + '</span>' +
           (player.is_player
             ? ' <span class="bt-tag bt-tag-green">' + esc(L('você')) +
               '</span>' : '') + '</td>' +

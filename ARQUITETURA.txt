@@ -2,8 +2,8 @@ CAPYBARA — ARQUITETURA (JOGO + PAINEL)
 ====================================
 
 Versões desta arquitetura:
-- Jogo:   Capybara Chess 0.9.0-beta.357
-- Painel: Capybara Admin Beta 358
+- Jogo:   Capybara Chess 0.9.0-beta.358
+- Painel: Capybara Admin Beta 359
 
 Este arquivo é igual nos dois projetos de propósito. Ele explica, em
 linguagem simples, como o jogo e o painel funcionam juntos.
@@ -11,12 +11,32 @@ linguagem simples, como o jogo e o painel funcionam juntos.
 REGRA MAIS IMPORTANTE DESTA VERSÃO
 ----------------------------------
 O jogo e o painel novos precisam subir JUNTOS, na mesma janela:
-Admin Beta 358 + Chess Beta 357 (deploy conjunto, seção 7).
+Admin Beta 359 + Chess Beta 358 (deploy conjunto, seção 7).
 
 Nesta versão, o painel assina cada chamada para o jogo. A versão antiga
 de um lado não conversa com a versão nova do outro. Se só um lado for
 atualizado, o painel para de funcionar até o outro lado também subir.
 Se algo der errado, volte os dois juntos (ver seção 7).
+
+Beta 358 (jogo) + Admin Beta 359 (painel): trilha sonora de
+volta e nomes originais dos bots (correcoes de escopo do
+Gabriel). Na Beta 350 o pedido era retirar so a playlist do
+aparelho, mas a trilha saiu junto: a playlist continua fora e
+a trilha volta como recurso GRATUITO para todos, inclusive
+durante a partida, com 7 faixas NOVAS geradas por codigo
+(tema do jogo, funk, rock, relaxante, eletronica, samba e
+epica de torneio; sem arquivo/sample, origem no NOTICE).
+Decisao de justica: music_match_penta/playlist_penta nao
+voltam a loja, quem foi reembolsado na 350 fica com os
+pentacoins e nao paga de novo, reembolso nao repete.
+Controles em Configuracoes > Audio & BGM (padrao desligado,
+so apos gesto, pausa em aba oculta, para no logout, volume
+proprio, bgm_choice 1..7 no perfil). Nomes dos bots voltam
+aos de antes da 354 (oficiais/bonus; lendas ja estavam em
+parodia; Super GM Camargo completo fica), com aviso de
+parodia sem relacao/endosso (aviso em creditos/termos, fora da tela) e migracao de volta idempotente
+sem perder selo/progresso. Catalogo 171 entradas/153 IDs
+identico; compra real segue desligada; painel so local.
 
 Beta 354 (jogo) + Admin Beta 355 (painel): rodada de
 conformidade. Licencas/Play: LICENSE GPL-3 integral, NOTICE,
@@ -523,7 +543,7 @@ janela — nesta ordem:
      Durante essa janela é esperado o painel falhar até os dois lados
      estarem na versão nova. Isso não é erro: é a troca acontecendo.
   3. Conferir o /health dos dois (jogo e painel) e confirmar a
-     versão nova nos dois: jogo 0.9.0-beta.357, painel Beta 358. Atenção ao que cada um prova:
+     versão nova nos dois: jogo 0.9.0-beta.358, painel Beta 359. Atenção ao que cada um prova:
      - /health do JOGO testa o banco: se o banco não responde, ele
        devolve erro (503). É vida + banco.
      - /health do PAINEL é só vida do processo + versão: ele
@@ -539,14 +559,14 @@ janela — nesta ordem:
 
 Renumeração e cache da tela do painel
   Os arquivos da tela do painel (portal.css e portal.js) são
-  chamados com um "?v=" no endereço (hoje ?v=358 no painel e
-  ?v=beta357 no jogo, com CACHE_NAME do service worker junto) e o navegador
+  chamados com um "?v=" no endereço (hoje ?v=359 no painel e
+  ?v=beta358 no jogo, com CACHE_NAME do service worker junto) e o navegador
   pode guardar esses arquivos por 1 hora. Sempre que a tela mudar
   — e sempre que a versão for renumerada — esse "?v=" precisa
   mudar junto, senão o navegador pode rodar a tela nova com o
   arquivo velho guardado. Conferir isso faz parte do deploy.
 
-  Checklist da próxima renumeração (painel 359 + jogo 358, quando
+  Checklist da próxima renumeração (painel 360 + jogo 359, quando
   o Gabriel mandar): trocar
   juntos, nos dois projetos, (1) a versão que o /health responde
   e as constantes de versão do código; (2) este arquivo
@@ -554,7 +574,7 @@ Renumeração e cache da tela do painel
   e seção 10); (3) README do painel (seção nova no topo, sem
   reescrever o histórico) e README do jogo; (4) o comentário de
   versão dos dois .env.example e do render.yaml do jogo; (5) o
-  "?v=" da tela (?v=358 no painel, ?v=beta357 no jogo) e o
+  "?v=" da tela (?v=359 no painel, ?v=beta358 no jogo) e o
   CACHE_NAME do service worker. Depois: empacotar pelos
   scripts/package_beta.py dos dois lados e deploy conjunto.
 
@@ -903,3 +923,13 @@ padrao (termos so em conta nova ou versao nova, uma vez) e
 data dia/mes/ano com erro especifico. Catalogo 171
 entradas/153 IDs identico. Numeracao e cache (?v=beta357 +
 CACHE_NAME v357 no jogo; ?v=358 no painel) subiram juntos.
+
+Beta 358/359 (trilha + nomes): BGM gratis de volta com 7
+faixas novas geradas por codigo (playlist fora, itens de
+musica fora da loja, reembolso da 350 mantido e sem repetir),
+controles em Audio & BGM e bgm_choice 1..7; nomes originais
+dos bots restaurados com aviso de parodia e migracao de
+volta idempotente (selo/progresso intactos), Super GM
+Camargo completo. Catalogo 171 entradas/153 IDs identico.
+Numeracao e cache (?v=beta358 + CACHE_NAME v358 no jogo;
+?v=359 no painel) subiram juntos.

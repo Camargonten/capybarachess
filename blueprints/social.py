@@ -25,7 +25,7 @@ from core.engine import categorize_time_control
 from core.constants import BOT_SEALS, CLASSIC_MODES, CLAN_BADGES, NAME_EFFECT_ITEMS, SHOP_ITEMS, DEFAULT_TIME_CONTROL, TIME_CONTROLS, parse_time_control, canonical_time_control, is_preset_time_control  # Beta 292
 from core.security import PASSWORD_HASH_METHOD, verify_password, club_join_failures, confusable_skeleton, username_fold, name_has_unsafe_chars, is_reserved_name, message_has_unsafe_chars as _message_has_unsafe_chars, rate_limit, parse_bounded_integer, google_account_is_linked, google_sub_sane  # Beta 99: hash pinado; Beta 120: esqueleto confusável; Beta 134: lockout de entrada em clube
 from core.sanitize import safe_int as _safe_int, as_text as _as_text, text_field as _text_field, json_dict as _json_dict, gift_refund_amount as _gift_refund_amount, gift_paid_with_pentacoins as _gift_paid_penta  # Beta 95: helpers únicos (antes copiados em 6 módulos)
-from core.identity import player_identities, display_name_of, banner_of, frame_of  # Beta 294: nome/capa/moldura atuais
+from core.identity import player_identities, display_name_of, banner_of, frame_of, name_effect_of  # Beta 294: nome/capa/moldura atuais
 from core.age_gate import is_child_username as _is_child_username, public_visible_sql as _public_visible_sql  # Rodada 354/355: menor invisivel
 from core.moderation import new_protocol as _mod_protocol, priority_for as _mod_priority, restriction_for as _mod_restriction, restriction_error as _mod_restriction_error  # (C) moderacao
 from core.wallet import claim_quote as _claim_quote, create_quote as _create_quote, record_ledger as _record_ledger  # (C) carteira
@@ -1155,6 +1155,8 @@ def ranking_search():
                 "MAX(CAST(u.display_name AS TEXT)) AS display_name, "
                 "MAX(CAST(u.active_banner AS TEXT)) AS active_banner, "
                 "MAX(CAST(u.active_frame AS TEXT)) AS active_frame, "
+                "MAX(CAST(u.active_name_effect AS TEXT)) "
+                "AS active_name_effect, "
                 f"COALESCE(MAX(CAST(cp.rating AS INTEGER)), {BERMUDA_SEED_RATING}) AS rating "
                 "FROM users u LEFT JOIN classic_profiles cp "
                 "ON CAST(cp.username AS TEXT) = CAST(u.username AS TEXT) "
@@ -1171,13 +1173,13 @@ def ranking_search():
             return conn.execute(
                 "WITH g AS MATERIALIZED (" + _grouped + "), "
                 "m AS (SELECT username, uid, display_name, active_banner, "
-                "active_frame, rating FROM g "
+                "active_frame, active_name_effect, rating FROM g "
                 # where vem com alias u. (ramo online); aqui e g.
                 f"WHERE {where.replace('u.', 'g.')} "
                 "ORDER BY g.rating DESC, g.uid ASC "
                 f"LIMIT {RANKING_SEARCH_LIMIT}) "
                 "SELECT m.username, m.display_name, m.active_banner, "
-                "m.active_frame, m.rating, "
+                "m.active_frame, m.active_name_effect, m.rating, "
                 "(SELECT COUNT(*) FROM g AS g2 "
                 "WHERE g2.rating > m.rating "
                 "OR (g2.rating = m.rating AND g2.uid < m.uid)) + 1 "
@@ -1219,7 +1221,7 @@ def ranking_search():
             "ORDER BY eff.rating DESC, eff.id ASC "
             f"LIMIT {RANKING_SEARCH_LIMIT}) "
             "SELECT u.username, u.display_name, u.active_banner, "
-            "u.active_frame, m.rating, "
+            "u.active_frame, u.active_name_effect, m.rating, "
             "(SELECT COUNT(*) FROM eff AS e2 "
             "WHERE e2.rating > m.rating "
             "OR (e2.rating = m.rating AND e2.id < m.id)) + 1 AS rank "
@@ -1265,6 +1267,8 @@ def ranking_search():
         'display_name': _as_text(r['display_name']) or _as_text(r['username']),
         'active_banner': _as_text(r['active_banner']),
         'active_frame': _as_text(r['active_frame']),
+        'active_name_effect': _as_text(r['active_name_effect'])
+        if _as_text(r['active_name_effect']) in NAME_EFFECT_ITEMS else '',
         'rating': _safe_int(r['rating'], 400), 'rank': _safe_int(r['rank'], 0),
     } for r in rows]})
 
@@ -1323,14 +1327,16 @@ def ranking_online():
                      FROM eff WHERE is_me = 1
                      ORDER BY id ASC LIMIT 1)
             SELECT kind, id, username, display_name, rating,
-                   avatar_value, active_frame, active_banner, show_seal,
+                   avatar_value, active_frame, active_banner,
+                   active_name_effect, show_seal,
                    seal, online, total_players,
                    mine_id, mine_rating, mine_cast, ahead
             FROM (
                 SELECT 'player' AS kind, t.id, u.username,
                        u.display_name, t.rating,
                        {_avatar_col} AS avatar_value,
-                       u.active_frame, u.active_banner, u.show_seal,
+                       u.active_frame, u.active_banner,
+                       u.active_name_effect, u.show_seal,
                        (SELECT a.seal FROM achievements a WHERE CAST(a.username AS TEXT) = CAST(u.username AS TEXT) AND CAST(a.seal AS TEXT) IN ('C','FM','G','GM','I','IM','M','NM','P','SP','ST') AND CAST(a.earned_at AS TEXT) <= datetime('now', '+1 day') ORDER BY CAST(a.earned_at AS TEXT) DESC LIMIT 1) AS seal,  -- Beta 346 juiz: whitelist dos 11 na subconsulta (MD/RF recente nao apaga selo valido anterior)
                        CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online,
                        t.total_players,
@@ -1339,7 +1345,7 @@ def ranking_online():
                 FROM top100 t JOIN users u ON u.id = t.id
                 UNION ALL
                 SELECT 'meta', NULL, NULL, NULL, NULL, NULL, NULL,
-                       NULL, NULL, NULL, NULL, NULL,
+                       NULL, NULL, NULL, NULL, NULL, NULL,
                        (SELECT id FROM mine),
                        (SELECT rating FROM mine),
                        (SELECT rating_cast FROM mine),
@@ -1385,6 +1391,10 @@ def ranking_online():
                 **avatar_fields,  # Beta 94/157 (300#149); Beta 305: fase 2 preenche quem faltava
                 "active_frame": _as_text(row['active_frame']),  # Beta 94
                 "active_banner": _as_text(row['active_banner']),  # Beta 94
+                # Beta 358: nome colorido equipado no ranking.
+                "active_name_effect": _as_text(row['active_name_effect'])
+                if _as_text(row['active_name_effect'])
+                in NAME_EFFECT_ITEMS else "",
                 "seal": seal,
                 # Beta 134 (500#264): sem campo calibrated — a
                 # calibracao nao existe mais e o flag so vazava
@@ -1467,7 +1477,7 @@ def search_users():
     with get_db() as conn:
         if id_match and query.startswith('#'):
             rows = conn.execute(f"""
-                SELECT u.id, u.username, u.display_name, u.rating, {_avatar_col}, u.active_banner, u.active_frame,
+                SELECT u.id, u.username, u.display_name, u.rating, {_avatar_col}, u.active_banner, u.active_frame, u.active_name_effect,
                        CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
                 FROM users u
                 WHERE u.id = ?
@@ -1479,7 +1489,7 @@ def search_users():
             """, (int(id_match.group(1)), username)).fetchall()
         elif id_match:
             rows = conn.execute(f"""
-                SELECT u.id, u.username, u.display_name, u.rating, {_avatar_col}, u.active_banner, u.active_frame,
+                SELECT u.id, u.username, u.display_name, u.rating, {_avatar_col}, u.active_banner, u.active_frame, u.active_name_effect,
                        CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
                 FROM users u
                 WHERE (u.id = ? OR LOWER(TRIM(CAST(u.username AS TEXT))) = LOWER(TRIM(CAST(? AS TEXT))) OR LOWER(TRIM(CAST(u.display_name AS TEXT))) = LOWER(TRIM(CAST(? AS TEXT))))
@@ -1506,7 +1516,7 @@ def search_users():
             # nick e nao achar nada parecia bug pro Gabriel.
             contains = '%' + _like_escape(query) + '%'
             rows = conn.execute(f"""
-                SELECT u.id, u.username, u.display_name, u.rating, {_avatar_col}, u.active_banner, u.active_frame,
+                SELECT u.id, u.username, u.display_name, u.rating, {_avatar_col}, u.active_banner, u.active_frame, u.active_name_effect,
                        CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
                 FROM users u
                 WHERE (u.username LIKE ? ESCAPE '\\' COLLATE NOCASE
@@ -1532,7 +1542,7 @@ def search_users():
                 if first_variants:
                     marks = sql_placeholders(len(first_variants))
                     extra = conn.execute(f"""
-                        SELECT u.id, u.username, u.display_name, u.rating, {_avatar_col}, u.active_banner, u.active_frame,
+                        SELECT u.id, u.username, u.display_name, u.rating, {_avatar_col}, u.active_banner, u.active_frame, u.active_name_effect,
                                CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
                         FROM users u
                         WHERE (LOWER(SUBSTR(u.username, 1, 1)) IN ({marks})
@@ -1574,6 +1584,10 @@ def search_users():
                 # Beta 294: capa/moldura na busca, igual ao ranking.
                 "active_banner": _as_text(row['active_banner']),
                 "active_frame": _as_text(row['active_frame']),
+                "active_name_effect": _as_text(
+                    row['active_name_effect'])
+                if _as_text(row['active_name_effect'])
+                in NAME_EFFECT_ITEMS else "",  # Beta 358
                 "online": bool(_safe_int(row['online'], 0))  # Beta 90
             })
         _fill_pending_avatars(conn, users, _pending_avatar, known_hashes)  # Beta 306
@@ -3373,9 +3387,9 @@ def list_friends():
         _avatar_null = ('CAST(NULL AS TEXT) AS avatar' if known_hashes is None
                         else 'CAST(NULL AS TEXT) AS avatar_hash')
         _fused_rows = conn.execute(f"""
-            SELECT kind, seq, friend, id, username, display_name, rating, {_avatar_col.split(' AS ')[-1] if ' AS ' in _avatar_col else 'avatar'}, active_banner, active_frame, online FROM (
-                SELECT 0 AS kind, ROW_NUMBER() OVER (ORDER BY friend COLLATE NOCASE ASC) AS seq, friend, id, username, display_name, rating, {_avatar_col.split(' AS ')[-1] if ' AS ' in _avatar_col else 'avatar'}, active_banner, active_frame, online FROM (
-                    SELECT friend, u.id, u.username, u.display_name, u.rating, {_avatar_col}, u.active_banner, u.active_frame,
+            SELECT kind, seq, friend, id, username, display_name, rating, {_avatar_col.split(' AS ')[-1] if ' AS ' in _avatar_col else 'avatar'}, active_banner, active_frame, active_name_effect, online FROM (
+                SELECT 0 AS kind, ROW_NUMBER() OVER (ORDER BY friend COLLATE NOCASE ASC) AS seq, friend, id, username, display_name, rating, {_avatar_col.split(' AS ')[-1] if ' AS ' in _avatar_col else 'avatar'}, active_banner, active_frame, active_name_effect, online FROM (
+                    SELECT friend, u.id, u.username, u.display_name, u.rating, {_avatar_col}, u.active_banner, u.active_frame, u.active_name_effect,
                            CASE WHEN EXISTS (SELECT 1 FROM user_presence p WHERE CAST(p.username AS TEXT) = CAST(u.username AS TEXT) AND julianday(CAST(p.last_seen_at AS TEXT)) BETWEEN julianday('now', '-{PRESENCE_ONLINE_WINDOW_SECONDS} seconds') AND julianday('now', '+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) AND NOT (u.presence_invisible IS NOT NULL AND LOWER(TRIM(CAST(u.presence_invisible AS TEXT))) NOT IN ('', '0', '0.0', 'false', 'nao', 'não', 'no')) THEN 1 ELSE 0 END AS online  -- Beta 124: EXISTS, gemea TEXT+BLOB nao duplica; Beta 149 (500#263): invisivel aparece offline (lixo nao-vazio = invisivel, fail-closed)
                     FROM (
                         SELECT DISTINCT CAST(CASE WHEN CAST(fr.sender AS TEXT) = CAST(? AS TEXT) THEN fr.recipient ELSE fr.sender END AS TEXT) as friend
@@ -3385,9 +3399,9 @@ def list_friends():
                     ORDER BY friend COLLATE NOCASE ASC
                     LIMIT {FRIENDS_LIST_LIMIT}
                 )
-            ) UNION ALL SELECT kind, seq, friend, id, username, display_name, rating, {_avatar_null.split(' AS ')[-1]}, active_banner, active_frame, online FROM (
-                SELECT 1 AS kind, ROW_NUMBER() OVER (ORDER BY CAST(created_sort AS TEXT) DESC, sender_sort DESC) AS seq, friend, CAST(NULL AS BIGINT) AS id, CAST(NULL AS TEXT) AS username, display_name, CAST(NULL AS BIGINT) AS rating, {_avatar_null}, active_banner, CAST(NULL AS TEXT) AS active_frame, CAST(NULL AS BIGINT) AS online FROM (
-                    SELECT CAST(fr.sender AS TEXT) AS friend, CAST(fr.created_at AS TEXT) AS created_sort, fr.sender AS sender_sort, u.display_name AS display_name, u.active_banner AS active_banner
+            ) UNION ALL SELECT kind, seq, friend, id, username, display_name, rating, {_avatar_null.split(' AS ')[-1]}, active_banner, active_frame, active_name_effect, online FROM (
+                SELECT 1 AS kind, ROW_NUMBER() OVER (ORDER BY CAST(created_sort AS TEXT) DESC, sender_sort DESC) AS seq, friend, CAST(NULL AS BIGINT) AS id, CAST(NULL AS TEXT) AS username, display_name, CAST(NULL AS BIGINT) AS rating, {_avatar_null}, active_banner, CAST(NULL AS TEXT) AS active_frame, active_name_effect, CAST(NULL AS BIGINT) AS online FROM (
+                    SELECT CAST(fr.sender AS TEXT) AS friend, CAST(fr.created_at AS TEXT) AS created_sort, fr.sender AS sender_sort, u.display_name AS display_name, u.active_banner AS active_banner, u.active_name_effect AS active_name_effect
                     FROM friend_requests fr JOIN users u ON CAST(u.username AS TEXT) = CAST(fr.sender AS TEXT)
                     WHERE CAST(fr.recipient AS TEXT) = CAST(? AS TEXT) AND CAST(fr.status AS TEXT) = 'pending'
                       AND CAST(fr.created_at AS TEXT) BETWEEN datetime('now', '-{FRIEND_REQUEST_TTL_DAYS} days') AND datetime('now', '+{FRIEND_REQUEST_FUTURE_TOLERANCE_DAYS} day')
@@ -3421,6 +3435,12 @@ def list_friends():
                         # Beta 294: capa/moldura do amigo na lista.
                         "active_banner": _as_text(row['active_banner']),
                         "active_frame": _as_text(row['active_frame']),
+                        # Beta 358 (juiz 2): nome colorido do amigo
+                        # (so id conhecido; corrompido = nome comum).
+                        "active_name_effect": _as_text(
+                            row['active_name_effect'])
+                        if _as_text(row['active_name_effect'])
+                        in NAME_EFFECT_ITEMS else "",
                         "online": bool(_safe_int(row['online'], 0))})  # Beta 90
             _fill_pending_avatars(conn, friend_details, _pending_avatar, known_hashes)  # Beta 306
 
@@ -3439,6 +3459,10 @@ def list_friends():
             "username": _as_text(r['friend']),
             "display_name": _as_text(r['display_name']) or _as_text(r['friend']),
             "active_banner": _as_text(r['active_banner']),
+            # Beta 358 (juiz 2): nome colorido de quem pediu.
+            "active_name_effect": _as_text(r['active_name_effect'])
+            if _as_text(r['active_name_effect'])
+            in NAME_EFFECT_ITEMS else "",
         } for r in inc_rows]
 
     return jsonify({"friends": friends, "friend_details": friend_details,
@@ -4256,7 +4280,7 @@ def _club_members_window(conn, club_id, members_limit,
         SELECT cm.username, cm.role, cm.nickname, cm.title, u.id,
                COALESCE(u.rating, {CLUB_RATING_FALLBACK}) AS rating,
                {_avatar_col}, u.active_frame,
-               u.display_name, u.active_banner,
+               u.display_name, u.active_banner, u.active_name_effect,
                (SELECT MAX(CAST(su.expires_at AS REAL))
                 FROM shop_utilities su
                 WHERE CAST(su.username AS TEXT) =
@@ -4308,6 +4332,11 @@ def _club_members_window(conn, club_id, members_limit,
             "title": _as_text(r['title']),
             **_fields,
             "active_frame": _as_text(r['active_frame']),
+            # Beta 358 (juiz 2): nome colorido na lista de membros
+            # (a tela ja aplicava a classe; o payload nao mandava).
+            "active_name_effect": _as_text(r['active_name_effect'])
+            if _as_text(r['active_name_effect'])
+            in NAME_EFFECT_ITEMS else "",
             # Rodada 350: destaque temporario vigente na lista.
             "club_highlight": bool(
                 isinstance(r['util_highlight_expires'], (int, float))
@@ -4319,7 +4348,8 @@ def _club_members_window(conn, club_id, members_limit,
         _id_cache.setdefault(_m['username'], {
             'display_name': _m['display_name'],
             'active_banner': _m['active_banner'],
-            'active_frame': _m['active_frame']})
+            'active_frame': _m['active_frame'],
+            'active_name_effect': _m['active_name_effect']})
     return member_list, members_total, _id_cache
 
 
@@ -4359,6 +4389,9 @@ def _club_messages_page(conn, club_id, is_member, messages_limit,
     for r in reversed(msg_rows):
         _msg = {"id": r['id'], "sender": _as_text(r['sender']),
                 "sender_display_name": display_name_of(
+                    _chat_ids, r['sender']),
+                # Beta 358 (juiz 2): nome colorido do remetente.
+                "sender_name_effect": name_effect_of(
                     _chat_ids, r['sender']),
                 "content": _as_text(r['content']),
                 "likes": _safe_int(r['likes'])}
@@ -6490,6 +6523,7 @@ def _club_war_payload(conn, war, club_id, include_messages=True, id_cache=None,
         'id': r['id'],
         'sender': _as_text(r['sender']),
         'sender_display_name': display_name_of(_war_msg_ids, r['sender']),  # Beta 294
+        'sender_name_effect': name_effect_of(_war_msg_ids, r['sender']),  # Beta 358 juiz 2
         'club_id': r['club_id'], 'content': _as_text(r['content']),  # Beta 94
         'created_at': _as_text(r['created_at']),
     } for r in _war_msg_rows][::-1]
@@ -6580,6 +6614,7 @@ def _club_message_dict(conn, message_id):
     ids = player_identities(conn, [row['sender']])
     return {'id': row['id'], 'sender': _as_text(row['sender']),
             'sender_display_name': display_name_of(ids, row['sender']),
+            'sender_name_effect': name_effect_of(ids, row['sender']),
             'sender_banner': banner_of(ids, row['sender']),
             'content': _as_text(row['content']),
             'sent_at': _as_text(row['sent_at']),
@@ -6598,6 +6633,7 @@ def _club_pinned_dict(conn, club_id, message_id):
     ids = player_identities(conn, [row['sender']])
     return {'id': row['id'], 'sender': _as_text(row['sender']),
             'sender_display_name': display_name_of(ids, row['sender']),
+            'sender_name_effect': name_effect_of(ids, row['sender']),
             'content': _as_text(row['content']),
             'sent_at': _as_text(row['sent_at'])}
 
@@ -7155,6 +7191,7 @@ def _club_extra_payload(conn, club, username, role,
                COALESCE(cm.donated, 0) AS donated,
                cm.joined_at, COALESCE(u.rating, {CLUB_RATING_FALLBACK}) AS rating,
                u.display_name, u.active_banner, u.active_frame,
+               u.active_name_effect,
                u.presence_invisible AS presence_invisible,
                (SELECT p.last_seen_at FROM user_presence p
                 WHERE CAST(p.username AS TEXT) = CAST(cm.username AS TEXT)
@@ -7195,7 +7232,11 @@ def _club_extra_payload(conn, club, username, role,
             id_cache.setdefault(_name, {
                 'display_name': _as_text(_r['display_name']) or _name,
                 'active_banner': _as_text(_r['active_banner']),
-                'active_frame': _as_text(_r['active_frame'])})
+                'active_frame': _as_text(_r['active_frame']),
+                'active_name_effect': (
+                    _as_text(_r['active_name_effect'])
+                    if _as_text(_r['active_name_effect'])
+                    in NAME_EFFECT_ITEMS else '')})
     # Ciclo 3 (Fase B5): nao-membro recebe tudo zerado — nao calcula
     # stats internas p/ descartar na saida (payload identico).
     stats = _club_member_stats(
@@ -7257,6 +7298,10 @@ def _club_extra_payload(conn, club, username, role,
             # herdam daqui: interno/contribuidores/estudos/hall).
             'display_name': _as_text(r['display_name']) or _as_text(r['username']),
             'active_banner': _as_text(r['active_banner']),
+            'active_frame': _as_text(r['active_frame']),
+            'active_name_effect': _as_text(r['active_name_effect'])
+            if _as_text(r['active_name_effect'])
+            in NAME_EFFECT_ITEMS else '',  # Beta 358
             'nickname': _as_text(r['nickname']), 'title': _as_text(r['title']),  # Beta 94
             'joined_at': _as_text(r['joined_at']), 'checkins': checkins, 'donated': donated,  # Beta 94
             # Beta 141 (500#263, parcial): o payload do clube não manda
@@ -7799,6 +7844,7 @@ def _club_extra_payload(conn, club, username, role,
         _pin_ids = player_identities(conn, [row['sender']], cache=id_cache) if row else {}  # Beta 294
         pinned = ({'id': row['id'], 'sender': _as_text(row['sender']),
                    'sender_display_name': display_name_of(_pin_ids, row['sender']),  # Beta 294
+                   'sender_name_effect': name_effect_of(_pin_ids, row['sender']),  # Beta 358 juiz 2
                    'content': _as_text(row['content']),  # Beta 94: dict(row) cru derrubava com BLOB
                    'sent_at': _as_text(row['sent_at'])} if row else None)
     created = _club_parse_text(club['created_at'])
@@ -7833,6 +7879,8 @@ def _club_extra_payload(conn, club, username, role,
             {'username': m['username'], 'role': m['role'],
              'display_name': m['display_name'],
              'active_banner': m['active_banner'],  # Beta 294
+             'active_frame': m.get('active_frame', ''),
+             'active_name_effect': m.get('active_name_effect', ''),
              'rating': m['rating'], 'nickname': m['nickname'],
              'title': m['title'], 'joined_at': '', 'checkins': 0,
              'donated': 0, 'online': False,  # Beta 141: sem last_seen_at
@@ -7848,6 +7896,8 @@ def _club_extra_payload(conn, club, username, role,
         return [{'username': m['username'],
                  'display_name': m['display_name'],
                  'active_banner': m['active_banner'],
+                 'active_name_effect': m.get(
+                     'active_name_effect', ''),
                  metric: m[metric]} for m in rows]
     # Beta 294: fundador/destaque/recordes/bans com nome atual.
     # Ciclo 5: records via _records_from_rows (mesma conta do patch
@@ -10171,6 +10221,8 @@ def clubs_war_message(club_id, war_id):
         _message = ({'sender': _as_text(_row['sender']),
                      'sender_display_name':
                          display_name_of(_ids, _row['sender']),
+                     'sender_name_effect':
+                         name_effect_of(_ids, _row['sender']),
                      'club_id': _row['club_id'],
                      'content': _as_text(_row['content']),
                      'created_at': _as_text(_row['created_at'])}

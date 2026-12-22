@@ -165,6 +165,8 @@ PROFILE_BIO_RATE_LIMIT = 10  # requisicoes de troca de bio por janela
 PROFILE_SETTINGS_RATE_LIMIT = 20  # requisicoes de preferencias por janela
 PROFILE_EQUIP_RATE_LIMIT = 20  # requisicoes de equipar/desequipar por janela
 PROFILE_RATE_WINDOW_SECONDS = 60  # janela dos tetos acima
+PROFILE_BGM_MIN = 1  # Beta 358: trilha gratis, opcoes 1..7 (antigo 1..4 segue valido)
+PROFILE_BGM_MAX = 7
 
 # Beta 172 (300#100, parcial): numeros de regra da loja/promo numa
 # fonte so — tetos de requisicao da compra e do resgate, lockout de
@@ -1625,7 +1627,7 @@ def update_profile_bio():
 @user_bp.route('/profile/settings', methods=['POST'])
 @rate_limit(max_requests=PROFILE_SETTINGS_RATE_LIMIT, window_seconds=PROFILE_RATE_WINDOW_SECONDS)
 def profile_settings():
-    """Grava preferencias do perfil (daltonismo, animacao, selo). Acesso: logado (so a
+    """Grava preferencias do perfil (daltonismo, animacao, musica, selo). Acesso: logado (so a
     propria conta).
     """
     data = _json_dict(request.get_json(silent=True))  # Beta 96: corpo nao-objeto nao e 500
@@ -1639,9 +1641,16 @@ def profile_settings():
             if not isinstance(data[field], bool):
                 return jsonify({"error": "Configuração inválida."}), 400
             updates[field] = 1 if data[field] else 0
-    # Rodada 350: bgm_choice (musica removida) de cliente antigo e
-    # ignorado em silencio -- nem grava, nem erro, nem volta no payload.
-    if not updates and 'bgm_choice' not in data:
+    # Beta 358: bgm_choice volta a ser gravado (trilha gratis;
+    # coluna nunca foi dropada). Cliente antigo sem o campo nao
+    # muda nada; valor fora de 1..7 e recusado.
+    if 'bgm_choice' in data:
+        bgm = parse_bounded_integer(data.get('bgm_choice'),
+                                    PROFILE_BGM_MIN, PROFILE_BGM_MAX)
+        if bgm is None:
+            return jsonify({"error": "Opção de música inválida."}), 400
+        updates['bgm_choice'] = bgm
+    if not updates:
         return jsonify({"error": "Nenhuma configuração enviada."}), 400
     # Beta 128 (500#324/300#148): campo desconhecido (typo) junto de
     # válido era ignorado com sucesso falso; rejeita antes de gravar.
@@ -1662,7 +1671,7 @@ def profile_settings():
             if updated.rowcount < 1:
                 return jsonify({"error": "Conta não encontrada."}), 404
         row = conn.execute(
-            "SELECT colorblind_mode, skip_animation, confirm_moves, show_seal, show_opponent_piece_skin FROM users WHERE CAST(username AS TEXT) = ?",
+            "SELECT colorblind_mode, skip_animation, bgm_choice, confirm_moves, show_seal, show_opponent_piece_skin FROM users WHERE CAST(username AS TEXT) = ?",
             (username,)).fetchone()
     if not row:
         return jsonify({"error": "Conta não encontrada."}), 404
@@ -1670,6 +1679,7 @@ def profile_settings():
         "success": True,
         "colorblind_mode": bool(_safe_int(row['colorblind_mode'], 0)),  # Beta 90: espelha /auth/me (Beta 89)
         "skip_animation": bool(_safe_int(row['skip_animation'], 0)),  # Beta 90
+        "bgm_choice": max(PROFILE_BGM_MIN, min(PROFILE_BGM_MAX, _safe_int(row['bgm_choice'], PROFILE_BGM_MIN) or PROFILE_BGM_MIN)),  # Beta 358: texto nao vaza cru
         "confirm_moves": bool(_safe_int(row['confirm_moves'], 0)),  # Beta 90
         "show_seal": bool(_safe_int(row['show_seal'], 0)),  # Beta 90
         "show_opponent_piece_skin": row['show_opponent_piece_skin'] is None or _safe_int(row['show_opponent_piece_skin'], 1) != 0,
@@ -4631,7 +4641,8 @@ def classic_ranking():
               WHERE {_PUBLIC_VISIBLE_U}
               GROUP BY CAST(u.username AS TEXT))
             SELECT kind, username, rating, display_name,
-                   active_banner, active_frame, country_code,
+                   active_banner, active_frame,
+                   active_name_effect, country_code,
                    players_rank, players_total, uid
             FROM (
               SELECT 'player' AS kind, g.username, g.rating,
@@ -4647,6 +4658,10 @@ def classic_ranking():
                       FROM users u2
                       WHERE CAST(u2.username AS TEXT) = g.username)
                          AS active_frame,
+                     (SELECT MAX(CAST(u2.active_name_effect AS TEXT))
+                      FROM users u2
+                      WHERE CAST(u2.username AS TEXT) = g.username)
+                         AS active_name_effect,
                      (SELECT MAX(CAST(u2.country_code AS TEXT))
                       FROM users u2
                       WHERE CAST(u2.username AS TEXT) = g.username)
@@ -4657,7 +4672,7 @@ def classic_ranking():
               FROM g ORDER BY g.rating DESC, g.uid ASC
               LIMIT ? OFFSET ?) AS _page
             UNION ALL
-            SELECT 'meta', NULL, NULL, NULL, NULL, NULL, NULL,
+            SELECT 'meta', NULL, NULL, NULL, NULL, NULL, NULL, NULL,
                    COALESCE(SUM(CASE WHEN rating > ?
                                 OR (rating = ? AND uid < ?)
                                 THEN 1 ELSE 0 END), 0) + 1,
@@ -4682,6 +4697,10 @@ def classic_ranking():
                 "name": _as_text(r['display_name']) or _as_text(r['username']),
                 "active_banner": _as_text(r['active_banner']),
                 "active_frame": _as_text(r['active_frame']),
+                "active_name_effect": _as_text(
+                    r['active_name_effect'])
+                if _as_text(r['active_name_effect'])
+                in NAME_EFFECT_ITEMS else "",  # Beta 358
                 "country_code": _as_text(r['country_code']),
                 "rating": _safe_int(r['rating'], CLASSIC_SEED_RATING)}
                for i, r in enumerate(
