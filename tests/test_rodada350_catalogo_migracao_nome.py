@@ -26,6 +26,7 @@ os.environ.setdefault('APP_ENV', 'test')
 os.environ.setdefault('SECRET_KEY', 'local-test-secret')
 
 import xadrez  # noqa: E402
+from core.config import PRIVACY_VERSION, TERMS_VERSION  # noqa: E402
 from _csrf_client import install as _install  # noqa: E402
 from core.constants import NAME_EFFECT_ITEMS, SHOP_ITEMS  # noqa: E402
 from core.db import get_db, init_db  # noqa: E402
@@ -147,7 +148,7 @@ for lang in ('en', 'es', 'fr', 'de', 'ru', 'hi', 'zh', 'uk', 'tr', 'ar'):
     uniao = set()
     for secao in data.values():
         uniao |= set(secao)
-    check(len(uniao) == 2065
+    check(len(uniao) == 2343
           and all(nome in data['additional']
                   and data['additional'][nome].strip()
                   for nome, _p in NOVOS.values())
@@ -157,7 +158,7 @@ for lang in ('en', 'es', 'fr', 'de', 'ru', 'hi', 'zh', 'uk', 'tr', 'ar'):
                       ('Música durante a partida',
                        'Playlist do aparelho', 'Áudio & BGM',
                        'Volume da música', 'Testar Trilha')),
-          f'i18n {lang}: uniao 2065, 48 nomes, sem chaves de musica')
+          f'i18n {lang}: uniao 2343, 48 nomes, sem chaves de musica')
 
 # --- 2) Migracao ----------------------------------------------------
 def seed_user(nome, inventory, pentacoins=0, active=''):
@@ -250,11 +251,15 @@ check(estado() == (users, gifts, panel),
 # --- 3) Slot de nome / compra / presente / settings -----------------
 limiter._requests.clear()
 c = app.test_client()
-r = c.post('/register', json={'username': 'nome350', 'password': PW})
+r = c.post('/register', json={'username': 'nome350', 'password': PW, 'birthdate': '1990-01-01', 'terms_accepted': True,
+        'terms_version': TERMS_VERSION, 'privacy_accepted': True,
+        'privacy_version': PRIVACY_VERSION})
 check(r.status_code == 200, 'registro nome350')
 limiter._requests.clear()
 c2 = app.test_client()
-r = c2.post('/register', json={'username': 'amigo350', 'password': PW})
+r = c2.post('/register', json={'username': 'amigo350', 'password': PW, 'birthdate': '1990-01-01', 'terms_accepted': True,
+        'terms_version': TERMS_VERSION, 'privacy_accepted': True,
+        'privacy_version': PRIVACY_VERSION})
 check(r.status_code == 200, 'registro amigo350')
 with get_db() as conn:
     conn.execute(
@@ -313,12 +318,22 @@ limiter._requests.clear()
 r = c.post('/purchase', json={'item': 'playlist_penta'})
 check(r.status_code == 400, 'compra de item removido recusada')
 limiter._requests.clear()
-r = c.post('/purchase', json={'item': 'name_color_atlantico'})
+_q = (c.post('/shop/quote', json={'item': 'name_color_atlantico'})
+      .get_json() or {}).get('quote') or {}
+limiter._requests.clear()
+r = c.post('/purchase', json={'item': 'name_color_atlantico',
+                              'quote_token': _q.get('quote_token')})
 check(r.status_code == 200, 'compra nome azul-atlantico (450 camarcoins)')
+limiter._requests.clear()
+_q = (c.post('/gifts/quote', json={'recipient': 'amigo350',
+                                   'item_id': 'name_color_ipe',
+                                   'currency': 'camarcoins'})
+      .get_json() or {}).get('quote') or {}
 limiter._requests.clear()
 r = c.post('/gifts', json={'recipient': 'amigo350',
                            'item_id': 'name_color_ipe',
-                           'currency': 'camarcoins', 'message': 'oi'})
+                           'currency': 'camarcoins', 'message': 'oi',
+                           'quote_token': _q.get('quote_token')})
 check(r.status_code == 200
       and r.get_json()['total_charged'] == 600 + 50,
       f"presente nome roxo ipe cobrado em camarcoins ({r.status_code})")

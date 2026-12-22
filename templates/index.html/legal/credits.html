@@ -1,0 +1,15 @@
+{% extends "legal/base.html" %}
+{% block title %}Créditos e licenças{% endblock %}
+{% block content %}
+<h1>Créditos e licenças</h1>
+<p>O código do Capybara Chess é software livre (GPL-3.0-or-later). O nome, o logo e as artes
+originais são reservados. Todos os bots são <strong>personagens fictícios</strong>, sem relação
+nem endosso de pessoas reais. Os selos NM/FM/IM/GM são <strong>títulos internos do jogo</strong>,
+sem relação com federações ou títulos oficiais. As peças e skins derivam do conjunto
+<strong>cburnett</strong>, de Colin M.L. Burnett, sob a licença BSD-3-Clause.</p>
+<p>Abaixo está o aviso completo de licenças que acompanha o jogo (NOTICE), seguido do manifesto
+de componentes de terceiros.</p>
+<pre style="white-space:pre-wrap;word-break:break-word;background:#1f2f29;border:1px solid #2f4a40;border-radius:12px;padding:14px 16px;font-size:.85rem;">{{ notice_text }}</pre>
+<h2>Componentes de terceiros</h2>
+<pre style="white-space:pre-wrap;word-break:break-word;background:#1f2f29;border:1px solid #2f4a40;border-radius:12px;padding:14px 16px;font-size:.85rem;">{{ third_party_text }}</pre>
+{% endblock %}

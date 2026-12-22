@@ -15,7 +15,7 @@ import secrets
 import time
 from datetime import datetime, timedelta, timezone
 
-from core.config import COOKIE_SECURE, LEGACY_REMEMBER_COOKIE_NAME, REMEMBER_COOKIE_NAME, REMEMBER_LIFETIME_DAYS, SESSION_LIFETIME_DAYS  # Beta 144 (500#34)
+from core.config import COOKIE_SECURE, LEGACY_REMEMBER_COOKIE_NAME, PRIVACY_VERSION, REMEMBER_COOKIE_NAME, REMEMBER_LIFETIME_DAYS, SESSION_LIFETIME_DAYS, TERMS_VERSION  # Beta 144 (500#34)
 from flask import g, jsonify, session
 
 from core.db import begin_scoped_transaction, get_db, resolve_user_ban_status, sql_placeholders
@@ -770,7 +770,7 @@ def establish_authenticated_session(username: str, response=None, fresh_authenti
     """
     with get_db() as conn:
         user = conn.execute(
-            "SELECT id, auth_version FROM users WHERE CAST(username AS TEXT) = ?", (username,)  # Beta 110: BLOB
+            "SELECT id, auth_version, kids_lock_enabled FROM users WHERE CAST(username AS TEXT) = ?", (username,)  # Beta 110: BLOB
         ).fetchone()
     if not user:
         raise LookupError("Conta não encontrada ao criar sessão.")
@@ -866,6 +866,13 @@ def establish_authenticated_session(username: str, response=None, fresh_authenti
     if guest:  # Beta 135 (500#154): convidado preservado, sem virar conta
         session["guest_username"] = guest
     session["username"] = username
+    # Rodada 354/355: conta com trava Kids ligada nasce travada
+    # em todo login/restauracao; o PIN libera a sessao.
+    try:
+        session["kids_lock_active"] = int(
+            user["kids_lock_enabled"] or 0) == 1
+    except (TypeError, ValueError, OverflowError, KeyError):
+        session["kids_lock_active"] = False
     session["user_id"] = _safe_int(user["id"])
     session["auth_version"] = auth_version
     # Beta 142 (500#23/#24): vinculo com a familia + relogios do teto
@@ -887,19 +894,46 @@ def establish_authenticated_session(username: str, response=None, fresh_authenti
     return response
 
 
+# Juiz 3 (latencia): colunas legais + aceites/consentimento na
+# MESMA query de identidade/banimento (subconsultas escalares
+# indexadas por user_id), p/ a guarda de idade nao fazer 2 SELECT
+# extras por requisicao/poll. O CAST(username AS TEXT) casa o
+# indice de expressao users_username_cast_idx (sem scan) e mantem
+# username legado em BLOB legivel.
+_LEGAL_COLS = (
+    "age_band, account_kind, guardian_user_id, profile_visibility, "
+    "kids_lock_enabled, kids_sync_consent, legal_grace_until, "
+    "age_declared_at, country_code, country_free_change_at, "
+    "password_set_by_user, account_created_at, kids_pin_hash, "
+    "EXISTS(SELECT 1 FROM legal_acceptances WHERE user_id = users.id "
+    "AND CAST(document AS TEXT) = 'terms' AND CAST(version AS TEXT) = ?) "
+    "AS terms_current, "
+    "EXISTS(SELECT 1 FROM legal_acceptances WHERE user_id = users.id "
+    "AND CAST(document AS TEXT) = 'privacy' AND CAST(version AS TEXT) = ?) "
+    "AS privacy_current, "
+    "COALESCE((SELECT CASE WHEN CAST(status AS TEXT) = 'active' "
+    "THEN 1 ELSE 0 END FROM guardian_consents "
+    "WHERE child_user_id = users.id ORDER BY id DESC LIMIT 1), 0) "
+    "AS consent_active")
+
+
 def _identity_query(conn, username, family, family_ok):
     if family_ok:
         return conn.execute(
             "SELECT id, auth_version, username, is_banned, ban_reason, ban_expires_at, "
+            + _LEGAL_COLS + ", "
             "(SELECT MIN(CAST(created_at AS TEXT)) FROM auth_sessions "
             " WHERE CAST(username AS TEXT) = ? AND CAST(family_id AS TEXT) = ?) AS family_born, "
             "(SELECT COUNT(*) FROM auth_sessions "
             " WHERE CAST(username AS TEXT) = ? AND CAST(family_id AS TEXT) = ?) AS family_rows "
             "FROM users WHERE CAST(username AS TEXT) = ?",
-            (username, family, username, family, username)).fetchone()
+            (TERMS_VERSION, PRIVACY_VERSION,
+             username, family, username, family, username)).fetchone()
     return conn.execute(
-        "SELECT id, auth_version, username, is_banned, ban_reason, ban_expires_at "
-        "FROM users WHERE CAST(username AS TEXT) = ?", (username,)  # Beta 110: BLOB
+        "SELECT id, auth_version, username, is_banned, ban_reason, ban_expires_at, "
+        + _LEGAL_COLS +
+        " FROM users WHERE CAST(username AS TEXT) = ?",
+        (TERMS_VERSION, PRIVACY_VERSION, username),
     ).fetchone()
 
 
@@ -993,8 +1027,15 @@ def check_ban_and_identity(check_ban):
         else:
             user = conn.execute(
                 "SELECT id, auth_version, username, is_banned, ban_reason, "
-                "ban_expires_at FROM users WHERE CAST(username AS TEXT) = ?",
-                (username,)).fetchone() if isinstance(username, str) else None
+                "ban_expires_at, " + _LEGAL_COLS +
+                " FROM users WHERE CAST(username AS TEXT) = ?",
+                (TERMS_VERSION, PRIVACY_VERSION,
+                 username)).fetchone() if isinstance(username, str) else None
+        # Juiz 3: linha unica p/ a guarda de idade (xadrez.py).
+        try:
+            g.legal_gate_row = dict(user) if user else None
+        except Exception:
+            pass
         ban = resolve_user_ban_status(conn, user) if check_ban else None
         if ban and ban[0]:
             return ban, False

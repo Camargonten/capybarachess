@@ -37,18 +37,18 @@ check('MD' not in BOT_SEALS and 'RF' not in BOT_SEALS, 'MD/RF fora de BOT_SEALS'
 check(len(BOT_SEALS) == 11, f'11 selos restantes ({len(BOT_SEALS)})')
 check(REMOVED_BOT_SEALS == {'MD', 'RF'}, 'REMOVED_BOT_SEALS = MD/RF')
 bots = {n: (name, rating, seal) for n, name, rating, seal in OFFICIAL_BOTS}
-check(bots[12] == ('Rafachess', 2300, ''),
-      'Rafachess 2300 (pedido do Gabriel) jogável sem selo')
-check(bots[13] == ('Mendes, rei deles', 1967, ''), 'Mendes jogável sem selo')
+check(bots[12] == ('Capivara Carinhosa', 2300, ''),
+      'Capivara Carinhosa 2300 (pedido do Gabriel) jogável sem selo')
+check(bots[13] == ('Rei da Lagoa', 1967, ''), 'Rei da Lagoa jogável sem selo')
 # 2300 de verdade, nao so exibido: UCI_Elo e tier/tempo derivam do
 # rating da fonte unica (era UCI_Elo 1900, tier 1850/1767 ms).
 _params = bot_strength_parameters(bots[12][1])
 _profile = get_bot_strength_profile(bots[12][1])
 check(_params['mode'] == 'uci_elo' and _params['uci_elo'] == 2300
       and _params['blunder_chance'] == 0.0,
-      f"Rafachess joga em UCI_Elo 2300 ({_params})")
+      f"Capivara Carinhosa joga em UCI_Elo 2300 ({_params})")
 check(_profile == {'level': 13, 'rating': 2300, 'think_time_ms': 2300},
-      f"Rafachess tier 2300/2300 ms ({_profile})")
+      f"Capivara Carinhosa tier 2300/2300 ms ({_profile})")
 check(all(s not in BOT_NUMBER_BY_SEAL for s in ('MD', 'RF')),
       'MD/RF sem número de bot')
 check(dict(DIPLOMAS and [(d[0], d[2]) for d in DIPLOMAS])['seals_all'] == 11,
@@ -64,17 +64,17 @@ check('data-seal="RF"' not in tpl and 'data-seal="MD"' not in tpl,
       'grade sem data-seal RF/MD')
 check('Selo RF' not in tpl and 'Selo MD' not in tpl, 'grade sem texto Selo RF/MD')
 check('data-trait="Carinho e força"' in tpl
-      and 'data-trait="Cavanhaque e óculos"' in tpl,
+      and 'data-trait="Guardião da lagoa"' in tpl,
       'traço de personalidade no lugar do selo')
 check('data-guide="1"' in tpl and 'Seu guia' in tpl,
       'etiqueta Seu guia no cartão do Camargo')
-check("SP: 'Super Grande Mestre: venceu o Camargo, seu guia.'" in tpl,
+check("SP: 'Super Grande Mestre (título interno do jogo): venceu o Camargo, seu guia.'" in tpl,
       'título SP = venceu o guia')
 check('venceu a Capivara Guia' not in tpl, 'sem título venceu a Capivara Guia')
 check('RF:' not in tpl.split('sealDescriptions')[1].split('};')[0]
       and 'MD:' not in tpl.split('sealDescriptions')[1].split('};')[0],
       'sealDescriptions sem RF/MD')
-check('Dica do Camargo (tecla H)' in tpl and 'Dica da Rafachess' not in tpl,
+check('Dica do Camargo (tecla H)' in tpl and 'Dica da Capivara Carinhosa' not in tpl,
       'dica é do Camargo')
 check('Contra mim, sem dica.' in tpl, 'contra o Camargo sem dica (tela)')
 check('Eu sou o Camargo, seu guia aqui' in tpl
@@ -125,7 +125,7 @@ check([r[0] for r in conn.execute('SELECT item_key FROM user_showcase')]
       == ['seal:SP'], 'migração idempotente')
 
 # 5) Frases novas nos 10 idiomas
-phrases = ['Cavanhaque e óculos', 'Carinho e força', 'Seu guia',
+phrases = ['Guardião da lagoa', 'Carinho e força', 'Seu guia',
            'Camargo · seu guia', 'Ver o Camargo nos Bots',
            'Dica do Camargo (tecla H). Só em partidas de treino.',
            'Contra mim, sem dica.']

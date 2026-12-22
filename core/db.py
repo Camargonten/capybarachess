@@ -1625,7 +1625,21 @@ def init_db():
                 active_piece_skin TEXT DEFAULT '',
                 active_name_effect TEXT DEFAULT '',
                 direct_challenges_opt_out INTEGER DEFAULT 0,
-                presence_invisible INTEGER DEFAULT 0
+                presence_invisible INTEGER DEFAULT 0,
+                age_band TEXT NOT NULL DEFAULT 'unknown',
+                account_kind TEXT NOT NULL DEFAULT 'standard',
+                guardian_user_id INTEGER,
+                profile_visibility TEXT NOT NULL DEFAULT 'public',
+                kids_lock_enabled INTEGER NOT NULL DEFAULT 0,
+                kids_pin_hash TEXT DEFAULT '',
+                kids_pin_failures INTEGER NOT NULL DEFAULT 0,
+                kids_pin_locked_until INTEGER NOT NULL DEFAULT 0,
+                kids_sync_consent INTEGER NOT NULL DEFAULT 0,
+                legal_grace_until INTEGER NOT NULL DEFAULT 0,
+                age_declared_at INTEGER NOT NULL DEFAULT 0,
+                country_free_change_at INTEGER NOT NULL DEFAULT 0,
+                password_set_by_user INTEGER NOT NULL DEFAULT 1,
+                account_created_at INTEGER NOT NULL DEFAULT 0
             )
         ''')
         cursor.execute("PRAGMA table_info(users)")
@@ -1690,7 +1704,27 @@ def init_db():
             'util_title_text': "TEXT DEFAULT ''",
             'util_profile_bg': "TEXT DEFAULT ''",
             'util_notebook': "TEXT DEFAULT ''",
-            'util_vault_coins': "INTEGER DEFAULT 0"
+            'util_vault_coins': "INTEGER DEFAULT 0",
+            # Rodada 354/355 (Kids/LGPD): faixa de idade sem guardar
+            # data de nascimento; legado nasce unknown com carencia
+            # registrada no primeiro uso (core/age_gate.py).
+            'age_band': "TEXT NOT NULL DEFAULT 'unknown'",
+            'account_kind': "TEXT NOT NULL DEFAULT 'standard'",
+            'guardian_user_id': "INTEGER",
+            'profile_visibility': "TEXT NOT NULL DEFAULT 'public'",
+            'kids_lock_enabled': "INTEGER NOT NULL DEFAULT 0",
+            'kids_pin_hash': "TEXT DEFAULT ''",
+            'kids_pin_failures': "INTEGER NOT NULL DEFAULT 0",
+            'kids_pin_locked_until': "INTEGER NOT NULL DEFAULT 0",
+            'kids_sync_consent': "INTEGER NOT NULL DEFAULT 0",
+            'legal_grace_until': "INTEGER NOT NULL DEFAULT 0",
+            'age_declared_at': "INTEGER NOT NULL DEFAULT 0",
+            'country_free_change_at': "INTEGER NOT NULL DEFAULT 0",
+            # Conta Google nova nasce 0 (senha aleatoria); legado 1.
+            'password_set_by_user': "INTEGER NOT NULL DEFAULT 1",
+            # Juiz 2: carencia legal so p/ conta anterior ao corte;
+            # 0 = legado anterior a coluna, conta nova grava epoch.
+            'account_created_at': "INTEGER NOT NULL DEFAULT 0",
         }
         for col, col_def in columns_to_add.items():
             if col not in existing_columns:
@@ -1752,12 +1786,63 @@ def init_db():
 
         has_bots_table = cursor.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='classic_bots'").fetchone()
         if has_bots_table and not cursor.execute("SELECT 1 FROM schema_migrations WHERE version = ?", ("legends_parody_names_v1",)).fetchone():
-            from core.constants import CLASSIC_LEGENDS, OLD_CLASSIC_LEGENDS
-            for old, new in zip(OLD_CLASSIC_LEGENDS, CLASSIC_LEGENDS):
-                cursor.execute(
-                    "UPDATE classic_bots SET name_pt=?, name_en=?, name_es=?, name_fr=? WHERE name_pt=?",
-                    (new, new, new, new, old))
+            # Rodada 354/355 (A+B): nomes reais antigos nao ficam
+            # literais; a troca reconhece a linha legada pelo hash
+            # (classic_legend_replacement em core/constants.py).
+            from core.constants import classic_legend_replacement
+            for _bot_number, _old_name in cursor.execute(
+                    "SELECT bot_number, name_pt FROM classic_bots").fetchall():
+                _new_name = classic_legend_replacement(_old_name)
+                if _new_name:
+                    cursor.execute(
+                        "UPDATE classic_bots SET name_pt=?, name_en=?, name_es=?, name_fr=? WHERE bot_number=?",
+                        (_new_name, _new_name, _new_name, _new_name, _bot_number))
             cursor.execute("INSERT INTO schema_migrations (version) VALUES (?)", ("legends_parody_names_v1",))
+
+        if not cursor.execute("SELECT 1 FROM schema_migrations WHERE version = ?", ("bot_fictional_names_v1",)).fetchone():
+            # Juiz 1: oficiais/bonus identificaveis viram personagens
+            # ficticios; reconhecimento pelo hash (sem literal antigo),
+            # numero/forca/selo/progresso intactos. Tabelas podem nao
+            # existir em base minima: confere antes de tocar.
+            from core.constants import bot_name_replacement
+            _tables = {r[0] for r in cursor.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            ).fetchall()}
+            if 'classic_bots' in _tables:
+                for _num, _old in cursor.execute(
+                        "SELECT DISTINCT bot_number, name_pt FROM classic_bots").fetchall():
+                    _new = bot_name_replacement(_old)
+                    if _new:
+                        cursor.execute(
+                            "UPDATE classic_bots SET name_pt=?, name_en=?, name_es=?, name_fr=? WHERE bot_number=? AND name_pt=?",
+                            (_new, _new, _new, _new, _num, _old))
+            if 'games' in _tables:
+                for _col in ('white_user', 'black_user', 'creator_user'):
+                    for (_old,) in cursor.execute(
+                            f"SELECT DISTINCT {_col} FROM games WHERE CAST({_col} AS TEXT) LIKE 'Bot: %'").fetchall():
+                        _txt = _old.decode('utf-8', 'replace') if isinstance(_old, bytes) else str(_old)
+                        _new = bot_name_replacement(_txt[5:])
+                        if _new:
+                            cursor.execute(
+                                f"UPDATE games SET {_col}=? WHERE CAST({_col} AS TEXT)=?",
+                                (f"Bot: {_new}", _txt))
+            if 'bot_tournament_players' in _tables:
+                for (_old,) in cursor.execute(
+                        "SELECT DISTINCT name FROM bot_tournament_players").fetchall():
+                    _new = bot_name_replacement(_old)
+                    if _new:
+                        cursor.execute(
+                            "UPDATE bot_tournament_players SET name=? WHERE CAST(name AS TEXT)=?",
+                            (_new, _old))
+            if 'immersao_serie' in _tables:
+                for (_old,) in cursor.execute(
+                        "SELECT DISTINCT oponente FROM immersao_serie").fetchall():
+                    _new = bot_name_replacement(_old)
+                    if _new:
+                        cursor.execute(
+                            "UPDATE immersao_serie SET oponente=? WHERE CAST(oponente AS TEXT)=?",
+                            (_new, _old))
+            cursor.execute("INSERT INTO schema_migrations (version) VALUES (?)", ("bot_fictional_names_v1",))
 
         if has_bots_table and not cursor.execute("SELECT 1 FROM schema_migrations WHERE version = ?", ("classic_bot_identities_v1",)).fetchone():
             # Bots comuns (42-700) ganham nome multicultural; rating, estilo e número não mudam.
@@ -2477,6 +2562,34 @@ def init_db():
         ''')
         cursor.execute("CREATE INDEX IF NOT EXISTS bug_reports_status_created_idx ON bug_reports (status, created_at)")
         cursor.execute("CREATE INDEX IF NOT EXISTS bug_reports_user_idx ON bug_reports (CAST(username AS TEXT))")
+        # Rodada 354/355: aceite legal append-only por user_id
+        # (nunca sobrescreve; login nao regrava em silencio) e
+        # consentimento do responsavel idem (revogar = linha nova).
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS legal_acceptances (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                username TEXT NOT NULL DEFAULT '',
+                document TEXT NOT NULL,
+                version TEXT NOT NULL,
+                via TEXT NOT NULL DEFAULT '',
+                accepted_at INTEGER NOT NULL
+            )
+        ''')
+        cursor.execute("CREATE INDEX IF NOT EXISTS legal_acceptances_user_idx ON legal_acceptances (user_id, document, version)")
+        cursor.execute('''
+            CREATE TABLE IF NOT EXISTS guardian_consents (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                child_user_id INTEGER NOT NULL,
+                guardian_user_id INTEGER,
+                scope TEXT NOT NULL DEFAULT 'kids_account_and_sync',
+                version TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'active',
+                via TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL
+            )
+        ''')
+        cursor.execute("CREATE INDEX IF NOT EXISTS guardian_consents_child_idx ON guardian_consents (child_user_id, id)")
         # Beta 335: log de auditoria das acoes do painel administrativo separado.
         cursor.execute('''
             CREATE TABLE IF NOT EXISTS admin_audit_log (
@@ -2730,6 +2843,149 @@ def init_db():
             cursor.execute(statement)
         # Beta 146 (500#328): marcas anti-farm dos eventos antigos
         # (uma vez, via schema_migrations) antes de qualquer rota.
+        # Rodada 354/355 (C): moderacao, carteira e pagamentos
+        # inertes. Tabelas novas aditivas; message_reports migra
+        # para moderation_reports uma vez (protocolo legado) e a
+        # rota antiga segue como alias gravando nas duas.
+        for _stmt in (
+            """CREATE TABLE IF NOT EXISTS moderation_reports (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                protocol TEXT UNIQUE NOT NULL,
+                reporter TEXT NOT NULL DEFAULT '',
+                reported_user TEXT NOT NULL DEFAULT '',
+                target_type TEXT NOT NULL,
+                target_id TEXT NOT NULL DEFAULT '',
+                field TEXT NOT NULL DEFAULT '',
+                category TEXT NOT NULL DEFAULT 'other',
+                detail TEXT NOT NULL DEFAULT '',
+                snapshot TEXT NOT NULL DEFAULT '',
+                context_snapshot TEXT NOT NULL DEFAULT '',
+                priority TEXT NOT NULL DEFAULT 'p2',
+                status TEXT NOT NULL DEFAULT 'pending',
+                decision TEXT NOT NULL DEFAULT '',
+                decision_reason TEXT NOT NULL DEFAULT '',
+                decided_by TEXT NOT NULL DEFAULT '',
+                decided_at INTEGER NOT NULL DEFAULT 0,
+                due_at INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL DEFAULT 0)""",
+            """CREATE TABLE IF NOT EXISTS moderation_sanctions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                reason TEXT NOT NULL DEFAULT '',
+                report_id INTEGER,
+                created_by TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'active',
+                expires_at INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL DEFAULT 0)""",
+            """CREATE TABLE IF NOT EXISTS moderation_appeals (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                sanction_id INTEGER,
+                report_id INTEGER,
+                username TEXT NOT NULL,
+                reason TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'pending',
+                decision TEXT NOT NULL DEFAULT '',
+                decision_reason TEXT NOT NULL DEFAULT '',
+                decided_by TEXT NOT NULL DEFAULT '',
+                decided_at INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL DEFAULT 0)""",
+            """CREATE TABLE IF NOT EXISTS wallet_ledger (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL,
+                currency TEXT NOT NULL,
+                delta INTEGER NOT NULL DEFAULT 0,
+                balance_after INTEGER NOT NULL DEFAULT 0,
+                kind TEXT NOT NULL DEFAULT '',
+                ref_type TEXT NOT NULL DEFAULT '',
+                ref_id TEXT NOT NULL DEFAULT '',
+                idempotency_key TEXT,
+                detail TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL DEFAULT 0)""",
+            """CREATE TABLE IF NOT EXISTS shop_quotes (
+                token_hash TEXT PRIMARY KEY,
+                username TEXT NOT NULL,
+                kind TEXT NOT NULL,
+                item_id TEXT NOT NULL,
+                currency TEXT NOT NULL,
+                price INTEGER NOT NULL DEFAULT 0,
+                fee INTEGER NOT NULL DEFAULT 0,
+                total INTEGER NOT NULL DEFAULT 0,
+                recipient TEXT NOT NULL DEFAULT '',
+                nature TEXT NOT NULL DEFAULT 'permanent',
+                balance_before INTEGER NOT NULL DEFAULT 0,
+                balance_after INTEGER NOT NULL DEFAULT 0,
+                expires_at INTEGER NOT NULL DEFAULT 0,
+                used_at INTEGER NOT NULL DEFAULT 0,
+                created_at INTEGER NOT NULL DEFAULT 0)""",
+            """CREATE TABLE IF NOT EXISTS shop_purchases (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL,
+                item_id TEXT NOT NULL,
+                currency TEXT NOT NULL,
+                price INTEGER NOT NULL DEFAULT 0,
+                nature TEXT NOT NULL DEFAULT 'permanent',
+                idempotency_key TEXT,
+                status TEXT NOT NULL DEFAULT 'completed',
+                utility_before TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL DEFAULT 0,
+                undo_until INTEGER NOT NULL DEFAULT 0,
+                undone_at INTEGER NOT NULL DEFAULT 0)""",
+            # Pagamento real DESLIGADO: tabelas inertes p/ o futuro
+            # (docs/PAGAMENTOS_FUTURO.md); nenhum caminho grava aqui.
+            """CREATE TABLE IF NOT EXISTS payment_orders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL DEFAULT '',
+                pack_id TEXT NOT NULL DEFAULT '',
+                amount_cents INTEGER NOT NULL DEFAULT 0,
+                currency TEXT NOT NULL DEFAULT 'BRL',
+                status TEXT NOT NULL DEFAULT 'inert',
+                provider TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL DEFAULT 0,
+                updated_at INTEGER NOT NULL DEFAULT 0)""",
+            """CREATE TABLE IF NOT EXISTS payment_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_id INTEGER,
+                event_type TEXT NOT NULL DEFAULT '',
+                payload TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL DEFAULT 0)""",
+            "CREATE INDEX IF NOT EXISTS moderation_reports_queue_idx ON moderation_reports (status, priority, due_at)",
+            "CREATE INDEX IF NOT EXISTS moderation_reports_reporter_idx ON moderation_reports (CAST(reporter AS TEXT), id)",
+            "CREATE INDEX IF NOT EXISTS moderation_sanctions_user_idx ON moderation_sanctions (CAST(username AS TEXT), status, expires_at)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS moderation_appeals_sanction_idx ON moderation_appeals (sanction_id) WHERE sanction_id IS NOT NULL",
+            "CREATE INDEX IF NOT EXISTS wallet_ledger_user_idx ON wallet_ledger (CAST(username AS TEXT), id)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS wallet_ledger_idem_idx ON wallet_ledger (CAST(username AS TEXT), idempotency_key) WHERE idempotency_key IS NOT NULL",
+            "CREATE UNIQUE INDEX IF NOT EXISTS shop_purchases_idem_idx ON shop_purchases (CAST(username AS TEXT), idempotency_key) WHERE idempotency_key IS NOT NULL",
+            "CREATE INDEX IF NOT EXISTS shop_purchases_user_idx ON shop_purchases (CAST(username AS TEXT), id)",
+        ):
+            cursor.execute(_stmt)
+        # Ocultacao reversivel por canal ('' visivel, hidden, removed).
+        for _table in ('messages', 'club_messages', 'game_chat',
+                       'club_war_messages', 'gift_requests'):
+            cursor.execute(f"PRAGMA table_info({_table})")
+            if 'moderation_state' not in {r['name'] for r in cursor.fetchall()}:
+                cursor.execute(
+                    f"ALTER TABLE {_table} ADD COLUMN moderation_state TEXT NOT NULL DEFAULT ''")
+        if not cursor.execute(
+                "SELECT 1 FROM schema_migrations WHERE version = ?",
+                ("moderation_reports_v1",)).fetchone():
+            _now = int(time.time())
+            for _old in cursor.execute(
+                    "SELECT id, message_id, reporter, reported_user, "
+                    "content_snapshot, reason FROM message_reports").fetchall():
+                cursor.execute(
+                    "INSERT OR IGNORE INTO moderation_reports "
+                    "(protocol, reporter, reported_user, target_type, "
+                    "target_id, category, detail, snapshot, priority, "
+                    "status, due_at, created_at) VALUES "
+                    "(?, ?, ?, 'dm', ?, 'other', ?, ?, 'p1', 'pending', ?, ?)",
+                    (f"MOD-LEGADO-{_old['id']}", _old['reporter'],
+                     _old['reported_user'], str(_old['message_id']),
+                     _old['reason'] or '', _old['content_snapshot'] or '',
+                     _now + 72 * 3600, _now))
+            cursor.execute(
+                "INSERT INTO schema_migrations (version) VALUES (?)",
+                ("moderation_reports_v1",))
         backfill_club_xp_ledger(cursor)
         # --- Beta 72: cura de clubes legados --------------------------------
         # Antes, o boot REINSERIA o líder em club_members sem olhar nada:

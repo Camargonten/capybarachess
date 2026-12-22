@@ -38,6 +38,12 @@ SECURITY_EVENTS = frozenset({
     "recovery_code_generate_failed", "recovery_reset_success",
     "recovery_reset_failed", "recovery_reset_blocked",
     "club_deleted",  # Beta 346: lider excluiu o clube (sem nome do clube)
+    # Rodada 354/355 (Kids/LGPD): sem PII, so o tipo do evento.
+    "legal_accept", "legal_declare", "child_account_create",
+    "kids_lock_on", "kids_lock_off", "kids_lock_unlock",
+    "kids_pin_change", "consent_revoke", "account_export",
+    "country_correct", "password_set_google",
+    "account_retention_delete",
 })
 
 RETENTION_DAYS = 180

@@ -35,6 +35,11 @@ from core.feature_missions import (  # Beta 352: missoes das funcoes novas
 from core.seals import clean_seal_wins  # Beta 349: progresso do titulo = mesma contagem da concessao
 from core.pentacoin import DUAL_PRICE_ITEM_NAMES, PENTACOIN_ITEMS, grant_pentacoins  # Beta 294: pentacoin; Ciclo 5: nome dual
 from core.packs import PAYMENTS_ENABLED, packs_payload  # Ciclo 2: pacotes R$ desligados
+from core.wallet import (  # (C) confirmacao/extrato/desfazer
+    UNDO_WINDOW_SECONDS, claim_quote as _claim_quote,
+    create_quote as _create_quote, ensure_opening as _ensure_opening,
+    record_ledger as _record_ledger)
+from core.utilities import UTILITY_DEFS as _UTILITY_DEFS
 from core.utilities import (  # Rodada 350 frente extra: utilidades
     BIO_LONG_MAX, FAVORITE_GAMES_MAX, FLAG_COUNTRY_CODES,
     NON_INVENTORY_ITEMS,
@@ -47,6 +52,8 @@ from core.engine import elo_expected
 from blueprints.auth import is_user_admin, staff_reserved_names  # Integracao 1 (B1/B2): dono/equipe reservados tambem no display
 from core.auth_sessions import end_session_response, next_auth_version, revoke_user_sessions  # Beta 121: next_auth_version saneado; Beta 134: reset/delete como logout; Beta 142 (500#65)
 from core.config import SECRET_KEY, predictable_promo_code  # Integracao 1 (E4): promo de exemplo nao resgata; Mescla Beta 344: ADMIN_USERS sem uso (staff_reserved_names)
+from core.age_gate import account_state as _legal_account_state, kids_sync_allowed as _kids_sync_allowed, public_visible_sql as _public_visible_sql  # Rodada 354/355
+_PUBLIC_VISIBLE_U = _public_visible_sql('u')
 from core.sanitize import safe_int as _safe_int, as_text as _as_text, json_dict as _json_dict, text_field as _text_field, gift_refund_amount as _gift_refund_amount, gift_paid_with_pentacoins as _gift_paid_penta  # Beta 95: helpers únicos (antes copiados em 6 módulos); Beta 98: text_field
 
 def _utf8_ok(value) -> bool:
@@ -342,6 +349,90 @@ def _purge_account_pairs(conn, username):
         conn.execute(
             f"DELETE FROM {table} WHERE CAST({first} AS TEXT) = ? "
             f"OR CAST({second} AS TEXT) = ?", (username, username))
+
+def _purge_legal_residue(conn, username, user_id=None):
+    """Rodada 354/355: residuos que a exclusao deixava para tras.
+
+    bug_reports, denuncia contra a conta, presentes da
+    administracao (qualquer status), banimentos do painel,
+    aceites/consentimentos e marcas legais somem; a auditoria do
+    painel fica como historico da equipe, mas sem o nick (alvo
+    vazio e mencao inteira removida do detalhe, mesmo cuidado do
+    purge de clubes). Reusado pela retencao (scripts/retention.py
+    via core/retention.py). Roda na transacao do chamador.
+    """
+    if user_id is None:
+        row = conn.execute(
+            "SELECT id FROM users WHERE CAST(username AS TEXT) = ?",
+            (username,)).fetchone()
+        user_id = row['id'] if row else None
+    conn.execute(
+        "DELETE FROM bug_reports WHERE CAST(username AS TEXT) = ?",
+        (username,))
+    conn.execute(
+        "DELETE FROM message_reports "
+        "WHERE CAST(reported_user AS TEXT) = ?", (username,))
+    # Juiz 2 (9): denuncia feita pela conta excluida perde autor E
+    # conteudo (motivo/snapshot); so fica a linha vazia p/ estatistica
+    # de volume. Retencao declarada na Politica: nenhuma denuncia
+    # aberta guarda conteudo do denunciante apos a exclusao.
+    conn.execute(
+        "UPDATE message_reports SET reporter = '', reason = '', "
+        "content_snapshot = '' "
+        "WHERE CAST(reporter AS TEXT) = ?", (username,))
+    conn.execute(
+        "DELETE FROM player_gifts WHERE CAST(recipient AS TEXT) = ?",
+        (username,))
+    conn.execute(
+        "DELETE FROM player_bans WHERE CAST(username AS TEXT) = ?",
+        (username,))
+    # (C) moderacao/carteira: denuncia contra a conta e sancao/
+    # recurso somem; denuncia feita por ela fica anonimizada.
+    conn.execute(
+        "DELETE FROM moderation_reports "
+        "WHERE CAST(reported_user AS TEXT) = ?", (username,))
+    conn.execute(
+        "UPDATE moderation_reports SET reporter = '', detail = '', "
+        "snapshot = '', context_snapshot = '' "
+        "WHERE CAST(reporter AS TEXT) = ?", (username,))
+    for _table in ('moderation_sanctions', 'moderation_appeals',
+                   'wallet_ledger', 'shop_purchases', 'shop_quotes',
+                   'payment_orders'):
+        conn.execute(
+            f"DELETE FROM {_table} WHERE CAST(username AS TEXT) = ?",
+            (username,))
+    if user_id is not None:
+        conn.execute(
+            "DELETE FROM legal_acceptances WHERE user_id = ?",
+            (user_id,))
+        conn.execute(
+            "DELETE FROM guardian_consents WHERE child_user_id = ? "
+            "OR guardian_user_id = ?", (user_id, user_id))
+        # Filho de responsavel excluido: vinculo some, conta da
+        # crianca fica restrita e sem sync ate novo responsavel.
+        conn.execute(
+            "UPDATE users SET guardian_user_id = NULL, "
+            "kids_sync_consent = 0 WHERE guardian_user_id = ?",
+            (user_id,))
+    mention = re.compile(
+        r'(?<![\w.\-])' + re.escape(username) + r'(?![\w.\-])')
+    for row in conn.execute(
+            "SELECT id, detail FROM admin_audit_log "
+            "WHERE CAST(target_user AS TEXT) = ?",
+            (username,)).fetchall():
+        detail = mention.sub('', _as_text(row['detail']))
+        conn.execute(
+            "UPDATE admin_audit_log SET target_user = '', "
+            "detail = ? WHERE id = ?", (detail, row['id']))
+    conn.execute(
+        "DELETE FROM server_state WHERE key IN (?, ?, ?, ?, ?, ?)",
+        (f"welcome_coins:{username.casefold()}",
+         f"reset_topup:{username.casefold()}",
+         f"terms_accepted:{username.casefold()}",
+         f"seal_reset:{username.casefold()}",
+         f"password_changed:{username.casefold()}",
+         f"google_email_changed:{username.casefold()}"))
+
 
 def _stored_coins(conn, username, fallback):
     """Beta 109 (300#132): saldo da resposta relido do banco, não calculado
@@ -1451,6 +1542,10 @@ def update_profile_name():
             conn.rollback()
             return jsonify({"error": "São necessárias 100 moedas para alterar o nome novamente."}), 400
         remaining_coins = _stored_coins(conn, username, _safe_int(user['coins']) - charged)  # Beta 109 (300#132)
+        if charged:
+            _record_ledger(conn, username, 'camarcoins', -charged,
+                           remaining_coins, 'name_change',
+                           detail='Troca de nome de exibição')
     return jsonify({
         "success": True,
         "display_name": display_name,
@@ -1673,6 +1768,18 @@ def reset_account():
         user = conn.execute("SELECT password, google_sub, coins, auth_version FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()  # Beta 121: auth_version p/ revogação saneada
         if not user:
             return jsonify({"error": "Conta não encontrada."}), 404
+        # Juiz 2 (10): crianca desvincula Google so com PIN do
+        # responsavel.
+        _state = _legal_account_state(conn, username)
+        if _state and _state['is_child']:
+            from blueprints.privacy import _verify_pin
+            _pin_ok, _pin_error = _verify_pin(
+                conn, _state['user_id'],
+                data.get('current_pin', data.get('pin')))
+            if not _pin_ok:
+                return jsonify({"error": _pin_error,
+                                "error_code":
+                                "guardian_pin_required"}), 403
         if not google_sub_sane(user['google_sub']):  # Beta 133 (500#327)
             supplied = data.get('password', '')
             stored = _as_text(user['password'])  # Beta 95: senha em BLOB decodifica (500 no reset)
@@ -1835,7 +1942,7 @@ def delete_account():
         # user:{username}) — serializa com compra/resgate no PostgreSQL
         # sem deadlock (esses fluxos nunca pedem a trava global).
         begin_scoped_transaction(conn, f"user:{username}")
-        user = conn.execute("SELECT password, google_sub FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+        user = conn.execute("SELECT id, password, google_sub, account_kind, age_band FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
         if not user:
             # Beta 134 (residuo 500#36): sessao orfa encerrada como
             # logout (sem cookie persistente regravado).
@@ -1857,6 +1964,17 @@ def delete_account():
             if not valid:
                 return jsonify({"error": "Senha incorreta."}), 403
 
+        # Rodada 354/355: excluir conta de crianca exige tambem o
+        # PIN do responsavel (a senha da crianca nao basta).
+        if _as_text(user['account_kind']) == 'child' or \
+                _as_text(user['age_band']) == 'under_13':
+            from blueprints.privacy import _verify_pin
+            _pin_ok, _pin_error = _verify_pin(
+                conn, user['id'], data.get('pin'))
+            if not _pin_ok:
+                return jsonify({"error": _pin_error,
+                                "error_code":
+                                "guardian_pin_required"}), 403
         # Beta 141 (500#326): clube liderado com sucessor é transferido
         # (vice -> colíder -> mais antigo), como no reset; só apaga por
         # inteiro (guerras, votos, RSVPs e reações inclusive) sem
@@ -1893,17 +2011,10 @@ def delete_account():
         # denunciante; o livro anti-farm de XP de clube (500#328)
         # tambem fica, so com chave opaca (sem username gravado).
         conn.execute("UPDATE message_reports SET reporter = '' WHERE CAST(reporter AS TEXT) = ?", (username,))
-        # Beta 121: marcas por usuario em server_state (moedas iniciais
-        # travadas, top-up do reset) tambem saem na exclusao — sem
-        # referencia ao nome excluido nem heranca p/ conta nova homonima.
-        # Beta 163 (500#67): o registro de aceite dos termos idem.
-        conn.execute("DELETE FROM server_state WHERE key IN (?, ?, ?, ?)",
-                     (f"welcome_coins:{username.casefold()}",
-                      f"reset_topup:{username.casefold()}",
-                      f"terms_accepted:{username.casefold()}",
-                      # Beta 349: corte de selo do reset idem (conta
-                      # nova homonima nao herda o corte do dono velho).
-                      f"seal_reset:{username.casefold()}"))
+        # Rodada 354/355: residuos legais/administrativos e
+        # marcas em server_state saem junto (ver
+        # _purge_legal_residue), sem heranca p/ conta homonima.
+        _purge_legal_residue(conn, username, user['id'])
         conn.execute("DELETE FROM users WHERE CAST(username AS TEXT) = ?", (username,))
 
     invalidate_classic_profile_cache(username)  # Ciclo 8: pos-commit
@@ -1938,6 +2049,18 @@ def unlink_google():
             "WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()  # Beta 110: BLOB
         if not user:
             return jsonify({"error": "Conta não encontrada."}), 404
+        # Juiz 2 (10): crianca desvincula Google so com PIN do
+        # responsavel.
+        _state = _legal_account_state(conn, username)
+        if _state and _state['is_child']:
+            from blueprints.privacy import _verify_pin
+            _pin_ok, _pin_error = _verify_pin(
+                conn, _state['user_id'],
+                data.get('current_pin', data.get('pin')))
+            if not _pin_ok:
+                return jsonify({"error": _pin_error,
+                                "error_code":
+                                "guardian_pin_required"}), 403
         if not google_sub_sane(user['google_sub']):  # Beta 133 (500#327)
             return jsonify({"error": "Nenhuma conta Google vinculada."}), 409
         supplied = data.get('password', '')
@@ -1966,6 +2089,250 @@ def unlink_google():
         {"success": True, "message": "Conta Google desvinculada. Entre novamente."},
         clear_site_data=True)
 
+def _item_nature(item):
+    kind, cap = _UTILITY_DEFS.get(item, ('permanent', 0))
+    return kind, cap
+
+
+def _effective_price(item, currency):
+    """(moeda, preco) espelhando a compra; None = nao vende assim."""
+    if item in MISSION_ITEMS:
+        return None
+    if currency == 'pentacoins':
+        price = PENTACOIN_ITEMS.get(item)
+        return ('pentacoins', price) if price is not None else None
+    if currency == 'camarcoins':
+        price = SHOP_ITEMS.get(item)
+        return ('camarcoins', price) if price is not None else None
+    if item in NON_INVENTORY_ITEMS and item in PENTACOIN_ITEMS:
+        return 'pentacoins', PENTACOIN_ITEMS[item]
+    if item in SHOP_ITEMS:
+        return 'camarcoins', SHOP_ITEMS[item]
+    if item in PENTACOIN_ITEMS:
+        return 'pentacoins', PENTACOIN_ITEMS[item]
+    return None
+
+
+def _record_purchase(conn, username, item, currency, price,
+                     balance_after, idempotency_key, utility_before):
+    nature, _cap = _item_nature(item)
+    now = int(time.time())
+    purchase_id = conn.execute(
+        "INSERT INTO shop_purchases (username, item_id, currency, "
+        "price, nature, idempotency_key, status, utility_before, "
+        "created_at, undo_until) VALUES (?, ?, ?, ?, ?, ?, "
+        "'completed', ?, ?, ?)",
+        (username, item, currency, price, nature,
+         idempotency_key or None,
+         json.dumps(utility_before or {}), now,
+         now + UNDO_WINDOW_SECONDS)).lastrowid
+    _record_ledger(conn, username, currency, -price, balance_after,
+                   'purchase', 'shop_purchase', purchase_id,
+                   detail=item)
+    return purchase_id
+
+
+@user_bp.route('/shop/quote', methods=['POST'])
+@rate_limit(max_requests=60, window_seconds=60)
+def shop_quote():
+    """Confirmacao de compra: preco/moeda/natureza/saldo do servidor,
+    valida por 2 minutos. Acesso: logado (crianca/kids_lock barrados
+    na guarda)."""
+    username = session.get('username') or ''
+    data = _json_dict(request.get_json(silent=True))
+    item = _text_field(data.get('item', '')).strip()
+    if 'currency' in data and not isinstance(data.get('currency'), str):
+        return jsonify({"error": "Item inválido."}), 400
+    currency = _text_field(data.get('currency', '')).strip()
+    if currency not in ('', 'camarcoins', 'pentacoins'):
+        return jsonify({"error": "Item inválido."}), 400
+    if item in MISSION_ITEMS:
+        return jsonify({"error": "Este item é exclusivo de missão: complete a missão para desbloquear."}), 403
+    effective = _effective_price(item, currency)
+    if effective is None:
+        return jsonify({"error": "Item inválido."}), 400
+    currency, price = effective
+    nature, cap = _item_nature(item)
+    with get_db() as conn:
+        user = conn.execute(
+            "SELECT coins, pentacoins, inventory FROM users "
+            "WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()
+        if not user:
+            return jsonify({"error": "Conta não encontrada."}), 404
+        if item not in NON_INVENTORY_ITEMS and item in parse_inventory(
+                user['inventory']):
+            return jsonify({"error": "Você já possui este item.",
+                            "code": "already_owned"}), 409
+        if item in NON_INVENTORY_ITEMS and not can_grant(
+                conn, username, item):
+            return jsonify({"error": "Você já tem o máximo deste item. Use o que tem antes de comprar de novo.",
+                            "code": "at_cap"}), 409
+        quote = _create_quote(
+            conn, username, 'purchase', item, currency, price,
+            nature=nature,
+            charges=1 if nature == 'charge' else 0,
+            days=cap if nature == 'days' else 0, cap=cap)
+    quote['item_name'] = (DUAL_PRICE_ITEM_NAMES.get(item)
+                          or UTILITY_NAMES.get(item))
+    return jsonify({"success": True, "quote": quote})
+
+
+@user_bp.route('/wallet/ledger', methods=['GET'])
+@rate_limit(max_requests=60, window_seconds=60)
+def wallet_ledger():
+    """Extrato de camarcoins/pentacoins. Acesso: logado, so o proprio."""
+    username = session.get('username') or ''
+    limit = parse_bounded_integer(request.args.get('limit'), 1, 200) or 50
+    with get_db() as conn:
+        begin_scoped_transaction(conn, f"user:{username}")
+        balances = _ensure_opening(conn, username)
+        if balances is None:
+            return jsonify({"error": "Conta não encontrada."}), 404
+        rows = conn.execute(
+            "SELECT id, currency, delta, balance_after, kind, "
+            "ref_type, ref_id, detail, created_at FROM wallet_ledger "
+            "WHERE CAST(username AS TEXT) = ? ORDER BY id DESC LIMIT ?",
+            (username, limit)).fetchall()
+        purchases = conn.execute(
+            "SELECT id, item_id, currency, price, nature, status, "
+            "created_at, undo_until FROM shop_purchases WHERE "
+            "CAST(username AS TEXT) = ? ORDER BY id DESC LIMIT 20",
+            (username,)).fetchall()
+    now = int(time.time())
+    return jsonify({
+        "success": True, "balances": balances,
+        "entries": [{
+            "id": r['id'], "currency": _as_text(r['currency']),
+            "delta": _safe_int(r['delta']),
+            "balance_after": _safe_int(r['balance_after']),
+            "kind": _as_text(r['kind']),
+            "ref_type": _as_text(r['ref_type']),
+            "ref_id": _as_text(r['ref_id']),
+            "detail": _as_text(r['detail']),
+            "created_at": r['created_at']} for r in rows],
+        "purchases": [{
+            "id": r['id'], "item_id": _as_text(r['item_id']),
+            "currency": _as_text(r['currency']),
+            "price": _safe_int(r['price']),
+            "nature": _as_text(r['nature']),
+            "status": _as_text(r['status']),
+            "created_at": r['created_at'],
+            "undo_until": r['undo_until'],
+            "can_undo": _as_text(r['status']) == 'completed'
+            and now <= _safe_int(r['undo_until'])} for r in purchases]})
+
+
+@user_bp.route('/shop/purchases/<int:purchase_id>/undo',
+               methods=['POST'])
+@rate_limit(max_requests=30, window_seconds=60)
+def shop_undo_purchase(purchase_id):
+    """Desfazer compra em 10 min, 1x: item nao equipado, carga
+    intacta, temporario nao ativado. Acesso: logado dono."""
+    username = session.get('username') or ''
+    now = int(time.time())
+    with get_db() as conn:
+        begin_scoped_transaction(conn, f"user:{username}")
+        purchase = conn.execute(
+            "SELECT * FROM shop_purchases WHERE id = ? AND "
+            "CAST(username AS TEXT) = ?", (purchase_id, username)).fetchone()
+        if not purchase:
+            return jsonify({"error": "Compra não encontrada."}), 404
+        if _as_text(purchase['status']) != 'completed':
+            return jsonify({"error": "Esta compra já foi desfeita."}), 409
+        if now > _safe_int(purchase['undo_until']):
+            return jsonify({"error": "O prazo para desfazer esta compra acabou."}), 409
+        item = _as_text(purchase['item_id'])
+        currency = _as_text(purchase['currency'])
+        price = _safe_int(purchase['price'])
+        nature = _as_text(purchase['nature']) or 'permanent'
+        user = conn.execute(
+            "SELECT coins, pentacoins, inventory, active_frame, "
+            "active_banner, active_piece_skin, active_name_effect, "
+            "util_status_text, util_title_text, util_profile_bg, "
+            "util_notebook FROM users WHERE CAST(username AS TEXT) = ?",
+            (username,)).fetchone()
+        if not user:
+            return jsonify({"error": "Conta não encontrada."}), 404
+        equipped = item in {
+            _as_text(user['active_frame']), _as_text(user['active_banner']),
+            _as_text(user['active_piece_skin']),
+            _as_text(user['active_name_effect'])}
+        showcase = conn.execute(
+            "SELECT 1 FROM user_showcase WHERE "
+            "CAST(username AS TEXT) = ? AND CAST(item_key AS TEXT) = ?",
+            (username, item)).fetchone()
+        if equipped or showcase:
+            return jsonify({"error": "Desequipe o item antes de desfazer a compra."}), 409
+        try:
+            before = json.loads(_as_text(purchase['utility_before']) or '{}')
+        except ValueError:
+            before = {}
+        inventory = parse_inventory(user['inventory'])
+        if nature == 'charge':
+            state = utility_state(conn, username).get(item, {})
+            if _safe_int(state.get('charges')) < _safe_int(
+                    before.get('charges')) + 1:
+                return jsonify({"error": "A carga já foi usada; não dá para desfazer."}), 409
+            conn.execute(
+                "UPDATE shop_utilities SET charges = charges - 1 "
+                "WHERE CAST(username AS TEXT) = ? AND "
+                "CAST(item_id AS TEXT) = ? AND charges >= 1",
+                (username, item))
+        elif nature == 'days':
+            state = utility_state(conn, username).get(item, {})
+            activated = (
+                (item == 'util_status_30d'
+                 and _as_text(user['util_status_text']).strip())
+                or abs(float(state.get('expires_at') or 0)
+                       - float(before.get('expires_after') or 0)) > 120)
+            if activated:
+                return jsonify({"error": "O item temporário já foi ativado; não dá para desfazer."}), 409
+            conn.execute(
+                "UPDATE shop_utilities SET expires_at = ? WHERE "
+                "CAST(username AS TEXT) = ? AND CAST(item_id AS TEXT) = ?",
+                (float(before.get('expires_at') or 0), username, item))
+        else:
+            if item not in inventory:
+                return jsonify({"error": "O item não está mais na sua conta."}), 409
+            if ((item == 'util_title_custom'
+                 and _as_text(user['util_title_text']).strip())
+                    or (item == 'util_profile_bg'
+                        and _as_text(user['util_profile_bg']).strip())
+                    or (item == 'util_notebook'
+                        and _as_text(user['util_notebook']).strip())):
+                return jsonify({"error": "O item já foi usado; não dá para desfazer."}), 409
+            inventory.discard(item)
+            conn.execute(
+                "UPDATE users SET inventory = ? WHERE "
+                "CAST(username AS TEXT) = ?",
+                (json.dumps(sorted(inventory)), username))
+        claimed = conn.execute(
+            "UPDATE shop_purchases SET status = 'undone', undone_at = ? "
+            "WHERE id = ? AND CAST(status AS TEXT) = 'completed'",
+            (now, purchase_id))
+        if claimed.rowcount != 1:
+            conn.rollback()
+            return jsonify({"error": "Esta compra já foi desfeita."}), 409
+        column = 'pentacoins' if currency == 'pentacoins' else 'coins'
+        conn.execute(
+            f"UPDATE users SET {column} = CASE WHEN "
+            f"COALESCE(CAST({column} AS INTEGER), 0) > 2147483647 - ? "
+            f"THEN 2147483647 ELSE COALESCE(CAST({column} AS INTEGER), 0) "
+            f"+ ? END WHERE CAST(username AS TEXT) = ?",
+            (price, price, username))
+        fresh = conn.execute(
+            f"SELECT {column} AS balance FROM users WHERE "
+            "CAST(username AS TEXT) = ?", (username,)).fetchone()
+        balance = _safe_int(fresh['balance']) if fresh else 0
+        _record_ledger(conn, username, currency, price, balance,
+                       'purchase_undo', 'shop_purchase', purchase_id,
+                       detail=item)
+    return jsonify({"success": True, "purchase_id": purchase_id,
+                    "currency": currency, "refunded": price,
+                    "balance": balance,
+                    "inventory": sorted(inventory)})
+
+
 @user_bp.route('/purchase', methods=['POST'])
 @rate_limit(max_requests=PURCHASE_RATE_LIMIT, window_seconds=SHOP_PROMO_RATE_WINDOW_SECONDS)
 def purchase():
@@ -1992,15 +2359,55 @@ def purchase():
 
     if item in MISSION_ITEMS:
         return jsonify({"error": "Este item é exclusivo de missão: complete a missão para desbloquear."}), 403
+    # (C) confirmacao obrigatoria + idempotencia: quote do servidor
+    # (2 min) amarra item/moeda/preco/saldo; repetir a mesma chave
+    # devolve a compra ja feita sem debitar de novo (duplo clique).
+    _effective = _effective_price(item, _currency)
+    if _effective is None:
+        return jsonify({"error": "Item inválido."}), 400
+    _eff_currency, _eff_price = _effective
+    _idem_key = data.get('idempotency_key')
+    if _idem_key is not None and (not isinstance(_idem_key, str)
+                                  or len(_idem_key) > 80):
+        return jsonify({"error": "Item inválido."}), 400
+    _idem_key = (_idem_key or '').strip() or None
+    with get_db() as conn:
+        begin_scoped_transaction(conn, f"user:{username}")
+        if _idem_key:
+            _previous = conn.execute(
+                "SELECT id, item_id, currency, price, status FROM "
+                "shop_purchases WHERE CAST(username AS TEXT) = ? AND "
+                "idempotency_key = ?", (username, _idem_key)).fetchone()
+            if _previous:
+                if (_as_text(_previous['item_id']) != item
+                        or _as_text(_previous['currency']) != _eff_currency):
+                    return jsonify({"error": "Chave de confirmação já usada em outra compra."}), 409
+                _bal = conn.execute(
+                    "SELECT coins, pentacoins, inventory FROM users "
+                    "WHERE CAST(username AS TEXT) = ?",
+                    (username,)).fetchone()
+                return jsonify({
+                    "success": True, "already_processed": True,
+                    "purchase_id": _previous['id'],
+                    "coins": _safe_int(_bal['coins']) if _bal else 0,
+                    "pentacoins": _safe_int(_bal['pentacoins']) if _bal else 0,
+                    "inventory": sorted(parse_inventory(
+                        _bal['inventory'])) if _bal else []})
+        _quote = _claim_quote(conn, username, data.get('quote_token'),
+                              'purchase', item, _eff_currency)
+        if _quote is None or _safe_int(_quote['price']) != _eff_price:
+            conn.rollback()
+            return jsonify({
+                "error": "Confirme a compra de novo para continuar.",
+                "code": "confirmation_required"}), 409
     if item in NON_INVENTORY_ITEMS:
         # Rodada 350: consumivel/temporario concede carga/validade
         # (core/utilities.py), nunca entra no inventario. Teto
         # conferido ANTES do debito: comprar alem do maximo nao
         # cobra nada. Debito guardado por saldo + concessao na
         # mesma transacao com a trava do usuario.
-        _penta_util = item in PENTACOIN_ITEMS
-        _util_price = (PENTACOIN_ITEMS[item] if _penta_util
-                       else SHOP_ITEMS[item])
+        _penta_util = _eff_currency == 'pentacoins'  # (C) moeda confirmada
+        _util_price = _eff_price
         _col = 'pentacoins' if _penta_util else 'coins'
         with get_db() as conn:
             begin_scoped_transaction(conn, f"user:{username}")
@@ -2012,6 +2419,7 @@ def purchase():
                 return jsonify({"error": "Conta não encontrada."}), 404
             if not can_grant(conn, username, item):
                 return jsonify({"error": "Você já tem o máximo deste item. Use o que tem antes de comprar de novo."}), 409
+            _util_before = dict(utility_state(conn, username).get(item, {}))
             if _safe_int(user['balance']) < _util_price:
                 return jsonify({"error": "Pentacoins insuficientes." if _penta_util else "Camarcoins insuficientes."}), 400
             debit = conn.execute(
@@ -2033,7 +2441,13 @@ def purchase():
             _balance = _safe_int(_fresh['balance']) if _fresh else 0
             _state = utility_state(conn, username)
             _inventory = sorted(parse_inventory(user['inventory']))
-        return jsonify({"success": True, _col: _balance,
+            _util_before['expires_after'] = _state.get(item, {}).get(
+                'expires_at', 0)
+            _purchase_id = _record_purchase(
+                conn, username, item, _eff_currency, _util_price,
+                _balance, _idem_key, _util_before)
+        return jsonify({"success": True, "purchase_id": _purchase_id,
+                        _col: _balance,
                         "inventory": _inventory,
                         "utility": _state.get(item),
                         "utilities": _state})
@@ -2086,7 +2500,11 @@ def purchase():
                 "SELECT pentacoins FROM users WHERE CAST(username AS TEXT) = ?",
                 (username,)).fetchone()
             balance = _safe_int(row['pentacoins']) if row else balance - penta_price
-        return jsonify({"success": True, "pentacoins": balance,
+            _purchase_id = _record_purchase(
+                conn, username, item, 'pentacoins', penta_price,
+                balance, _idem_key, {})
+        return jsonify({"success": True, "purchase_id": _purchase_id,
+                        "pentacoins": balance,
                         "inventory": sorted(inventory)})
     if price is None:
         return jsonify({"error": "Item inválido."}), 400
@@ -2135,8 +2553,13 @@ def purchase():
         if updated is None or updated.rowcount != 1:
             return jsonify({"error": "Camarcoins insuficientes."}), 400
         remaining_coins = _stored_coins(conn, username, remaining_coins)  # Beta 109 (300#132)
+        _purchase_id = _record_purchase(
+            conn, username, item, 'camarcoins', price,
+            remaining_coins, _idem_key, {})
 
-    return jsonify({"success": True, "coins": remaining_coins, "inventory": sorted(inventory)})
+    return jsonify({"success": True, "purchase_id": _purchase_id,
+                    "coins": remaining_coins,
+                    "inventory": sorted(inventory)})
 
 
 # --- Rodada 350 (frente extra): uso das utilidades da loja -------
@@ -2740,6 +3163,14 @@ def get_study_progress():
     if _mismatch:
         return _mismatch
     with get_db() as conn:
+        # Juiz 2 (4): crianca sem consentimento vigente nao le nem
+        # grava progresso de Estudos no servidor (local_only).
+        _state = _legal_account_state(
+            conn, username,
+            session_locked=bool(session.get('kids_lock_active')))
+        if _state and not _kids_sync_allowed(_state):
+            return jsonify({"solved_ids": [], "gambit_ids": [],
+                            "fast_ids": [], "local_only": True})
         rows = conn.execute(
             "SELECT CAST(puzzle_id AS TEXT) AS pid FROM study_solved "
             "WHERE CAST(username AS TEXT) = ?", (username,)).fetchall()
@@ -2820,6 +3251,13 @@ def sync_study_progress():
         if not conn.execute("SELECT 1 FROM users WHERE CAST(username AS TEXT) = ?",
                             (username,)).fetchone():
             return jsonify({"error": "Conta não encontrada."}), 404
+        _state = _legal_account_state(
+            conn, username,
+            session_locked=bool(session.get('kids_lock_active')))
+        if _state and not _kids_sync_allowed(_state):
+            return jsonify({"solved_ids": [], "gambit_ids": [],
+                            "fast_ids": [], "local_only": True,
+                            "success": True})
         # Beta 116 (S10): CAST + decodificar — puzzle_id em BLOB não
         # casava o já-registrado, entrava como novo e contava 2x.
         # Beta 289 (300#137 parcial): a leitura era de TODOS os
@@ -3051,6 +3489,16 @@ def get_learning_progress():
     if _mismatch:
         return _mismatch
     with get_db() as conn:
+        # Rodada 354/355: crianca/kids_lock sem consentimento
+        # vigente nao sincroniza: progresso fica so no aparelho
+        # (nem le o que ja estava no servidor).
+        _state = _legal_account_state(
+            conn, username,
+            session_locked=bool(session.get('kids_lock_active')))
+        if _state and not _kids_sync_allowed(_state):
+            return jsonify({"kids": {"done": [], "stars": {}},
+                            "abc": {"done": []},
+                            "local_only": True})
         return jsonify(_learning_progress_payload(conn, username))
 
 
@@ -3096,6 +3544,13 @@ def sync_learning_progress():
         if not conn.execute("SELECT 1 FROM users WHERE CAST(username AS TEXT) = ?",
                             (username,)).fetchone():
             return jsonify({"error": "Conta não encontrada."}), 404
+        _state = _legal_account_state(
+            conn, username,
+            session_locked=bool(session.get('kids_lock_active')))
+        if _state and not _kids_sync_allowed(_state):
+            return jsonify({"kids": {"done": [], "stars": {}},
+                            "abc": {"done": []},
+                            "local_only": True})
         current = _learning_progress_payload(conn, username)
         for pid, stars in wanted.items():
             lesson = pid[5:]
@@ -4173,6 +4628,7 @@ def classic_ranking():
                 ON CAST(cp.username AS TEXT)
                    = CAST(u.username AS TEXT)
                AND CAST(cp.mode AS TEXT) = ?
+              WHERE {_PUBLIC_VISIBLE_U}
               GROUP BY CAST(u.username AS TEXT))
             SELECT kind, username, rating, display_name,
                    active_banner, active_frame, country_code,

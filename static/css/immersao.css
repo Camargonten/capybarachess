@@ -82,10 +82,10 @@
   border-radius:50%;background:rgba(20,83,45,.55)}
 .imr-sq.captura::after{content:"";position:absolute;inset:4%;
   border-radius:50%;border:4px solid rgba(20,83,45,.6)}
-.imr-coord{position:absolute;font-size:.58rem;font-weight:800;opacity:.75;
+.imr-coord{position:absolute;font-size:.58rem;font-weight:800;opacity:1;
   pointer-events:none}
-.imr-coord.file{right:2px;bottom:1px}.imr-coord.rank{left:2px;top:1px}
-.imr-sq.clara .imr-coord{color:#a97c50}.imr-sq.escura .imr-coord{color:#ecdcb9}
+.imr-coord.file{right:2px;bottom:1px}.imr-coord.rank{right:2px;top:1px}
+.imr-sq.clara .imr-coord{color:#4a2c14}.imr-sq.escura .imr-coord{color:#ffffff}
 .imr-promo{display:flex;gap:.5rem;justify-content:center;margin:.5rem 0}
 .imr-promo button{width:56px;height:56px;border-radius:.7rem;border:2px solid #e8ae3e;
   background:#ecdcb9;cursor:pointer;padding:4px}
@@ -122,3 +122,5 @@
 .imr-card.imr-hero h3{font-size:1.12rem;color:#f8d682}
 .imr-card.imr-hero h3 svg{color:#e8ae3e}
 @media (max-width:380px){.imr-tab{font-size:.72rem}}
+
+.imr-board{direction:ltr} /* Beta 355: arabe nao espelha o tabuleiro */

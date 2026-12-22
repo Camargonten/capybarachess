@@ -1,4 +1,4 @@
-# Beta 294: calibracao 3 partidas qualquer bot + Mendes + retroativo.
+# Beta 294: calibracao 3 partidas qualquer bot + Rei da Lagoa + retroativo.
 import itertools, os, sqlite3, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.environ.setdefault('DATABASE_PATH', '/tmp/beta294_calib.db')
@@ -24,7 +24,7 @@ for bots in itertools.product((500,1800,3000),repeat=3):
             out=compute_update(r,base,i,b,sc); r,base=out['new_rating'],out['base_rating']
         assert 100<=r<=4000,(bots,scores,r)
 check(True,'todas 729 sequencias coerentes')
-check((13,'Mendes, rei deles',1967,'MD') in OFFICIAL_BOTS,'Mendes 1967 selo MD')
+check((13,'Rei da Lagoa',1967,'MD') in OFFICIAL_BOTS,'Rei da Lagoa 1967 selo MD')
 # retroativo idempotente
 from xadrez import create_app
 from tests._csrf_client import install

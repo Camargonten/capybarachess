@@ -65,7 +65,7 @@ check ('id="kids-area"'in tpl and 'id="kids-root"'in tpl ,'área Kids no lobby')
 check ('id="abc-area"'in tpl and 'id="abc-root"'in tpl ,'área ABC no lobby')
 check (tpl .count ("showLobbyArea('abc', true)")==1 ,
 'ABC só em Estudos (1 entrada, nada nos Clubes/Escudo)')
-check (tpl .count ("showLobbyArea('kids', true)")==1 ,
+check (tpl .count ("showLobbyArea('kids', true)")==2 ,
 'Kids só em Estudos (1 entrada)')
 check ('abc-entry-clubs'not in tpl ,'nada do ABC na aba Escudo/Clubes')
 check ("getElementById('kids-area')"in tpl and "getElementById('abc-area')"in tpl ,

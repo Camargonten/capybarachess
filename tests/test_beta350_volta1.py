@@ -222,6 +222,7 @@ check(_avoid_player_third(fixtures, PLAYERS, 1, 0) == (0, 1),
 
 # ------------------------------------------------------------------- app
 import xadrez  # noqa: E402
+from core.config import PRIVACY_VERSION, TERMS_VERSION  # noqa: E402
 from _csrf_client import install as _install  # noqa: E402
 from core.db import get_db  # noqa: E402
 from core.security import limiter  # noqa: E402
@@ -245,7 +246,9 @@ if hasattr(game_module, 'get_bot_move_fide'):
 def make_user(nome, coins=100000, penta=100):
     limiter._requests.clear()
     c = app.test_client()
-    r = c.post('/register', json={'username': nome, 'password': PW})
+    r = c.post('/register', json={'username': nome, 'password': PW, 'birthdate': '1990-01-01', 'terms_accepted': True,
+        'terms_version': TERMS_VERSION, 'privacy_accepted': True,
+        'privacy_version': PRIVACY_VERSION})
     assert r.status_code == 200, (nome, r.status_code, r.get_json())
     with get_db() as conn:
         conn.execute(
@@ -258,8 +261,19 @@ def make_user(nome, coins=100000, penta=100):
 
 
 def post(c, path, body=None):
+    # Loja 355: compra/presente exigem quote do servidor antes
+    # (confirmacao); cota e injeta o token, resto igual.
+    body = dict(body or {})
+    if path in ('/purchase', '/gifts') and 'quote_token' not in body:
+        limiter._requests.clear()
+        qpath = '/shop/quote' if path == '/purchase' else '/gifts/quote'
+        qr = c.post(qpath, json=body)
+        token = ((qr.get_json() or {}).get('quote') or {}).get(
+            'quote_token')
+        if token:
+            body['quote_token'] = token
     limiter._requests.clear()
-    return c.post(path, json=body or {})
+    return c.post(path, json=body)
 
 
 def get(c, path):
@@ -326,7 +340,7 @@ with get_db() as conn:
         "FROM games WHERE id = ?", (r.get_json()['game_id'],)).fetchone()
 check(row['bot_number'] == 12 and row['classic_bot_number'] == 0
       and row['classic_mode'] == '' and row['bot_seal'] == '',
-      'J2 serie Rafachess 12: amistoso sem classic_mode/selo')
+      'J2 serie Capivara Carinhosa 12: amistoso sem classic_mode/selo')
 
 # Aba Bots: oficial 1 canonico, 12 amistoso.
 r = post(bia, '/game/create',
@@ -349,7 +363,7 @@ with get_db() as conn:
         "WHERE id = ?", (gid,)).fetchone()
 check(row['classic_bot_number'] == 0 and row['classic_mode'] == ''
       and row['bot_seal'] == '',
-      'J2 aba Bots Rafachess 12: amistoso sem Bermuda')
+      'J2 aba Bots Capivara Carinhosa 12: amistoso sem Bermuda')
 
 # J2-2 rivalidade: aba antiga (1/1 selo C), torneio (31/31) e serie
 # (1/31) sao o mesmo Capivarao; lenda 1 (1/1 sem selo) e outra.

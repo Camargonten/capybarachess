@@ -149,7 +149,7 @@ def main ():
     for lang in ('zh','uk','tr','ar'):
         achados =re .findall (r",%s:'((?:[^'\\]|\\.)*)'"%lang ,bloco_bp )
         check (len (achados )==26 ,
-        'botPersonalities %s: 26 falas (Beta 295: Mendes) (%d)'%(lang ,len (achados )))
+        'botPersonalities %s: 26 falas (Beta 295: Rei da Lagoa) (%d)'%(lang ,len (achados )))
         check (all (v .strip ()for v in achados ),
         'botPersonalities %s: sem valor vazio'%lang )
     for frag in ("zh:'慢慢下，但别想占便宜。'","uk:'Імперія не відступає.'",

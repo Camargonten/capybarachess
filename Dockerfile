@@ -6,6 +6,11 @@
 # versao pinada de proposito (500#94/#413): versao de apt some
 # do repositorio quando o Debian atualiza e travaria o build —
 # a garantia e o test -x + uciok logo abaixo.
+# Conformidade 354/355: Stockfish pinado na versao exata do bookworm
+# (15.1-4, conferida em packages.debian.org). Nao e snapshot.debian.org:
+# se o bookworm remover essa versao, o build FALHA ALTO de proposito e
+# o pin e atualizado conscientemente (nunca troca silenciosa de motor).
+# Copyright do pacote e versao instalada sao gravados na imagem abaixo.
 FROM python:3.14-slim-bookworm@sha256:b295aff0442bf828c71e01c8e6f4eab2076635fd84acc31099132efda6baffb7
 
 ENV PATH="/usr/games:${PATH}"
@@ -21,9 +26,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends stockfish \
+    && apt-get install -y --no-install-recommends stockfish=15.1-4 \
     && ln -sf /usr/games/stockfish /usr/bin/stockfish \
     && ln -sf /usr/games/stockfish /usr/local/bin/stockfish \
+    && mkdir -p /app/licenses \
+    && cp /usr/share/doc/stockfish/copyright /app/licenses/stockfish-copyright.txt \
+    && dpkg-query -W -f='stockfish ${Version}\n' stockfish > /app/STOCKFISH_VERSION.txt \
     && rm -rf /var/lib/apt/lists/*
 
 # Beta 135 (500#97): sem ajuste de permissao tolerante a erro — o test -x abaixo
@@ -40,6 +48,11 @@ COPY requirements.lock.txt ./
 RUN pip install --no-cache-dir --require-hashes -r requirements.lock.txt
 
 COPY app.py xadrez.py ./
+# Licencas/creditos entram na imagem (GPL: LICENSE+NOTICE+licenses/).
+COPY LICENSE NOTICE.md ASSETS.md ./
+COPY licenses ./licenses
+COPY docs ./docs
+COPY playstore ./playstore
 COPY core ./core
 COPY blueprints ./blueprints
 COPY templates ./templates

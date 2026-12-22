@@ -92,7 +92,7 @@ check('2147483647 if open_above' not in game_src,
 check('max(100, min(10000' not in game_src,
       'clamp de rating sem literal nos usos')
 
-# --- AST normalizado re-travado na Beta 295 (relogio/Mendes/Stockfish) ---------------------------
+# --- AST normalizado re-travado na Beta 295 (relogio/Rei da Lagoa/Stockfish) ---------------------------
 # Substituem-se tambem as 4 constantes da Beta 184: sem isso os
 # nomes delas restariam no AST e o hash nao compararia com o
 # travado na Beta 184 (que as substitui).
@@ -115,7 +115,7 @@ VALS.update({
     'BOT_RATING_MIN': 200,
     'BOT_RATING_MAX': 3000,
     # Beta 190 (300#100): faixas do bot e limiares do ritmo longo
-    'GAME_BOT_OFFICIAL_MAX_NUMBER': 13,  # Beta 295: Mendes
+    'GAME_BOT_OFFICIAL_MAX_NUMBER': 13,  # Beta 295: Rei da Lagoa
     'GAME_BOT_BONUS_MIN_NUMBER': 701,
     'GAME_FIRST_MOVE_LONG_INITIAL_SECONDS': 900,
     'GAME_FIRST_MOVE_LONGER_INITIAL_SECONDS': 1800,

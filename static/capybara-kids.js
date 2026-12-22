@@ -2,7 +2,10 @@
    criancas de 4 a 10 anos. Tema alegre, botoes grandes, pouquissimo
    texto, guia Camargo de boina em SVG, som opcional desligavel e progresso
    salvo no aparelho por conta (localStorage). Sem chat, sem links,
-   sem compras e sem ranking: nada sai do aparelho.
+   sem compras e sem ranking. O progresso so sincroniza com o
+   servidor na conta de crianca/trava Kids com consentimento
+   vigente do responsavel (rodada 354/355); sem consentimento,
+   fica so no aparelho.
    Lições jogáveis: peão corajoso, cavalo que pula, torre na reta,
    bispo na diagonal, dama poderosa e rei protegido (fatia 1 na
    Beta 230; bispo/dama/rei na fatia 2, Beta 231; xeque e
@@ -475,7 +478,7 @@
 
   // --- Guia: Camargo de boina (Beta 290; antes era a capivara) ---
   function guideSvg() {
-    return '<img class="kids-guide-svg" src="/static/camargo-guide.svg?v=beta353" alt="" draggable="false">';
+    return '<img class="kids-guide-svg" src="/static/camargo-guide.svg?v=beta355" alt="" draggable="false">';
   }
   function candySvg() {
     return '<svg class="kids-candy" viewBox="0 0 48 48" aria-hidden="true">' +

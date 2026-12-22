@@ -38,10 +38,10 @@ I18N_SECTIONS = {
     "ru": (22, 534, 1165), "hi": (22, 534, 1165),
     "zh": (23, 1649, 37), "uk": (23, 1649, 37),
     "tr": (23, 1649, 37), "ar": (23, 1649, 37)}  # ciclo 9: +3 Sakura
-AVATARES_REFEITOS = ["guilhermao", "julia_alvoredo", "fier",
-                     "dama_safira", "rainha_brasil", "kri_kri", "dill",
-                     "supi", "molina", "lucas_mito", "mendes", "leitao",
-                     "alien_gotham", "fish", "anonimus"]
+AVATARES_REFEITOS = ["capivara_do_grau", "dama_da_lagoa", "relampago_do_tabuleiro",
+                     "dama_de_cristal", "rainha_da_lagoa", "grilo_do_tabuleiro", "dill",
+                     "capivara_alegre", "capivara_veloz", "mito_da_lagoa", "rei_da_lagoa", "javali_de_ataque",
+                     "alienigena_do_tabuleiro", "fish", "anonimus"]
 # as 13 capas fora do precache (decisao pendente, ciclo 7 final)
 FORA_PRECACHE = {"banner_knight", "banner_bishop",
                  "banner_queen", "banner_check", "banner_knights",
@@ -126,7 +126,7 @@ class Ciclo8ArteTest(unittest.TestCase):
         self.assertIn("frames/frame_junina.svg?v=beta351", CSS)
         self.assertIn("'/static/frames/frame_junina.svg?v=beta351'", SW)
         self.assertIn("${BONUS_BOT_AVATARS[num]}.svg?v=beta351", HTML)
-        for name in ("dill", "anonimus", "fish", "mendes"):
+        for name in ("dill", "anonimus", "fish", "rei_da_lagoa"):
             self.assertIn(f"/static/avatars/{name}.svg?v=beta351", HTML)
         # precache: conjunto novo entra (capa+moldura+par da skin),
         # as 13 capas antigas fora NAO entram por conta propria e o

@@ -26,6 +26,10 @@ from core.constants import BOT_SEALS, CLASSIC_MODES, CLAN_BADGES, NAME_EFFECT_IT
 from core.security import PASSWORD_HASH_METHOD, verify_password, club_join_failures, confusable_skeleton, username_fold, name_has_unsafe_chars, is_reserved_name, message_has_unsafe_chars as _message_has_unsafe_chars, rate_limit, parse_bounded_integer, google_account_is_linked, google_sub_sane  # Beta 99: hash pinado; Beta 120: esqueleto confusável; Beta 134: lockout de entrada em clube
 from core.sanitize import safe_int as _safe_int, as_text as _as_text, text_field as _text_field, json_dict as _json_dict, gift_refund_amount as _gift_refund_amount, gift_paid_with_pentacoins as _gift_paid_penta  # Beta 95: helpers únicos (antes copiados em 6 módulos)
 from core.identity import player_identities, display_name_of, banner_of, frame_of  # Beta 294: nome/capa/moldura atuais
+from core.age_gate import is_child_username as _is_child_username, public_visible_sql as _public_visible_sql  # Rodada 354/355: menor invisivel
+from core.moderation import new_protocol as _mod_protocol, priority_for as _mod_priority, restriction_for as _mod_restriction, restriction_error as _mod_restriction_error  # (C) moderacao
+from core.wallet import claim_quote as _claim_quote, create_quote as _create_quote, record_ledger as _record_ledger  # (C) carteira
+_PUBLIC_VISIBLE_U = _public_visible_sql('u')
 from core.pentacoin import DUAL_PRICE_ITEM_NAMES, PENTACOIN_ITEMS, is_reserved_sticker_text, parse_sticker_token, resolve_sticker  # Beta 294; Ciclo 2 adesivos; Ciclo 5 nome dual
 from core.utilities import (  # Rodada 350 frente extra
     NON_INVENTORY_ITEMS, PROFILE_BG_CHOICES, UTILITY_NAMES,
@@ -33,6 +37,23 @@ from core.utilities import (  # Rodada 350 frente extra
     restore_charge, utility_active)
 
 social_bp = Blueprint('social', __name__)
+
+
+def _child_recipient_response(conn, recipient):
+    """Juiz 2 (2): adulto -> crianca nao alcanca (404, igual a
+    conta inexistente, sem revelar que e crianca)."""
+    if recipient and _is_child_username(conn, recipient):
+        return jsonify({"error": "Usuário não encontrado."}), 404
+    return None
+
+
+def _social_restricted(conn, username):
+    return bool(_mod_restriction(conn, username, ('social',)))
+
+
+def _social_restricted_response():
+    return jsonify({"error": _mod_restriction_error(None),
+                    "error_code": "moderation_restricted"}), 403
 
 # Beta 134 (500#223/#224): lockout de falhas de entrada em clube.
 # Teto folgado: 10 falhas em 15 min por IP+alvo travam novas
@@ -1071,6 +1092,18 @@ def _refund_gift_to_sender(conn, gift, sender=None) -> int:
     if (not _penta and _safe_int(gift['fee'], -1) == 0
             and _as_text(gift['item_id']) != 'util_gift_fee_voucher'):
         restore_charge(conn, sender_name, 'util_gift_fee_voucher')
+    if refunded:
+        _bal = conn.execute(
+            f"SELECT {_column} AS balance FROM users WHERE "
+            "CAST(username AS TEXT) = CAST(? AS TEXT)",
+            (sender_name,)).fetchone()
+        _record_ledger(conn, sender_name,
+                       'pentacoins' if _penta else 'camarcoins',
+                       refunded,
+                       _safe_int(_bal['balance']) if _bal else 0,
+                       'gift_refund', 'gift_request',
+                       gift['id'] if 'id' in gift.keys() else '',
+                       detail=_as_text(gift['item_id']))
     return refunded
 
 
@@ -1126,6 +1159,7 @@ def ranking_search():
                 "FROM users u LEFT JOIN classic_profiles cp "
                 "ON CAST(cp.username AS TEXT) = CAST(u.username AS TEXT) "
                 "AND CAST(cp.mode AS TEXT) = ? "
+                f"WHERE {_PUBLIC_VISIBLE_U} "
                 "GROUP BY CAST(u.username AS TEXT)")
             # Ciclo 6: o rank reagrupava TODOS os usuarios por linha
             # que casava (a 2a passada casa a letra inicial inteira:
@@ -1178,7 +1212,7 @@ def ranking_search():
             "SELECT u.id, "
             f"{_eff.format(a='u')} AS eff_raw, "
             f"CASE WHEN ({where}) THEN 1 ELSE 0 END AS is_match "
-            "FROM users u) AS _raw "
+            f"FROM users u WHERE {_PUBLIC_VISIBLE_U}) AS _raw "
             "WHERE eff_raw IS NOT NULL), "
             "m AS (SELECT id, rating FROM eff "
             "WHERE is_match = 1 "
@@ -1279,7 +1313,7 @@ def ranking_online():
                                 u.rating) AS rating,
                        CASE WHEN CAST(u.username AS TEXT) = CAST(? AS TEXT)
                             THEN 1 ELSE 0 END AS is_me
-                FROM users u),
+                FROM users u WHERE {_PUBLIC_VISIBLE_U}),
             top100 AS (SELECT id, rating, COUNT(*) OVER () AS total_players
                     FROM eff WHERE rating IS NOT NULL
                     ORDER BY CAST(rating AS INTEGER) DESC, id ASC
@@ -1440,6 +1474,7 @@ def search_users():
                   AND NOT EXISTS (SELECT 1 FROM user_blocks ub
                                   WHERE CAST(ub.blocker AS TEXT) = CAST(u.username AS TEXT)
                                     AND CAST(ub.blocked AS TEXT) = CAST(? AS TEXT))
+                  AND ({_PUBLIC_VISIBLE_U})
                 ORDER BY u.id ASC LIMIT 10
             """, (int(id_match.group(1)), username)).fetchall()
         elif id_match:
@@ -1451,6 +1486,7 @@ def search_users():
                   AND NOT EXISTS (SELECT 1 FROM user_blocks ub
                                   WHERE CAST(ub.blocker AS TEXT) = CAST(u.username AS TEXT)
                                     AND CAST(ub.blocked AS TEXT) = CAST(? AS TEXT))
+                  AND ({_PUBLIC_VISIBLE_U})
                 -- Beta 132 (500#241): id exato primeiro, username exato depois.
                 -- Ciclo 8: busca #id/numerica respeita o mesmo bloqueio
                 -- da busca por texto (quem bloqueou quem busca some).
@@ -1478,6 +1514,7 @@ def search_users():
                   AND NOT EXISTS (SELECT 1 FROM user_blocks ub
                                   WHERE CAST(ub.blocker AS TEXT) = CAST(u.username AS TEXT)
                                     AND CAST(ub.blocked AS TEXT) = CAST(? AS TEXT))
+                  AND ({_PUBLIC_VISIBLE_U})
                 ORDER BY CASE WHEN LOWER(TRIM(CAST(u.username AS TEXT))) = LOWER(TRIM(CAST(? AS TEXT)))
                                OR LOWER(TRIM(CAST(u.display_name AS TEXT))) = LOWER(TRIM(CAST(? AS TEXT)))
                               THEN 0 ELSE 1 END,
@@ -1503,6 +1540,7 @@ def search_users():
                           AND NOT EXISTS (SELECT 1 FROM user_blocks ub
                                           WHERE CAST(ub.blocker AS TEXT) = CAST(u.username AS TEXT)
                                             AND CAST(ub.blocked AS TEXT) = CAST(? AS TEXT))
+                  AND ({_PUBLIC_VISIBLE_U})
                         ORDER BY (CAST(u.rating AS INTEGER) IS NULL) ASC, CAST(u.rating AS INTEGER) DESC LIMIT 300
                     """, (*first_variants, *first_variants, username)).fetchall()
                     seen = {row['id'] for row in rows}
@@ -1707,12 +1745,15 @@ def player_profile(username):
             f"julianday('now', "
             f"'+{PRESENCE_FUTURE_TOLERANCE_SECONDS} seconds')) "
             "AS INTEGER) AS _online_present")
-        _player_cols = ('id, username, display_name' if _light else
+        _player_cols = ('id, username, display_name, age_band, '
+                        'account_kind, profile_visibility'
+                        if _light else
                         f"id, username, display_name, bio, rating, "
                         f"{_avatar_col}, country_code, active_banner, "
                         f"active_frame, active_name_effect, inventory, "
                         f"util_status_text, util_title_text, "
-                        f"util_profile_bg{_online_col}")
+                        f"util_profile_bg, age_band, account_kind, "
+                        f"profile_visibility{_online_col}")
         player = conn.execute(
             # Beta 116 (S12): CAST casa username gravado em BLOB (era 404).
             f"SELECT {_player_cols} FROM users WHERE CAST(username AS TEXT) = ?",
@@ -1720,6 +1761,35 @@ def player_profile(username):
         ).fetchone()
         if not player:
             return jsonify({"error": "Jogador não encontrado."}), 404
+        # Rodada 354/355: crianca nao tem perfil publico (404 p/
+        # terceiro, sem confirmar existencia); adolescente com
+        # perfil privado (padrao) so mostra o minimo p/ quem nao
+        # e amigo aceito.
+        _target_band = _as_text(player['age_band']) or 'unknown'
+        _target_kind = _as_text(player['account_kind']) or 'standard'
+        if viewer != username and (_target_kind == 'child'
+                                   or _target_band == 'under_13'):
+            return jsonify({"error": "Jogador não encontrado."}), 404
+        if viewer != username and _target_band == '13_17' \
+                and _as_text(player['profile_visibility']) != 'public':
+            _is_friend = bool(viewer) and bool(conn.execute(
+                "SELECT 1 FROM friend_requests WHERE "
+                "CAST(status AS TEXT) = 'accepted' AND "
+                "((CAST(sender AS TEXT) = ? AND "
+                "CAST(recipient AS TEXT) = ?) OR "
+                "(CAST(sender AS TEXT) = ? AND "
+                "CAST(recipient AS TEXT) = ?)) LIMIT 1",
+                (viewer, username, username, viewer)).fetchone())
+            if not _is_friend:
+                return jsonify({
+                    "success": True,
+                    "username": _as_text(player['username']),
+                    "display_name": (
+                        _as_text(player['display_name'])
+                        or _as_text(player['username'])),
+                    "private": True,
+                    "history": [],
+                })
         if _name_only:
             return jsonify({
                 "success": True,
@@ -1955,9 +2025,14 @@ def send_direct_challenge():
         return jsonify({"error": "Controle de tempo inválido."}), 400
 
     with get_db() as conn:
+        if _social_restricted(conn, sender):
+            return _social_restricted_response()
         recipient = _canonical_username(conn, recipient)  # Beta 128 (500#259)
         if recipient == sender:
             return jsonify({"error": "Desafio inválido."}), 400
+        _child_block = _child_recipient_response(conn, recipient)
+        if _child_block:
+            return _child_block
         # Beta 298: travas de escopo (remetente=teto de pendentes,
         # destinatario=opt-out/invisivel, par=bloqueio/amizade).
         begin_scoped_transaction(conn, f"direct-challenge-sender:{sender}")
@@ -2393,7 +2468,7 @@ def notifications():
                            CAST(NULL AS TEXT) AS creator_display, CAST(NULL AS TEXT) AS creator_banner,
                            CAST(NULL AS TEXT) AS time_control, CAST(NULL AS TEXT) AS mode,
                            CAST(NULL AS TEXT) AS active_banner, CAST(gr.item_id AS TEXT) AS item_id,
-                           CAST(gr.message AS TEXT) AS message, CAST(gr.item_price AS INTEGER) AS item_price,
+                           CASE WHEN COALESCE(CAST(gr.moderation_state AS TEXT), '') = '' THEN CAST(gr.message AS TEXT) ELSE '' END AS message, CAST(gr.item_price AS INTEGER) AS item_price,
                            CAST(gr.fee AS INTEGER) AS fee
                     FROM gift_requests gr
                     JOIN users u ON CAST(u.username AS TEXT) = CAST(gr.sender AS TEXT)  -- Beta 121: remetente em BLOB sumia da caixa
@@ -2512,6 +2587,53 @@ def notifications():
         ]
     })
 
+@social_bp.route('/gifts/quote', methods=['POST'])
+@rate_limit(max_requests=60, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
+def gift_quote():
+    """Confirmacao do presente: item + taxa + total e saldo
+    antes/depois, do servidor, valida por 2 minutos."""
+    sender = session.get('username')
+    if not sender:
+        return jsonify({"error": "Entre na sua conta para enviar presentes."}), 401
+    data = _json_dict(request.get_json(silent=True))
+    recipient = _text_field(data.get('recipient', '')).strip()
+    item_id = _text_field(data.get('item_id', '')).strip()
+    if 'currency' in data and not isinstance(data.get('currency'), str):
+        return jsonify({"error": "Destinatário ou item inválido."}), 400
+    _currency = _text_field(data.get('currency', '')).strip()
+    if _currency not in ('', 'camarcoins', 'pentacoins'):
+        return jsonify({"error": "Destinatário ou item inválido."}), 400
+    if _currency == 'pentacoins' and item_id not in PENTACOIN_ITEMS:
+        return jsonify({"error": "Destinatário ou item inválido."}), 400
+    if _currency == 'camarcoins' and item_id not in SHOP_ITEMS:
+        return jsonify({"error": "Destinatário ou item inválido."}), 400
+    _penta = (_currency == 'pentacoins'
+              or (not _currency and item_id in PENTACOIN_ITEMS))
+    item_price = PENTACOIN_ITEMS.get(item_id) if _penta else SHOP_ITEMS.get(item_id)
+    if not recipient or recipient == sender or item_price is None:
+        return jsonify({"error": "Destinatário ou item inválido."}), 400
+    with get_db() as conn:
+        recipient = _canonical_username(conn, recipient)
+        _child_block = _child_recipient_response(conn, recipient)
+        if _child_block:
+            return _child_block
+        if recipient == sender or not are_friends(conn, sender, recipient):
+            return jsonify({"error": "Só é possível enviar presentes a amigos."}), 403
+        fee = 1 if _penta else GIFT_FEE_COINS
+        if (not _penta and item_id != 'util_gift_fee_voucher'
+                and charges_of(conn, sender, 'util_gift_fee_voucher') > 0):
+            fee = 0
+        quote = _create_quote(
+            conn, sender, 'gift', item_id,
+            'pentacoins' if _penta else 'camarcoins', item_price,
+            fee=fee, recipient=recipient)
+    if quote is None:
+        return jsonify({"error": "Conta não encontrada."}), 404
+    quote['item_name'] = (DUAL_PRICE_ITEM_NAMES.get(item_id)
+                          or UTILITY_NAMES.get(item_id))
+    return jsonify({"success": True, "quote": quote})
+
+
 @social_bp.route('/gifts', methods=['POST'])
 @rate_limit(max_requests=GIFT_SEND_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
 def send_gift():
@@ -2562,8 +2684,13 @@ def send_gift():
         recipient = _canonical_username(conn, recipient)  # Beta 128 (500#259)
         if recipient == sender:
             return jsonify({"error": "Destinatário ou item inválido."}), 400
+        _child_block = _child_recipient_response(conn, recipient)
+        if _child_block:
+            return _child_block
         begin_scoped_transaction(conn, f"user:{sender}")  # Beta 298: mesma trava da loja
         _lock_social_pair(conn, sender, recipient)
+        if _social_restricted(conn, sender):
+            return _social_restricted_response()
         recipient_row = conn.execute(
             "SELECT inventory FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
             (recipient,)
@@ -2634,6 +2761,34 @@ def send_gift():
         if _balance < total + locked:
             return jsonify({"error": "Saldo insuficiente para o item e a taxa de emissão."}), 400
 
+        # (C) confirmacao obrigatoria: quote amarra item/moeda/
+        # destinatario/total (item+taxa); idempotencia pelo extrato.
+        _idem_key = data.get('idempotency_key')
+        if _idem_key is not None and (not isinstance(_idem_key, str)
+                                      or len(_idem_key) > 80):
+            return jsonify({"error": "Destinatário ou item inválido."}), 400
+        _idem_key = (_idem_key or '').strip() or None
+        if _idem_key and conn.execute(
+                "SELECT 1 FROM wallet_ledger WHERE "
+                "CAST(username AS TEXT) = ? AND idempotency_key = ?",
+                (sender, _idem_key)).fetchone():
+            _fresh0 = conn.execute(
+                "SELECT coins, pentacoins FROM users WHERE "
+                "CAST(username AS TEXT) = CAST(? AS TEXT)",
+                (sender,)).fetchone()
+            return jsonify({"success": True, "already_processed": True,
+                            "coins": _safe_int(_fresh0['coins']),
+                            "pentacoins": _safe_int(_fresh0['pentacoins'])})
+        _quote = _claim_quote(
+            conn, sender, data.get('quote_token'), 'gift', item_id,
+            'pentacoins' if _penta else 'camarcoins', recipient)
+        if (_quote is None or _safe_int(_quote['total']) != total
+                or _safe_int(_quote['price']) != item_price
+                or _safe_int(_quote['fee']) != fee):
+            conn.rollback()
+            return jsonify({
+                "error": "Confirme o presente de novo para continuar.",
+                "code": "confirmation_required"}), 409
         # Beta 64 (bug profundo): o débito ia sem conferir o rowcount. No
         # PostgreSQL, um gasto concorrente com trava por escopo (a compra
         # usa user:{username}) podia drenar o saldo entre a leitura acima e
@@ -2669,6 +2824,12 @@ def send_gift():
         _fresh = conn.execute("SELECT coins, pentacoins FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)", (sender,)).fetchone()
         remaining = _safe_int(_fresh['coins'], 0) if _fresh else _safe_int(sender_row['coins'], 0)
         remaining_penta = _safe_int(_fresh['pentacoins'], 0) if _fresh else _safe_int(sender_row['pentacoins'], 0)
+        _record_ledger(conn, sender,
+                       'pentacoins' if _penta else 'camarcoins',
+                       -total,
+                       remaining_penta if _penta else remaining,
+                       'gift', 'gift_request', gift_id,
+                       idempotency_key=_idem_key, detail=item_id)
 
     return jsonify({"success": True, "gift_id": gift_id, "coins": remaining,
                     "pentacoins": remaining_penta, "total_charged": total,
@@ -2981,9 +3142,14 @@ def send_friend_request():
         return jsonify({"error": "Pedido de amizade inválido."}), 400
 
     with get_db() as conn:
+        if _social_restricted(conn, sender):
+            return _social_restricted_response()
         recipient = _canonical_username(conn, recipient)  # Beta 128 (500#259)
         if recipient == sender:
             return jsonify({"error": "Pedido de amizade inválido."}), 400
+        _child_block = _child_recipient_response(conn, recipient)
+        if _child_block:
+            return _child_block
         _lock_social_pair(conn, sender, recipient)  # Beta 298
         # Beta 299 (latencia): existencia dos dois, bloqueio nos dois
         # sentidos, amizade e os dois tetos de pendentes numa consulta
@@ -3387,7 +3553,13 @@ def messages():
             # inserir em transacoes separadas deixava a DM furar um
             # bloqueio gravado entre a conferencia e o INSERT.
             recipient = _canonical_username(conn, recipient)  # Beta 128 (500#259)
+            _child_block = _child_recipient_response(conn, recipient)
+            if _child_block:
+                return _child_block
             _lock_social_pair(conn, sender, recipient)  # Beta 298: mesma trava do bloqueio
+            if _mod_restriction(conn, sender, ('dm',)):
+                return jsonify({"error": _mod_restriction_error(None),
+                                "error_code": "moderation_restricted"}), 403
             # Beta 133 (500#247): amizade legada com conta apagada nao
             # recebe mensagem nova (linha orfa sem dono). Beta 147
             # (500#265): bloqueio barra a DM mesmo se uma amizade
@@ -3492,14 +3664,14 @@ def messages():
         if after_id:
             rows = conn.execute(f"""
                 SELECT id, sender, content, sent_at, edited_at FROM messages
-                WHERE ((CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)) OR (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT))) AND CAST(id AS INTEGER) > ?
+                WHERE ((CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)) OR (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT))) AND COALESCE(CAST(moderation_state AS TEXT), '') = '' AND CAST(id AS INTEGER) > ?
                 ORDER BY CAST(id AS INTEGER) ASC LIMIT {DIRECT_MESSAGE_PAGE_LIMIT}
             """, (user, friend, friend, user, after_id)).fetchall()
         else:
             rows = conn.execute(f"""
                 SELECT id, sender, content, sent_at, edited_at FROM (
                     SELECT id, sender, content, sent_at, edited_at FROM messages
-                    WHERE ((CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)) OR (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)))
+                    WHERE ((CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT)) OR (CAST(sender AS TEXT) = CAST(? AS TEXT) AND CAST(recipient AS TEXT) = CAST(? AS TEXT))) AND COALESCE(CAST(moderation_state AS TEXT), '') = ''
                     ORDER BY CAST(id AS INTEGER) DESC LIMIT {DIRECT_MESSAGE_PAGE_LIMIT}
                 ) ORDER BY CAST(id AS INTEGER) ASC
             """, (user, friend, friend, user)).fetchall()
@@ -3656,8 +3828,37 @@ def report_direct_message(message_id):
             (message_id, username, _as_text(row['sender']),
              _as_text(row['content'])[:DIRECT_MESSAGE_MAX_CHARS], reason,
              message_id, username))
+        # (C) alias: a fila nova e a oficial; categoria opcional.
+        _category = _text_field(data.get('category')).strip() or 'other'
+        if _category not in ('child_safety', 'sexual', 'harassment',
+                             'hate', 'threat', 'doxxing', 'spam',
+                             'cheating', 'account_sale',
+                             'impersonation', 'other'):
+            _category = 'other'
+        _existing = conn.execute(
+            "SELECT protocol FROM moderation_reports WHERE "
+            "CAST(reporter AS TEXT) = ? AND CAST(target_type AS TEXT) = 'dm' "
+            "AND CAST(target_id AS TEXT) = ? AND CAST(status AS TEXT) "
+            "IN ('pending', 'triaged') ORDER BY id DESC LIMIT 1",
+            (username, str(message_id))).fetchone()
+        if _existing:
+            _protocol = _as_text(_existing['protocol'])
+        else:
+            _protocol = _mod_protocol()
+            _priority, _sla = _mod_priority(_category)
+            _now = int(time.time())
+            conn.execute(
+                "INSERT INTO moderation_reports (protocol, reporter, "
+                "reported_user, target_type, target_id, category, "
+                "detail, snapshot, priority, status, due_at, created_at) "
+                "VALUES (?, ?, ?, 'dm', ?, ?, ?, ?, ?, 'pending', ?, ?)",
+                (_protocol, username, _as_text(row['sender']),
+                 str(message_id), _category, reason,
+                 _as_text(row['content'])[:1000], _priority,
+                 _now + _sla, _now))
     return jsonify({"success": True,
-                    "already_reported": inserted.rowcount != 1})
+                    "already_reported": inserted.rowcount != 1,
+                    "protocol": _protocol})
 
 @social_bp.route('/admin/message-reports', methods=['GET'])
 @rate_limit(max_requests=MESSAGE_REPORTS_QUEUE_RATE_LIMIT, window_seconds=SOCIAL_RATE_WINDOW_SECONDS)
@@ -3918,6 +4119,11 @@ def clubs_create():
             _club_event(conn, club_id, username, 'founded', name)
             _fresh = conn.execute("SELECT coins FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)", (username,)).fetchone()
             coins = _safe_int(_fresh['coins'], 0) + CLUB_CREATE_COST_COINS if _fresh else coins  # Beta 129 (500#252)
+            _record_ledger(conn, username, 'camarcoins',
+                           -CLUB_CREATE_COST_COINS,
+                           coins - CLUB_CREATE_COST_COINS,
+                           'club_create', 'club', club_id,
+                           detail='Fundação de clube')
         except IntegrityError:
             # Beta 116 (#78/S3): só violação de integridade (nome único)
             # é 409; erro de banco (disco, trava, conexão) sobe como 500
@@ -4061,6 +4267,9 @@ def _club_members_window(conn, club_id, members_limit,
         FROM club_members cm
         JOIN users u ON CAST(cm.username AS TEXT) = CAST(u.username AS TEXT)
         WHERE cm.club_id = ?
+          AND NOT (COALESCE(CAST(u.age_band AS TEXT),'') = 'under_13'
+                   OR COALESCE(CAST(u.account_kind AS TEXT),'')
+                      = 'child')
         ORDER BY CASE cm.role WHEN 'leader' THEN 0 WHEN 'vice' THEN 1
                  WHEN 'coleader' THEN 2 ELSE 3 END,
                  COALESCE(CAST(u.rating AS INTEGER),
@@ -4132,6 +4341,7 @@ def _club_messages_page(conn, club_id, is_member, messages_limit,
                 WHERE r.message_id = m.id) AS likes
         FROM club_messages m
         WHERE m.club_id = ?
+          AND COALESCE(CAST(m.moderation_state AS TEXT), '') = ''
           AND (CAST(? AS INTEGER) IS NULL OR m.id < ?)
           AND NOT EXISTS (SELECT 1 FROM user_blocks ub
                           WHERE CAST(ub.blocker AS TEXT)
@@ -4658,6 +4868,9 @@ def clubs_message(club_id):
         member = conn.execute("SELECT muted_until FROM club_members WHERE club_id = ? AND CAST(username AS TEXT) = CAST(? AS TEXT)", (club_id, username)).fetchone()
         if not member:
             return jsonify({"error": "Você precisa ser membro do clube para enviar mensagens."}), 403
+        if _mod_restriction(conn, username, ('chat',)):
+            return jsonify({"error": _mod_restriction_error(None),
+                            "error_code": "moderation_restricted"}), 403
         # Beta 71: membro silenciado pela liderança não posta até vencer o prazo.
         if _club_is_muted(member):  # Beta 92
             return jsonify({"error": "Você está silenciado neste clube por enquanto."}), 403
@@ -6263,8 +6476,8 @@ def _club_war_payload(conn, war, club_id, include_messages=True, id_cache=None,
     # Beta 294: consulta segue so para membro (como antes); o nome
     # atual entra na montagem abaixo.
     _war_msg_rows = conn.execute(
-        "SELECT sender, club_id, content, created_at FROM club_war_messages "
-        "WHERE war_id = ? "
+        "SELECT id, sender, club_id, content, created_at FROM club_war_messages "
+        "WHERE war_id = ? AND COALESCE(CAST(moderation_state AS TEXT), '') = '' "
         # Ciclo 16: mesmo NOT EXISTS do chat do clube (ciclo 13).
         "AND NOT EXISTS (SELECT 1 FROM user_blocks ub "
         "WHERE CAST(ub.blocker AS TEXT) = CAST(? AS TEXT) "
@@ -6274,6 +6487,7 @@ def _club_war_payload(conn, war, club_id, include_messages=True, id_cache=None,
         (war['id'], viewer)).fetchall() if include_messages else []
     _war_msg_ids = player_identities(conn, [r['sender'] for r in _war_msg_rows], cache=id_cache) if include_messages else {}
     messages = ([{
+        'id': r['id'],
         'sender': _as_text(r['sender']),
         'sender_display_name': display_name_of(_war_msg_ids, r['sender']),  # Beta 294
         'club_id': r['club_id'], 'content': _as_text(r['content']),  # Beta 94
@@ -6947,6 +7161,9 @@ def _club_extra_payload(conn, club, username, role,
                 ORDER BY (CAST(p.last_seen_at AS TEXT) IS NULL) ASC, CAST(p.last_seen_at AS TEXT) DESC LIMIT 1) AS last_seen_at  -- Beta 124: gemea nao duplica; tipo original (BLOB segue offline)
         FROM club_members cm JOIN users u ON CAST(u.username AS TEXT) = CAST(cm.username AS TEXT)
         WHERE cm.club_id = ?
+          AND NOT (COALESCE(CAST(u.age_band AS TEXT),'') = 'under_13'
+                   OR COALESCE(CAST(u.account_kind AS TEXT),'')
+                      = 'child')
     """, (club_id,)).fetchall() if _want_util else []
     # Beta 124: gemea TEXT+BLOB em club_members duplicava o membro e
     # dobrava checkins/doacoes; mescla por username decodificado
@@ -8841,6 +9058,9 @@ def clubs_invite_user(club_id):
         if error:
             return error
         invitee = _canonical_username(conn, invitee)  # Beta 129: caixa trocada resolve
+        _child_block = _child_recipient_response(conn, invitee)
+        if _child_block:
+            return _child_block
         # Ciclo 10 (adversarial P2): convite furava o bloqueio —
         # bloqueado convidava quem o bloqueou e aparecia na lista
         # da vitima (DM/amizade/presente/desafio ja barravam).
@@ -9068,6 +9288,9 @@ def clubs_donate(club_id):
             "SELECT COALESCE(CAST(coins AS INTEGER), 0) AS coins "
             "FROM users WHERE CAST(username AS TEXT) = CAST(? AS TEXT)",
             (username,)).fetchone()['coins']
+        _record_ledger(conn, username, 'camarcoins', -amount,
+                       _safe_int(_coins), 'club_donate', 'club',
+                       club_id, detail='Doação ao cofre do clube')
         # Ciclo 4: contribution aditivo (mesma consulta que lia o
         # donated; +0 SQL) p/ o patch do top contribuidores.
         _contribution, _checkins_now, _donated = \
@@ -9912,6 +10135,9 @@ def clubs_war_message(club_id, war_id):
             (club_id, username)).fetchone()
         if _club_is_muted(member):  # Beta 92
             return jsonify({"error": "Você está silenciado neste clube por enquanto."}), 403
+        if _mod_restriction(conn, username, ('chat',)):
+            return jsonify({"error": _mod_restriction_error(None),
+                            "error_code": "moderation_restricted"}), 403
         # Beta 133 (500#319): chat da guerra e dos elencos durante a
         # guerra ativa — membro fora do elenco e guerra ainda pendente
         # nao postam (antes qualquer membro postava ate no pending).

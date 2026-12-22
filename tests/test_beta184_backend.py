@@ -77,7 +77,7 @@ check('min(5.0, rescue' not in game_src,
 check('else GAME_BOT_RESCUE_IDLE_SECONDS)' in game_src,
       'espera normal pela constante')
 
-# --- AST normalizado re-travado na Beta 295 (relogio/Mendes/Stockfish) ---------------------------
+# --- AST normalizado re-travado na Beta 295 (relogio/Rei da Lagoa/Stockfish) ---------------------------
 VALS = {nome: valor for nome, (valor, _u) in ESPERADAS.items()}
 VALS.update({
     'GAME_BOT_PENDING_RETRY_AFTER_MS': 1000,  # Beta 205 (300#100)
@@ -96,7 +96,7 @@ VALS.update({
     'BOT_RATING_MIN': 200,
     'BOT_RATING_MAX': 3000,
     # Beta 190 (300#100): faixas do bot e limiares do ritmo longo
-    'GAME_BOT_OFFICIAL_MAX_NUMBER': 13,  # Beta 295: Mendes
+    'GAME_BOT_OFFICIAL_MAX_NUMBER': 13,  # Beta 295: Rei da Lagoa
     'GAME_BOT_BONUS_MIN_NUMBER': 701,
     'GAME_FIRST_MOVE_LONG_INITIAL_SECONDS': 900,
     'GAME_FIRST_MOVE_LONGER_INITIAL_SECONDS': 1800,

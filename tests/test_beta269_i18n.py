@@ -73,7 +73,7 @@ def main ():
     nomes_pt =['Capivarão','Pirata','Marinheiro','Governador',
     'Imperador','Mestre Nacional','Mestre FIDE',
     'Mestre Internacional','Grande Mestre',
-    'Super Grande Mestre','Stockfish','Rafachess']
+    'Super Grande Mestre','Stockfish','Capivara Carinhosa']
     for lang in ('zh','uk','tr','ar'):
         m =re .search (r"(?m)^\s*%s: \{ (.+?) \},?$"%lang ,bloco_selo )
         check (m is not None ,'selos %s presente'%lang )

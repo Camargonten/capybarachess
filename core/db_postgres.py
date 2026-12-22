@@ -64,6 +64,9 @@ SERIAL_TABLES = {
     'bug_reports', 'admin_audit_log', 'admin_users',
     'online_tournaments', 'online_tournament_fixtures',  # Beta 352
     'player_bans', 'player_gifts', 'security_events', 'message_reports',
+    'legal_acceptances', 'guardian_consents',  # rodada 354/355
+    'moderation_reports', 'moderation_sanctions', 'moderation_appeals',
+    'wallet_ledger', 'shop_purchases', 'payment_orders', 'payment_events',
 }
 
 # O SQLite grava True como 1; o PostgreSQL recusaria boolean em coluna INTEGER.

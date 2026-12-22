@@ -5,7 +5,7 @@ oficial liberam o titulo, mesmo no mesmo dia -- o teto de 2/dia da
 Beta 289 saiu. O que continua valendo, sem afrouxar nada:
 
 - partida contra bot oficial com selo (aba Bots ou catalogo Bermuda
-  classico 31-41, que e o mesmo bot oficial; Rafachess/Mendes, slider
+  classico 31-41, que e o mesmo bot oficial; Capivara Carinhosa/Rei da Lagoa, slider
   personalizado, Stockfish generico e bonus 701+ seguem sem selo);
 - vencedor gravado e o jogador, status encerrado conhecido sem
   'aborted' (empate nunca conta);

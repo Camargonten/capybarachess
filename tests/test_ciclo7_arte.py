@@ -93,10 +93,10 @@ TEXT_REMOVED = {"avatars/camargo.svg": "SUPER GM",
                 "avatars/anonimus.svg": ">GM<",
                 "avatars/dill.svg": ">FM<",
                 "avatars/fish.svg": "STOCKFISH",
-                "avatars/guilhermao.svg": ">1750<",
-                "avatars/kri_kri.svg": ">GM<",
-                "avatars/lucas_mito.svg": "MITO",
-                "avatars/mendes.svg": ">1967<"}
+                "avatars/capivara_do_grau.svg": ">1750<",
+                "avatars/grilo_do_tabuleiro.svg": ">GM<",
+                "avatars/mito_da_lagoa.svg": "MITO",
+                "avatars/rei_da_lagoa.svg": ">1967<"}
 FLAGS = {"ar", "br", "cn", "cu", "de", "eg", "es", "fr", "gb", "ge",
          "hu", "in", "it", "jp", "kr", "lv", "mx", "ng", "nl", "no",
          "pl", "pt", "ru", "se", "tr", "us", "uz"}
@@ -139,10 +139,10 @@ PRECACHE_BANNERS = {
     "banner_junina", "banner_sakura",
     "banner_jardim", "banner_biblioteca", "banner_farol", "banner_varzea", "banner_cerrado", "banner_serra", "banner_sertao", "banner_capoeira", "banner_maria_fumaca", "banner_lencois", "banner_frevo", "banner_boi_bumba", "banner_egito", "banner_estrelada", "banner_amazonia"}  # rodada 350: capas novas entram; 13 antigas nao
 PRECACHE_AVATARS_C7 = {"capivara_king", "emperor", "governor", "pirate",
-                       "sailor", "rafachess", "camargo", "bot_generic",
+                       "sailor", "capivara_carinhosa", "camargo", "bot_generic",
                        "gm_legend", "erick", "pedro",
                        # Beta 345: medalhas de titulo offline
-                       "dill", "anonimus", "fish", "mendes"}
+                       "dill", "anonimus", "fish", "rei_da_lagoa"}
 
 
 def segment(text, start_marker, end_marker):

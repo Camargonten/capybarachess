@@ -222,7 +222,7 @@
               img.alt = '';
               btn.appendChild(img);
             }
-            if (f === 0) {
+            if (f === 7) { /* Beta 355: numeros a direita */
               var rc = document.createElement('span');
               rc.className = 'imr-coord rank';
               rc.textContent = rank;

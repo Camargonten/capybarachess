@@ -2,8 +2,8 @@ CAPYBARA — ARQUITETURA (JOGO + PAINEL)
 ====================================
 
 Versões desta arquitetura:
-- Jogo:   Capybara Chess 0.9.0-beta.353
-- Painel: Capybara Admin Beta 354
+- Jogo:   Capybara Chess 0.9.0-beta.355
+- Painel: Capybara Admin Beta 356
 
 Este arquivo é igual nos dois projetos de propósito. Ele explica, em
 linguagem simples, como o jogo e o painel funcionam juntos.
@@ -11,27 +11,36 @@ linguagem simples, como o jogo e o painel funcionam juntos.
 REGRA MAIS IMPORTANTE DESTA VERSÃO
 ----------------------------------
 O jogo e o painel novos precisam subir JUNTOS, na mesma janela:
-Admin Beta 354 + Chess Beta 353 (deploy conjunto, seção 7).
+Admin Beta 356 + Chess Beta 355 (deploy conjunto, seção 7).
 
 Nesta versão, o painel assina cada chamada para o jogo. A versão antiga
 de um lado não conversa com a versão nova do outro. Se só um lado for
 atualizado, o painel para de funcionar até o outro lado também subir.
 Se algo der errado, volte os dois juntos (ver seção 7).
 
-Beta 353 (jogo) + Admin Beta 354 (painel): Reportar Bug
-corrigido. O envio lia uma variavel que nunca existiu e quebrava
-antes de chamar o servidor, mostrando o erro tecnico cru na tela
-(relato do Gabriel em 2026-12-22). Agora manda a tela atual de
-verdade (e avisa se ha partida aberta), funciona de qualquer
-tela, com ou sem partida/modo, celular e PC, logado como ja era
-a regra; falha de envio mostra frase simples nos 10 idiomas e
-nao apaga o texto digitado. Ponta a ponta conferido: grava no
-jogo, aparece na aba Bugs do painel (titulo/categoria/
-prioridade/descricao/jogador/data), busca/filtro acham e o
-status muda, com as permissoes iguais. Trocar senha sem conexao
-tambem passou a avisar e limpar os campos. Painel: so
-renumeracao, docs e teste da aba Bugs; catalogo 171 entradas/
-153 IDs identico ao jogo.
+Beta 354 (jogo) + Admin Beta 355 (painel): rodada de
+conformidade. Licencas/Play: LICENSE GPL-3 integral, NOTICE,
+licenses/ (GPL/CC0/BSD-3 cburnett + manifesto de terceiros),
+ASSETS e pagina /creditos; pecas/skins creditam Colin M.L.
+Burnett; bots classicos so com nomes de parodia (nomes reais
+fora do codigo, migracao por hash); Stockfish pinado; pasta
+playstore/ com TWA, formularios e listagem (sem app publicado
+ainda). Kids/LGPD: cadastro pede nascimento e aceites reais
+(termos/privacidade), conta de crianca com consentimento do
+responsavel + PIN, trava Kids, legado com carencia e modal de
+reaceite, direitos do titular (exportar, excluir, revogar,
+visibilidade, corrigir pais), retencao por inatividade.
+Moderacao/loja: denunciar em DM/chat/clube/perfil e pagina
+/denunciar, bloqueio, fila com prazo/recurso e aba Denuncias
+no painel; loja virtual com confirmacao e extrato, compra com
+dinheiro real SEGUE DESLIGADA e sem preco em R$ na tela nem
+no payload. Catalogo 171 entradas/153 IDs identico ao jogo.
+
+Beta 355 (jogo) + Admin Beta 356 (painel): fila do Gabriel —
+coordenadas com numeros a direita em Estudos/ABC, pos-partida
+no celular sem corte/sobreposicao e painel com contadores
+clicaveis/badge na aba Bugs. Catalogo identico; compra real
+segue desligada; painel segue so local.
 
 NUNCA escreva valores de segredo neste arquivo, no código, no GitHub,
 no chat ou em foto. Aqui só aparecem os NOMES das variáveis. Os valores
@@ -474,7 +483,7 @@ Resumo do que precisa bater nos dois lados:
 
 Como a chamada agora é assinada, jogo e painel novos só conversam
 entre si. Versão antiga de um lado não fala com a versão nova do outro.
-Então o deploy é conjunto — Admin Beta 354 + Chess Beta 353, na mesma
+Então o deploy é conjunto — Admin Beta 356 + Chess Beta 355, na mesma
 janela — nesta ordem:
 
   1. Configurar as variáveis de ambiente dos dois lados (seção 6),
@@ -490,7 +499,7 @@ janela — nesta ordem:
      Durante essa janela é esperado o painel falhar até os dois lados
      estarem na versão nova. Isso não é erro: é a troca acontecendo.
   3. Conferir o /health dos dois (jogo e painel) e confirmar a
-     versão nova nos dois: jogo 0.9.0-beta.353, painel Beta 354. Atenção ao que cada um prova:
+     versão nova nos dois: jogo 0.9.0-beta.355, painel Beta 356. Atenção ao que cada um prova:
      - /health do JOGO testa o banco: se o banco não responde, ele
        devolve erro (503). É vida + banco.
      - /health do PAINEL é só vida do processo + versão: ele
@@ -506,14 +515,14 @@ janela — nesta ordem:
 
 Renumeração e cache da tela do painel
   Os arquivos da tela do painel (portal.css e portal.js) são
-  chamados com um "?v=" no endereço (hoje ?v=354 no painel e
-  ?v=beta353 no jogo, com CACHE_NAME do service worker junto) e o navegador
+  chamados com um "?v=" no endereço (hoje ?v=356 no painel e
+  ?v=beta355 no jogo, com CACHE_NAME do service worker junto) e o navegador
   pode guardar esses arquivos por 1 hora. Sempre que a tela mudar
   — e sempre que a versão for renumerada — esse "?v=" precisa
   mudar junto, senão o navegador pode rodar a tela nova com o
   arquivo velho guardado. Conferir isso faz parte do deploy.
 
-  Checklist da próxima renumeração (painel 354 + jogo 353, quando
+  Checklist da próxima renumeração (painel 357 + jogo 356, quando
   o Gabriel mandar): trocar
   juntos, nos dois projetos, (1) a versão que o /health responde
   e as constantes de versão do código; (2) este arquivo
@@ -521,7 +530,7 @@ Renumeração e cache da tela do painel
   e seção 10); (3) README do painel (seção nova no topo, sem
   reescrever o histórico) e README do jogo; (4) o comentário de
   versão dos dois .env.example e do render.yaml do jogo; (5) o
-  "?v=" da tela (?v=354 no painel, ?v=beta353 no jogo) e o
+  "?v=" da tela (?v=356 no painel, ?v=beta355 no jogo) e o
   CACHE_NAME do service worker. Depois: empacotar pelos
   scripts/package_beta.py dos dois lados e deploy conjunto.
 
@@ -667,7 +676,7 @@ do painel (346) acompanha na cópia dele antes de qualquer
 deploy conjunto. Compra com dinheiro real segue desligada.
 
 Beta 346 (jogo) + Admin Beta 347 (painel): selos MD/RF removidos
-(Mendes/Rafachess seguem bots sem premiacao; quem tinha perde a
+(Rei da Lagoa/Capivara Carinhosa seguem bots sem premiacao; quem tinha perde a
 linha na subida, sem conversao), guia unificado no Camargo
 (bot 10/2850/selo SP; dica de treino e dele e contra ele nao ha
 dica), boneco do tutorial nunca some (antes opacity 0 em alvo
@@ -690,7 +699,7 @@ logo abaixo do tabuleiro (passar lances sem rolar), barra de
 acao grudada em Missoes/Conquistas, empate/voltar-lance fixos
 no celular, DM abre na conversa, analise mais rapida (teto
 30s, 0,70s/posicao, ETA no botao, sair do navegador nao
-cancela e o cache espera), Rafachess 2300 de verdade (sem
+cancela e o cache espera), Capivara Carinhosa 2300 de verdade (sem
 selo RF), desfazer amizade na tela e correcoes de bugs
 provados. Painel ganhou a aba Bugs: relatorios do Reportar
 Bug do jogo aparecem com jogador, texto, data e status
@@ -821,3 +830,36 @@ catalogo 171 entradas/153 IDs identico ao jogo. Numeracao e
 cache (?v=beta353 + CACHE_NAME v353 no jogo; ?v=354 no painel)
 subiram juntos. Compra com dinheiro real segue desligada;
 painel segue so local.
+
+Beta 354 (jogo) + Admin Beta 355 (painel): rodada de
+conformidade. Licencas/Play: LICENSE GPL-3 integral, NOTICE,
+licenses/ (GPL/CC0/BSD-3 cburnett + manifesto de terceiros),
+ASSETS e pagina /creditos; pecas/skins creditam Colin M.L.
+Burnett; bots classicos so com nomes de parodia (nomes reais
+fora do codigo, migracao por hash); Stockfish pinado; pasta
+playstore/ com TWA, formularios e listagem (sem app publicado
+ainda). Kids/LGPD: cadastro pede nascimento e aceites reais
+(termos/privacidade), conta de crianca com consentimento do
+responsavel + PIN, trava Kids, legado com carencia e modal de
+reaceite, direitos do titular (exportar, excluir, revogar,
+visibilidade, corrigir pais), retencao por inatividade.
+Moderacao/loja: denunciar em DM/chat/clube/perfil e pagina
+/denunciar, bloqueio, fila com prazo/recurso e aba Denuncias
+no painel; loja virtual com confirmacao e extrato, compra com
+dinheiro real SEGUE DESLIGADA e sem preco em R$ na tela nem
+no payload. Catalogo 171 entradas/153 IDs identico ao jogo.
+Volta 4 (juiz 1): tutorial e docs historicos sem traco/nome
+de pessoa real (Rei da Lagoa = Guardiao da lagoa); varredura
+sem nome real, case-insensitive, cobre raiz/docs/painel/ZIPs.
+Numeracao e cache (?v=beta354 + CACHE_NAME v354 no jogo;
+?v=355 no painel) subiram juntos. Compra com dinheiro real
+segue desligada; painel segue so local.
+
+Beta 355/356 (fila do Gabriel, nesta ordem): (1) numeros das
+fileiras do lado direito em Estudos/ABC inteiro; (2)
+pos-partida no celular sem corte/sobreposicao (resize do
+tabuleiro vale com a partida encerrada; folha com teto em px);
+(3) painel com contadores clicaveis, badge na aba Bugs e link
+direto por #bugs. Catalogo 171 entradas/153 IDs identico.
+Numeracao e cache (?v=beta355 + CACHE_NAME v355 no jogo;
+?v=356 no painel) subiram juntos.

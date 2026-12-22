@@ -144,7 +144,7 @@ const tick = () => new Promise(r => setImmediate(r));
   // da skin junina (wN/bQ) = 146; teto de runtime segue 220.
   // Ciclo 9 (arte): +capa sakura +moldura sakura +par de previa
   // da skin sakura (wN/bQ) = 150; Beta 345: +4 avatares de
-  // medalha (dill/anonimus/fish/mendes) = 154; rodada 350: +60
+  // medalha (dill/anonimus/fish/rei_da_lagoa) = 154; rodada 350: +60
   // (15 molduras + 15 capas + 15 pares wN/bQ dos conjuntos novos) = 214.
   // Beta 350 (integracao): +4 torneio/imersao (css+js) = 218
   // guardados (220 versionados no shell, par emerald falhando);
@@ -167,14 +167,14 @@ const tick = () => new Promise(r => setImmediate(r));
   // Beta 140: teto do cache de runtime poda antigos, preserva shell/raiz
   store.clear();
   store.set('/', new Response('shell'));
-  store.set('/static/capybara-beta.js?v=beta351', new Response('js'));  // Ciclo 7: shell atual
+  store.set(`/static/capybara-beta.js?v=beta${current.match(/v(\d+)$/)[1]}`, new Response('js'));  // shell da beta corrente
   for (let i = 0; i < 280; i++) store.set(`/static/skins/x/${i}.svg`, new Response('s'));
   fetchImpl = async () => new Response('novo', { status: 200 });
   ev = fetchEvent('https://capy.example/static/skins/x/novo.svg');
   await ev.responded;
   await tick(); await tick(); await tick();
   check(store.size <= 270, `cache de runtime podado p/ <=270 (ficou ${store.size})`);
-  check(store.has('/') && store.has('/static/capybara-beta.js?v=beta351'),
+  check(store.has('/') && store.has(`/static/capybara-beta.js?v=beta${current.match(/v(\d+)$/)[1]}`),
     'poda preserva raiz e shell versionado');
   check(!store.has('/static/skins/x/0.svg'), 'poda apaga os mais antigos');
 

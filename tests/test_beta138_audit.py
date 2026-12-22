@@ -29,7 +29,7 @@ check (f'capybara-beta-shell-{SW_V}'in sw and f'?v={ASSET_V}'in sw and f'?v={ASS
 check (read ('BETA_CHANGELOG.md').startswith (f'# Capybara Chess Beta {APP_VERSION}'),'changelog beta138')
 check ('body.beta-focus #connection-toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }'in tpl ,'regra CSS do Gabriel preservada')
 game =read ('blueprints','game.py');const =read ('core','constants.py')
-check ('OFFICIAL_BOTS'in const and 'Rafachess'not in game ,'bots fonte unica (500#216/217)')
+check ('OFFICIAL_BOTS'in const and 'Capivara Carinhosa'not in game ,'bots fonte unica (500#216/217)')
 check ('intended_move'in game and 'intended_move: pendingConfirmUci'in tpl ,'claim FIDE UI+servidor (500#115)')
 check ('opponent_avatar_hash'in game and 'avatar_hash='in tpl and 'opponentAvatarHash'in tpl ,'avatar por hash (500#191)')
 check ('A avaliação desta partida ainda não foi calculada'in game and 'loadI18nLanguage'in tpl ,'espectador cache + frase 7 idiomas (500#150)')

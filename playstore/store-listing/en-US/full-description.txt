@@ -1,0 +1,15 @@
+Play chess with the most strategic capybara in the world!
+
+Face bots from beginner to master level, challenge friends, climb the online ranking, complete missions and customize your profile with frames, banners and themed piece sets.
+
+• Bots for every level, with special challenges
+• Online games, rematches and Bermuda mode
+• Game analysis with a chess engine
+• Studies, openings and gambits to learn by playing
+• Clubs, friends, gifts and club rankings
+• Missions, diplomas and Camarcoins (in-game virtual currency)
+• Portuguese, English, Spanish, French, Russian, German, Hindi and more
+• Built for phones: light, fast and portrait-first
+
+No ads. No real-money purchases in this version.
+Free software (GPL-3.0-or-later): credits and source in the project repository.

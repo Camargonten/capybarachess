@@ -22,6 +22,7 @@ os.environ.setdefault('APP_ENV', 'test')
 os.environ.setdefault('SECRET_KEY', 'local-test-secret')
 
 import xadrez  # noqa: E402
+from core.config import PRIVACY_VERSION, TERMS_VERSION  # noqa: E402
 from _csrf_client import install as _install  # noqa: E402
 from core.constants import SHOP_ITEMS  # noqa: E402
 from core.db import get_db, init_db  # noqa: E402
@@ -69,18 +70,20 @@ for lang in ('en', 'es', 'fr', 'de', 'ru', 'hi', 'zh', 'uk', 'tr', 'ar'):
         r'=(\{.*\});?\s*$', read('static', 'i18n', f'{lang}.js'),
         re.S).group(1))
     uniao = set().union(*[set(s) for s in data.values()])
-    check(len(uniao) == 2065
+    check(len(uniao) == 2343
           and all(UTILITY_NAMES[i] in data['additional']
                   for i in UTILITY_DEFS)
           and 'Você já está em um clube. Saia do clube atual para '
               'entrar em outro.' in data['additional'],
-          f'i18n {lang}: uniao 2065, nomes e cla unico traduzidos')
+          f'i18n {lang}: uniao 2343, nomes e cla unico traduzidos')
 
 
 def make_user(nome, coins=100000, penta=100):
     limiter._requests.clear()
     c = app.test_client()
-    r = c.post('/register', json={'username': nome, 'password': PW})
+    r = c.post('/register', json={'username': nome, 'password': PW, 'birthdate': '1990-01-01', 'terms_accepted': True,
+        'terms_version': TERMS_VERSION, 'privacy_accepted': True,
+        'privacy_version': PRIVACY_VERSION})
     assert r.status_code == 200, (nome, r.get_json())
     with get_db() as conn:
         conn.execute(
@@ -95,8 +98,19 @@ def make_user(nome, coins=100000, penta=100):
 
 
 def post(c, path, body=None):
+    # Loja 355: compra/presente exigem quote do servidor antes
+    # (confirmacao); cota e injeta o token, resto igual.
+    body = dict(body or {})
+    if path in ('/purchase', '/gifts') and 'quote_token' not in body:
+        limiter._requests.clear()
+        qpath = '/shop/quote' if path == '/purchase' else '/gifts/quote'
+        qr = c.post(qpath, json=body)
+        token = ((qr.get_json() or {}).get('quote') or {}).get(
+            'quote_token')
+        if token:
+            body['quote_token'] = token
     limiter._requests.clear()
-    return c.post(path, json=body or {})
+    return c.post(path, json=body)
 
 
 def get(c, path):
@@ -174,9 +188,10 @@ post(ana, '/purchase', {'item': 'util_bio_long'})
 r = post(ana, '/profile/bio', {'bio': 'Capivara enxadrista. ' * 5})
 check(r.status_code == 200 and len(r.get_json()['bio']) > 30,
       'bio longa com utilidade salva')
+antes = coins_of('ana350')[0]
 r = post(ana, '/purchase', {'item': 'util_bio_long'})
-check(r.get_json().get('already_owned') is True,
-      'permanente ja possuida nao cobra de novo')
+check(r.status_code == 409 and coins_of('ana350')[0] == antes,
+      'permanente ja possuida: quote recusa, nao cobra de novo')
 
 # --- Status temporario: usar, expirar, renovar, teto ------------------
 r = post(bia, '/utilities/profile', {'status_text': 'oi'})

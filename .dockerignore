@@ -157,7 +157,6 @@ scripts/
 tests/
 tools/
 deployment/
-playstore/
 *.md
 **/*.md
 ARQUITETURA.txt
@@ -166,3 +165,14 @@ render.yaml
 pyproject.toml
 .python-version
 .gitleaks.toml
+# Excecoes de conformidade: licencas/creditos ENTRAM no contexto e
+# na imagem (a regra *.md acima barraria NOTICE.md/ASSETS.md).
+!LICENSE
+!NOTICE.md
+!ASSETS.md
+!licenses/
+!licenses/**
+!docs/
+!docs/**
+!playstore/
+!playstore/**

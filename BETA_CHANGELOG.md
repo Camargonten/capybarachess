@@ -1,3 +1,21 @@
+# Capybara Chess Beta 0.9.0-beta.355 — fila do Gabriel: coordenadas, pós-partida no celular e painel (par do painel Admin Beta 356)
+
+- **Coordenadas (item 1)**: números das fileiras do lado **direito** do tabuleiro em Estudos/ABC inteiro — treino Coordenadas (duas visões), ABC, tabuleiros de Estudos/gambitos e Meu xadrez. Letras seguem embaixo. Casa pedida continua sendo a casa aceita.
+- **Pós-partida no celular (item 2)**: causa do tabuleiro cortado era o encolhimento no CSS sem redesenhar o Chessboard.js (grade em px fixo). Resize agora vale também com a partida encerrada, folha com teto em px, orçamento fechado de altura, guia fora da frente no celular e paisagem baixa com folha lateral. Tabuleiro inteiro, barra do jogador sem sobreposição.
+- **Painel (item 3, por último)**: contadores clicáveis abrem a aba correspondente (Bugs Abertos abre os relatos), badge de contagem na aba Bugs e link direto por `#bugs`/`#denuncias`/`#torneios`. Catálogo **153 IDs / 171 entradas** idêntico ao jogo.
+- Cache `?v=beta355` e `CACHE_NAME` v355 juntos; painel `?v=356`. Compra com dinheiro real segue desligada; painel segue só local. Sem push nesta entrega.
+
+# Capybara Chess Beta 0.9.0-beta.354 — rodada de conformidade: licenças/Play, Kids/LGPD, moderação e loja virtual (par do painel Admin Beta 355)
+
+- **Licenças e créditos**: `LICENSE` GPL-3 integral, `NOTICE.md`, `licenses/` (GPL-3/CC0/BSD-3 do cburnett + manifesto de terceiros), `ASSETS.md` e página pública `/creditos`; peças e skins creditam Colin M.L. Burnett (BSD-3-Clause). Bots clássicos só com nomes de paródia — nomes reais fora do código, migração dos já gravados por hash. Stockfish pinado no Dockerfile. Tudo isso entra no ZIP e na imagem Docker.
+- **Play Store (preparo, sem publicar)**: pasta `playstore/` com manifesto TWA, formulários (acesso, teste fechado, classificação, segurança de dados, público-alvo) e listagem pt-BR/en-US. Nenhum app publicado ainda; teste fechado e decisões de publicação seguem pendentes do Gabriel.
+- **Kids protegido + LGPD**: cadastro novo pede data de nascimento e aceites reais de termos/privacidade; menor de 13 só em conta de criança criada pelo responsável, com consentimento e PIN, trava Kids e limites de social/loja; contas antigas ganham carência com modal de declaração/reaceite (social/loja fecham após a carência). Direitos do titular na tela: exportar dados, excluir conta, revogar consentimento, visibilidade do perfil, corrigir país e definir senha em conta Google. Retenção por inatividade com script próprio.
+- **Moderação**: denunciar em DM, chat, clube e perfil, página pública `/denunciar`, bloqueio, fila de análise com prazo e recurso/apelação; painel Admin Beta 355 ganha a aba **Denúncias**. Catálogo **153 IDs / 171 entradas** idêntico ao jogo.
+- **Loja virtual honesta**: confirmação antes de comprar com moedas do jogo e extrato das movimentações. **Compra com dinheiro real segue desligada** e nenhum preço em R$ aparece na tela nem no payload enquanto estiver desligada.
+- **Volta 3 dos juízes**: falas dos bots 12/13 em hi/ar/ru/uk só com nome fictício transliterado, traço e avatar do Rei da Lagoa sem referência a pessoa real; selos sempre internos (ranking, partida, configurações, fila) e rating chamado de Elo/rating Capybara Chess nos 11 idiomas; exportação de dados cobre todas as tabelas com dado pessoal (segredos redigidos, exclusões justificadas uma a uma); retenção sem cron pago sem ordem do Gabriel (decisão em `docs/RETENCAO_DECISAO.md`, política sem garantia de data); guarda Kids sem varredura de tabela e `/creditos`/`/denunciar`/`/auth/me` sem leitura extra.
+- **Volta 4 dos juízes (J1)**: tutorial apresenta o Rei da Lagoa como Guardião da lagoa (sem traço de pessoa real); docs históricos (`BETA_CHANGELOG.md` e `ARQUITETURA.txt`, idêntico no painel) limpos de nomes/traço de pessoa real mantendo o sentido; varredura do teste volta3 agora é case-insensitive e cobre raiz, `docs/`, painel e ZIPs (recém-empacotados e entregues).
+- Cache `?v=beta354` e `CACHE_NAME` v354 juntos; painel `?v=355`. Painel segue só local. Deploy conjunto com o Admin Beta 355 quando o Gabriel mandar; sem push nesta entrega.
+
 # Capybara Chess Beta 0.9.0-beta.353 — Reportar Bug corrigido (par do painel Admin Beta 354)
 
 - **Reportar Bug volta a enviar** (relato do Gabriel em 2026-12-22: título "teste de bug", Visual/Botões, Média, "os botoes sobreposto" mostrava em vermelho "currentMode is not defined" e não enviava): o envio lia uma variável que nunca existiu e quebrava antes de chamar o servidor. Agora o relato manda a tela atual de verdade (e avisa se há partida aberta), funciona de qualquer tela, com ou sem partida/modo ativo, no celular e no PC, logado como já era a regra.
@@ -64,18 +82,18 @@ Painel: aba Torneios online (listar/encerrar com permissao).
 - **Dívida conhecida (não entrou nesta rodada)**: latência — brotli, JS inline externo versionado, precache do SW enxuto/reuso entre betas, `/classic/ranking` enxuto no front atual, fundir SELECT de identidade nos polls quentes, reduzir SELECTs de `/missions` e `/clubs/<id>`, `capybara-learning.css` lazy; gambitos — notas autorais por lance das variantes (legenda automática por enquanto) e progresso de lição de variante só local (sem sync); material fora de partida/replay (Estudos/puzzles/Kids/ABC seguem sem faixa); pins não-só-versão dos ciclos front (contraste emerald/sky/orange no ciclo 3, contraste/`hover:bg-red-800` no ciclo 4, `bg-amber-400` no ciclo 5, harness do ciclo 7 sem `classList` no mock do botão Resgatar tudo) e dívida herdada da 345 em 164/165/168 (declarações anuladas pré-existentes); decisões do Gabriel pendentes — cancelar presente/desafio pela tela (rotas prontas sem botão), conta só-Google definir senha, revanche/dica no Bermuda.
 - **Descartados com motivo (QA)**: órfãos ao excluir clube (falso positivo de banco compartilhado), revanche contra bot via rota (front nem chama), análise 503 sem Stockfish local (erro tratado), botão de pacotes desabilitado (compra real desligada de propósito), `pluralCategoryIntl` morta mantida de propósito, clube com acento diferente coexistindo (desenho), doação/`bgm_choice` string numérica (parser limitado de propósito), DM sem `sender` 403 (guarda global), estrela Kids >3 só via localStorage adulterado (servidor filtra), status NULL em `bug_reports` (coluna NOT NULL).
 
-# Capybara Chess Beta 0.9.0-beta.347 — análise sem rolar, barra de ação grudada, análise mais rápida, Rafachess 2300 (par do painel Admin Beta 348)
+# Capybara Chess Beta 0.9.0-beta.347 — análise sem rolar, barra de ação grudada, análise mais rápida, Capivara Carinhosa 2300 (par do painel Admin Beta 348)
 
 - **Análise (relato do Hugo)**: controles de passar lances logo abaixo do tabuleiro, antes de precisão/minerais/PGN — passar lance sem rolar e sem perder o tabuleiro de vista.
 - **Método anti-rolagem**: barra de ação grudada no topo em Missões (Resgatar tudo + saltos Do dia/Missões/Concluídas) e nas abas de Conquistas; diárias prontas primeiro; diplomas resgatáveis primeiro; empate/voltar-lance fixos na base no celular; DM abre direto na conversa.
 - **Latência da análise**: orçamento 1,05s/posição teto 42s → 0,70s/posição teto 30s; ETA honesto com contagem no botão; sair do navegador não cancela (cache espera na volta); livro de aberturas aquecido no boot.
-- **Rafachess 2300** de verdade (força do motor e ordem na grade), continua sem selo RF.
+- **Capivara Carinhosa 2300** de verdade (força do motor e ordem na grade), continua sem selo RF.
 - **Reportar Bug chega no painel**: aba Bugs no Admin 348 lista jogador, texto, data e status (antes só existia contador).
 - **Bugs provados corrigidos**: link de desafio confirma antes de desistir da partida ativa; Voltar Lance some onde o servidor recusa; nick canônico no cadastro; copiar código de recuperação com aviso; playlist para no logout; nota de custo do nome; fundar clube mostra a moeda; promo vazio avisa; desfazer amizade na tela.
 
 # Capybara Chess Beta 0.9.0-beta.346 — selos MD/RF removidos, guia é o Camargo, boneco nunca some (par do painel Admin Beta 347)
 
-- **Selos MD/RF removidos de vez** (pedido do Gabriel): Mendes (13) e Rafachess (12) seguem bots jogáveis, sem selo/premiação — grade mostra traço de personalidade no lugar ("Cavanhaque e óculos" / "Carinho e força"). Quem já tinha MD/RF: linha apagada na subida (achievements + vitrine, sem converter em outra premiação) e filtrada em perfil/ranking/diplomas; diploma "Todos os selos" agora é 11.
+- **Selos MD/RF removidos de vez** (pedido do Gabriel): Rei da Lagoa (13) e Capivara Carinhosa (12) seguem bots jogáveis, sem selo/premiação — grade mostra traço de personalidade no lugar ("Guardião da lagoa" / "Carinho e força"). Quem já tinha MD/RF: linha apagada na subida (achievements + vitrine, sem converter em outra premiação) e filtrada em perfil/ranking/diplomas; diploma "Todos os selos" agora é 11.
 - **A Capivara Guia é o Camargo** (bot 10, 2850, selo SP): identidade única no código (`GUIDE_BOT_NUMBER`), tutorial apresenta o guia como o bot da grade, cabeçalho com mini-avatar + "Camargo · seu guia", etiqueta "Seu guia" no cartão, botão "Ver o Camargo nos Bots" no fim do tutorial e título SP "venceu o Camargo, seu guia". Dica de treino é "Dica do Camargo"; contra ele, sem dica (tela e servidor). Progresso de quem já venceu intacto.
 - **Boneco não some mais**: no tutorial, alvo no topo ou área grande fazia `opacity: 0` e o Camargo sumia em metade dos passos; agora ele sempre fica visível (acima/abaixo do alvo ou encolhido em ponto seguro acima do painel), deslizando sem fade. Fala imersiva sai com fade+deslize.
 - **Relógio do bot em 0 encerra a partida** (relato do Gabriel: "o tempo do bot chega a 0 e mesmo assim a partida continua"): bot sem graça de lag de rede (bandeira em ≤ 0 depois de pensar de verdade; graça de 0,5 s segue só para humano/PvP), pensamento real cobrado em /move, resgate, restore e criação (sem `max(0,...)`+incremento ressuscitando, mate pensando além do relógio = timeout), ausência do jogador segue não contando contra o bot (Beta 295), mostrador nunca 0:00 com partida ativa na vez do bot, engine com teto duro pelo restante e bot fraco com limite de tempo, premove sem entrega verificada não ressuscita relógio zerado, snapshot com `saved_at` descontado no restore. Prova: `tests/test_beta346_relogio.py`.
@@ -1602,10 +1620,10 @@ MELHORIAS_300 255/45 (nada fechado no papel).
    furava e sobrescrevia); agora conta a lista crua. Resgatar
    e Fixar lado a lado, erro visivel, aba Vitrine lista todos
    os fixaveis, teto 3 (4 com slot premium), chips no perfil.
-7. **Forca do bot separada + Mendes**: barrinha so cria
+7. **Forca do bot separada + Rei da Lagoa**: barrinha so cria
    "Bot: Stockfish <Elo>" generico (servidor aceita bot_number
    0 so contra bot, sem selo/Bermuda); bot nomeado na forca
-   dele. Mendes era o bot 13 mas o teto oficial era 12: jogavel
+   dele. Rei da Lagoa era o bot 13 mas o teto oficial era 12: jogavel
    na aba Bots, valendo rating Bermuda do ritmo.
 8. **Relogio (foco total)**: causa do print fora do app: a 294
    descontava a ausencia inteira no resgate do bot e derrubava
@@ -1660,7 +1678,7 @@ Testes alterados explicados: sw_test (precache/mensagem),
 test_beta294_pentacoin (sem aba separada), test_beta146_front
 (centesimos), test_beta200/212-222/293 (contagens/eventos),
 pinos beta294 -> beta295, snapshots/hashes re-travados com
-motivo (ids/roles/CSS/i18n/AST do relogio-Mendes-Stockfish).
+motivo (ids/roles/CSS/i18n/AST do relogio-Rei da Lagoa-Stockfish).
 Suite: baseline da 294 = 493 arquivos, 465 ok, 28 falhas
 pre-existentes; Beta 295 = 495 arquivos, 471 ok na rodada
 completa + test_beta141_audit (flake) aprovado isolado =
@@ -1802,8 +1820,8 @@ MELHORIAS_500 482/18 e MELHORIAS_300 255/45 (nada fechado no papel).
     expectativa Elo. 400 vs 500: V+128 E+28 D-72; vs 1800/3000:
     V+182 E+82 D-18. Retroativo uma vez no boot: partidas antigas
     contra bot oficial sem liquidacao Bermuda ingressam
-    (idempotente, sem moeda). Novo bot Mendes, rei deles (1967,
-    selo MD, cavanhaque+oculos, falas 11 idiomas).
+    (idempotente, sem moeda). Novo bot Rei da Lagoa (1967,
+    selo MD, Guardião da lagoa, falas 11 idiomas).
 19. **6 ratings** (19:51/19:53): Bermuda bullet/blitz/rapid (ja era) +
     online bullet/blitz/rapid separados (online_profiles, semeado
     do rating atual sem perder historico; users.rating vira
@@ -2013,7 +2031,7 @@ Auditoria contra a Beta 290, corrigindo o que faltava:
 5. **Voltar**: topo do curso + Estudos no Kids/ABC (confirmado).
 6. **Login**: retry /auth/me, so 401/403 encerra (confirmado).
 7. **Guia capivara escondida**: textos do popup global nos idiomas,
-   fala da Rafachess e traducoes de gambito viraram Camargo.
+   fala da Capivara Carinhosa e traducoes de gambito viraram Camargo.
 8. **Cache**: service worker e ?v= em beta291.
 
 # Capybara Chess Beta 0.9.0-beta.290 — bugs do teste real na 289
@@ -5664,12 +5682,12 @@ Evidencia: tests/test_beta152_tutorial.py, tests/test_beta152_eval.py,
 tests/test_beta152_backend.py.
 
 - Tutorial (pedido de Gabriel): quem explica agora e o Camargo, nao a
-  Rafachess nem a capivara. Personagem desenhado em SVG no codigo a
+  Capivara Carinhosa nem a capivara. Personagem desenhado em SVG no codigo a
   partir da foto dele (boina escura, camiseta cinza-azulada), sem
   embutir a foto e sem emoji: anda ate cada passo, pula, vira para o
   lado e aponta para a funcao enquanto explica, respeitando
   prefers-reduced-motion. Textos dos 19 passos nos 7 idiomas falando
-  como o Camargo, em primeira pessoa. A Rafachess segue no jogo como
+  como o Camargo, em primeira pessoa. A Capivara Carinhosa segue no jogo como
   bot. Validacao visual final e do teste no aparelho.
 - Avaliacao/minerais: peao que chega a setima ameacando virar dama e
   precificado pelas respostas do adversario (capturar, controlar a
@@ -10403,7 +10421,7 @@ JavaScript/CSS atual, preservando IDs e funções existentes.
 ## Beta 32 (experiência e limpeza visual)
 
 - Partida: botão Foco visível (antes só existia nas configurações), e atalho F.
-- Dica da Rafachess (tecla H ou botão Dica): destaca o melhor lance. Só em treino contra bot, sem rating e fora do Bermuda, para o motor não ajudar partida que vale rating.
+- Dica da Capivara Carinhosa (tecla H ou botão Dica): destaca o melhor lance. Só em treino contra bot, sem rating e fora do Bermuda, para o motor não ajudar partida que vale rating.
 - Tela de partida mais limpa: sem botão de voltar duplicado, sem caixas vazias, sem emojis nas mensagens; abertura em uma linha discreta.
 - Lobby: ícones SVG consistentes na barra lateral e no cabeçalho; cabeçalho numa linha só no celular.
 

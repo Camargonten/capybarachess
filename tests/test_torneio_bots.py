@@ -242,7 +242,7 @@ check(guest.get('/tournaments/bots/active').status_code == 401,
 client, user = new_client()
 r = client.get('/tournaments/bots/catalog?tab=oficiais')
 check(r.status_code == 200 and r.get_json()['total'] == 13,
-      'catálogo oficiais tem 13 (11 Bermuda + Rafachess/Mendes)')
+      'catálogo oficiais tem 13 (11 Bermuda + Capivara Carinhosa/Rei da Lagoa)')
 r = client.get('/tournaments/bots/catalog?tab=bermuda&q=Capivar%C3%A3o')
 check(r.get_json()['total'] == 0,
       'aba Bermuda não repete oficial 31-41')
@@ -539,7 +539,7 @@ t = detail(client3, tid)
 capivarao = next(p for p in t['players'] if p['identity'] == 'classic:31')
 check(capivarao['rating'] == 500, 'snapshot congela rating do bot')
 
-# --- Rafachess amistoso x oficial Bermuda com selo/rating
+# --- Capivara Carinhosa amistoso x oficial Bermuda com selo/rating
 client, user = new_client()
 tid = create(client, bots=('official:12', 'official:13', 'classic:31')
              ).get_json()['tournament']['id']
@@ -553,7 +553,7 @@ with get_db() as conn:
         "AND mode = 'blitz'", (user,)).fetchone()
 check(game['classic_mode'] == '' and game['classic_bot_number'] == 0
       and game['bot_seal'] == '' and game['rated'] == 1,
-      'Rafachess amistoso: sem Bermuda, sem selo')
+      'Capivara Carinhosa amistoso: sem Bermuda, sem selo')
 r = client.post(f"/game/{started['game_id']}/resign", json={})
 check(r.status_code == 200, 'desistência liquida pela rota de sempre')
 with get_db() as conn:
@@ -567,7 +567,7 @@ with get_db() as conn:
 check(profile_after['rating'] == (profile_before['rating']
                                   if profile_before else 400)
       and bermuda_rows == 0,
-      'partida do Rafachess não mexe no rating Bermuda')
+      'partida do Capivara Carinhosa não mexe no rating Bermuda')
 t = detail(client, tid)
 check(t['next_match'] and t['next_match']['stage'] == 'terceiro',
       'desistir da semi leva à disputa de 3º lugar')

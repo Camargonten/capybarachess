@@ -32,6 +32,7 @@ from core.engine import (
     categorize_time_control, get_bot_strength_profile
 )
 from core.bot_identity import OFFICIAL_BOT_COUNTRIES, classic_bot_country
+from core.moderation import restriction_for as _mod_restriction, restriction_error as _mod_restriction_error  # (C)
 from core.constants import (
     CLASSIC_BONUS_BOTS, CLASSIC_BOT_NUMBER_MAX, CLASSIC_MODES, MISSION_DEFINITIONS,
     TIME_CONTROLS, DEFAULT_TIME_CONTROL, parse_time_control, canonical_time_control,
@@ -326,7 +327,7 @@ GAME_CREATION_PENDING_MAX = 10  # ativas + waiting do criador na criacao
 # numa fonte so, com os MESMOS valores de antes. Bots 1..12 sao os
 # oficiais (RESTORE_OFFICIAL_RATINGS); a partir de 701 comecam os
 # bonus do catalogo classico (CLASSIC_BOT_NUMBER_MAX segue valendo).
-GAME_BOT_OFFICIAL_MAX_NUMBER = 13  # Beta 295: Mendes (13) oficial jogavel na aba Bots
+GAME_BOT_OFFICIAL_MAX_NUMBER = 13  # Beta 295: Rei da Lagoa (13) oficial jogavel na aba Bots
 GAME_BOT_BONUS_MIN_NUMBER = 701  # primeiro bot bonus do catalogo
 
 # Beta 191 (MELHORIAS_300 #100, parcial): tetos do restore e da
@@ -1664,7 +1665,7 @@ def _resign_without_valid_moves(conn, game_id) -> bool:
 
 
 def update_pvp_game_ratings(conn, white_user: str, black_user: str, winner: str, game_id=None):
-    """Fim de partida entre jogadores: Rankeada atualiza o rating oficial; Bermuda, o rating Bermuda do ritmo."""
+    """Fim de partida entre jogadores: Rankeada atualiza o rating Capybara Chess; Bermuda, o rating Bermuda do ritmo."""
     game_id = _resolve_game_id(game_id)  # Beta 116: explícito, sem depender da rota
     if not game_id:
         return 0
@@ -1676,7 +1677,7 @@ def update_pvp_game_ratings(conn, white_user: str, black_user: str, winner: str,
     if _resign_without_valid_moves(conn, game_id):
         return 0
     # Beta 89: rated em texto ('0') é truthy — partida amigável corrompida
-    # liquidava rating oficial. Saneia antes de decidir (mesma família).
+    # liquidava rating Capybara Chess. Saneia antes de decidir (mesma família).
     # Beta 105 (MELHORIAS_300 #26): o claim era consumido ANTES da decisão
     # rated/classic — partida amistosa sem modo queimava o claim e, se o
     # jogo virasse ranqueado depois, a liquidação se perdia para sempre.
@@ -2421,7 +2422,7 @@ def game_create():
     if not isinstance(bermuda_value, bool):
         return jsonify({"error": "A opção Bermuda deve ser booleana."}), 400
     if bermuda_value and mode == 'pvp':
-        rated = 0  # partida Bermuda vale no rating Bermuda, nunca no rating oficial
+        rated = 0  # partida Bermuda vale no rating Bermuda, nunca no rating Capybara Chess
 
     if mode == 'pvp':
         color_choice = 'random'  # online ninguém escolhe cor: sorteio sempre
@@ -2570,7 +2571,7 @@ def game_create():
                 # Volta 1 da 350: identidade canonica 1-11 -> 31-41
                 # (antes gravava 1-11, a lenda de mesmo numero, e a
                 # rivalidade trocava o oficial pela lenda);
-                # Rafachess/Mendes (12/13) sao amistosos, sem
+                # Capivara Carinhosa/Rei da Lagoa (12/13) sao amistosos, sem
                 # classic_mode e sem liquidar Bermuda.
                 _mode = categorize_time_control(time_initial, time_increment)
                 if bot_number <= 11 and _mode in CLASSIC_MODES:
@@ -5639,7 +5640,7 @@ def game_state(game_id):
                             # a partida para sempre. Primeira falha adia
                             # (backoff curto); da segunda em diante, ou
                             # parado ha 20 s+, entra o fallback legal
-                            # heuristico -- inclusive bot forte (Mendes
+                            # heuristico -- inclusive bot forte (Rei da Lagoa
                             # parado era o relato). UCI invalido do
                             # motor tambem cai aqui apos repetir.
                             if list(board.legal_moves) and (
@@ -7739,6 +7740,7 @@ def game_chat_list(game_id):
             "SELECT id, sender, message, created_at, "
             "(SELECT display_name FROM users WHERE CAST(username AS TEXT) = CAST(game_chat.sender AS TEXT) LIMIT 1) AS sender_name "
             "FROM game_chat WHERE CAST(game_id AS TEXT) = ? AND CAST(id AS INTEGER) > ? "
+            "AND COALESCE(CAST(moderation_state AS TEXT), '') = '' "
             "AND NOT EXISTS (SELECT 1 FROM user_blocks WHERE CAST(blocker AS TEXT) = CAST(? AS TEXT) "
             "AND CAST(blocked AS TEXT) = CAST(game_chat.sender AS TEXT)) "
             "AND NOT EXISTS (SELECT 1 FROM user_mutes WHERE CAST(muter AS TEXT) = CAST(? AS TEXT) "
@@ -7796,6 +7798,9 @@ def game_chat_send(game_id):
         game, error = _chat_participant(conn, game_id, username)
         if error:
             return error
+        if _mod_restriction(conn, username, ('chat',)):
+            return jsonify({"error": _mod_restriction_error(None),
+                            "error_code": "moderation_restricted"}), 403
         # Beta 130 (500#146): enviar so com a partida ativa ou encerrada
         # de verdade (o "gg" pos-jogo entre os dois jogadores continua).
         # Abortada vira historico somente-leitura (GET segue liberado) e

@@ -82,7 +82,7 @@ confirmar ou fazer. Atualizado na Beta 337 (2026-12-15).
   linha a linha (so game.py/social.py de codigo + repin de versao
   e docs); tests/test_beta311.py verde e Node 8/8 na candidata
   retida; sonda extra provou busca com underscore via
-  ?query=gui_unico311x e criacao do Mendes oficial (bot 13,
+  ?query=gui_unico311x e criacao do Rei da Lagoa oficial (bot 13,
   1967) com resgate Beta 298 jogando nos polls sem motor local.
   Suite completa da candidata: 490 verdes / 21 falhas frontend
   pre-existentes identicas a 310 (0 novas), medida na rodada
@@ -929,7 +929,7 @@ confirmar ou fazer. Atualizado na Beta 337 (2026-12-15).
 - [x] Diplomas: resgatar credita 1x, fixar na Vitrine (3, ou 4
   com slot premium) do diploma e da aba, chips no perfil.
 - [x] Barrinha so Stockfish generico; bot nomeado na forca dele;
-  Mendes (13, 1967) jogavel na aba Bots valendo Bermuda.
+  Rei da Lagoa (13, 1967) jogavel na aba Bots valendo Bermuda.
 - [x] Relogio: ausencia na vez do bot nao cobra o bot; na vez do
   jogador o tempo real fora conta; centesimos < 1 min; bateria
   de ritmos x incremento nos dois lados.
@@ -2928,7 +2928,7 @@ confirmar ou fazer. Atualizado na Beta 337 (2026-12-15).
 - [x] Beta 152: guia do tutorial e o Camargo (SVG desenhado no codigo
   a partir da foto dele, boina escura e camiseta cinza-azulada; anda,
   pula, vira de lado e aponta nos passos, reduced-motion respeitado;
-  textos 19 passos 7 idiomas como Camargo; Rafachess segue como bot),
+  textos 19 passos 7 idiomas como Camargo; Capivara Carinhosa segue como bot),
   ameaca de promocao na setima precificada na heuristica
   (PRECISION_VERSION 17), alerta de rajada de erros no log (500#77) e
   simulacao dos bots ~10x mais rapida (300#128).

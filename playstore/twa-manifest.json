@@ -1,6 +1,6 @@
 {
   "packageId": "br.com.capybarachess.app",
-  "host": "SEU-APP.onrender.com",
+  "host": "capybarachess.onrender.com",
   "name": "Capybara Chess",
   "launcherName": "Capybara",
   "display": "standalone",
@@ -12,14 +12,20 @@
   "backgroundColor": "#17221e",
   "enableNotifications": false,
   "startUrl": "/?source=twa",
-  "iconUrl": "https://SEU-APP.onrender.com/static/icons/icon-512.png",
-  "maskableIconUrl": "https://SEU-APP.onrender.com/static/icons/icon-maskable-512.png",
-  "webManifestUrl": "https://SEU-APP.onrender.com/static/manifest.webmanifest",
+  "iconUrl": "https://capybarachess.onrender.com/static/icons/icon-512.png",
+  "maskableIconUrl": "https://capybarachess.onrender.com/static/icons/icon-maskable-512.png",
+  "webManifestUrl": "https://capybarachess.onrender.com/static/manifest.webmanifest",
   "appVersion": "1.0.0",
   "appVersionCode": 1,
+  "minSdkVersion": 23,
+  "targetSdkVersion": 36,
   "fallbackType": "customtabs",
-  "signingKey": { "path": "./capybara-upload.keystore", "alias": "capybara" },
+  "signingKey": {
+    "path": "./capybara-upload.keystore",
+    "alias": "capybara"
+  },
   "isChromeOSOnly": false,
   "isMetaQuest": false,
-  "enableSiteSettingsShortcut": false
+  "enableSiteSettingsShortcut": false,
+  "generatorApp": "bubblewrap-cli"
 }

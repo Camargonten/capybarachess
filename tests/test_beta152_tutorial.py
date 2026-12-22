@@ -1,10 +1,10 @@
 """Beta 152 (frente prioritaria do tutorial): quem explica o tutorial
-e o Camargo, nao a Rafachess nem a capivara. Desenho animado em SVG
+e o Camargo, nao a Capivara Carinhosa nem a capivara. Desenho animado em SVG
 escrito no codigo a partir da foto dele (boina escura, camiseta
 cinza-azulada), sem embutir a foto e sem emoji: ele anda ate o alvo,
 pula, aponta, vira para o lado do movimento e pisca, respeitando
 prefers-reduced-motion. Textos nos 7 idiomas em primeira pessoa,
-apresentando-se como Camargo. O bot Rafachess continua no jogo.
+apresentando-se como Camargo. O bot Capivara Carinhosa continua no jogo.
 
 Estrutural + harness Node (passos nos 7 idiomas, proximo/voltar nas
 bordas, posicionamento com cliques rapidos e tela pequena) +
@@ -85,9 +85,9 @@ emoji = re.compile(
 check(not emoji.search(guia),
       'sem emoji no guia do tutorial')
 
-# A Rafachess continua existindo como bot (so nao e a guia).
-check('data-name="Rafachess"' in tpl and 'Sou a Rafachess' in tpl,
-      'bot Rafachess preservado no jogo')
+# A Capivara Carinhosa continua existindo como bot (so nao e a guia).
+check('data-name="Capivara Carinhosa"' in tpl and 'Sou a Capivara Carinhosa' in tpl,
+      'bot Capivara Carinhosa preservado no jogo')
 
 # --- Animacoes: andar, pular, apontar, virar, piscar ----------------
 for kf in ('camargo-bob', 'camargo-blink', 'camargo-point',
@@ -170,8 +170,8 @@ for (const lang of langs) {
   assert(passos.length === total, lang + ': ' + total + ' passos');
   assert(passos[0][1].includes(apresenta[lang]),
     lang + ': Camargo se apresenta no primeiro passo');
-  assert(!passos.some(([t, x]) => /Rafachess|Рафачесс|राफाचेस/.test(t + x)),
-    lang + ': guia nao e a Rafachess em nenhum passo');
+  assert(!passos.some(([t, x]) => /Capivara Carinhosa|Рафачесс|राफाचेस/.test(t + x)),
+    lang + ': guia nao e a Capivara Carinhosa em nenhum passo');
   assert(/Camargo|Камарго|कैमार्गो|كامارغو/.test(passos[total - 1][1]),  // Ciclo 4: grafia hi
     lang + ': despedida assinada pelo Camargo no ultimo passo');
   assert(passos.every(([t, x]) => t && x),

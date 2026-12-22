@@ -17,7 +17,8 @@ import unicodedata
 from flask import Blueprint, g, jsonify, request, session
 from core.db import IntegrityError, get_db, resolve_user_ban_status  # Beta 337: import que faltava na 336 (login quebrava)
 from core.audit import record_security_event  # Beta 150 (500#76): trilha persistente sem PII
-from core.config import APP_NAME, APP_VERSION, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_USERS, TERMS_VERSION  # Beta 143 (500#67)
+from core.config import APP_NAME, APP_VERSION, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, ADMIN_USERS, LEGAL_GRACE_DAYS, PRIVACY_VERSION, TERMS_VERSION  # Beta 143 (500#67); rodada 354/355 privacidade/carencia
+from core.age_gate import account_state as _legal_account_state, declared_band as _declared_band, ensure_legal_grace as _ensure_legal_grace, record_legal_acceptance as _record_legal_acceptance  # Rodada 354/355
 from core.auth_sessions import end_session_response as _end_session_response, establish_authenticated_session, list_user_sessions, next_auth_version, remember_cookie_from_request, revoke_remember_token, revoke_remember_token_and_predecessors, revoke_rotated_predecessors, revoke_session_family, revoke_user_session, revoke_user_sessions  # Beta 121: next_auth_version saneado; Beta 142 (500#23): familia
 from core.security import DUMMY_PASSWORD_HASH, PasswordHashBusy, check_password_limited, confusable_skeleton, username_fold, country_from_accept_language, google_sub_sane, hash_password, is_reserved_name, login_throttle, password_meets_policy, recovery_throttle, rate_limit, validate_username, verify_password  # Beta 99: método de hash pinado; Beta 120: esqueleto confusável; Beta 135: semáforo do scrypt (500#22); Beta 137: is_reserved_name único (300#152)
 from core.sanitize import as_text as _as_text, json_dict as _json_dict, text_field as _text_field  # Beta 95/97: helpers únicos; Beta 98: text_field
@@ -152,48 +153,33 @@ def _state_flags_at(conn, keys):
 
 
 
-def record_terms_acceptance(conn, username, via, refresh_outdated=False):
-    # Beta 163 (500#67): fecha o parcial da Beta 143 — o aceite
-    # (versao vigente + instante) tambem nasce no cadastro/login
-    # Google e no proximo login de quem veio de cliente antigo sem
-    # o campo. Decisao de UX: ninguem e bloqueado nem ve tela nova;
-    # a tela de autenticacao ja exibe os links de Privacidade/
-    # Termos nos dois modos (e o checkbox no modo cadastro) e os
-    # termos dizem que criar conta/usar e concordar. O campo "via"
-    # mantem o registro honesto: "password_register" e o checkbox
-    # explicito; "google_signup"/"google_login"/"google_link"/
-    # "password_login" sao o uso continuado apos aquela tela, sem
-    # fingir um clique que nao houve. Com refresh_outdated, registro
-    # valido da versao vigente e preservado (instante e via
-    # originais — login repetido nao reescreve a prova); ausente,
-    # corrompido ou de versao velha e (re)gravado. Sem refresh
-    # (conta nova), grava por cima: nick recriado nao herda o aceite
-    # do dono anterior. Roda na transacao do chamador, sem commit
-    # proprio; devolve True se gravou.
-    if not isinstance(username, str) or not username:
-        return False  # Beta 163: username corrompido nao derruba o login
-    key = f"terms_accepted:{username.casefold()}"
+def record_terms_acceptance(conn, username, via, refresh_outdated=False,
+                            documents=('terms',)):
+    """Aceite explicito append-only em legal_acceptances.
+
+    Rodada 354/355: substitui o registro sobrescrito em
+    server_state. So clique real grava (cadastro com checkbox,
+    declaracao/reaceite em blueprints/privacy.py); login, Google
+    e recuperacao NAO chamam mais isto — versao nova pede
+    reaceite, sem regravar em silencio. refresh_outdated fica
+    por compatibilidade de assinatura e nao grava nada: quem
+    esta desatualizado aparece em needs_legal_action.
+    """
     if refresh_outdated:
-        row = conn.execute(
-            "SELECT value FROM server_state WHERE key = ?", (key,)).fetchone()
-        if row:
-            try:
-                record = json.loads(_as_text(row['value']) or '')
-            except ValueError:
-                record = None
-            if isinstance(record, dict) \
-                    and record.get('version') == TERMS_VERSION:
-                stamp = record.get('accepted_at')
-                if isinstance(stamp, (int, float)) \
-                        and not isinstance(stamp, bool) \
-                        and 0 < stamp <= time.time() + AUTH_STATE_FLAG_FUTURE_TOLERANCE_SECONDS:
-                    return False
-    conn.execute(
-        "INSERT INTO server_state (key, value) VALUES (?, ?) "
-        "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        (key, json.dumps({"version": TERMS_VERSION,
-                          "accepted_at": int(time.time()),
-                          "via": via})))
+        return False
+    if not isinstance(username, str) or not username:
+        return False
+    row = conn.execute(
+        "SELECT id FROM users WHERE CAST(username AS TEXT) = ?",
+        (username,)).fetchone()
+    if not row:
+        return False
+    versions = {'terms': TERMS_VERSION, 'privacy': PRIVACY_VERSION}
+    for document in documents:
+        if document in versions:
+            _record_legal_acceptance(conn, row['id'], username,
+                                     document, versions[document],
+                                     via)
     return True
 
 
@@ -270,7 +256,35 @@ def is_user_admin(username: str, conn=None) -> bool:
     with get_db() as own_conn:
         return _is_admin_row(own_conn.execute("SELECT is_admin FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone())  # Beta 110: idem
 
-def build_auth_payload(username: str, known_avatar_hash: str = ''):
+def _legal_payload_fields(conn, username, prefetched_row=None):
+    state = _legal_account_state(
+        conn, username,
+        session_locked=bool(session.get('kids_lock_active')),
+        prefetched_row=prefetched_row)
+    if not state:
+        return {}
+    state = _ensure_legal_grace(conn, state)
+    return {
+        "age_band": state['age_band'],
+        "account_kind": state['account_kind'],
+        "is_child_account": state['is_child'],
+        "profile_visibility": state['profile_visibility'],
+        "kids_lock_enabled": state['kids_lock_enabled'],
+        "kids_lock_active": state['kids_lock_active'],
+        "kids_sync_consent": state['kids_sync_consent'],
+        "needs_age_declaration": state['needs_age_declaration'],
+        "needs_legal_acceptance": state['needs_legal_acceptance'],
+        "needs_legal_action": state['needs_legal_action'],
+        "legal_grace_until": state['legal_grace_until'],
+        "past_legal_grace": state['past_legal_grace'],
+        "password_set_by_user": state['password_set_by_user'],
+        "terms_version": TERMS_VERSION,
+        "privacy_version": PRIVACY_VERSION,
+    }
+
+
+def build_auth_payload(username: str, known_avatar_hash: str = '',
+                       prefetched_row=None):
     # Beta 156 (300#149, parcial): o avatar base64 (ate ~1 MB) voltava
     # inteiro em todo /auth/me. Mesmo contrato ja usado no estado da
     # partida (Beta 138): o payload traz avatar_hash; cliente que ja
@@ -472,6 +486,10 @@ def build_auth_payload(username: str, known_avatar_hash: str = ''):
             "google_email_changed_at": _flags[
                 f"google_email_changed:{username.casefold()}"],
             # Beta 136 (500#42): csrf fora do JSON — cliente usa meta+header.
+            # Rodada 354/355: estado legal/Kids p/ modal de idade/
+            # reaceite e trava Kids (sem dado pessoal novo).
+            **_legal_payload_fields(conn, username,
+                                    prefetched_row=prefetched_row),
         }
 
 def _password_equals_nick(password, username) -> bool:
@@ -539,6 +557,27 @@ def register():
         return jsonify({"error": "Aceite os termos atuais para criar a conta."}), 400
     if _terms_version is not None and _terms_version != TERMS_VERSION:
         return jsonify({"error": "Aceite os termos atuais para criar a conta."}), 400
+    # Rodada 354/355 + juiz 2: idade + aceite dos DOIS textos,
+    # validacao estrita (<13 nao cria conta comum). Sem idade ou
+    # sem um dos aceites, cadastro novo nao nasce.
+    _age_band, _band_error = _declared_band(data)
+    if _band_error:
+        return jsonify({"error": _band_error}), 400
+    _privacy_accepted = data.get('privacy_accepted')
+    _privacy_version = data.get('privacy_version')
+    if _privacy_accepted is not None and _privacy_accepted is not True:
+        return jsonify({"error": "Aceite a Política de Privacidade atual para criar a conta."}), 400
+    if _privacy_version is not None and _privacy_version != PRIVACY_VERSION:
+        return jsonify({"error": "Aceite a Política de Privacidade atual para criar a conta."}), 400
+    # Juiz 2 (3): cadastro novo sem idade/aceites e RECUSADO (sem
+    # caminho legado p/ conta nova; carencia e so p/ conta antiga).
+    if (_age_band is None or _terms_accepted is not True
+            or _privacy_accepted is not True):
+        return jsonify({"error": "Informe sua data de nascimento e aceite os Termos de Uso e a Política de Privacidade para criar a conta."}), 400
+    if _age_band == 'under_13':
+        return jsonify({
+            "error": "Menor de 13 anos não cria conta comum. Um responsável maior de 18 anos cria a conta de criança em Configurações, com autorização e PIN.",
+            "error_code": "guardian_required"}), 403
     skeleton = confusable_skeleton(username)
     # Beta 137 (300#152): regra única (reservados + prefixos +
     # ADMIN_USERS pelo esqueleto), sem copiar a lista aqui.
@@ -618,8 +657,11 @@ def register():
                 # cura do boot troca p/ username anulando a coluna
                 # e o backfill recomputa — nao mudar display_name
                 # aqui, mudaria dado/payload).
-                "INSERT INTO users (username, password, coins, rating, calibrated, is_admin, country_code, country_locked, username_skeleton, display_skeleton, username_fold) VALUES (?, ?, ?, ?, 1, ?, '', 0, ?, '', ?)",
-                (username, pwd_hash, initial_coins, NEW_ACCOUNT_RATING, initial_is_admin, skeleton, username_fold(username))
+                "INSERT INTO users (username, password, coins, rating, calibrated, is_admin, country_code, country_locked, username_skeleton, display_skeleton, username_fold, age_band, account_kind, profile_visibility, age_declared_at, legal_grace_until, password_set_by_user, account_created_at) VALUES (?, ?, ?, ?, 1, ?, '', 0, ?, '', ?, ?, 'standard', ?, ?, 0, 1, ?)",
+                (username, pwd_hash, initial_coins, NEW_ACCOUNT_RATING, initial_is_admin, skeleton, username_fold(username),
+                 _age_band,
+                 'private' if _age_band == '13_17' else 'public',
+                 int(time.time()), int(time.time()))
             )
             user_id = cursor.lastrowid
             # Beta 121 (anti-farm doar/presentear + excluir + recriar):
@@ -630,19 +672,22 @@ def register():
             # loja/nome/clube segue livre; só a transferência a outra
             # conta/cofre espera. Recriar o mesmo nick regrava a marca.
             mark_new_account_welcome(conn, username, initial_coins)  # Beta 137 (300#153)
-            # Beta 143 (500#67): aceite na MESMA transacao da conta —
-            # conta sem registro ou registro sem conta nao existem.
-            # Recriar o mesmo nick regrava (aceite novo, instante novo).
-            # Beta 163: fonte unica (record_terms_acceptance, com a
-            # via); cliente antigo sem o campo apaga registro obsoleto
-            # de dono anterior do nick — sem aceite inventado e sem
-            # heranca; o dele nasce no proximo login.
-            if _terms_accepted is True:
-                record_terms_acceptance(conn, username, 'password_register')
-            else:
-                conn.execute(
-                    "DELETE FROM server_state WHERE key = ?",
-                    (f"terms_accepted:{username.casefold()}",))
+            # Rodada 354/355: aceite explicito na MESMA transacao da
+            # conta, append-only em legal_acceptances por user_id
+            # (nick recriado e outro user_id: sem heranca). A marca
+            # antiga em server_state (Beta 143/163) nao e mais lida
+            # nem regravada em silencio; apaga a obsoleta do nick.
+            conn.execute(
+                "DELETE FROM server_state WHERE key = ?",
+                (f"terms_accepted:{username.casefold()}",))
+            _documents = tuple(
+                doc for doc, ok in (('terms', _terms_accepted),
+                                    ('privacy', _privacy_accepted))
+                if ok is True)
+            if _documents:
+                record_terms_acceptance(
+                    conn, username, 'password_register',
+                    documents=_documents)
         # Ciclo 8: nick reciclado nao herda o cache Bermuda em
         # memoria do dono anterior (import tardio: user importa
         # auth; pos-commit do cadastro, como reset/exclusao).
@@ -654,7 +699,11 @@ def register():
             "coins": initial_coins,
             "rating": NEW_ACCOUNT_RATING,
             "username": username,
-            "is_admin": bool(initial_is_admin)
+            "is_admin": bool(initial_is_admin),
+            "age_band": _age_band,
+            "needs_legal_action": False,
+            "terms_version": TERMS_VERSION,
+            "privacy_version": PRIVACY_VERSION
         }
         # Beta 134 (500#32): so quando havia outra conta logada.
         if isinstance(_previous_username, str) and _previous_username \
@@ -798,8 +847,13 @@ def login():
         # Registro valido da versao vigente nao e reescrito. Na
         # mesma transacao do last_login: senha provada e conta
         # existente (rowcount acima), nunca em login recusado.
-        record_terms_acceptance(conn, username, 'password_login',
-                                refresh_outdated=True)
+        # Rodada 354/355: login NAO grava aceite. Quem esta sem
+        # idade/aceite atual recebe needs_legal_action no payload
+        # e a carencia registrada; o clique real acontece no
+        # modal (blueprints/privacy.py).
+        _state = _legal_account_state(conn, username)
+        if _state:
+            _ensure_legal_grace(conn, _state)
 
     # Beta 87 (C6): o payload era montado ANTES do establish (que limpa a
     # sessão e gera outro CSRF) — o token do corpo era o da sessão antiga
@@ -828,7 +882,17 @@ def login():
 def auth_me():
     """Dados da conta da sessao (perfil, rating, inventario). Acesso: logado; anonimo recebe 401."""
     username = session.get('username')
-    payload = build_auth_payload(username, request.args.get('avatar_hash') or '') if isinstance(username, str) and username else None  # Beta 156 (300#149)
+    # Juiz 3 volta 3: a linha legal ja veio na query unica de
+    # identidade do before_request (g.legal_gate_row); reaproveita
+    # em vez de reler users/legal_acceptances no /auth/me.
+    _prefetched = getattr(g, 'legal_gate_row', None)
+    if not isinstance(_prefetched, dict) or \
+            _as_text(_prefetched.get('username')) != username:
+        _prefetched = None
+    payload = build_auth_payload(
+        username, request.args.get('avatar_hash') or '',
+        prefetched_row=_prefetched) \
+        if isinstance(username, str) and username else None
     if not payload:
         # Beta 110 (300#161): limpar só a sessão deixava o cookie
         # persistente vivo p/ restaurar a conta que não existe mais.
@@ -905,6 +969,7 @@ def auth_config():
         "app_name": APP_NAME,
         "version": APP_VERSION,
         "terms_version": TERMS_VERSION,  # Beta 143 (500#67)
+        "privacy_version": PRIVACY_VERSION,  # Rodada 354/355
         # Beta 97: tipo/persistência do banco não vão para endpoint público
         # (o cliente só usa google_enabled); /health mantém para monitoramento.
         # Beta 136 (500#42): idem; /auth/config anonimo nao cria sessao.
@@ -929,6 +994,18 @@ def change_password():
     if not password_meets_policy(new) or _password_equals_nick(new, username or ''):
         return jsonify({"error": "A senha deve ter de 7 a 128 caracteres, incluir letra ou número e um símbolo, e ser diferente do nick."}), 400
     with get_db() as conn:
+        # Juiz 2 (10): conta de crianca troca senha so com o PIN do
+        # responsavel (alem da senha atual).
+        _state = _legal_account_state(conn, username)
+        if _state and _state['is_child']:
+            from blueprints.privacy import _verify_pin
+            _pin_ok, _pin_error = _verify_pin(
+                conn, _state['user_id'],
+                data.get('current_pin', data.get('pin')))
+            if not _pin_ok:
+                return jsonify({"error": _pin_error,
+                                "error_code":
+                                "guardian_pin_required"}), 403
         user = conn.execute("SELECT password, auth_version FROM users WHERE CAST(username AS TEXT) = ?", (username,)).fetchone()  # Beta 110: BLOB; Beta 121: auth_version p/ revogação saneada
         stored = _as_text(user['password']) if user else ''  # Beta 92: BLOB decodifica em vez de 500 na troca
         # Beta 110: senha legada em texto puro (sessão restaurada de antes
@@ -1217,8 +1294,9 @@ def recovery_reset():
             "ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (f"password_changed:{real_username.casefold()}",
              repr(time.time())))
-        record_terms_acceptance(conn, real_username, 'password_login',
-                                refresh_outdated=True)
+        _state = _legal_account_state(conn, real_username)
+        if _state:
+            _ensure_legal_grace(conn, _state)
     revoke_user_sessions(real_username)
     recovery_throttle.reset(client_ip, username)
     record_security_event('recovery_reset_success', username=real_username)

@@ -77,7 +77,7 @@ check (f'id="gambit-guide-capy" src="/static/camargo-bust.svg?v={ASSET_V}"'in tp
 
 # 3. ABC capitulo 1 com 32 pecas, largura e numeros de fileira.
 abc =read ("static","capybara-abc.js")
-check ("abc-rank"in abc and "(r + 1)"in abc ,"ABC mostra numeros 1-8 na coluna a")
+check ("abc-rank"in abc and "(r + 1)"in abc ,"ABC mostra numeros 1-8 na coluna h (Beta 355: direita)")
 css =read ("static","capybara-learning.css")
 check ("min(92vw"not in css ,"learning.css sem 92vw (nao corta a coluna h)")
 check ("min(100%, 520px)"in css ,"tabuleiros Kids/ABC cabem no conteiner")
@@ -108,7 +108,7 @@ for bad in ("capivara guia","capybara guide","capybara guide."):
 check ("Eu sou o Camargo, seu guia"in beta_js ,"popup global se apresenta como Camargo")
 check ("guideSvg"in kids and f"camargo-guide.svg?v={ASSET_V}"in kids ,
 "guideSvg() do Kids e o Camargo")
-check ("capivara guia também compete"not in tpl ,"fala da Rafachess sem capivara guia")
+check ("capivara guia também compete"not in tpl ,"fala da Capivara Carinhosa sem capivara guia")
 
 # 8. Versao e cache beta294.
 check (f"APP_VERSION = '{APP_VERSION}'"in read ("core","config.py"),"APP_VERSION beta.296")

@@ -514,7 +514,7 @@ class Ciclo7ArteTest(unittest.TestCase):
                 "/static/i18n/en.js?v=beta351"):
             self.assertIn(marker, HTML, marker)
         for name in ("capivara_king", "pirate", "sailor", "governor",
-                     "emperor", "pedro", "erick", "rafachess", "camargo",
+                     "emperor", "pedro", "erick", "capivara_carinhosa", "camargo",
                      "gm_legend", "bot_generic"):
             self.assertIn(f"/static/avatars/{name}.svg?v=beta351", HTML,
                           name)

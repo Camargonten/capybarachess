@@ -39,7 +39,7 @@ services:
         sync: false
       # Painel separado (capybara-admin): segredo das chamadas assinadas
       # da API interna. Mesmo valor no painel; nunca no codigo.
-      # Jogo Beta 353 e painel Beta 354 sobem JUNTOS (assinatura nova).
+      # Jogo Beta 355 e painel Beta 356 sobem JUNTOS.
       - key: ADMIN_API_SECRET
         sync: false
       - key: ADMIN_OWNER_USER
@@ -52,3 +52,13 @@ services:
         sync: false
       - key: STOCKFISH_PATH
         value: /usr/local/bin/stockfish
+      # Play Store/TWA: pacote fixo; fingerprint SHA-256 da Play App
+      # Signing entra no painel do Render (sync: false), nunca no repo.
+      - key: ANDROID_PACKAGE_NAME
+        value: br.com.capybarachess.app
+      - key: ANDROID_SHA256_CERT_FINGERPRINTS
+        sync: false
+# PENDENCIA (Gabriel, juiz 2 item 12): rotina agendada (cron) de
+# retencao (scripts/retention.py) ainda NAO configurada no Render
+# (cron pode ter custo no plano). Ate configurar, a varredura e
+# oportunista e a Politica/Termos nao prometem data exata.

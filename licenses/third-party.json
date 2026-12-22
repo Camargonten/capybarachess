@@ -1,0 +1,230 @@
+{
+  "python": [
+    {
+      "nome": "Authlib",
+      "versao_lock": "1.9.1",
+      "versao_instalada": "1.9.1",
+      "licenca": "BSD-3-Clause",
+      "estado": "ok"
+    },
+    {
+      "nome": "blinker",
+      "versao_lock": "1.9.0",
+      "versao_instalada": "1.9.0",
+      "licenca": "MIT License",
+      "estado": "ok"
+    },
+    {
+      "nome": "certifi",
+      "versao_lock": "2026.11.20",
+      "versao_instalada": "2026.11.20",
+      "licenca": "MPL-2.0",
+      "estado": "ok"
+    },
+    {
+      "nome": "cffi",
+      "versao_lock": "2.1.1",
+      "versao_instalada": "2.1.1",
+      "licenca": "MIT-0",
+      "estado": "ok"
+    },
+    {
+      "nome": "charset-normalizer",
+      "versao_lock": "3.5.3",
+      "versao_instalada": "3.5.3",
+      "licenca": "MIT",
+      "estado": "ok"
+    },
+    {
+      "nome": "chess",
+      "versao_lock": "1.11.2",
+      "versao_instalada": "1.11.2",
+      "licenca": "GPL-3.0+",
+      "estado": "ok"
+    },
+    {
+      "nome": "click",
+      "versao_lock": "8.5.1",
+      "versao_instalada": "8.5.1",
+      "licenca": "BSD-3-Clause",
+      "estado": "ok"
+    },
+    {
+      "nome": "cryptography",
+      "versao_lock": "51.0.1",
+      "versao_instalada": "51.0.1",
+      "licenca": "Apache-2.0 OR BSD-3-Clause",
+      "estado": "ok"
+    },
+    {
+      "nome": "Flask",
+      "versao_lock": "3.1.3",
+      "versao_instalada": "3.1.3",
+      "licenca": "BSD-3-Clause",
+      "estado": "ok"
+    },
+    {
+      "nome": "gunicorn",
+      "versao_lock": "26.2.0",
+      "versao_instalada": "26.2.0",
+      "licenca": "MIT",
+      "estado": "ok"
+    },
+    {
+      "nome": "idna",
+      "versao_lock": "3.21",
+      "versao_instalada": "3.21",
+      "licenca": "BSD-3-Clause",
+      "estado": "ok"
+    },
+    {
+      "nome": "itsdangerous",
+      "versao_lock": "2.2.0",
+      "versao_instalada": "2.2.0",
+      "licenca": "BSD License",
+      "estado": "ok"
+    },
+    {
+      "nome": "Jinja2",
+      "versao_lock": "3.1.6",
+      "versao_instalada": "3.1.6",
+      "licenca": "BSD License",
+      "estado": "ok"
+    },
+    {
+      "nome": "joserfc",
+      "versao_lock": "1.8.0",
+      "versao_instalada": "1.8.0",
+      "licenca": "BSD-3-Clause",
+      "estado": "ok"
+    },
+    {
+      "nome": "MarkupSafe",
+      "versao_lock": "3.0.4",
+      "versao_instalada": "3.0.4",
+      "licenca": "BSD-3-Clause",
+      "estado": "ok"
+    },
+    {
+      "nome": "Pillow",
+      "versao_lock": "13.0.0",
+      "versao_instalada": "13.0.0",
+      "licenca": "MIT-CMU",
+      "estado": "ok"
+    },
+    {
+      "nome": "psycopg2-binary",
+      "versao_lock": "2.9.13",
+      "versao_instalada": "2.9.13",
+      "licenca": "LGPL with exceptions",
+      "estado": "ok"
+    },
+    {
+      "nome": "pycparser",
+      "versao_lock": "3.12",
+      "versao_instalada": "3.12",
+      "licenca": "BSD-3-Clause",
+      "estado": "ok"
+    },
+    {
+      "nome": "python-dotenv",
+      "versao_lock": "1.2.4",
+      "versao_instalada": "1.2.4",
+      "licenca": "BSD-3-Clause",
+      "estado": "ok"
+    },
+    {
+      "nome": "requests",
+      "versao_lock": "2.34.2",
+      "versao_instalada": "2.34.2",
+      "licenca": "Apache-2.0",
+      "estado": "ok"
+    },
+    {
+      "nome": "urllib3",
+      "versao_lock": "2.8.0",
+      "versao_instalada": "2.8.0",
+      "licenca": "MIT",
+      "estado": "ok"
+    },
+    {
+      "nome": "Werkzeug",
+      "versao_lock": "3.1.9",
+      "versao_instalada": "3.1.9",
+      "licenca": "BSD-3-Clause",
+      "estado": "ok"
+    }
+  ],
+  "web": [
+    {
+      "nome": "jQuery",
+      "versao": "3.7.1",
+      "uso": "CDN code.jquery.com",
+      "licenca": "MIT",
+      "estado": "conferido"
+    },
+    {
+      "nome": "chessboard.js (@chrisoakman/chessboardjs)",
+      "versao": "1.0.0",
+      "uso": "CDN unpkg (JS+CSS)",
+      "licenca": "MIT",
+      "estado": "conferido"
+    },
+    {
+      "nome": "chess.js",
+      "versao": "0.10.2",
+      "uso": "CDN cdnjs + fallback jsdelivr",
+      "licenca": "BSD-2-Clause",
+      "estado": "conferido"
+    },
+    {
+      "nome": "canvas-confetti",
+      "versao": "1.9.4",
+      "uso": "CDN jsdelivr",
+      "licenca": "ISC",
+      "estado": "conferido - pacote npm/GitHub do projeto (ISC)"
+    },
+    {
+      "nome": "Tailwind CSS",
+      "versao": "3.4.19",
+      "uso": "static/capybara-tailwind.css (CSS gerado do Tailwind v3.4.19)",
+      "licenca": "MIT",
+      "estado": "conferido"
+    },
+    {
+      "nome": "Pecas cburnett (Colin M.L. Burnett)",
+      "versao": "-",
+      "uso": "static/pieces/ e base das skins",
+      "licenca": "BSD-3-Clause (eleita)",
+      "estado": "conferido - tambem oferecidas sob GFDL/GPL/CC BY-SA; eleita BSD-3"
+    },
+    {
+      "nome": "lichess-org/chess-openings (TSVs)",
+      "versao": "commit no cabecalho do livro",
+      "uso": "core/data/opening_book.tsv.gz",
+      "licenca": "CC0-1.0",
+      "estado": "conferido"
+    },
+    {
+      "nome": "Stockfish (binario do Debian bookworm)",
+      "versao": "15.1-4 (pin no Dockerfile)",
+      "uso": "processo externo /usr/games/stockfish",
+      "licenca": "GPL-3.0-or-later",
+      "estado": "conferido - copyright do pacote preservado na imagem"
+    },
+    {
+      "nome": "Fontes",
+      "versao": "-",
+      "uso": "nenhuma fonte embutida; pilha do sistema (Inter citada, nao servida)",
+      "licenca": "-",
+      "estado": "conferido - sem arquivo de fonte no repo"
+    },
+    {
+      "nome": "Icones da interface",
+      "versao": "-",
+      "uso": "SVG desenhados no projeto (sem biblioteca de icones identificada)",
+      "licenca": "proprietaria (arte original)",
+      "estado": "incerto - auditar origem se algum veio de fora"
+    }
+  ]
+}

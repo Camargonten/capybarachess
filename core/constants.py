@@ -47,24 +47,22 @@ def mark_new_account_welcome(conn, username, coins=NEW_ACCOUNT_COINS):
 # Beta 138 (500#216/#217): fonte unica dos bots oficiais 1-12
 # (numero, nome, rating, selo). Criacao, restore, selo e classico
 # derivam daqui; antes cada caminho tinha tabela propria e o
-# Rafachess (12) existia so em algumas, divergindo em silencio.
+# o bot 12 existia so em algumas, divergindo em silencio.
 OFFICIAL_BOTS = (
     (1, 'Capivarão', 500, 'C'), (2, 'Pirata', 1000, 'P'),
     (3, 'Marinheiro', 1500, 'M'), (4, 'Governador', 2100, 'G'),
-    (5, 'Imperador', 2150, 'I'), (6, 'Pedro', 2300, 'NM'),
-    (7, 'Dill', 2400, 'FM'), (8, 'Erick', 2500, 'IM'),
+    (5, 'Imperador', 2150, 'I'), (6, 'Capitão Pedra', 2300, 'NM'),
+    (7, 'Mestre do Rio', 2400, 'FM'), (8, 'Cavalo Elétrico', 2500, 'IM'),
     (9, 'Anonimus', 2700, 'GM'), (10, 'Camargo', 2850, 'SP'),
     (11, 'Fish', 3000, 'ST'),
-    # Beta 346 (pedido do Gabriel): Rafachess (12) e Mendes (13)
-    # seguem bots jogaveis, mas SEM selo/premiacao (RF/MD removidos
-    # de vez; era resto pela metade). Selo vazio = partida sem
-    # bot_seal, sem titulo, sem progresso de selo.
-    # Rafachess 1900 -> 2300 (pedido do Gabriel): mesma faixa do
-    # Pedro (6) e da Molina Veloz (bonus classico). A forca deriva
-    # deste rating (core/engine.py: UCI_Elo = rating, tier/tempo de
-    # pensamento pelo rating), entao sobe a forca de verdade, nao
-    # so o numero exibido. Continua SEM selo/premiacao RF.
-    (12, 'Rafachess', 2300, ''), (13, 'Mendes, rei deles', 1967, ''),
+    # Beta 346: bots 12/13 seguem jogaveis, mas SEM selo/premiacao
+    # (RF/MD removidos). Rodada 354/355 (juiz 1): nomes oficiais e
+    # bonus que identificavam pessoas reais viraram personagens
+    # ficticios claros (numero/forca/selo/progresso intactos; nome
+    # antigo so como hash em OLD_BOT_NAME_HASHES p/ migracao).
+    # Bot 10 e o mascote do dono (sobrenome dele, com autorizacao
+    # do proprio); os demais nao aludem a pessoa real.
+    (12, 'Capivara Carinhosa', 2300, ''), (13, 'Rei da Lagoa', 1967, ''),
 )
 OFFICIAL_BOT_NAMES = {number: name for number, name, _r, _s in OFFICIAL_BOTS}
 OFFICIAL_BOT_RATINGS = {number: rating for number, _n, rating, _s in OFFICIAL_BOTS}
@@ -417,15 +415,58 @@ CLASSIC_LEGENDS = [
     "Capivarablanca", "Mikhail Talvez", "Bobby Pescador", "Judite Pólgara", "Ou Ifã", "Konerú Humpinha",
     "Ju Uenjun", "Alexandra Gorriachinha", "Katerina Lagoa", "Tan Chongüi", "Nana Zagnidinha", "Pia Cramlinha",
 ]
-OLD_CLASSIC_LEGENDS = [
-    "Magnus Carlsen", "Hikaru Nakamura", "Fabiano Caruana", "Arjun Erigaisi", "Gukesh Dommaraju", "R Praggnanandhaa",
-    "Nodirbek Abdusattorov", "Alireza Firouzja", "Ian Nepomniachtchi", "Wei Yi", "Anish Giri", "Wesley So",
-    "Levon Aronian", "Maxime Vachier-Lagrave", "Ding Liren", "Vladimir Kramnik", "Garry Kasparov", "Anatoly Karpov",
-    "José Raúl Capablanca", "Mikhail Tal", "Bobby Fischer", "Judit Polgar", "Hou Yifan", "Koneru Humpy",
-    "Ju Wenjun", "Aleksandra Goryachkina", "Kateryna Lagno", "Tan Zhongyi", "Nana Dzagnidze", "Pia Cramling",
-]
+# Nomes reais antigos das lendas NAO ficam literais no codigo (direito
+# de imagem/nome): so o SHA-256 de cada nome, na mesma ordem de
+# CLASSIC_LEGENDS, para a migracao legends_parody_names_v1 reconhecer
+# linhas legadas no banco e trocar pela parodia. Nao reintroduzir os
+# literais aqui nem em teste/doc.
+OLD_CLASSIC_LEGEND_HASHES = (
+    "1521ab501f188c3d68ac467291ac09b07afc131c6f15bd64052bc4a3e083c91a",
+    "66fc541ada0091813f0252e1dd1e279df0b248e43a790ffe8e545259cdfff86a",
+    "8a90c0f7a90ee61d047c9fecadc702bba4c402654855e8426285ec605c4a2f7f",
+    "ce516aeb1d8154a4e5c720eba5093e05f1cc6021acfe74f6f389056a1510392a",
+    "e7a22a7ffb291f91ce280f30718f947198597fca4c1b00c947d35f89940e6273",
+    "cf34349f2c9ac22c994bdc224ebe3b16e804e669ad5829e67eb52710dfbe0729",
+    "f1de4759c9dfb8b30668be0e528d2f46aecd0fa3fd5522f3d2e0390c4d2f1405",
+    "2fa88ef30baf4b106b0c8fcc10ce91f55c1300d000bde82a979505ad80ab55a5",
+    "609d303b533539aa62bf157e867856ec4410513ff99e9bc14894fce2056a6639",
+    "e7a96a74fb75fe77aac4c6a5ae7234c6281b0bb80d72c6ab7984dd4c90726225",
+    "444dbf3cdf8d95fc70c855d3d325df227929d0cbb47a7313e32f61d6320b0946",
+    "2cb26ca2e692ec968edd0799169fb2e4ef7816aff59c62cf04654e976d611276",
+    "92973cdaff420f54a6792513cceabbc273a402ecdb7fcdf2356b99c7ed516414",
+    "07c5c047fe24ce8f5a857b399bcbeebe861299254abb334226d05612b059e0fe",
+    "d04faa3058d0d9638b3e8cdac6e2d5198d69af61e33e77c24d73e60f54c76b34",
+    "53841bb7f95e4c5d015f62cbb7ead3cad8e1f6bfdb3b7a4e6f96d36b00361577",
+    "3b2ea93557b80c96a8d637fd4ed994e297b2ec76f1ab207ab75b98efb7027fc8",
+    "001c2fc6a9f4e305cd9f938a5f35efb5bea1623fadea2fef3bf6be577147a7db",
+    "218686738e41e2fd51356f7a1ad042e894e7b0a46460ba0e7f0f1c55dae5611d",
+    "a59a36c11d30f1ef7ccdaf4bb5e56e099b3bca30dcef538d278980b51145d2bd",
+    "66524590b55ac03d7bc7c86f6b24a2d7bc87bbcb7018b8d4735c33be5ef49b7e",
+    "56aee778bd739e457873c96b954f204eb0ccd01aa3438ab280b10b15bb3218b5",
+    "d2ac32dd6d17856537dc198f3e0eb15f5b21cc16219ac1244a3894e5e86230ba",
+    "3824a40a58ab9e0af17d8257b98e44fbddf87e4a2a3a1629eb6ac259831e9a0a",
+    "db7b72a21018002b11d1f502cbe2791d9e64c2b51d7f3b5da3bf03cb7d05dcf3",
+    "7e9dcd91235f81d5e33e1744ddc3757893b283bbbff8aa7c3db9995142ed2047",
+    "b3a5a95bba7ebd42001bc70d90f00d7e17b21822ac0a287386eef85b8e4fd2c1",
+    "2639fb5e1ec6cd8d50c173c951ba9342e6560797dda129b8719238ac7a1e371d",
+    "e9ce276dfe4cc3aa60d15df5e7b4ac924b8018ca1d5f66d9b58801be5ab39111",
+    "f3ac6c4fcc026d623a9bfa9bbe11ea6275553699356e65ca069366368dfc76f2",
+)
 
-# Classico usa os oficiais 1-11 (sem Rafachess), derivados da
+def classic_legend_replacement(old_name):
+    """Nome-parodia correspondente a um nome legado, ou None.
+
+    Compara pelo hash; usado pela migracao em core/db.py (ver
+    NOTAS-A da rodada 354/355)."""
+    if not isinstance(old_name, str):
+        return None
+    digest = hashlib.sha256(old_name.encode("utf-8")).hexdigest()
+    try:
+        return CLASSIC_LEGENDS[OLD_CLASSIC_LEGEND_HASHES.index(digest)]
+    except ValueError:
+        return None
+
+# Classico usa os oficiais 1-11 (sem o bot 12), derivados da
 # fonte unica acima (Beta 138, 500#216).
 CLASSIC_OFFICIAL_BOTS = [(name, rating) for _number, name, rating, _seal
                          in OFFICIAL_BOTS[:11]]
@@ -433,7 +474,7 @@ CLASSIC_OFFICIAL_BOTS = [(name, rating) for _number, name, rating, _seal
 # (classico 31-41, depois das 30 lendas) e o MESMO bot oficial e
 # conta para o titulo. Mapa unico classico -> selo (e volta), usado
 # na criacao da partida, na contagem de vitoria limpa e no backfill.
-# Lenda (1-30), bonus (701+) e Rafachess/Mendes seguem sem selo.
+# Lenda (1-30), bonus (701+) e bots 12/13 seguem sem selo.
 CLASSIC_SEAL_BY_NUMBER = {
     len(CLASSIC_LEGENDS) + _number: _seal
     for _number, _name, _rating, _seal in OFFICIAL_BOTS[:11]
@@ -441,21 +482,51 @@ CLASSIC_SEAL_BY_NUMBER = {
 CLASSIC_NUMBER_BY_SEAL = {seal: number
                           for number, seal in CLASSIC_SEAL_BY_NUMBER.items()}
 
-# Original parodies inspired by public chess personalities; these are not real-player
-# accounts and are intentionally excluded from the five calibration opponents.
+# Personagens ficticios (juiz 1, rodada 354/355): nenhum nome,
+# sobrenome ou apelido de pessoa real; forca/ordem intactas.
 CLASSIC_BONUS_BOTS = [
-    ("Guilhermão do Grau", 1750),
-    ("Kri-Kri do Tabuleiro", 2500),
-    ("Supi Supimpa", 2600),
-    ("Leitão de Ataque", 2500),
-    ("Fier Relâmpago", 2450),
-    ("Molina Veloz", 2300),
-    ("Lucas Mitológico", 2400),
-    ("Alien de Gotham", 2500),
-    ("Júlia Alvoredo", 2350),
-    ("Dama Safira", 2200),
-    ("Rainha do Brasil", 2250),
+    ("Capivara do Grau", 1750),
+    ("Grilo do Tabuleiro", 2500),
+    ("Capivara Alegre", 2600),
+    ("Javali de Ataque", 2500),
+    ("Relâmpago do Tabuleiro", 2450),
+    ("Capivara Veloz", 2300),
+    ("Mito da Lagoa", 2400),
+    ("Alienígena do Tabuleiro", 2500),
+    ("Dama da Lagoa", 2350),
+    ("Dama de Cristal", 2200),
+    ("Rainha da Lagoa", 2250),
 ]
+# Nomes antigos oficiais/bonus NAO ficam literais: so o SHA-256 de
+# cada um, pareado ao nome ficticio atual, p/ a migracao
+# bot_fictional_names_v1 (core/db.py) renomear classic_bots, games
+# (Bot: <nome>), torneio de bots e serie sem perder progresso.
+OLD_BOT_NAME_HASHES = {
+    "a432d817e884eb8bd3953177b68c747b64d8d6a705b79787445750bf80fe55b6": "Capitão Pedra",
+    "23b429cd0d1d4d0ebeb795596cdcd861ac4c10683538d02b9fcd812d0b38d211": "Mestre do Rio",
+    "84d28ab6103f8b6aa1e72b7b74cb2385209ad04f5f6c1c6e1801b2d159585389": "Cavalo Elétrico",
+    "e1bd900fdd115871387895c64fcfd8969c76a36f97605d72e5ce052dcfd46863": "Capivara Carinhosa",
+    "df02492a45e5e278f073949afc04ffb750c98c65b5b063d1d66a5d09f0f72b84": "Rei da Lagoa",
+    "45b089e90b681f48d15e22dec31b85002cfb44d76b1f2729bbf4026bfbb5bfb3": "Capivara do Grau",
+    "e549f794eea7bf63fe4aab3e48f9e4e930096f873f49801dff2bcf715d02a8bd": "Grilo do Tabuleiro",
+    "e2a828eb57e0a12390bd1b52c4fb34a90006b0b02132b7622587b8d87b04067a": "Capivara Alegre",
+    "8d89d96fa23361195522c937a5a50c6736df8e40812665a61fb16f2357555e7b": "Javali de Ataque",
+    "2387482027ea302630c6893bf4226709b020965bab649e9968bb374e4ffdc833": "Relâmpago do Tabuleiro",
+    "00bcf3bfbb1880774c6aa76704643f3998666eda18fa3a5bb1bfced5ec672a97": "Capivara Veloz",
+    "eb35cdfd88abb5eb54493165866eef2d5475e27c777b813358a47fa629f15d0b": "Mito da Lagoa",
+    "1be4d1b39538fd019f17dffc0b2c4bc6cc1b96d307108e918c6d1826e9f163c0": "Alienígena do Tabuleiro",
+    "74d9f78236667a968f6440686fc367608d4afce6b505501f18b1709d34be7e4a": "Dama da Lagoa",
+    "34c6cd75ced8b8aa2c1ddd2a48fe670926be3fac8d948dc699011162334f98d4": "Dama de Cristal",
+    "1a94ad8278ea614f315d5b1461c813a57f41116de4d0adcd9360bbb17a0ee99e": "Rainha da Lagoa",
+}
+
+
+def bot_name_replacement(old_name):
+    """Nome ficticio correspondente a um nome antigo, ou None."""
+    if not isinstance(old_name, str):
+        return None
+    return OLD_BOT_NAME_HASHES.get(
+        hashlib.sha256(old_name.encode("utf-8")).hexdigest())
 CLASSIC_BOT_NUMBER_MAX = 700 + len(CLASSIC_BONUS_BOTS)
 
 CLASSIC_FIRST_NAMES = {
@@ -577,7 +648,7 @@ MISSION_DEFINITIONS = [
     MissionDefinition(78, 'Gambitos: complete o Gambito Letão', 50, 60, 'Média', 'gambit_latvian'),
     MissionDefinition(79, 'Gambitos: complete o Gambito Englund', 50, 60, 'Média', 'gambit_englund'),
     MissionDefinition(80, 'Gambitos: complete o Gambito Smith-Morra', 50, 60, 'Média', 'gambit_smith-morra'),
-    # --- recompensa a cada 100 de rating recorde (sugestão do Erick) ---
+    # --- recompensa a cada 100 de rating recorde (sugestão registrada) ---
     MissionDefinition(81, 'Rating recorde: alcance 500', 500, 50, 'Fácil', 'rating_peak'),
     MissionDefinition(82, 'Rating recorde: alcance 600', 600, 50, 'Fácil', 'rating_peak'),
     MissionDefinition(83, 'Rating recorde: alcance 700', 700, 50, 'Fácil', 'rating_peak'),

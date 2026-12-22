@@ -1,8 +1,8 @@
-# Capybara Chess — Beta 353 (0.9.0-beta.353)
+# Capybara Chess — Beta 355 (0.9.0-beta.355)
 
 Jogo de xadrez do Gabriel (Flask/Python 3.14, mobile primeiro),
 com painel de administração **separado** (`capybara-admin`, Beta
-354): os dois sobem **juntos**, na mesma janela — versão antiga de
+356): os dois sobem **juntos**, na mesma janela — versão antiga de
 um lado não conversa com a nova do outro. A explicação completa
 dos dois juntos está no `ARQUITETURA.txt` (idêntico nos dois
 projetos); publicação e variáveis, no `DEPLOY.md` e no
@@ -46,7 +46,16 @@ para o banco de produção nem use segredo de produção localmente.
 
 ## Renumeração
 
-Próxima versão (jogo 351 + painel 352, quando o Gabriel mandar):
+Próxima versão (jogo 355 + painel 356, quando o Gabriel mandar):
 seguir o checklist da seção 7 do `ARQUITETURA.txt` — versão do
 `/health`, docs dos dois lados, `?v=` da tela e `CACHE_NAME`
 mudam juntos, e o deploy continua conjunto.
+
+## Licença
+
+O código do Capybara Chess é software livre sob a licença
+**GPL-3.0-or-later** (ver `LICENSE` e `/creditos` no jogo). O nome
+“Capybara Chess”, o logotipo e as artes originais são reservados e
+não são licenciados pela GPL. Componentes de terceiros seguem as
+próprias licenças (`NOTICE.md`, `ASSETS.md`,
+`licenses/THIRD_PARTY.md`).

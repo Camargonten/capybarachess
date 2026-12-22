@@ -54,7 +54,7 @@ except (TypeError, ValueError):
     warnings.warn('PORT inválido; usando a porta padrão 5000.', RuntimeWarning)
     PORT = 5000
 APP_NAME = 'Capybara Chess Beta'
-APP_VERSION = '0.9.0-beta.353'
+APP_VERSION = '0.9.0-beta.355'
 
 def _bounded_env_int(name, default, minimum, maximum):
     try:
@@ -264,7 +264,21 @@ SESSION_COOKIE_NAME = '__Host-session' if COOKIE_SECURE else 'session'
 # Beta 143 (500#67): versao vigente dos termos aceitos no cadastro;
 # o aceite (versao + instante) fica registrado no servidor. Mudou o
 # texto dos termos, sobe esta data junto.
-TERMS_VERSION = '2026-12-11'
+TERMS_VERSION = '2026-12-22.2'  # juizes: GPL-3.0-or-later, selos internos, bots ficticios
+# Rodada 354/355 (Kids/LGPD): privacidade e consentimento do
+# responsavel tem versao propria, aceita com clique real e
+# registrada em legal_acceptances (append-only). Mudou o texto,
+# sobe a data junto e o reaceite e pedido (sem regravar em
+# silencio no login).
+PRIVACY_VERSION = '2026-12-22.1'  # juizes: exportacao/retencao de denuncia
+GUARDIAN_CONSENT_VERSION = '2026-12-22'
+LEGAL_GRACE_DAYS = 30  # legado sem idade/aceite: carencia registrada
+# Juiz 2: carencia so p/ conta anterior a esta data (2026-12-22
+# 00:00 America/Sao_Paulo); conta nova (senha ou Google) sem
+# idade/aceite nao ganha carencia: social/loja fechados ate declarar.
+LEGAL_GRACE_CUTOFF_EPOCH = 1797908400
+RETENTION_INACTIVE_MONTHS = 24  # conta comum/adolescente
+RETENTION_CHILD_MONTHS = 12  # conta de crianca (<13)
 
 def resolve_stockfish_candidates(configured_path: str | None = None) -> tuple[str, ...]:
     candidates = [

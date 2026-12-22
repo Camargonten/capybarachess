@@ -764,9 +764,11 @@
         if (opts.targets && opts.targets[name]) cls += ' target';
         if (opts.hintSquare === name) cls += ' hint';
         var content = pieces[name] ? pieceImg(pieces[name]) : '';
-        // Beta 291: numero da fileira na coluna a (faltava; so havia letras).
-        if (f === 0) content += '<span class="abc-rank" aria-hidden="true">' + (r + 1) + '</span>';
-        if (opts.targets && opts.targets[name] && !pieces[name]) content = '<span class="abc-dot" aria-hidden="true"></span>';
+        // Beta 355 (Gabriel): numero da fileira do lado DIREITO
+        // (coluna h), como no treino Coordenadas.
+        if (f === 7) content += '<span class="abc-rank" aria-hidden="true">' + (r + 1) + '</span>';
+        // Beta 355: o ponto de destino nao apaga mais o numero.
+        if (opts.targets && opts.targets[name] && !pieces[name]) content += '<span class="abc-dot" aria-hidden="true"></span>';
         squares += '<button type="button" class="' + cls + '" data-sq="' + name + '" aria-label="' + name + '">' + content + '</button>';
       }
     }

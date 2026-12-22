@@ -44,7 +44,7 @@ def call(client, method, path, label=None, expect=None, **kwargs):
 
 def register(name):
     client = app.test_client()
-    call(client, 'post', '/register', f'registrar {name}', 200, json={'username': name, 'password': PASSWORD})
+    call(client, 'post', '/register', f'registrar {name}', 200, json={'username': name, 'password': PASSWORD, 'birthdate': '1990-01-01', 'terms_accepted': True, 'privacy_accepted': True})
     return client
 
 
@@ -118,7 +118,8 @@ call(alice, 'post', '/messages', json={'recipient': 'smoke_bob', 'content': 'oi'
 call(bob, 'get', '/messages?with=smoke_alice')
 with get_db() as conn:
     conn.execute("UPDATE users SET coins = 5000 WHERE username = 'smoke_alice'")
-call(alice, 'post', '/gifts', expect=200, json={'recipient': 'smoke_bob', 'item_id': 'frame_bronze', 'message': 'presente!'})
+_gq = call(alice, 'post', '/gifts/quote', expect=200, json={'recipient': 'smoke_bob', 'item_id': 'frame_bronze', 'currency': 'camarcoins'})
+call(alice, 'post', '/gifts', expect=200, json={'recipient': 'smoke_bob', 'item_id': 'frame_bronze', 'currency': 'camarcoins', 'message': 'presente!', 'quote_token': (_gq.get('quote') or {}).get('quote_token'), 'idempotency_key': 'smoke-gift-1'})
 call(bob, 'get', '/notifications', expect=200)
 with get_db() as conn:
     gift_row = conn.execute("SELECT id FROM gift_requests ORDER BY id DESC LIMIT 1").fetchone()

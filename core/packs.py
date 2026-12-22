@@ -35,6 +35,9 @@ PACKS_BY_ID = {pack[0]: pack for pack in PACKS}
 
 
 def packs_payload():
+    # (C) conformidade: enquanto a compra real esta desligada, nem
+    # a tela nem o payload mostram pacote/preco em R$. Os pacotes
+    # internos (PACKS) ficam definidos p/ quando o Gabriel ligar.
     return {
         'enabled': PAYMENTS_ENABLED,
         'currency': 'BRL',
@@ -42,5 +45,5 @@ def packs_payload():
             {'id': pack_id, 'currency': currency, 'amount': amount,
              'price_cents': price_cents}
             for pack_id, currency, amount, price_cents in PACKS
-        ],
+        ] if PAYMENTS_ENABLED else [],
     }

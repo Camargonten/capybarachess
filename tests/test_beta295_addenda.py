@@ -1,4 +1,4 @@
-"""Beta 295: adendos do Gabriel (loja premium, diplomas, bot/Mendes,
+"""Beta 295: adendos do Gabriel (loja premium, diplomas, bot/Rei da Lagoa,
 relogio, coordenadas, analise, voltar ao menu, login, ABC, Kids,
 problemas resolvidos, i18n dinamico e musica).
 
@@ -88,19 +88,19 @@ check("fetch('/achievements/diplomas/claim'" in tpl
       and 'toggleShowcaseItem' in tpl,
       'diploma resgata e fixa na vitrine pelo cliente')
 
-# --- Forca do bot separada + Mendes ---------------------------------
+# --- Forca do bot separada + Rei da Lagoa ---------------------------------
 check('btn-start-stockfish' in tpl and 'startStockfishMatch' in tpl
       and 'customEngineRating = null' in tpl,
       'barrinha so cria partida contra Stockfish generico')
 game_py = read('blueprints', 'game.py')
 check('GAME_BOT_OFFICIAL_MAX_NUMBER = 13' in game_py,
-      'Mendes (bot 13) oficial jogavel, nao cai no aviso Bermuda')
+      'Rei da Lagoa (bot 13) oficial jogavel, nao cai no aviso Bermuda')
 
 # --- Coordenadas + guia ----------------------------------------------
 check('study-coords-view' in tpl and 'COORDS_TEXTS' in tpl
       and "orientation === 'white' ? 'abcdefgh' : 'hgfedcba'" in tpl,
       'coordenadas de brancas e pretas em Estudos')
-check('Mendes' in tpl and 'missões do dia' in tpl.lower()
+check('Rei da Lagoa' in tpl and 'missões do dia' in tpl.lower()
       or 'Missões do dia' in tpl, 'guia cita funcoes atuais')
 
 # --- Analise: descricao visivel + grade alinhada ---------------------
@@ -269,7 +269,7 @@ with get_db() as conn:
         "creator_color,game_type,time_initial,time_increment,white_time,"
         "black_time,last_move_time,fen,history,turn,status,bot_number,"
         "bot_rating,bot_seal,classic_mode,classic_bot_number,rated) "
-        "VALUES ('clock295-away-bot','clock295w','Bot: Rafachess',"
+        "VALUES ('clock295-away-bot','clock295w','Bot: Capivara Carinhosa',"
         "'clock295w','white','bot',60,1,46,46,?,"
         "'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2',"
         "'[{\"uci\":\"e2e4\",\"san\":\"e4\",\"turn\":\"w\"}]','b','active',"
@@ -300,7 +300,7 @@ check(data.get('status') == 'timeout' and data.get('winner') == 'black',
       f'ausencia na propria vez perde o tempo real: {data.get("status")} '
       f'{data.get("winner")}')
 
-# Mendes jogavel + slider Stockfish generico pela rota de criacao.
+# Rei da Lagoa jogavel + slider Stockfish generico pela rota de criacao.
 with get_db() as conn:
     conn.execute("UPDATE games SET status = 'aborted' "
                  "WHERE white_user = 'clock295w' OR black_user = 'clock295w'")
@@ -310,7 +310,7 @@ resp = white.post('/game/create', json={
     'bot_number': 13, 'bot_rating': 1967, 'rated': False})
 data = resp.get_json() or {}
 check(resp.status_code == 200 and data.get('game_id'),
-      f'Mendes inicia partida pela aba Bots: {resp.status_code} {data}')
+      f'Rei da Lagoa inicia partida pela aba Bots: {resp.status_code} {data}')
 with get_db() as conn:
     conn.execute("UPDATE games SET status = 'aborted' "
                  "WHERE white_user = 'clock295w'")

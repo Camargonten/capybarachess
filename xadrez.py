@@ -36,7 +36,7 @@ from core.bot_identity import classic_bot_country
 from core.engine import warm_engine_pool  # Beta 141 (500#355)
 from core.opening_book import warm_opening_book
 from core.constants import CLASSIC_BONUS_BOTS, NEW_ACCOUNT_COINS, NEW_ACCOUNT_RATING, mark_new_account_welcome  # Beta 137 (300#153): conta nova numa fonte só
-from blueprints.auth import auth_bp, record_terms_acceptance, staff_reserved_names  # Beta 163 (500#67): aceite tambem no Google; Integracao 1 (B1): dono/equipe reservados no nick gerado
+from blueprints.auth import auth_bp, staff_reserved_names  # Beta 163 (500#67): aceite tambem no Google; Integracao 1 (B1): dono/equipe reservados no nick gerado
 from blueprints.game import game_bp
 from blueprints.social import social_bp
 from blueprints.user import invalidate_classic_profile_cache, user_bp  # Ciclo 8: cache Bermuda
@@ -44,6 +44,9 @@ from blueprints.admin import admin_bp
 from blueprints.admin_api import admin_api_bp
 from blueprints.tournament import tournament_bp  # Torneio contra bots
 from blueprints.immersao import ensure_immersao_tables, immersao_bp  # Beta 350: central de imersão (19 funções)
+from blueprints.privacy import privacy_bp  # Rodada 354/355: direitos LGPD/Kids
+from blueprints.moderation import moderation_bp  # Rodada 354/355 (C): denuncias/recurso
+from core.age_gate import guard_decision as _age_guard_decision  # Rodada 354/355: allowlist crianca/kids_lock + carencia legal
 
 
 logging.basicConfig(
@@ -94,7 +97,7 @@ def google_locale_country_code(profile: dict) -> str:
     return country_code if country_code in _ISO_REGIONS else ""
 
 PUBLIC_ENDPOINTS = {
-    "index", "health", "service_worker", "static", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info", "robots_txt", "csp_report",  # Beta 136 (500#417); Beta 141 (500#48) relatorio CSP publico
+    "index", "health", "service_worker", "static", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info", "robots_txt", "csp_report", "credits_page", "report_page",  # Beta 136 (500#417); Beta 141 (500#48) relatorio CSP publico; (C) creditos/denunciar publicos
     "admin_api.admin_api_health", "admin_api.admin_api_overview",
     "admin_api.admin_api_players", "admin_api.admin_api_player_detail",
     "admin_api.admin_api_ban_player", "admin_api.admin_api_unban_player",
@@ -102,6 +105,10 @@ PUBLIC_ENDPOINTS = {
     "admin_api.admin_api_cancel_gift", "admin_api.admin_api_resend_gift", "admin_api.admin_api_audit", "admin_api.admin_api_bugs", "admin_api.admin_api_bug_status",
     "admin_api.admin_api_team", "admin_api.admin_api_auth_verify", "admin_api.admin_api_auth_status",
     "admin_api.admin_api_online_tournaments", "admin_api.admin_api_online_tournament_close",  # Beta 352 "admin_api.admin_api_team_status",
+    "admin_api.admin_api_moderation_reports", "admin_api.admin_api_moderation_report_detail",
+    "admin_api.admin_api_moderation_decide", "admin_api.admin_api_moderation_appeals",
+    "admin_api.admin_api_moderation_appeal_decide",  # (C) fila de denuncias do painel
+    "moderation.create_appeal",  # (C) banido recorre c/ nick+senha na rota
     "auth.register", "auth.login", "auth.logout", "auth.auth_me", "auth.auth_config", "auth.recovery_reset",
     "google_login", "google_callback",
     "social.ranking_online", "social.ranking_search",  # Beta 294
@@ -266,6 +273,8 @@ def create_app():
     app.register_blueprint(admin_api_bp)
     app.register_blueprint(tournament_bp)
     app.register_blueprint(immersao_bp)
+    app.register_blueprint(privacy_bp)  # Rodada 354/355
+    app.register_blueprint(moderation_bp)  # Rodada 354/355 (C)
     ensure_immersao_tables()  # Beta 350: tabelas da central antes de qualquer rota (reset/exclusão apagam nelas)
 
     # Beta 348 (latencia): fecha/devolve a conexao unica da
@@ -342,12 +351,24 @@ def create_app():
         username = session.get("username")
         if username:
             session.permanent = True
+            # Rodada 354/355: retencao oportunista (1x/dia por
+            # processo, thread, teto 20) — ver core/retention.py
+            # docs/RETENCAO_DECISAO.md (sem cron pago sem ordem).
+            try:
+                from core.retention import maybe_run_opportunistic
+                maybe_run_opportunistic()
+            except Exception:
+                pass
             # Ciclo 2: banimento+identidade numa leitura so (antes 2
             # contextos/SELECTs por requisicao logada). Logout segue so
             # identidade; ordem e excecoes preservadas (banimento falha
             # aberto, identidade nao).
-            if request.endpoint not in {"index", "health", "static", "service_worker", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info", "csp_report"}:
-                _check_ban = request.endpoint != "auth.logout"
+            if request.endpoint not in {"index", "health", "static", "service_worker", "asset_links", "privacy_policy", "terms_of_use", "delete_account_info", "csp_report", "credits_page", "report_page"}:
+                # (C) banido alcanca SO recurso/sancoes (e logout);
+                # o resto segue barrado com a sessao preservada.
+                _check_ban = request.endpoint not in {
+                    "auth.logout", "moderation.my_sanctions",
+                    "moderation.create_appeal"}
                 try:
                     _ban, _identity_ok = check_ban_and_identity(_check_ban)
                 except Exception:
@@ -384,6 +405,46 @@ def create_app():
         csrf_error = csrf_guard()
         if csrf_error:
             return csrf_error
+        # Rodada 354/355 (Kids/LGPD): crianca e sessao kids_lock
+        # travada so alcancam a allowlist de core/age_gate.py
+        # (bot sem chat, Estudos/Kids, direitos com PIN); legado
+        # sem idade/aceite apos a carencia de 30 dias perde
+        # social/loja ate declarar. Anonimo/convidado nao muda.
+        if username and request.endpoint not in {
+                "index", "health", "static", "service_worker",
+                "asset_links", "privacy_policy", "terms_of_use",
+                "delete_account_info", "robots_txt", "csp_report",
+                # Juiz 3 volta 3: paginas publicas nao pagam SELECT
+                # da guarda (mesma lista da checagem de banimento).
+                "credits_page", "report_page"}:
+            try:
+                with get_db() as _guard_conn:
+                    _allowed, _code, _message = _age_guard_decision(
+                        _guard_conn, username, request.endpoint,
+                        request.method, request.view_args or {},
+                        bool(session.get("kids_lock_active")),
+                        request.get_json(silent=True)
+                        if request.is_json else None,
+                        prefetched_row=getattr(
+                            g, "legal_gate_row", None))
+            except Exception:
+                # Falha da guarda nao pode abrir social p/ crianca
+                # nem derrubar o jogo de todo mundo: loga e segue
+                # so p/ endpoint fora da area social/loja.
+                logger.exception("age guard failed")
+                _social = request.endpoint.startswith(
+                    ("social.", "admin_api.", "admin.admin_")) \
+                    or request.endpoint in {
+                        "user.purchase", "user.shop_catalog",
+                        "game.game_join", "game.game_chat_list",
+                        "game.game_chat_send"}
+                _allowed = not _social
+                _code, _message = (
+                    "kids_restricted",
+                    "Esta área fica fechada no Modo Kids protegido.")
+            if not _allowed:
+                return jsonify({"error": _message,
+                                "error_code": _code}), 403
         if request.endpoint in PUBLIC_ENDPOINTS or (request.endpoint and request.endpoint.startswith("static")):
             return None
 
@@ -757,6 +818,26 @@ def create_app():
         """Pagina com instrucoes para excluir a conta. Acesso: publico."""
         return render_template("legal/delete_account.html")
 
+    @app.route("/creditos")
+    def credits_page():
+        """Creditos/licencas (NOTICE + terceiros). Acesso: publico."""
+        def _read(rel):
+            try:
+                with open(os.path.join(BASE_DIR, rel),
+                          encoding="utf-8") as fh:
+                    return fh.read()
+            except OSError:
+                return ""
+        return render_template(
+            "legal/credits.html", notice_text=_read("NOTICE.md"),
+            third_party_text=_read(os.path.join(
+                "licenses", "THIRD_PARTY.md")))
+
+    @app.route("/denunciar")
+    def report_page():
+        """Como denunciar: canais e prazos. Acesso: publico."""
+        return render_template("legal/report.html")
+
     @app.route("/auth/google")
     # Beta 72: início do fluxo Google com teto folgado anti-martelada.
     @rate_limit(max_requests=30, window_seconds=60)
@@ -1007,8 +1088,13 @@ def create_app():
                 conn.execute(
                     # Ciclo 9: idem cadastro — esqueleto/fold no
                     # nascimento, display '' com esqueleto ''.
-                    "INSERT INTO users (username, password, coins, rating, calibrated, google_sub, google_email, country_code, country_locked, is_admin, username_skeleton, display_skeleton, username_fold) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, '', ?)",
-                    (username, password_hash, initial_coins, NEW_ACCOUNT_RATING, google_sub, email, country_code, 1 if country_code else 0, initial_is_admin, confusable_skeleton(username), username_fold(username))
+                    # Juiz 2 (3): Google nao informa idade nem
+                    # aceite: conta nova nasce unknown SEM carencia
+                    # (social/loja fechados ate declarar+aceitar no
+                    # modal); senha aleatoria (password_set_by_user=0
+                    # ate definir em Configuracoes com Google fresco).
+                    "INSERT INTO users (username, password, coins, rating, calibrated, google_sub, google_email, country_code, country_locked, is_admin, username_skeleton, display_skeleton, username_fold, age_band, legal_grace_until, password_set_by_user, account_created_at) VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, '', ?, 'unknown', 0, 0, ?)",
+                    (username, password_hash, initial_coins, NEW_ACCOUNT_RATING, google_sub, email, country_code, 1 if country_code else 0, initial_is_admin, confusable_skeleton(username), username_fold(username), int(time.time()))
                 )
                 # Beta 122: conta Google nova ganha a MESMA marca de
                 # moedas iniciais do cadastro com senha (Beta 121) —
@@ -1024,8 +1110,15 @@ def create_app():
             # registro (ou com versao velha) completa aqui, sem tela
             # nova nem bloqueio. Recusas acima retornam antes, sem
             # gravar aceite de quem nao entrou.
-            record_terms_acceptance(conn, username, terms_via,
-                                    refresh_outdated=terms_refresh_only)
+            # Rodada 354/355: Google nao grava aceite em
+            # silencio; so garante a carencia registrada de quem
+            # esta sem idade/aceite atual (modal na entrada).
+            from core.age_gate import (
+                account_state as _legal_state,
+                ensure_legal_grace as _ensure_grace)
+            _state = _legal_state(conn, username)
+            if _state:
+                _ensure_grace(conn, _state)
             conn.execute("UPDATE users SET last_login = CURRENT_TIMESTAMP WHERE CAST(username AS TEXT) = ?", (username,))  # Beta 110: BLOB
 
         if terms_via == 'google_signup':

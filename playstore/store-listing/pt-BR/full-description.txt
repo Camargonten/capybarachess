@@ -1,0 +1,15 @@
+Jogue xadrez com a capivara mais estratégica do mundo!
+
+Enfrente bots de vários níveis, do iniciante ao mestre, desafie amigos, entre no ranking online, cumpra missões e personalize seu perfil com molduras, capas e peças temáticas — incluindo temas brasileiros.
+
+• Bots para todos os níveis, com desafios especiais
+• Partidas online, revanche e modo Bermuda
+• Análise da partida com motor de xadrez
+• Estudos, aberturas e gambitos para aprender jogando
+• Clubes, amigos, presentes e classificação de clubes
+• Missões, diplomas e Camarcoins (moeda virtual do jogo)
+• Português, English, Español, Français, Русский, Deutsch, हिन्दी e mais
+• Feito para celular: leve, rápido e em retrato
+
+Sem anúncios. Sem compras com dinheiro real nesta versão.
+Código livre (GPL-3.0-or-later): créditos e fonte no repositório do projeto.

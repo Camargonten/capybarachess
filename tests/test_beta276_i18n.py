@@ -28,7 +28,7 @@ Nesta fatia: dois defeitos reais achados na auditoria dos
 acessos [currentLanguage] restantes —
 (1) o mapa do verbo de vitoria (beat) nao tinha pt nem fr:
 os dois idiomas caíam no fallback 'beat' em ingles na
-descricao localizada ("Capivarão: beat Rafachess."); agora
+descricao localizada ("Capivarão: beat Capivara Carinhosa."); agora
 pt='venceu' e fr='a battu', os 11 idiomas completos.
 (2) describeBoardSquare (anuncio da casa pelo teclado/leitor
 de tela) caía em || {} para idioma sem nomes: o anuncio

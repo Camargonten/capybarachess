@@ -19,6 +19,7 @@ from core.bot_tournament import (
     reconcile_tournament, tournament_payload,
 )
 from core.constants import CLASSIC_MODES, is_preset_time_control, parse_time_control
+from core.age_gate import is_child_username as _is_child_username
 from core.db import (
     begin_scoped_transaction, block_between, get_db, insert_game,
     IntegrityError, lock_user_games_pair, resolve_user_ban_status,
@@ -785,6 +786,9 @@ def online_tournament_invite_preview(token):
                                  "convite do torneio.",
                         "error_code": "login_required"}), 401
     with get_db() as conn:
+        # Juiz 2 (2): crianca nao alcanca convite de torneio online.
+        if _is_child_username(conn, username) or session.get('kids_lock_active'):
+            return jsonify({"error": "Convite não encontrado."}), 404
         tournament = _invite_tournament_or_404(conn, token)
         if not tournament:
             return jsonify({
@@ -801,6 +805,8 @@ def online_tournament_invite_join(token):
     """Entra na sala pelo link, se houver vaga e regra."""
     username = session.get('username')
     with get_db() as conn:
+        if username and (_is_child_username(conn, username) or session.get('kids_lock_active')):
+            return jsonify({"error": "Convite não encontrado."}), 404
         error = _online_actor(conn, username)
         if error:
             return error

@@ -194,7 +194,7 @@
 .abc-btn.speaking, .kids-big-btn.speaking { outline: 3px solid #22c55e; outline-offset: 2px; }
 
 /* Beta 291: número da fileira dentro da casa a (coordenadas completas do ABC). */
-.abc-rank { position: absolute; left: 3px; top: 1px; font-size: .68rem; font-weight: 700; color: #334155; pointer-events: none; }
+.abc-rank { position: absolute; right: 3px; top: 1px; /* Beta 355: numeros a direita */ font-size: .68rem; font-weight: 700; color: #334155; pointer-events: none; }
 .abc-sq.dark .abc-rank {
   /* Ciclo 4: numero da fileira legivel na casa escura (era 2,84:1). */
   color: #fff; background: rgba(0, 0, 0, .45);

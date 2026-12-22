@@ -1,3 +1,10 @@
+[project]
+name = "capybara-chess"
+version = "0.9.0-beta.355"
+description = "Capybara Chess - jogo de xadrez (Flask/Python)"
+license = { text = "GPL-3.0-or-later" }
+requires-python = ">=3.12"
+
 # Beta 138 (500#420, parcial): configuracao das ferramentas de teste.
 # Beta 282 (500#420 fechado): pytest configurado + coverage gate com
 # fail_under medido, imposto no CI (deploy.yml) sobre a corrida das

@@ -29,11 +29,11 @@
     <meta name="description" content="Jogue xadrez no Capybara Chess Beta: tabuleiro fluido no celular, pré-lances por toque e sessão salva.">
     <link rel="manifest" href="/static/manifest.webmanifest">
     <!-- Beta 136 (500#58): sem preconnect p/ CDNs (privacidade/conexoes). -->
-    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta353">
-    <script src="/static/capybara-beta.js?v=beta353"></script>
+    <link rel="stylesheet" href="/static/capybara-custom.css?v=beta355">
+    <script src="/static/capybara-beta.js?v=beta355"></script>
     <!-- Beta 134 (500#472): puzzles/gambitos/estudos carregam sob
          demanda na primeira abertura de Estudos (loader abaixo). -->
-    <link rel="icon" href="/static/capybara-icon-small.svg?v=beta353" type="image/svg+xml">  <!-- Ciclo 6: versao pequena legivel a 16/32px -->
+    <link rel="icon" href="/static/capybara-icon-small.svg?v=beta355" type="image/svg+xml">  <!-- Ciclo 6: versao pequena legivel a 16/32px -->
     <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
     <!-- Beta 293 (item 5): Tailwind estatico no fim do head -->
     <!-- Beta 288 (500#56): revisao EOL das libs de CDN (ver SEGURANCA.md,
@@ -136,7 +136,7 @@
         .ui-toast-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
         .ui-toast-close { min-width: 44px; min-height: 44px; margin: -4px -6px -4px 0; border-radius: 8px; color: #94a3b8; font-size: 14px; }
         .ui-dialog { position: fixed; inset: 0; z-index: var(--z-ui-dialog); display: flex; align-items: flex-end; justify-content: center; padding: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); background: rgba(2,6,23,.72); }
-        .ui-dialog-card { max-height: 90vh; overflow-y: auto; border-radius: 18px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.55); animation: ui-sheet-in .2s ease-out; }
+        .ui-dialog-card { max-height: 92vh; overflow-y: auto; border-radius: 18px; padding: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.55); animation: ui-sheet-in .2s ease-out; }
         .ui-dialog-message { color: #e2e8f0; font-size: 15px; line-height: 1.45; margin: 0 0 14px; white-space: pre-line; overflow-wrap: anywhere; }
         .ui-dialog-input { width: 100%; box-sizing: border-box; min-height: 46px; padding: 10px 12px; margin-bottom: 14px; border-radius: 12px; background: #020617; border: 1px solid #475569; color: #f8fafc; font-size: 16px; }
         .ui-dialog-input:focus { outline: 2px solid #f59e0b; outline-offset: 1px; }
@@ -347,16 +347,16 @@
         @keyframes gift-prize-in { 0% { opacity: 0; transform: translateY(60px) scale(.4); } 100% { opacity: 1; transform: none; } }
         @media (prefers-reduced-motion: reduce) { .gift-box.shaking, .gift-box.opening .gift-lid, .gift-rays.on { animation: none; } }
     </style>
-    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta353">  <!-- Ciclo 12: molduras classicas/capas refeitas -->
+    <link rel="stylesheet" href="/static/capybara-beta.css?v=beta355">  <!-- Ciclo 12: molduras classicas/capas refeitas -->
     <!-- Beta 230: estilos do Modo Kids e do ABC do Xadrez -->
-    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta353">
+    <link rel="stylesheet" href="/static/capybara-learning.css?v=beta355">
     <!-- Beta 293 (item 5): CSS estatico gerado pelo CLI do Tailwind v3;
          fica no fim do head, mesma posicao do CSS que o CDN injetava,
          sem compilar no aparelho nem observar o DOM na partida. -->
-    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta353">
+    <link rel="stylesheet" href="/static/capybara-tailwind.css?v=beta355">
     <!-- Beta 350: torneio contra bots + central de imersao -->
-    <link rel="stylesheet" href="/static/css/tournament.css?v=beta353">
-    <link rel="stylesheet" href="/static/css/immersao.css?v=beta353">
+    <link rel="stylesheet" href="/static/css/tournament.css?v=beta355">
+    <link rel="stylesheet" href="/static/css/immersao.css?v=beta355">
 </head>
 <body class="bg-slate-900 text-slate-100 font-sans min-h-screen p-4 flex flex-col items-center justify-between" data-piece-asset-base="{{ url_for('static', filename='pieces/') }}" data-avatar-asset-base="{{ url_for('static', filename='avatars/') }}" data-banner-asset-base="{{ url_for('static', filename='banners/') }}" data-flag-asset-base="{{ url_for('static', filename='flags/') }}">
     <div id="boot-loading" role="status" aria-live="polite"><span>Carregando Capybara Chess…</span><button type="button" class="btn btn-secondary" onclick="location.reload()">Recarregar</button></div>
@@ -412,10 +412,10 @@
             <option value="pt">Português</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="ru">Русский</option><option value="de">Deutsch</option><option value="hi">हिन्दी</option><option value="zh">中文（简体）</option><option value="uk">Українська</option><option value="tr">Türkçe</option><option value="ar">العربية</option>
         </select>
         <div class="relative"><button id="auth-language-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="auth-language-menu" onclick="toggleLanguageMenu('auth')" class="w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-sm text-left"><span class="picker-label">Português</span><span class="picker-chevron" aria-hidden="true">▾</span></button><div id="auth-language-menu" class="hidden absolute z-20 mt-1 w-full bg-slate-900 border border-slate-700 rounded-lg overflow-hidden" role="listbox"><button role="option" aria-selected="true" onclick="setLanguage('pt')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Português</button><button role="option" aria-selected="false" onclick="setLanguage('en')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">English</button><button role="option" aria-selected="false" onclick="setLanguage('es')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Español</button><button role="option" aria-selected="false" onclick="setLanguage('fr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Français</button><button role="option" aria-selected="false" onclick="setLanguage('ru')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Русский</button><button role="option" aria-selected="false" onclick="setLanguage('de')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Deutsch</button><button role="option" aria-selected="false" onclick="setLanguage('hi')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">हिन्दी</button><button role="option" aria-selected="false" onclick="setLanguage('zh')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">中文（简体）</button><button role="option" aria-selected="false" onclick="setLanguage('uk')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Українська</button><button role="option" aria-selected="false" onclick="setLanguage('tr')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">Türkçe</button><button role="option" aria-selected="false" onclick="setLanguage('ar')" class="block w-full text-left p-2 text-sm hover:bg-slate-700">العربية</button></div></div>
-        <img class="auth-mascot" src="/static/avatars/capivara_king.svg?v=beta353" alt="" aria-hidden="true">
+        <img class="auth-mascot" src="/static/avatars/capivara_king.svg?v=beta355" alt="" aria-hidden="true">
         <h2 class="text-2xl font-bold text-center text-amber-400">Capybara Chess <span class="align-middle text-xs font-extrabold uppercase tracking-wider text-emerald-300">Beta</span></h2>
         <!-- Beta 157 (500#499): notas/rodapes fora da partida sobem de 11px p/ 12px (text-xs); bloco quebra linha, sem estourar. -->
-        <p id="auth-note" class="text-xs text-slate-400 text-center">O nick é grátis uma única vez. Contas inativas por mais de 1 mês são deletadas conforme os termos.</p>
+        <p id="auth-note" class="text-xs text-slate-400 text-center">O nick é grátis uma única vez. Contas sem atividade por 24 meses são excluídas conforme os termos.</p>
         <!-- Beta 143 (500#499): rotulo visivel ligado ao campo (for=),
              alvo de toque >=44px e fonte 16px (iPhone nao da zoom). -->
         <label class="text-xs font-bold text-slate-300" for="reg-username">Nome de usuário único</label>
@@ -430,8 +430,16 @@
             <span aria-hidden="true"></span><span id="auth-password-feedback-text"></span>
         </p>
         <label id="terms-label" class="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-slate-300">
-            <input type="checkbox" id="terms-check" class="h-5 w-5 shrink-0 accent-amber-500"> <span>Li e aceito os termos de exclusão por inatividade.</span>
+            <input type="checkbox" id="terms-check" class="h-5 w-5 shrink-0 accent-amber-500"> <span>Li e aceito os Termos de Uso.</span>
         </label>
+        <label id="privacy-label" class="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-slate-300">
+            <input type="checkbox" id="privacy-check" class="h-5 w-5 shrink-0 accent-amber-500"> <span>Li e aceito a Política de Privacidade.</span>
+        </label>
+        <div id="auth-birthdate-box" class="flex flex-col gap-1">
+            <label class="text-xs font-bold text-slate-300" for="reg-birthdate">Data de nascimento</label>
+            <input type="date" id="reg-birthdate" aria-label="Data de nascimento" autocomplete="bday" class="min-h-[48px] bg-slate-900 border border-slate-700 p-3 rounded-lg text-base">
+            <p class="text-xs text-slate-400">Guardamos só a faixa de idade, não a data. Menor de 13 anos não cria conta comum: um responsável cria a conta de criança em Configurações.</p>
+        </div>
         <button id="auth-submit" onclick="submitAuth()" class="min-h-[48px] py-3 rounded-lg transition btn btn-primary">Criar Conta e Jogar</button>
         <button id="auth-google" onclick="startGoogleAuth()" disabled class="hidden min-h-[48px] bg-white py-3 rounded-lg transition disabled:opacity-50 disabled:cursor-not-allowed btn btn-secondary">Google: configuração necessária</button>
         <p id="auth-google-status" class="hidden text-center text-xs text-slate-400">O login Google será ativado quando o servidor receber as credenciais OAuth.</p>
@@ -445,7 +453,7 @@
             <p id="recovery-feedback" class="hidden text-xs text-red-300" role="status" aria-live="polite"></p>
             <button type="button" onclick="submitRecoveryReset()" class="w-full btn btn-primary">Redefinir senha</button>
         </div>
-        <p class="text-center text-xs text-slate-400"><a href="/privacidade" target="_blank" rel="noopener" class="underline">Privacidade</a> · <a href="/termos" target="_blank" rel="noopener" class="underline">Termos de uso</a></p>
+        <p class="text-center text-xs text-slate-400"><a href="/privacidade" target="_blank" rel="noopener" class="underline">Privacidade</a> · <a href="/termos" target="_blank" rel="noopener" class="underline">Termos de uso</a> · <a href="/creditos" target="_blank" rel="noopener" class="underline">Créditos</a> · <a href="/denunciar" target="_blank" rel="noopener" class="underline">Denunciar</a></p>
     </div>
 
     <!-- DASHBOARD / LOBBY PRINCIPAL -->
@@ -457,7 +465,7 @@
                 <div>
                     <div class="flex items-center gap-2">
                         <span id="lbl-username" class="font-bold text-lg">Jogador</span>
-                        <span id="lbl-seal" class="text-xs px-1.5 py-0.5 rounded bg-red-600 font-bold text-white hidden" title="Selo Oficial Ativo">C</span>
+                        <span id="lbl-seal" class="text-xs px-1.5 py-0.5 rounded bg-red-600 font-bold text-white hidden" title="Selo interno do jogo ativo" aria-label="Selo interno do jogo ativo">C</span>
                     </div>
                     <span class="text-xs text-slate-400">Pontuação: <span id="lbl-rating">1200</span></span>
                 </div>
@@ -467,7 +475,7 @@
                     <span id="lbl-coins">100</span>
                 </div>
                 <div class="flex items-center gap-1 bg-slate-900 px-3 py-1.5 rounded-lg border border-violet-700 font-bold text-amber-200" title="Pentacoin">
-                    <img src="/static/pentacoin.svg?v=beta353" alt="Pentacoin" class="h-5 w-5">
+                    <img src="/static/pentacoin.svg?v=beta355" alt="Pentacoin" class="h-5 w-5">
                     <span id="lbl-pentacoins">0</span>
                 </div>
                 <select id="language-select" onchange="setLanguage(this.value)" class="hidden">
@@ -511,20 +519,21 @@
         <div class="grid grid-cols-1 gap-4 flex-1 min-w-0">
             <div id="bots-area" class="surface p-5 rounded-lg flex flex-col gap-3">
                 <h3 class="text-lg font-bold text-amber-400">Bots Oficiais</h3>
+                <p class="text-xs text-slate-400">Todos os bots são personagens fictícios do Capybara Chess, sem relação nem endosso de pessoas reais. Selos NM/FM/IM/GM são títulos internos do jogo.</p>
                 <select id="select-bot" onchange="clearCustomStrength()" class="hidden">
                     <option value="500" data-name="Capivarão" data-seal="C">Bot 1: Capivarão (500) - Selo C</option>
                     <option value="1000" data-name="Pirata" data-seal="P">Bot 2: Pirata (1000) - Selo P</option>
                     <option value="1500" data-name="Marinheiro" data-seal="M">Bot 3: Marinheiro (1500) - Selo M</option>
                     <option value="2100" data-name="Governador" data-seal="G">Bot 4: Governador (2100) - Selo G</option>
                     <option value="2150" data-name="Imperador" data-seal="I">Bot 5: Imperador (2150) - Selo I</option>
-                    <option value="2300" data-name="Pedro" data-seal="NM">Bot 6: Pedro (2300) - Mestre Nacional</option>
-                    <option value="2400" data-name="Dill" data-seal="FM">Bot 7: Dill (2400) - Mestre FIDE</option>
-                    <option value="2500" data-name="Erick" data-seal="IM">Bot 8: Erick (2500) - Mestre Internacional</option>
-                    <option value="2700" data-name="Anonimus" data-seal="GM">Bot 9: Anonimus (2700) - Grande Mestre</option>
-                    <option value="2850" data-name="Camargo" data-seal="SP" data-guide="1">Bot 10: Camargo (2850) - Super GM</option>
+                    <option value="2300" data-name="Capitão Pedra" data-seal="NM">Bot 6: Capitão Pedra (2300) - Mestre Nacional (título interno do jogo)</option>
+                    <option value="2400" data-name="Mestre do Rio" data-seal="FM">Bot 7: Mestre do Rio (2400) - Mestre FIDE (título interno do jogo)</option>
+                    <option value="2500" data-name="Cavalo Elétrico" data-seal="IM">Bot 8: Cavalo Elétrico (2500) - Mestre Internacional (título interno do jogo)</option>
+                    <option value="2700" data-name="Anonimus" data-seal="GM">Bot 9: Anonimus (2700) - Grande Mestre (título interno do jogo)</option>
+                    <option value="2850" data-name="Camargo" data-seal="SP" data-guide="1">Bot 10: Camargo (2850) - Super GM (título interno do jogo)</option>
                     <option value="3000" data-name="Fish Stockfish" data-seal="ST">Bot 11: Fish (3000) - Selo ST</option>
-                    <option value="2300" data-name="Rafachess" data-seal="" data-trait="Carinho e força">Bot 12: Rafachess (2300)</option>
-                    <option value="1967" data-name="Mendes, rei deles" data-seal="" data-trait="Cavanhaque e óculos">Bot 13: Mendes, rei deles (1967)</option>
+                    <option value="2300" data-name="Capivara Carinhosa" data-seal="" data-trait="Carinho e força">Bot 12: Capivara Carinhosa (2300)</option>
+                    <option value="1967" data-name="Rei da Lagoa" data-seal="" data-trait="Guardião da lagoa">Bot 13: Rei da Lagoa (1967)</option>
                     {# Bots extras (core/constants.py:CLASSIC_BONUS_BOTS): desafiáveis, não calibram e não dão selo #}
                     {% for bot in bonus_bots %}<option value="{{ bot.rating }}" data-name="{{ bot.name }}" data-seal="" data-number="{{ bot.number }}" data-country="{{ bot.country }}">Desafio: {{ bot.name }} ({{ bot.rating }})</option>
                     {% endfor %}
@@ -799,6 +808,7 @@
                                 <span id="club-active-meta" class="text-xs text-slate-400">Líder: -- • Membros: -- • Pontuação mínima: --</span>
                             </div>
                         </div>
+                        <button type="button" onclick="openReportModal('club', activeClubId, 'description')" class="min-h-[44px] shrink-0 btn btn-secondary">Denunciar</button>
                         <button onclick="leaveActiveClub()" class="min-h-[44px] shrink-0 btn btn-danger">Sair do Clube</button>
                     </div>
 
@@ -827,7 +837,7 @@
                                     <button onclick="createClubChallengePrompt()" class="min-h-[44px] btn btn-primary px-2.5 py-1 rounded-lg text-white">+ Criar Desafio</button>
                                 </div>
                                 <div id="club-challenges-list" class="max-h-32 overflow-y-auto flex flex-col gap-1.5 text-xs">
-                                    <span class="beta-empty beta-empty--inline"><img src="/static/empty/empty_tabuleiro.svg?v=beta353" alt="" loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>
+                                    <span class="beta-empty beta-empty--inline"><img src="/static/empty/empty_tabuleiro.svg?v=beta355" alt="" loading="lazy"><span>Nenhum desafio aberto no momento.</span></span>
                                 </div>
                             </div>
                             <div class="bg-slate-900/70 p-3 rounded-xl border border-slate-800 flex flex-col gap-2 flex-1">
@@ -937,7 +947,7 @@
                     <p id="coords-status" class="min-h-6 text-center text-sm font-bold" role="status" aria-live="polite"></p>
                     <div class="flex flex-wrap items-center justify-center gap-2">
                         <button type="button" id="coords-flip" onclick="flipCoordinates()" class="min-h-[44px] rounded-lg px-3 btn btn-secondary">Virar tabuleiro</button>
-                        <button type="button" id="coords-labels" onclick="toggleCoordinateLabels()" class="min-h-[44px] rounded-lg px-3 btn btn-secondary">Letras e números</button>
+                        <button type="button" id="coords-labels" aria-pressed="true" onclick="toggleCoordinateLabels()" class="min-h-[44px] rounded-lg px-3 btn btn-secondary">Letras e números</button>
                         <button type="button" id="coords-restart" onclick="startCoordinatesRound()" class="min-h-[44px] rounded-lg px-3 btn btn-primary">Nova rodada</button>
                     </div>
                     <p id="coords-score" class="text-center text-xs font-bold text-slate-300"></p>
@@ -956,7 +966,7 @@
                         <span id="gambit-progress" class="text-xs font-bold text-emerald-300"></span>
                     </div>
                     <div id="gambit-guide" class="gambit-guide">
-                        <img id="gambit-guide-capy" src="/static/camargo-bust.svg?v=beta353" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
+                        <img id="gambit-guide-capy" src="/static/camargo-bust.svg?v=beta355" alt="">  <!-- Beta 290: guia e o Camargo de boina, nao a capivara -->
                         <p id="gambit-guide-text-wrap"><strong class="capybara-guide-name">Camargo</strong><span id="gambit-guide-text" aria-live="polite"></span><span id="gambit-guide-more" class="gambit-guide-more"></span></p>
                     </div>
                     <div class="gambit-prompt-row">
@@ -1014,6 +1024,12 @@
             <div id="kids-area" class="hidden surface p-5 rounded-lg flex flex-col gap-3">
                 <h3 id="kids-title" class="text-lg font-bold text-pink-300">Modo Kids</h3>
                 <p id="kids-subtitle" class="text-sm text-slate-300">Brinque e aprenda xadrez!</p>
+                <p id="kids-privacy-note" class="text-xs text-slate-400">Sem chat, sem loja e sem ranking. O progresso fica neste aparelho e só sincroniza com autorização do responsável.</p>
+                <div class="flex flex-wrap gap-2">
+                    <a href="/denunciar" target="_blank" rel="noopener" class="min-h-[44px] inline-flex items-center rounded px-3 py-2 btn btn-secondary">Denunciar</a>
+                    <button type="button" onclick="loadMyModeration('kids-moderation-list')" class="min-h-[44px] rounded px-3 py-2 btn btn-secondary">Ver minhas denúncias e sanções</button>
+                </div>
+                <div id="kids-moderation-list" class="flex flex-col gap-1 text-xs text-slate-300"></div>
                 <div id="kids-root"></div>
             </div>
 
@@ -1142,7 +1158,7 @@
             </svg>
         </div>
         <section id="guide-panel" role="dialog" aria-label="Camargo, seu guia">
-            <div class="guide-panel-head"><span class="guide-identity"><img src="/static/camargo-bust.svg?v=beta353" alt="" aria-hidden="true"><strong id="guide-identity-name">Camargo · seu guia</strong></span><span id="guide-badge" aria-hidden="true"></span><span id="guide-step"></span></div>
+            <div class="guide-panel-head"><span class="guide-identity"><img src="/static/camargo-bust.svg?v=beta355" alt="" aria-hidden="true"><strong id="guide-identity-name">Camargo · seu guia</strong></span><span id="guide-badge" aria-hidden="true"></span><span id="guide-step"></span></div>
             <div class="guide-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100"><span id="guide-progress-fill"></span></div>
             <h2 id="guide-title"></h2>
             <p id="guide-text"></p>
@@ -1229,7 +1245,7 @@
             <p id="player-profile-util" data-no-translate class="hidden break-words text-sm font-bold text-emerald-300"></p>
             <section><h3 class="mb-1 text-xs font-bold text-slate-300">Bio</h3><p id="player-profile-bio" data-no-translate class="break-words text-sm text-slate-200"></p></section>
             <section><h3 class="mb-1 text-xs font-bold text-slate-300">Estatísticas</h3><p id="player-profile-stats" class="text-xs text-slate-300"></p></section>
-            <div class="flex flex-wrap items-center justify-between gap-2"><span id="player-profile-friend-status" class="text-xs text-slate-400"></span><div class="flex flex-wrap gap-2"><button id="player-profile-add-friend" onclick="sendProfileFriendRequest()" class="hidden min-h-[44px] rounded px-3 py-2 btn btn-secondary">Adicionar amigo</button><button id="player-profile-send-gift" onclick="openGiftModal()" class="hidden min-h-[44px] rounded px-3 py-2 btn btn-secondary">Enviar presente</button><button id="player-profile-challenge" onclick="sendDirectChallenge(encodeURIComponent(viewedPlayerName))" class="hidden min-h-[44px] rounded px-3 py-2 btn btn-primary">Desafiar para partida</button><button id="player-profile-block-toggle" type="button" onclick="toggleBlockUser(inlineArg(viewedPlayerName))" aria-pressed="false" class="hidden min-h-[44px] rounded px-3 py-2 btn btn-danger">Bloquear</button></div></div>
+            <div class="flex flex-wrap items-center justify-between gap-2"><span id="player-profile-friend-status" class="text-xs text-slate-400"></span><div class="flex flex-wrap gap-2"><button id="player-profile-add-friend" onclick="sendProfileFriendRequest()" class="hidden min-h-[44px] rounded px-3 py-2 btn btn-secondary">Adicionar amigo</button><button id="player-profile-send-gift" onclick="openGiftModal()" class="hidden min-h-[44px] rounded px-3 py-2 btn btn-secondary">Enviar presente</button><button id="player-profile-challenge" onclick="sendDirectChallenge(encodeURIComponent(viewedPlayerName))" class="hidden min-h-[44px] rounded px-3 py-2 btn btn-primary">Desafiar para partida</button><button id="player-profile-report" type="button" onclick="openReportModal('profile', viewedPlayerName, 'bio')" class="hidden min-h-[44px] rounded px-3 py-2 btn btn-secondary">Denunciar</button><button id="player-profile-block-toggle" type="button" onclick="toggleBlockUser(inlineArg(viewedPlayerName))" aria-pressed="false" class="hidden min-h-[44px] rounded px-3 py-2 btn btn-danger">Bloquear</button></div></div>
             <p id="player-profile-challenge-feedback" class="text-xs text-slate-400" role="status" aria-live="polite"></p>
             <section><h3 class="mb-2 border-b border-slate-800 pb-2 text-sm font-bold text-amber-400">Histórico de partidas</h3><div id="player-profile-history" class="flex max-h-64 flex-col gap-2 overflow-y-auto"></div></section>
         </div>
@@ -1423,6 +1439,7 @@
 
                     <div class="pt-2 border-t border-slate-800">
                         <h5 class="text-xs font-bold text-amber-400 mb-2">Selos Conquistados (Badges):</h5>
+                        <p class="mb-2 text-xs text-slate-400">Selos e títulos são conquistas internas do jogo, sem valor fora dele.</p>
                         <div id="achievement-list" class="flex flex-wrap gap-2 text-xs text-slate-300"></div>
                     </div>
                 </div>
@@ -1458,7 +1475,7 @@
                     </label>
                     <label class="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="toggle-seal-view" onchange="toggleSealPref()" class="h-5 w-5 shrink-0 accent-amber-500">
-                        <span>Exibir Selo Oficial de Mestre no Nick</span>
+                        <span>Exibir selo interno de mestre no nick</span>
                     </label>
                     <label class="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-slate-200">
                         <input type="checkbox" id="cfg-toggle-focus" onchange="CapybaraBeta.toggleFocus()" class="h-5 w-5 shrink-0 accent-amber-500">
@@ -1606,6 +1623,43 @@
                         <button id="account-sessions-refresh" type="button" onclick="loadAccountSessions().catch(() => {})" class="btn btn-secondary min-h-[44px] w-full">Atualizar lista</button>
                     </div>
 
+                    <!-- Rodada 354/355: privacidade, direitos e Kids -->
+                    <div id="privacy-rights-box" class="border border-emerald-700/60 bg-emerald-950/30 p-3 rounded-xl mt-2 flex flex-col gap-2">
+                        <h5 class="font-bold text-xs text-emerald-200">Privacidade e seus dados</h5>
+                        <p id="privacy-state-note" class="text-xs text-slate-300"></p>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="exportMyData()" class="min-h-[44px] btn btn-secondary">Exportar meus dados</button>
+                            <button type="button" onclick="toggleProfileVisibility()" class="min-h-[44px] btn btn-secondary">Perfil público ou privado</button>
+                        </div>
+                        <label class="text-xs text-slate-300">Corrigir país de graça (1 vez a cada 12 meses)<input id="privacy-country-input" maxlength="2" autocapitalize="characters" placeholder="BR" aria-label="Código do país" class="mt-1 w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-xs uppercase"></label>
+                        <button type="button" onclick="correctMyCountry()" class="min-h-[44px] w-full btn btn-secondary">Corrigir país</button>
+                        <div class="border-t border-slate-700 pt-2 flex flex-col gap-2">
+                            <h6 class="font-bold text-xs text-slate-200">Modo Kids protegido</h6>
+                            <p class="text-xs text-slate-400">Conta de criança e trava Kids fecham chat, clubes, amigos, presentes, loja, perfil público e ranking. Só Kids, ABC, Estudos e bots sem conversa.</p>
+                            <input id="kids-pin-input" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="PIN de 4 a 6 números" aria-label="PIN de 4 a 6 números" class="bg-slate-900 border border-slate-700 p-2 rounded-lg text-xs">
+                            <label class="flex min-h-[44px] cursor-pointer items-center gap-2 text-xs text-slate-300"><input type="checkbox" id="kids-sync-consent" class="h-5 w-5 accent-emerald-500"> <span>Autorizo sincronizar o progresso Kids com o servidor.</span></label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" onclick="enableKidsLock()" class="min-h-[44px] btn btn-secondary">Ligar trava Kids</button>
+                                <button type="button" onclick="unlockKidsLock()" class="min-h-[44px] btn btn-secondary">Liberar com PIN</button>
+                                <button type="button" onclick="disableKidsLock()" class="min-h-[44px] btn btn-secondary">Desligar trava Kids</button>
+                                <button type="button" onclick="revokeKidsConsent()" class="min-h-[44px] btn btn-secondary">Revogar consentimento</button>
+                            </div>
+                        </div>
+                        <div class="border-t border-slate-700 pt-2 flex flex-col gap-2">
+                            <h6 class="font-bold text-xs text-slate-200">Conta de criança (responsável maior de 18 anos)</h6>
+                            <input id="child-username-input" placeholder="Nome de usuário da criança" aria-label="Nome de usuário da criança" class="bg-slate-900 border border-slate-700 p-2 rounded-lg text-xs">
+                            <input id="child-password-input" type="password" autocomplete="new-password" placeholder="Senha da criança (7+ caracteres e 1 símbolo)" aria-label="Senha da criança" class="bg-slate-900 border border-slate-700 p-2 rounded-lg text-xs">
+                            <label class="text-xs text-slate-300">Data de nascimento da criança<input id="child-birthdate-input" type="date" aria-label="Data de nascimento da criança" class="mt-1 w-full bg-slate-900 border border-slate-700 p-2 rounded-lg text-xs"></label>
+                            <label class="flex min-h-[44px] cursor-pointer items-start gap-2 text-xs text-slate-300"><input type="checkbox" id="child-consent-check" class="h-5 w-5 shrink-0 accent-emerald-500"> <span>Sou o responsável, autorizo a conta da criança e a sincronização do progresso Kids, e aceito os Termos de Uso e a Política de Privacidade por ela.</span></label>
+                            <button type="button" onclick="createChildAccount()" class="min-h-[44px] w-full btn btn-secondary">Criar conta de criança</button>
+                        </div>
+                        <div class="border-t border-slate-700 pt-2 flex flex-col gap-2">
+                            <h6 class="font-bold text-xs text-slate-200">Senha de conta só-Google</h6>
+                            <input id="google-set-password-input" type="password" autocomplete="new-password" placeholder="Nova senha (7+ caracteres e 1 símbolo)" aria-label="Nova senha" class="bg-slate-900 border border-slate-700 p-2 rounded-lg text-xs">
+                            <button type="button" onclick="setGooglePassword()" class="min-h-[44px] w-full btn btn-secondary">Definir senha</button>
+                        </div>
+                    </div>
+
                     <!-- Perigo: Reiniciar Conta -->
                     <div class="border border-red-600/60 bg-red-950/40 p-3 rounded-xl mt-2">
                         <h5 class="font-bold text-xs text-red-300">Reiniciar Conta do Zero</h5>
@@ -1613,19 +1667,26 @@
                         <button id="reset-account-button" onclick="advanceAccountReset()" class="min-h-[44px] mt-2 w-full py-1.5 rounded-lg transition btn btn-danger">1ª confirmação: continuar</button>
                     </div>
 
+                    <div class="border border-slate-600/60 bg-slate-900/40 p-3 rounded-xl mt-2 flex flex-col gap-2">
+                        <h5 class="font-bold text-xs text-slate-200">Minhas denúncias e sanções</h5>
+                        <p class="text-xs text-slate-400">Acompanhe o protocolo das suas denúncias e peça revisão de uma sanção, uma vez por sanção.</p>
+                        <button type="button" onclick="loadMyModeration()" class="min-h-[44px] w-full btn btn-secondary">Ver minhas denúncias e sanções</button>
+                        <div id="my-moderation-list" class="flex flex-col gap-1 text-xs text-slate-300"></div>
+                    </div>
+
                     <!-- Perigo: Excluir Conta (exigência da Play Store e da LGPD) -->
                     <div class="border border-red-600/60 bg-red-950/40 p-3 rounded-xl mt-2">
                         <h5 class="font-bold text-xs text-red-300">Excluir minha conta</h5>
                         <p class="mt-1 text-xs text-red-200">Apaga a conta e os seus dados pessoais para sempre. Não pode ser desfeito.</p>
                         <button id="delete-account-button" onclick="deleteMyAccount()" class="mt-2 min-h-[44px] w-full py-1.5 rounded-lg transition btn btn-danger">Excluir minha conta</button>
-                        <p class="mt-2 text-xs text-slate-400"><a href="/privacidade" target="_blank" rel="noopener" class="underline">Privacidade</a> · <a href="/termos" target="_blank" rel="noopener" class="underline">Termos de uso</a> · <a href="/excluir-conta" target="_blank" rel="noopener" class="underline">Como excluir</a></p>
+                        <p class="mt-2 text-xs text-slate-400"><a href="/privacidade" target="_blank" rel="noopener" class="underline">Privacidade</a> · <a href="/termos" target="_blank" rel="noopener" class="underline">Termos de uso</a> · <a href="/creditos" target="_blank" rel="noopener" class="underline">Créditos</a> · <a href="/denunciar" target="_blank" rel="noopener" class="underline">Denunciar</a> · <a href="/excluir-conta" target="_blank" rel="noopener" class="underline">Como excluir</a></p>
                     </div>
                 </div>
             </div>
         <div id="shop-panel" class="hidden flex flex-col gap-3 md:col-span-2">
             <div class="flex items-center justify-between border-b border-slate-700 pb-2">
                 <h4 class="font-bold text-sm text-amber-400">Loja de Cosméticos</h4>
-                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-amber-200 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta353" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
+                <span class="flex items-center gap-2"><span class="text-xs text-amber-300 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-700"><span id="shop-coins">100</span> Camarcoins</span><span class="flex items-center gap-1 text-xs text-amber-200 font-bold bg-slate-900 px-2.5 py-1 rounded-lg border border-violet-700"><img src="/static/pentacoin.svg?v=beta355" alt="Pentacoin" class="h-4 w-4"><span id="shop-pentacoins">0</span> Pentacoin</span></span>
             </div>
 
             <!-- Preview Visual Interativo de Item -->
@@ -1650,10 +1711,16 @@
                 </div>
             </div>
 
-            <div id="shop-packs" class="rounded-xl border border-slate-700 bg-slate-900/80 p-3">
+            <div id="shop-packs" class="hidden rounded-xl border border-slate-700 bg-slate-900/80 p-3">
                 <h5 class="text-xs font-bold text-amber-300">Pacotes de moedas</h5>
-                <p class="mt-1 text-xs text-slate-400">Compras ainda não estão disponíveis. Preços de referência — nada é cobrado agora.</p>
                 <div id="shop-packs-list" class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3"></div>
+            </div>
+            <div class="rounded-xl border border-slate-700 bg-slate-900/80 p-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h5 class="text-xs font-bold text-amber-300">Meu extrato</h5>
+                    <button type="button" onclick="loadWalletLedger()" class="min-h-[44px] rounded-lg px-3 btn btn-secondary">Ver extrato</button>
+                </div>
+                <div id="wallet-ledger-list" class="mt-2 flex max-h-[60vh] flex-col gap-1 overflow-y-auto text-xs text-slate-300"></div>
             </div>
 
             <div class="flex gap-2 text-xs border-b border-slate-800 pb-1" role="tablist" aria-label="Loja de Camarcoins">
@@ -1675,6 +1742,7 @@
             </div>
 
             <p class="text-xs text-slate-400">Do mais barato ao mais caro em cada aba: camarcoins primeiro, depois pentacoins; exclusivos de missão no fim.</p>
+            <p class="text-xs text-slate-400">Peças e skins derivam do conjunto cburnett, de Colin M.L. Burnett (BSD-3-Clause). Veja Créditos.</p>
             <div id="shop-items" role="tabpanel" aria-labelledby="tab-shop-frames" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
             <div id="utilities-panel" class="hidden rounded-xl border border-slate-700 bg-slate-900/80 p-3"></div>
         </div>
@@ -2000,9 +2068,9 @@
             try { saved = localStorage.getItem('capybara-language'); } catch (e) { saved = null; }
             var active = (saved || navigator.language || 'pt').slice(0, 2).toLowerCase();
             if (langs.indexOf(active) < 0) active = 'pt';
-            document.write('<script src="/static/i18n/en.js?v=beta353"><\/script>');
+            document.write('<script src="/static/i18n/en.js?v=beta355"><\/script>');
             if (active !== 'en' && active !== 'pt') {
-                document.write('<script src="/static/i18n/' + active + '.js?v=beta353"><\/script>');
+                document.write('<script src="/static/i18n/' + active + '.js?v=beta355"><\/script>');
             }
         })();
     </script>
@@ -2037,8 +2105,8 @@
             9: { start:{pt:'Você não sabe quem eu sou. Nem o que vem.',en:'You do not know who I am. Or what is coming.',es:'No sabes quién soy. Ni lo que viene.',fr:'Tu ne sais pas qui je suis. Ni ce qui arrive.',ru:'Ты не знаешь, кто я. И что будет дальше.',de:'Du weißt nicht, wer ich bin. Oder was kommt.',hi:'तुम नहीं जानते मैं कौन हूँ। और आगे क्या होगा।',zh:'你不知道我是谁。也不知道接下来会怎样。',uk:'Ти не знаєш, хто я. І що буде далі.',tr:'Kim olduğumu bilmiyorsun. Nelerin geldiğini de.',ar:'أنت لا تعرف من أنا. ولا ما سيأتي.'}, catch:{pt:'...',en:'...',es:'...',fr:'...',ru:'...',de:'...',hi:'...',zh:'……',uk:'...',tr:'...',ar:'...'} },
             10: { start:{pt:'Pode vir. Eu não entrego partida fácil.',en:'Bring it on. I do not give easy games.',es:'Ven. No regalo partidas fáciles.',fr:'Viens. Je ne donne pas de partie facile.',ru:'Давай. Лёгких партий я не отдаю.',de:'Nur zu. Leichte Partien gebe ich nicht her.',hi:'आओ। मैं आसान खेल नहीं देता।',zh:'来吧。我不会送出轻松的对局。',uk:'Давай. Легких партій я не віддаю.',tr:'Gel bakalım. Kolay maç vermem.',ar:'تعال. لا أسلّم مباريات سهلة.'}, catch:{pt:'É assim que se joga.',en:'That is how it is played.',es:'Así se juega.',fr:'C’est comme ça qu’on joue.',ru:'Вот так и играют.',de:'So spielt man das.',hi:'ऐसे ही खेला जाता है।',zh:'就该这样下。',uk:'Ось так і грають.',tr:'İşte böyle oynanır.',ar:'هكذا تُلعب الشطرنج.'} },
             11: { start:{pt:'Avaliação inicial: posição jogável.',en:'Initial evaluation: playable position.',es:'Evaluación inicial: posición jugable.',fr:'Évaluation initiale : position jouable.',ru:'Начальная оценка: позиция играбельна.',de:'Erste Bewertung: spielbare Stellung.',hi:'प्रारंभिक मूल्यांकन: स्थिति खेलने योग्य है।',zh:'初始评估：局面可下。',uk:'Початкова оцінка: грабельна позиція.',tr:'İlk değerlendirme: oynanabilir konum.',ar:'التقييم الأولي: موقف قابل للعب.'}, catch:{pt:'Linha calculada.',en:'Line calculated.',es:'Línea calculada.',fr:'Ligne calculée.',ru:'Линия рассчитана.',de:'Linie berechnet.',hi:'लाइन का हिसाब लग गया।',zh:'线路已算清。',uk:'Лінію розраховано.',tr:'Hat hesaplandı.',ar:'تم حساب الخط.'} },
-            12: { start:{pt:'Sou a Rafachess. Vou te testar com carinho e força.',en:'I am Rafachess. I will test you with care and strength.',es:'Soy Rafachess. Te probaré con cariño y fuerza.',fr:'Je suis Rafachess. Je vais te tester avec douceur et force.',ru:'Я Рафачесс. Проверю тебя с заботой и силой.',de:'Ich bin Rafachess. Ich prüfe dich mit Sorgfalt und Stärke.',hi:'मैं राफ़ाचेस हूँ। मैं तुम्हें प्यार और ताक़त से परखूँगी।',zh:'我是 Rafachess。我会温柔而有力地考验你。',uk:'Я Рафачесс. Перевірю тебе з турботою і силою.',tr:'Ben Rafachess. Seni özen ve güçle sınayacağım.',ar:'أنا رافاتشيس. سأختبرك بلطف وقوة.'}, catch:{pt:'O Camargo guia também compete.',en:'Camargo the guide also competes.',es:'Camargo, el guía, también compite.',fr:'Camargo le guide sait aussi rivaliser.',ru:'Камargo-гид тоже соревнуется.',de:'Camargo, der Guide, kämpft auch mit.',hi:'गाइड Camargo भी मुक़ाबला करता है।',zh:'向导 Camargo 也会参赛。',uk:'Камargo-гід теж змагається.',tr:'Rehber Camargo da yarışır.',ar:'المرشد Camargo ينافس أيضًا.'} },
-13: { start:{pt:'Sou Mendes, rei deles. Cavanhaque, óculos e 1967 de respeito.',en:'I am Mendes, king of them all. Goatee, glasses and 1967 of respect.',es:'Soy Mendes, rey de ellos. Perilla, gafas y 1967 de respeto.',fr:'Je suis Mendes, roi de tous. Barbiche, lunettes et 1967 de respect.',ru:'Я Мендес, король всех. Бородка, очки и 1967 уважения.',de:'Ich bin Mendes, König von allen. Spitzbart, Brille und 1967 Respekt.',hi:'मैं मेंडेस हूँ, सबका राजा। दाढ़ी, चश्मा और 1967 का सम्मान।',zh:'我是Mendes，众人之王。山羊胡、眼镜，1967的尊重。',uk:'Я Мендес, король усіх. Бородка, окуляри і 1967 поваги.',tr:'Ben Mendes, hepsinin kralı. Keçi sakalı, gözlük ve 1967 saygı.',ar:'أنا مينديس، ملكهم جميعًا. لحية ونظارة و1967 من الاحترام.'}, catch:{pt:'O rei deles não entrega a coroa.',en:'The king of them all does not give up the crown.',es:'El rey de ellos no entrega la corona.',fr:'Le roi de tous ne rend pas la couronne.',ru:'Король всех не отдаёт корону.',de:'Der König von allen gibt die Krone nicht her.',hi:'सबका राजा ताज नहीं देता।',zh:'众人之王不会交出王冠。',uk:'Король усіх не віддає корону.',tr:'Hepsinin kralı tacı vermez.',ar:'ملكهم جميعًا لا يسلّم التاج.'} },
+            12: { start:{pt:'Sou a Capivara Carinhosa. Vou te testar com carinho e força.',en:'I am Capivara Carinhosa. I will test you with care and strength.',es:'Soy Capivara Carinhosa. Te probaré con cariño y fuerza.',fr:'Je suis Capivara Carinhosa. Je vais te tester avec douceur et force.',ru:'Я Капивара Кариньоза. Проверю тебя с заботой и силой.',de:'Ich bin Capivara Carinhosa. Ich prüfe dich mit Sorgfalt und Stärke.',hi:'मैं कापिवारा कारिन्योज़ा हूँ। मैं तुम्हें प्यार और ताक़त से परखूँगी।',zh:'我是 Capivara Carinhosa。我会温柔而有力地考验你。',uk:'Я Капивара Кариньоза. Перевірю тебе з турботою і силою.',tr:'Ben Capivara Carinhosa. Seni özen ve güçle sınayacağım.',ar:'أنا كابيفارا كارينيوزا. سأختبرك بلطف وقوة.'}, catch:{pt:'O Camargo guia também compete.',en:'Camargo the guide also competes.',es:'Camargo, el guía, también compite.',fr:'Camargo le guide sait aussi rivaliser.',ru:'Камарго-гид тоже соревнуется.',de:'Camargo, der Guide, kämpft auch mit.',hi:'गाइड Camargo भी मुक़ाबला करता है।',zh:'向导 Camargo 也会参赛。',uk:'Камарго-гід теж змагається.',tr:'Rehber Camargo da yarışır.',ar:'المرشد Camargo ينافس أيضًا.'} },
+            13: { start:{pt:'Sou o Rei da Lagoa. Calma de lagoa, olhar atento e coroa firme.',en:'I am Rei da Lagoa. Lagoon calm, a sharp eye and a steady crown.',es:'Soy Rei da Lagoa. Calma de laguna, mirada atenta y corona firme.',fr:'Je suis Rei da Lagoa. Calme de lagune, œil attentif et couronne ferme.',ru:'Я Рей да Лагоа. Спокойствие лагуны, внимательный взгляд и твёрдая корона.',de:'Ich bin Rei da Lagoa. Lagunenruhe, wacher Blick und feste Krone.',hi:'मैं रेई दा लागोआ हूँ। झील की शांति, सतर्क नज़र और मज़बूत ताज।',zh:'我是雷达拉戈阿。湖面的平静、敏锐的目光和稳固的王冠。',uk:'Я Рей да Лагоа. Спокій лагуни, уважний погляд і тверда корона.',tr:'Ben Rei da Lagoa. Lagün sakinliği, dikkatli bakış ve sağlam taç.',ar:'أنا ري دا لاغوا. هدوء البحيرة ونظرة يقظة وتاج ثابت.'}, catch:{pt:'A lagoa não entrega a coroa.',en:'The lagoon does not give up its crown.',es:'La laguna no entrega la corona.',fr:'La lagune ne rend pas sa couronne.',ru:'Лагуна не отдаёт корону.',de:'Die Lagune gibt ihre Krone nicht her.',hi:'झील अपना ताज नहीं देती।',zh:'湖面不会交出王冠。',uk:'Лагуна не віддає корону.',tr:'Lagün tacını vermez.',ar:'البحيرة لا تسلّم تاجها.'} },
                         };
         const botEventLines = {
             capture:{pt:'Essa peça agora é minha.',en:'That piece is mine now.',es:'Esa pieza ahora es mía.',fr:'Cette pièce est à moi maintenant.',ru:'Эта фигура теперь моя.',de:'Diese Figur gehört jetzt mir.',hi:'यह मोहरा अब मेरा है।',zh:'这个棋子现在归我了。',uk:'Ця фігура тепер моя.',tr:'Bu taş artık benim.',ar:'هذه القطعة أصبحت لي الآن.'},
@@ -2059,7 +2127,7 @@
             const number = Number(activeGameMeta?.botNumber || preMatchBotNumber || 0);
             if (botPersonalities[number]) return botPersonalities[number];
             const byName = Object.values(botPersonalities).find((_, index) => {
-                const names = ['Capivarão','Pirata','Marinheiro','Governador','Imperador','Pedro','Dill','Erick','Anonimus','Camargo','Fish','Rafachess','Mendes, rei deles'];
+                const names = ['Capivarão','Pirata','Marinheiro','Governador','Imperador','Capitão Pedra','Mestre do Rio','Cavalo Elétrico','Anonimus','Camargo','Fish','Capivara Carinhosa','Rei da Lagoa'];
                 return names[index] === currentBot.name;
             });
             return byName || botPersonalities[1];
@@ -2231,7 +2299,7 @@ let clockExpiredShown = false;
         let authIsLogin = false;
         let logoutInFlight = false;  // Ciclo 1: duplo toque nao dispara dois logouts
         let googleAuthEnabled = false;  // Ciclo 1: trocar conta Google so se configurado
-        let currentTermsVersion = '';  // Beta 143 (500#67): versao dos termos lida de /auth/config
+        let currentTermsVersion = ''; let currentPrivacyVersion = '';  // Beta 143 (500#67): versao dos termos lida de /auth/config
         let customEngineRating = null;
         let inventory = [];
         // Beta 132 (300#241): inventario sempre lista de textos, venha
@@ -2552,7 +2620,7 @@ let clockExpiredShown = false;
         function safeColorHex(value) { return /^#[0-9a-f]{6}$/i.test(String(value || '')) ? String(value) : '#64748b'; } // Beta 132 (500#429)
         function skinPieceUrl(skinId, piece) {
             const folder = pieceSkinFolder(skinId);
-            const safePiece = /^[wb][KQRBNP]$/.test(String(piece || '')) ? piece : 'wP'; return folder ? `${skinAssetBase}${folder}/${safePiece}.svg?v=beta353` : `${pieceAssetBase}${safePiece}.svg`; // Beta 132 (500#428); Ciclo 8: skin meme refeita + junina, cache novo
+            const safePiece = /^[wb][KQRBNP]$/.test(String(piece || '')) ? piece : 'wP'; return folder ? `${skinAssetBase}${folder}/${safePiece}.svg?v=beta355` : `${pieceAssetBase}${safePiece}.svg`; // Beta 132 (500#428); Ciclo 8: skin meme refeita + junina, cache novo
         }
         function pieceSrc(piece) { return skinPieceUrl(userData.active_piece_skin, piece); }
         // Ciclo 2: cada cor com a skin do dono (online, padrao ligado).
@@ -2703,11 +2771,11 @@ let clockExpiredShown = false;
 
         function shopItemImageUrl(itemId) {
             itemId = String(itemId || '');  // id corrompido não quebra o startsWith
-            if (itemId.startsWith('frame_')) return `${avatarAssetBase}capivara_king.svg?v=beta353`;  // Ciclo 7: focinho novo
+            if (itemId.startsWith('frame_')) return `${avatarAssetBase}capivara_king.svg?v=beta355`;  // Ciclo 7: focinho novo
             if (itemId.startsWith('skin_')) return skinPieceUrl(itemId, 'wN');
             const assetPath = bannerArtFiles[itemId] || 'pieces/wQ.svg';
             if (assetPath.startsWith('banners/')) {
-                return `${bannerAssetBase}${assetPath.slice('banners/'.length)}?v=beta353`;  // Ciclo 15: capas refeitas
+                return `${bannerAssetBase}${assetPath.slice('banners/'.length)}?v=beta355`;  // Ciclo 15: capas refeitas
             }
             return assetPath.startsWith('avatars/')
                 ? `${avatarAssetBase}${assetPath.slice('avatars/'.length)}`
@@ -2888,7 +2956,7 @@ let clockExpiredShown = false;
             const names = { classic: 'Clássico', rapid: 'Rápida', blitz: 'Blitz', bullet: 'Bullet' };
             return names[mode] ? localizeStaticPhrase(names[mode]) : (mode || '');
         }
-        const tutorialSteps = [["Bem-vindo ao Capybara Chess", "Eu sou o Camargo, seu guia aqui — e também o bot de 2850 na grade de Bots. Primeiro eu te ensino. Depois, quando quiser, você tenta me vencer. Você só aperta Próximo."], ["Pontuação sem trava inicial", "Você começa com 400 de pontuação e já pode jogar. Nas primeiras partidas os pontos sobem e descem bastante; depois o ajuste fica normal."], ["Bots com personalidade", "Eu criei bots com personalidade: escolha um pela foto, nome e pontuação. Cada um tem jeito próprio e fala durante a partida. Bot nomeado sempre joga na força dele (tem até o Mendes, rei deles, de cavanhaque e óculos); a barrinha de força é só para jogar contra o Stockfish genérico. Ajuste cor e ritmo antes de começar."], ["Online valendo pontos", "No online as cores são sorteadas e só ele pede Google. Você pode limitar a pontuação dos adversários ou deixar qualquer pontuação para baixo e para cima."], ["Modo Bermuda", "O Bermuda é contra bots com pontuação própria por ritmo e classificação pública. Não precisa de Google: nome e senha bastam."], ["Desafio por link", "Crie um link amistoso, Bermuda ou valendo pontos e envie para quem quiser. A cor também é sorteada quando o outro entra."], ["Lances, lance antecipado e recaptura", "Toque ou arraste para mover. Fora da sua vez, deixe um lance antecipado; para recapturar, toque na sua peça e depois na peça adversária."], ["Relógio e controles", "Durante a partida ficam à mão menu, empate, desistência, foco, ameaças e reivindicar vitória quando o tempo do adversário acaba."], ["Depois da partida", "Ao terminar, você pode ir direto para a próxima partida, pedir revanche, copiar o PGN, compartilhar o resumo ou voltar ao menu."], ["Análise com minerais", "Em Revisar partida, o Stockfish mostra precisão, barrinha, seta do melhor lance e minerais sobre as peças. Dá para testar lances alternativos e sair pelo botão vermelho."], ["Estudos: 2.500 problemas", "São 250 problemas em cada tema: ataque, defesa, mate em 1, 2 e 3, peão, cavalo, bispo, dama e rei. Progresso e tempo ficam salvos. E tem Estudos de gambitos, treino de Coordenadas (de brancas e de pretas), Modo Kids e o ABC do Xadrez, tudo na aba Estudos."], ["Missões de Estudos", "Todo dia tem 5 missões do dia com recompensa, além das missões únicas de Estudos, gambitos e partidas. Resgate na aba Missões."], ["Classificação", "São 6 pontuações: online e Bermuda, cada um em bullet, blitz e rápidas. Pesquise qualquer jogador pelo nick e toque para abrir o perfil. O botão Atualizar busca a lista nova sem sair e voltar."], ["Conquistas e selos", "Três abas: Títulos (selos dos bots, vença três vezes para conquistar), Diplomas (30 marcos com recompensa para resgatar) e Vitrine (fixe até 3 conquistas para exibir no perfil)."], ["Clubes", "Entre em clubes, converse, participe de desafios ou crie sua própria comunidade."], ["Amigos e presentes", "Adicione amigos, converse, desafie direto e envie presentes da loja. Partidas de amigos também podem ser acompanhadas."], ["Loja", "Use Camarcoins em molduras, capas e skins de peças. Itens premium em Pentacoin ficam nas mesmas abas, com selo Premium e prévia real. Veja a prévia antes de comprar e equipe no perfil."], ["Acessibilidade e ajuda", "Em Configurações ficam foco, coordenadas, vibração, animações, brilho do tabuleiro, confirmar lance e o botão O que fazer?."], ["Perfil, foto e conta", "Troque foto, bio e idioma. Em Suporte & Conta dá para trocar a senha, sair de todos os aparelhos ou excluir a conta. Pronto, agora é com você: boas partidas! — Camargo"]];
+        const tutorialSteps = [["Bem-vindo ao Capybara Chess", "Eu sou o Camargo, seu guia aqui — e também o bot de 2850 na grade de Bots. Primeiro eu te ensino. Depois, quando quiser, você tenta me vencer. Você só aperta Próximo."], ["Pontuação sem trava inicial", "Você começa com 400 de pontuação e já pode jogar. Nas primeiras partidas os pontos sobem e descem bastante; depois o ajuste fica normal."], ["Bots com personalidade", "Eu criei bots com personalidade: escolha um pela foto, nome e pontuação. Cada um tem jeito próprio e fala durante a partida. Bot nomeado sempre joga na força dele (tem até o Rei da Lagoa, Guardião da lagoa); a barrinha de força é só para jogar contra o Stockfish genérico. Ajuste cor e ritmo antes de começar."], ["Online valendo pontos", "No online as cores são sorteadas e só ele pede Google. Você pode limitar a pontuação dos adversários ou deixar qualquer pontuação para baixo e para cima."], ["Modo Bermuda", "O Bermuda é contra bots com pontuação própria por ritmo e classificação pública. Não precisa de Google: nome e senha bastam."], ["Desafio por link", "Crie um link amistoso, Bermuda ou valendo pontos e envie para quem quiser. A cor também é sorteada quando o outro entra."], ["Lances, lance antecipado e recaptura", "Toque ou arraste para mover. Fora da sua vez, deixe um lance antecipado; para recapturar, toque na sua peça e depois na peça adversária."], ["Relógio e controles", "Durante a partida ficam à mão menu, empate, desistência, foco, ameaças e reivindicar vitória quando o tempo do adversário acaba."], ["Depois da partida", "Ao terminar, você pode ir direto para a próxima partida, pedir revanche, copiar o PGN, compartilhar o resumo ou voltar ao menu."], ["Análise com minerais", "Em Revisar partida, o Stockfish mostra precisão, barrinha, seta do melhor lance e minerais sobre as peças. Dá para testar lances alternativos e sair pelo botão vermelho."], ["Estudos: 2.500 problemas", "São 250 problemas em cada tema: ataque, defesa, mate em 1, 2 e 3, peão, cavalo, bispo, dama e rei. Progresso e tempo ficam salvos. E tem Estudos de gambitos, treino de Coordenadas (de brancas e de pretas), Modo Kids e o ABC do Xadrez, tudo na aba Estudos."], ["Missões de Estudos", "Todo dia tem 5 missões do dia com recompensa, além das missões únicas de Estudos, gambitos e partidas. Resgate na aba Missões."], ["Classificação", "São 6 pontuações: online e Bermuda, cada um em bullet, blitz e rápidas. Pesquise qualquer jogador pelo nick e toque para abrir o perfil. O botão Atualizar busca a lista nova sem sair e voltar."], ["Conquistas e selos", "Três abas: Títulos (selos dos bots, vença três vezes para conquistar), Diplomas (30 marcos com recompensa para resgatar) e Vitrine (fixe até 3 conquistas para exibir no perfil)."], ["Clubes", "Entre em clubes, converse, participe de desafios ou crie sua própria comunidade."], ["Amigos e presentes", "Adicione amigos, converse, desafie direto e envie presentes da loja. Partidas de amigos também podem ser acompanhadas."], ["Loja", "Use Camarcoins em molduras, capas e skins de peças. Itens premium em Pentacoin ficam nas mesmas abas, com selo Premium e prévia real. Veja a prévia antes de comprar e equipe no perfil."], ["Acessibilidade e ajuda", "Em Configurações ficam foco, coordenadas, vibração, animações, brilho do tabuleiro, confirmar lance e o botão O que fazer?."], ["Perfil, foto e conta", "Troque foto, bio e idioma. Em Suporte & Conta dá para trocar a senha, sair de todos os aparelhos ou excluir a conta. Pronto, agora é com você: boas partidas! — Camargo"]];
         // Beta 351: notação exibida no idioma da interface
         // (função central em capybara-beta.js); PGN de arquivo e
         // dados internos seguem em inglês.
@@ -2963,15 +3031,15 @@ let clockExpiredShown = false;
             ['util_profile_bg', 'Fundo de Perfil', 4]
         ];
         const sealDescriptions = {
-            C: 'Capivarão: venceu o bot de 500.', P: 'Pirata: venceu o bot de 1000.', M: 'Marinheiro: venceu o bot de 1500.', G: 'Governador: venceu o bot de 2100.',
-            I: 'Imperador: venceu o bot de 2150.', NM: 'Mestre Nacional: venceu Pedro.', FM: 'Mestre FIDE: venceu Dill.', IM: 'Mestre Internacional: venceu Erick.',
-            GM: 'Grande Mestre: venceu Anonimus.', SP: 'Super Grande Mestre: venceu o Camargo, seu guia.', ST: 'Stockfish: venceu Fish.'
+            C: 'Capivarão (selo interno do jogo): venceu o bot de 500.', P: 'Pirata (selo interno do jogo): venceu o bot de 1000.', M: 'Marinheiro (selo interno do jogo): venceu o bot de 1500.', G: 'Governador (selo interno do jogo): venceu o bot de 2100.',
+            I: 'Imperador (selo interno do jogo): venceu o bot de 2150.', NM: 'Mestre Nacional (título interno do jogo): venceu Capitão Pedra.', FM: 'Mestre FIDE (título interno do jogo): venceu Mestre do Rio.', IM: 'Mestre Internacional (título interno do jogo): venceu Cavalo Elétrico.',
+            GM: 'Grande Mestre (título interno do jogo): venceu Anonimus.', SP: 'Super Grande Mestre (título interno do jogo): venceu o Camargo, seu guia.', ST: 'Stockfish (selo interno do jogo): venceu Fish.'
         };
         const sealDescriptionsFr = {
-            C: 'Capybara : a vaincu le bot de 500.', P: 'Pirate : a vaincu le bot de 1000.', M: 'Marin : a vaincu le bot de 1500.',
-            G: 'Gouverneur : a vaincu le bot de 2100.', I: 'Empereur : a vaincu le bot de 2150.', NM: 'Maître national : a vaincu Pedro.',
-            FM: 'Maître FIDE : a vaincu Dill.', IM: 'Maître international : a vaincu Erick.', GM: 'Grand maître : a vaincu Anonimus.',
-            SP: 'Super grand maître : a vaincu Camargo, votre guide.', ST: 'Stockfish : a vaincu Fish.'
+            C: 'Capybara (badge interne du jeu) : a vaincu le bot de 500.', P: 'Pirate (badge interne du jeu) : a vaincu le bot de 1000.', M: 'Marin (badge interne du jeu) : a vaincu le bot de 1500.',
+            G: 'Gouverneur (badge interne du jeu) : a vaincu le bot de 2100.', I: 'Empereur (badge interne du jeu) : a vaincu le bot de 2150.', NM: 'Maître national (titre interne du jeu) : a vaincu Capitão Pedra.',
+            FM: 'Maître FIDE (titre interne du jeu) : a vaincu Mestre do Rio.', IM: 'Maître international (titre interne du jeu) : a vaincu Cavalo Elétrico.', GM: 'Grand maître (titre interne du jeu) : a vaincu Anonimus.',
+            SP: 'Super grand maître (titre interne du jeu) : a vaincu Camargo, votre guide.', ST: 'Stockfish (badge interne du jeu) : a vaincu Fish.'
         };
         const languageText = {
             pt: { bots: 'Bots', play: 'Partidas', ranks: 'Classificação', clubs: 'Clubes', missions: 'Missões', shop: 'Loja', friends: 'Amigos', guide: 'Guia', settings: 'Configurações', tutorial: [["Bem-vindo ao Capybara Chess", "Eu sou o Camargo, seu guia aqui — e também o bot de 2850 na grade de Bots. Primeiro eu te ensino, em 6 passos rápidos; depois, quando quiser, você tenta me vencer. Ou toque em Pular tutorial e jogue já: você começa com 400 de pontuação."], ["Sua primeira partida: contra um bot", "Escolha um bot perto da sua pontuação, como o Capivarão (500). Bot nomeado sempre joga na força dele; a barrinha de força é só do Stockfish. Ajuste cor e ritmo e comece."], ["Os modos em Jogar", "Contra Bot e Bermuda (bots com pontuação própria) não pedem nada. Partida online valendo pontos é online e pede conta Google vinculada. Desafio por Link convida quem você quiser. Online, as cores são sorteadas."], ["Durante e depois da partida", "Toque ou arraste para mover; fora da sua vez, dá para deixar o lance antecipado pronto. Na partida ficam empate, desistência e foco. Ao terminar, Revisar partida mostra onde você errou."], ["Estudos e missões dão moedas", "Estudos têm problemas por tema e gambitos, com progresso salvo. Missões do dia e conquistas pagam Camarcoins para gastar na loja. Resgate na aba Missões."], ["O resto fica no menu", "Amigos para conversar e desafiar, Clubes para jogar em comunidade, Classificação para se comparar e Configurações para foto, idioma e acessibilidade. Boas partidas! — Camargo, seu guia (e futuro desafio)"]] },
@@ -3054,7 +3122,7 @@ let clockExpiredShown = false;
             if (!_i18nLoading[lang]) {
                 _i18nLoading[lang] = new Promise(resolve => {
                     const script = document.createElement('script');
-                    script.src = '/static/i18n/' + lang + '.js?v=beta353';
+                    script.src = '/static/i18n/' + lang + '.js?v=beta355';
                     script.onload = () => { applyI18nData(); resolve(true); };
                     // Offline sem o arquivo: mantem o idioma atual/reserva.
                     script.onerror = () => { delete _i18nLoading[lang]; resolve(false); };
@@ -3144,9 +3212,12 @@ let clockExpiredShown = false;
             const names = namesByLang[currentLanguage] || namesByLang.en;
             const parts = description.split(': venceu ');
             if (parts.length !== 2) return description;
+            const internalSuffix = { en:' (in-game title)', es:' (título interno del juego)', fr:' (titre interne du jeu)', ru:' (внутренний титул игры)', de:' (spielinterner Titel)', hi:' (खेल का आंतरिक खिताब)', zh:'（游戏内称号）', uk:' (внутрішній титул гри)', tr:' (oyun içi unvan)', ar:' (لقب داخل اللعبة)' }[currentLanguage] || ' (in-game title)';
+            const isInternal = parts[0].includes('(título interno do jogo)') || parts[0].includes('(selo interno do jogo)');
+            const titleKey = parts[0].replace(' (título interno do jogo)', '').replace(' (selo interno do jogo)', '');
             const who = parts[1].replace(/^o bot de /, '').replace(/^o Camargo, seu guia\.$/, 'Camargo').replace(/\.$/, '');  // Beta 346: guia = Camargo
             const botLabel = /^\d+$/.test(who) ? `${who}` : who;
-            return `${names[parts[0]] || parts[0]}: ${beat} ${botLabel}.`;
+            return `${names[titleKey] || titleKey}${isInternal ? internalSuffix : ''}: ${beat} ${botLabel}.`;
         }
 
         function switchAuthMode() {
@@ -3157,27 +3228,29 @@ let clockExpiredShown = false;
 
         function updateAuthCopy() {
             const allLabels = {
-                pt: { submit: ['Entrar', 'Criar Conta e Jogar'], switch: ['Criar uma conta', 'Já tenho conta'], note: ['Entre com o nick e a senha que você cadastrou.', 'O nick é grátis uma única vez. Contas inativas por mais de 1 mês são deletadas conforme os termos.'] },
-                en: { submit: ['Sign In', 'Create Account and Play'], switch: ['Create an account', 'I already have an account'], note: ['Sign in with your registered username and password.', 'Your username can only be chosen once for free. Inactive accounts may be deleted under the terms.'] },
-                es: { submit: ['Entrar', 'Crear cuenta y jugar'], switch: ['Crear una cuenta', 'Ya tengo cuenta'], note: ['Inicia sesión con tu apodo y contraseña registrados.', 'El apodo solo se puede elegir gratis una vez. Las cuentas inactivas pueden eliminarse según las condiciones.'] },
-                fr: { submit: ['Connexion', 'Créer un compte et jouer'], switch: ['Créer un compte', 'J’ai déjà un compte'], note: ['Connectez-vous avec votre pseudo et votre mot de passe.', 'Le pseudo ne peut être choisi gratuitement qu’une fois. Les comptes inactifs peuvent être supprimés selon les conditions.'] },
-                ru: { submit: ['Войти', 'Создать аккаунт и играть'], switch: ['Создать аккаунт', 'У меня уже есть аккаунт'], note: ['Войдите с зарегистрированным именем и паролем.', 'Имя можно выбрать бесплатно только один раз. Неактивные аккаунты могут быть удалены согласно условиям.'] },
-                de: { submit: ['Anmelden', 'Konto erstellen und spielen'], switch: ['Konto erstellen', 'Ich habe bereits ein Konto'], note: ['Melde dich mit deinem registrierten Nick und Passwort an.', 'Dein Nick kann nur einmal kostenlos gewählt werden. Inaktive Konten können gemäß den Bedingungen gelöscht werden.'] },
-                hi: { submit: ['लॉग इन', 'खाता बनाएँ और खेलें'], switch: ['खाता बनाएँ', 'मेरा खाता पहले से है'], note: ['अपने पंजीकृत नाम और पासवर्ड से लॉग इन करें।', 'उपयोगकर्ता नाम केवल एक बार मुफ्त चुना जा सकता है। निष्क्रिय खाते शर्तों के अनुसार हटाए जा सकते हैं।'] },
+                pt: { submit: ['Entrar', 'Criar Conta e Jogar'], switch: ['Criar uma conta', 'Já tenho conta'], note: ['Entre com o nick e a senha que você cadastrou.', 'O nick é grátis uma única vez. Contas sem atividade por 24 meses são excluídas conforme os termos.'] },
+                en: { submit: ['Sign In', 'Create Account and Play'], switch: ['Create an account', 'I already have an account'], note: ['Sign in with your registered username and password.', 'Your username can only be chosen once for free. Accounts with no activity for 24 months are deleted under the terms.'] },
+                es: { submit: ['Entrar', 'Crear cuenta y jugar'], switch: ['Crear una cuenta', 'Ya tengo cuenta'], note: ['Inicia sesión con tu apodo y contraseña registrados.', 'El apodo solo se puede elegir gratis una vez. Las cuentas sin actividad durante 24 meses se eliminan según las condiciones.'] },
+                fr: { submit: ['Connexion', 'Créer un compte et jouer'], switch: ['Créer un compte', 'J’ai déjà un compte'], note: ['Connectez-vous avec votre pseudo et votre mot de passe.', 'Le pseudo ne peut être choisi gratuitement qu’une fois. Les comptes sans activité pendant 24 mois sont supprimés selon les conditions.'] },
+                ru: { submit: ['Войти', 'Создать аккаунт и играть'], switch: ['Создать аккаунт', 'У меня уже есть аккаунт'], note: ['Войдите с зарегистрированным именем и паролем.', 'Имя можно выбрать бесплатно только один раз. Аккаунты без активности 24 месяца удаляются согласно условиям.'] },
+                de: { submit: ['Anmelden', 'Konto erstellen und spielen'], switch: ['Konto erstellen', 'Ich habe bereits ein Konto'], note: ['Melde dich mit deinem registrierten Nick und Passwort an.', 'Dein Nick kann nur einmal kostenlos gewählt werden. Konten ohne Aktivität seit 24 Monaten werden gemäß den Bedingungen gelöscht.'] },
+                hi: { submit: ['लॉग इन', 'खाता बनाएँ और खेलें'], switch: ['खाता बनाएँ', 'मेरा खाता पहले से है'], note: ['अपने पंजीकृत नाम और पासवर्ड से लॉग इन करें।', 'उपयोगकर्ता नाम केवल एक बार मुफ्त चुना जा सकता है। 24 महीने तक कोई गतिविधि न होने पर खाते शर्तों के अनुसार हटाए जाते हैं।'] },
                 // Beta 244 (fatia 5 dos +4): tela de login completa
                 // em zh/uk/tr/ar. Sem estas entradas, allLabels[lang]
                 // era undefined e updateAuthCopy derrubava o
                 // setLanguage no meio (trocar para o idioma quebrava).
-                zh: { submit: ['登录', '创建账户并开始游戏'], switch: ['创建账户', '我已有账户'], note: ['使用您注册的昵称和密码登录。', '昵称只能免费选择一次。超过 1 个月未活动的账户将按条款删除。'] },
-                uk: { submit: ['Увійти', 'Створити акаунт і грати'], switch: ['Створити акаунт', 'У мене вже є акаунт'], note: ['Увійдіть із зареєстрованим ніком і паролем.', 'Нік можна вибрати безкоштовно лише один раз. Неактивні понад 1 місяць акаунти видаляються згідно з умовами.'] },
-                tr: { submit: ['Giriş Yap', 'Hesap Oluştur ve Oyna'], switch: ['Hesap oluştur', 'Zaten hesabım var'], note: ['Kayıtlı kullanıcı adınız ve şifrenizle giriş yapın.', 'Kullanıcı adı yalnızca bir kez ücretsiz seçilebilir. 1 aydan uzun süredir etkin olmayan hesaplar koşullara göre silinir.'] },
-                ar: { submit: ['تسجيل الدخول', 'إنشاء حساب واللعب'], switch: ['إنشاء حساب', 'لديّ حساب بالفعل'], note: ['سجّل الدخول باسم المستخدم وكلمة المرور المسجلين.', 'يمكن اختيار اسم المستخدم مجانًا مرة واحدة فقط. تُحذف الحسابات غير النشطة لأكثر من شهر وفق الشروط.'] }
+                zh: { submit: ['登录', '创建账户并开始游戏'], switch: ['创建账户', '我已有账户'], note: ['使用您注册的昵称和密码登录。', '昵称只能免费选择一次。24 个月没有活动的账户将按条款删除。'] },
+                uk: { submit: ['Увійти', 'Створити акаунт і грати'], switch: ['Створити акаунт', 'У мене вже є акаунт'], note: ['Увійдіть із зареєстрованим ніком і паролем.', 'Нік можна вибрати безкоштовно лише один раз. Акаунти без активності 24 місяці видаляються згідно з умовами.'] },
+                tr: { submit: ['Giriş Yap', 'Hesap Oluştur ve Oyna'], switch: ['Hesap oluştur', 'Zaten hesabım var'], note: ['Kayıtlı kullanıcı adınız ve şifrenizle giriş yapın.', 'Kullanıcı adı yalnızca bir kez ücretsiz seçilebilir. 24 aydır etkin olmayan hesaplar koşullara göre silinir.'] },
+                ar: { submit: ['تسجيل الدخول', 'إنشاء حساب واللعب'], switch: ['إنشاء حساب', 'لديّ حساب بالفعل'], note: ['سجّل الدخول باسم المستخدم وكلمة المرور المسجلين.', 'يمكن اختيار اسم المستخدم مجانًا مرة واحدة فقط. تُحذف الحسابات دون نشاط لمدة 24 شهرًا وفق الشروط.'] }
             };
             const labels = allLabels[currentLanguage] || allLabels.en;  // Beta 244: idioma sem rotulo cai para o ingles, nunca quebra o setLanguage
             const ptLabels = allLabels.pt;
             setLocalizedText(document.getElementById('auth-submit'), ptLabels.submit[authIsLogin ? 0 : 1], labels.submit[authIsLogin ? 0 : 1]);
             setLocalizedText(document.getElementById('auth-switch'), ptLabels.switch[authIsLogin ? 0 : 1], labels.switch[authIsLogin ? 0 : 1]);
             document.getElementById('terms-label').classList.toggle('hidden', authIsLogin);
+            document.getElementById('privacy-label')?.classList.toggle('hidden', authIsLogin);
+            document.getElementById('auth-birthdate-box')?.classList.toggle('hidden', authIsLogin);
             // Ciclo 5: regra da senha so no cadastro; 'Esqueci' so no login.
             document.getElementById('auth-password-rule')?.classList.toggle('hidden', authIsLogin);
             document.getElementById('auth-forgot')?.classList.toggle('hidden', !authIsLogin);
@@ -3895,7 +3968,7 @@ let clockExpiredShown = false;
                 pt: {invalid: 'Opa! A senha precisa ter pelo menos 7 caracteres e incluir um símbolo. A capivara acredita em você!', valid: 'Muito bem! Sua senha já cumpre os requisitos. A capivara está orgulhosa!'},
                 en: {invalid: 'Oops! Your password needs at least 7 characters and one symbol. The capybara believes in you!', valid: 'Great! Your password meets the requirements. The capybara is proud of you!'},
                 es: {invalid: '¡Uy! La contraseña necesita al menos 7 caracteres y un símbolo. ¡La capibara confía en ti!', valid: '¡Muy bien! Tu contraseña cumple los requisitos. ¡La capibara está orgullosa!'},
-                fr: {invalid: 'Oups ! Le mot de passe doit contenir au moins 7 caractères et un symbole. Le capybara croit en vous !', valid: 'Bravo ! Votre mot de passe respecte les critères. Le capybara est fier de vous !'},
+                fr: {invalid: 'Oups ! Le mot de passe doit contenir au moins 7 caractères et un symbole. Le capybara croit en vous !', valid: 'Bravo ! Votre mot de passe respecte les critères. Le capybara est relampago_do_tabuleiro de vous !'},
                 ru: {invalid: 'Ой! Пароль должен содержать не менее 7 символов и один знак. Капибара в вас верит!', valid: 'Отлично! Пароль соответствует требованиям. Капибара вами гордится!'},
                 de: {invalid: 'Hoppla! Das Passwort braucht mindestens 7 Zeichen und ein Symbol. Das Capybara glaubt an dich!', valid: 'Toll! Dein Passwort erfüllt die Anforderungen. Das Capybara ist stolz auf dich!'},
                 hi: {invalid: 'अरे! पासवर्ड में कम से कम 7 अक्षर और एक चिह्न होना चाहिए। कैपीबारा को आप पर भरोसा है!', valid: 'बहुत बढ़िया! पासवर्ड आवश्यकताओं को पूरा करता है। कैपीबारा को आप पर गर्व है!'},
@@ -3927,6 +4000,7 @@ let clockExpiredShown = false;
                     // Beta 143 (500#67): guarda a versao vigente p/ o
                     // cadastro registrar qual texto foi aceito.
                     if (typeof data.terms_version === 'string') currentTermsVersion = data.terms_version;
+                    if (typeof data.privacy_version === 'string') currentPrivacyVersion = data.privacy_version;
                     const googleButton = document.getElementById('auth-google');
                     googleAuthEnabled = !!data.google_enabled;
                     document.getElementById('btn-switch-google-account')?.classList.toggle('hidden', !(googleAuthEnabled && userData.google_linked));  // Ciclo 5: sem vinculo, sem botao
@@ -3956,10 +4030,37 @@ let clockExpiredShown = false;
                         <h3 data-ban-i18n="Conta suspensa pela administração" style="margin:0 0 10px;font-size:18px;color:#fca5a5;">${escapeHtml(localizeStaticPhrase('Conta suspensa pela administração'))}</h3>
                         <p style="margin:0 0 8px;font-size:14px;line-height:1.45;"><strong data-ban-i18n="Motivo:">${escapeHtml(localizeStaticPhrase('Motivo:'))}</strong> <span id="capy-ban-reason-text"></span></p>
                         <p style="margin:0 0 12px;font-size:13px;color:#cbd5e1;"><strong data-ban-i18n="Prazo:">${escapeHtml(localizeStaticPhrase('Prazo:'))}</strong> <span id="capy-ban-expires-text"></span></p>
-                        <p data-ban-i18n="Para recorrer desta decisão, entre em contato por e-mail com a nossa equipe de suporte." style="margin:0 0 16px;font-size:13px;color:#94a3b8;line-height:1.45;">${escapeHtml(localizeStaticPhrase('Para recorrer desta decisão, entre em contato por e-mail com a nossa equipe de suporte.'))}</p>
+                        <p data-ban-i18n="Para recorrer desta decisão, entre em contato por e-mail com a nossa equipe de suporte." style="margin:0 0 12px;font-size:13px;color:#94a3b8;line-height:1.45;">${escapeHtml(localizeStaticPhrase('Para recorrer desta decisão, entre em contato por e-mail com a nossa equipe de suporte.'))} camaleocamargo@gmail.com</p>
+                        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+                            <input id="capy-ban-appeal-username" autocomplete="username" style="min-height:44px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:8px;" placeholder="Nick">
+                            <input id="capy-ban-appeal-password" type="password" autocomplete="current-password" style="min-height:44px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:8px;" placeholder="Senha">
+                            <textarea id="capy-ban-appeal-reason" maxlength="1000" rows="3" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:8px;" placeholder="${escapeHtml(localizeStaticPhrase('Por que a sanção deve ser revista?'))}"></textarea>
+                            <button type="button" id="capy-ban-appeal-btn" style="width:100%;padding:10px 14px;border:none;border-radius:10px;background:#334155;color:#fff;font-weight:700;cursor:pointer;min-height:44px;">${escapeHtml(localizeStaticPhrase('Pedir revisão'))}</button>
+                            <p id="capy-ban-appeal-status" role="status" style="margin:0;font-size:13px;color:#cbd5e1;"></p>
+                        </div>
                         <button type="button" id="capy-ban-close-btn" data-ban-i18n="Entendi" style="width:100%;padding:10px 14px;border:none;border-radius:10px;background:#b91c1c;color:#fff;font-weight:700;cursor:pointer;min-height:44px;">${escapeHtml(localizeStaticPhrase('Entendi'))}</button>
                     </div>`;
                 document.body.appendChild(modal);
+                document.getElementById('capy-ban-appeal-btn').addEventListener('click', async () => {
+                    const status = document.getElementById('capy-ban-appeal-status');
+                    try {
+                        const response = await fetch('/moderation/appeals', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({
+                                username: document.getElementById('capy-ban-appeal-username').value.trim(),
+                                password: document.getElementById('capy-ban-appeal-password').value,
+                                reason: document.getElementById('capy-ban-appeal-reason').value.trim(),
+                            })
+                        });
+                        const data = await response.json().catch(() => ({}));
+                        status.textContent = response.ok
+                            ? localizeStaticPhrase('Pedido de revisão registrado.')
+                            : localizeStaticPhrase(data.error || 'Não foi possível pedir revisão.');
+                    } catch (e) {
+                        status.textContent = localizeStaticPhrase('Não foi possível pedir revisão.');
+                    }
+                });
                 document.getElementById('capy-ban-close-btn').addEventListener('click', () => {
                     modal.style.display = 'none';
                     document.getElementById('auth-screen')?.classList.remove('hidden');
@@ -4049,6 +4150,8 @@ let clockExpiredShown = false;
             let user = document.getElementById('reg-username').value.trim();
             let pass = document.getElementById('reg-password').value;
             let terms = document.getElementById('terms-check').checked;
+            let privacy = document.getElementById('privacy-check').checked;
+            let birthdate = document.getElementById('reg-birthdate').value;
 
             if (!passwordMeetsRegistrationRules(pass)) {
                 updatePasswordFeedback(true);
@@ -4056,8 +4159,8 @@ let clockExpiredShown = false;
                 return;
             }
             updatePasswordFeedback();
-            if (!user || !terms) {
-                alert(localizeStaticPhrase('Informe seu nome de usuário e aceite os termos para criar a conta.'));
+            if (!user || !terms || !privacy || !birthdate) {
+                alert(localizeStaticPhrase('Informe seu nome de usuário, sua data de nascimento e aceite os Termos de Uso e a Política de Privacidade para criar a conta.'));
                 return;
             }
 
@@ -4067,7 +4170,7 @@ let clockExpiredShown = false;
                 headers: {'Content-Type': 'application/json'},
                 // Beta 143 (500#67): aceite + versao lida vao ao servidor,
                 // que registra versao e instante junto da conta.
-                body: JSON.stringify({ username: user, password: pass, terms_accepted: true, terms_version: currentTermsVersion || undefined })
+                body: JSON.stringify({ username: user, password: pass, birthdate, terms_accepted: true, terms_version: currentTermsVersion || undefined, privacy_accepted: true, privacy_version: currentPrivacyVersion || undefined })
             })
             .then(res => res.json())
             .then(data => {
@@ -4117,6 +4220,211 @@ let clockExpiredShown = false;
                 safeStorageSet(warnedKey, '1');
                 if (typeof uiToast === 'function') uiToast(localizeStaticPhrase(phrase), 'warn', 8000);
             });
+        }
+
+        // Rodada 354/355: privacidade/direitos/Kids. O servidor e
+        // quem fecha as areas (allowlist); aqui so a tela e os
+        // pedidos. Frases novas traduzidas nos 10 idiomas.
+        function privacyPin() {
+            return document.getElementById('kids-pin-input')?.value || '';
+        }
+        async function privacyPost(path, body) {
+            const res = await fetch(path, { method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body || {}) });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.error || 'erro');
+            return data;
+        }
+        function privacyDone(phrase) {
+            if (typeof uiToast === 'function') uiToast(localizeStaticPhrase(phrase), 'success', 6000);
+            refreshPrivacyState();
+        }
+        function privacyFail(err) {
+            alert(localizeStaticPhrase(err && err.message && err.message !== 'erro'
+                ? err.message : 'Não foi possível concluir. Tente de novo.'));
+        }
+        async function refreshPrivacyState() {
+            try {
+                const res = await fetch('/account/legal/state', { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                userData.age_band = data.age_band;
+                userData.is_child_account = data.is_child;
+                userData.profile_visibility = data.profile_visibility;
+                userData.kids_lock_enabled = data.kids_lock_enabled;
+                userData.kids_lock_active = data.kids_lock_active;
+                const note = document.getElementById('privacy-state-note');
+                if (note) note.textContent = data.is_child
+                    ? localizeStaticPhrase('Conta de criança: perfil sempre privado e áreas sociais fechadas.')
+                    : (data.profile_visibility === 'private'
+                        ? localizeStaticPhrase('Seu perfil está privado: fora do ranking e da busca públicos.')
+                        : localizeStaticPhrase('Seu perfil está público.'));
+                updateKidsLockBanner(data);
+            } catch (e) { /* sem rede: mantem a tela */ }
+        }
+        function updateKidsLockBanner(data) {
+            let banner = document.getElementById('kids-lock-banner');
+            const locked = !!(data && (data.kids_lock_active || data.is_child));
+            if (!locked) { banner?.classList.add('hidden'); return; }
+            if (!banner) {
+                banner = document.createElement('div');
+                banner.id = 'kids-lock-banner';
+                banner.className = 'fixed bottom-3 left-3 right-3 z-[80] rounded-xl border border-emerald-600 bg-emerald-950/95 p-3 text-center text-sm text-emerald-100 shadow-xl';
+                document.body.appendChild(banner);
+            }
+            banner.textContent = localizeStaticPhrase('Modo Kids protegido ligado: chat, clubes, loja e ranking ficam fechados.');
+            banner.classList.remove('hidden');
+        }
+        async function exportMyData() {
+            try {
+                const res = await fetch('/account/export', { method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin: privacyPin() }) });
+                if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(d.error || 'erro'); }
+                const blob = await res.blob();
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(blob);
+                link.download = 'capybara-meus-dados.json';
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+                privacyDone('Seus dados foram exportados.');
+            } catch (err) { privacyFail(err); }
+        }
+        async function toggleProfileVisibility() {
+            const next = userData.profile_visibility === 'private' ? 'public' : 'private';
+            try {
+                const data = await privacyPost('/account/profile-visibility',
+                    { profile_visibility: next, pin: privacyPin() });
+                userData.profile_visibility = data.profile_visibility;
+                privacyDone(next === 'private' ? 'Seu perfil agora está privado.' : 'Seu perfil agora está público.');
+            } catch (err) { privacyFail(err); }
+        }
+        async function correctMyCountry() {
+            const code = (document.getElementById('privacy-country-input')?.value || '').trim().toUpperCase();
+            try {
+                await privacyPost('/account/country/correct', { country_code: code, pin: privacyPin() });
+                privacyDone('País corrigido.');
+            } catch (err) { privacyFail(err); }
+        }
+        async function enableKidsLock() {
+            try {
+                await privacyPost('/account/kids/lock', { pin: privacyPin(), current_pin: privacyPin(),
+                    consent_sync: document.getElementById('kids-sync-consent')?.checked === true });
+                userData.kids_lock_active = true;
+                privacyDone('Trava Kids ligada. Só o PIN libera.');
+                if (typeof showLobbyArea === 'function') showLobbyArea('kids', true);
+            } catch (err) { privacyFail(err); }
+        }
+        async function unlockKidsLock() {
+            try {
+                await privacyPost('/account/kids/unlock', { pin: privacyPin() });
+                userData.kids_lock_active = false;
+                privacyDone('Trava Kids liberada nesta sessão.');
+            } catch (err) { privacyFail(err); }
+        }
+        async function disableKidsLock() {
+            try {
+                await privacyPost('/account/kids/disable', { pin: privacyPin() });
+                userData.kids_lock_active = false;
+                privacyDone('Trava Kids desligada.');
+            } catch (err) { privacyFail(err); }
+        }
+        async function revokeKidsConsent() {
+            try {
+                await privacyPost('/account/consent/revoke', { pin: privacyPin() });
+                privacyDone('Consentimento revogado: o progresso Kids fica só neste aparelho.');
+            } catch (err) { privacyFail(err); }
+        }
+        async function createChildAccount() {
+            try {
+                const data = await privacyPost('/account/child/create', {
+                    username: document.getElementById('child-username-input')?.value.trim(),
+                    password: document.getElementById('child-password-input')?.value,
+                    birthdate: document.getElementById('child-birthdate-input')?.value,
+                    pin: privacyPin(),
+                    guardian_consent: document.getElementById('child-consent-check')?.checked === true,
+                    terms_accepted: true, terms_version: currentTermsVersion || undefined,
+                    privacy_accepted: true, privacy_version: currentPrivacyVersion || undefined });
+                privacyDone('Conta de criança criada. Ela entra com o nick e a senha dela.');
+            } catch (err) { privacyFail(err); }
+        }
+        async function setGooglePassword() {
+            try {
+                await privacyPost('/account/password/set-google', { pin: privacyPin(),
+                    new_password: document.getElementById('google-set-password-input')?.value });
+                alert(localizeStaticPhrase('Senha definida. Entre novamente com o nick e a senha, ou com o Google.'));
+                location.reload();
+            } catch (err) { privacyFail(err); }
+        }
+        // Modal de idade/reaceite do legado: aparece no login de
+        // quem esta sem idade ou com aceite velho. Da para fechar
+        // e jogar contra bots/Estudos; social e loja fecham apos
+        // a carencia de 30 dias (servidor).
+        function maybeShowLegalModal(data) {
+            if (!data || !data.needs_legal_action || data.is_child_account) return;
+            let modal = document.getElementById('legal-declare-modal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'legal-declare-modal';
+                modal.style.cssText = 'position:fixed;inset:0;z-index:90;background:rgba(15,23,42,0.85);display:flex;align-items:center;justify-content:center;padding:16px;';
+                modal.innerHTML = `
+                    <div style="background:#1e293b;color:#f8fafc;border:1px solid rgba(52,211,153,0.5);border-radius:16px;max-width:460px;width:100%;padding:22px;max-height:92vh;overflow:auto;">
+                        <h3 style="margin:0 0 10px;font-size:18px;">${escapeHtml(localizeStaticPhrase('Confirme sua idade'))}</h3>
+                        <p style="font-size:14px;line-height:1.5;">${escapeHtml(localizeStaticPhrase('Precisamos da sua faixa de idade para proteger crianças e adolescentes. Guardamos só a faixa, não a data.'))}</p>
+                        <label style="display:block;font-size:13px;margin:10px 0;">${escapeHtml(localizeStaticPhrase('Data de nascimento'))}
+                            <input id="legal-birthdate" type="date" style="display:block;width:100%;margin-top:6px;padding:10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#f8fafc;"></label>
+                        <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:10px 0;min-height:44px;">
+                            <input id="legal-terms-check" type="checkbox" style="width:20px;height:20px;"> ${escapeHtml(localizeStaticPhrase('Li e aceito os Termos de Uso.'))}</label>
+                        <label style="display:flex;gap:8px;align-items:center;font-size:13px;margin:10px 0;min-height:44px;">
+                            <input id="legal-privacy-check" type="checkbox" style="width:20px;height:20px;"> ${escapeHtml(localizeStaticPhrase('Li e aceito a Política de Privacidade.'))}</label>
+                        <div id="legal-guardian-box" style="display:none;border:1px solid #475569;border-radius:10px;padding:10px;margin:10px 0;">
+                            <p style="font-size:13px;margin:0 0 8px;">${escapeHtml(localizeStaticPhrase('Menor de 13 anos: a conta vira conta de criança protegida. Um responsável pode autorizar e criar o PIN agora; sem isso, o progresso Kids fica só neste aparelho.'))}</p>
+                            <label style="display:flex;gap:8px;align-items:center;font-size:13px;min-height:44px;">
+                                <input id="legal-guardian-consent" type="checkbox" style="width:20px;height:20px;"> ${escapeHtml(localizeStaticPhrase('Sou o responsável e autorizo a conta da criança e a sincronização do progresso Kids.'))}</label>
+                            <input id="legal-guardian-pin" type="password" inputmode="numeric" maxlength="6" placeholder="${escapeHtml(localizeStaticPhrase('PIN de 4 a 6 números'))}" style="display:block;width:100%;margin-top:6px;padding:10px;border-radius:8px;border:1px solid #475569;background:#0f172a;color:#f8fafc;">
+                        </div>
+                        <p style="font-size:13px;"><a href="/termos" target="_blank" rel="noopener" style="color:#8fd3b6;">${escapeHtml(localizeStaticPhrase('Termos de uso'))}</a> · <a href="/privacidade" target="_blank" rel="noopener" style="color:#8fd3b6;">${escapeHtml(localizeStaticPhrase('Privacidade'))}</a></p>
+                        <button id="legal-declare-submit" type="button" style="width:100%;padding:12px;border:none;border-radius:10px;background:#059669;color:#fff;font-weight:700;cursor:pointer;min-height:48px;">${escapeHtml(localizeStaticPhrase('Confirmar'))}</button>
+                        <button id="legal-declare-later" type="button" style="width:100%;padding:10px;border:none;border-radius:10px;background:transparent;color:#cbd5e1;cursor:pointer;min-height:44px;">${escapeHtml(localizeStaticPhrase('Agora não'))}</button>
+                    </div>`;
+                document.body.appendChild(modal);
+                const birth = modal.querySelector('#legal-birthdate');
+                birth.addEventListener('change', () => {
+                    const value = birth.value;
+                    let under13 = false;
+                    if (value) {
+                        const born = new Date(value + 'T00:00:00');
+                        const now = new Date();
+                        let age = now.getFullYear() - born.getFullYear();
+                        if (now < new Date(now.getFullYear(), born.getMonth(), born.getDate())) age--;
+                        under13 = age < 13;
+                    }
+                    modal.querySelector('#legal-guardian-box').style.display = under13 ? 'block' : 'none';
+                });
+                modal.querySelector('#legal-declare-later').addEventListener('click', () => {
+                    modal.style.display = 'none';
+                });
+                modal.querySelector('#legal-declare-submit').addEventListener('click', async () => {
+                    try {
+                        const result = await privacyPost('/account/legal/declare', {
+                            birthdate: birth.value,
+                            terms_accepted: modal.querySelector('#legal-terms-check').checked,
+                            terms_version: currentTermsVersion || undefined,
+                            privacy_accepted: modal.querySelector('#legal-privacy-check').checked,
+                            privacy_version: currentPrivacyVersion || undefined,
+                            guardian_consent: modal.querySelector('#legal-guardian-consent').checked,
+                            pin: modal.querySelector('#legal-guardian-pin').value });
+                        modal.style.display = 'none';
+                        userData.needs_legal_action = false;
+                        userData.age_band = result.age_band;
+                        userData.is_child_account = result.is_child;
+                        privacyDone('Idade confirmada. Obrigado!');
+                        refreshPrivacyState();
+                    } catch (err) { privacyFail(err); }
+                });
+            }
+            modal.style.display = 'flex';
         }
 
         function completeLogin(data) {
@@ -4247,6 +4555,18 @@ let clockExpiredShown = false;
                     { from: previousUsername, to: data.username }), 'info', 6000);
             }
             warnRecentAccountSecurityChanges(data);  // Beta 135 (500#10/#68)
+            // Rodada 354/355: estado legal/Kids + modal do legado.
+            userData.age_band = data.age_band || 'unknown';
+            userData.is_child_account = Boolean(data.is_child_account);
+            userData.profile_visibility = data.profile_visibility || 'public';
+            userData.kids_lock_enabled = Boolean(data.kids_lock_enabled);
+            userData.kids_lock_active = Boolean(data.kids_lock_active);
+            userData.needs_legal_action = Boolean(data.needs_legal_action);
+            if (typeof data.terms_version === 'string') currentTermsVersion = data.terms_version;
+            if (typeof data.privacy_version === 'string') currentPrivacyVersion = data.privacy_version;
+            updateKidsLockBanner(data);
+            refreshPrivacyState();
+            maybeShowLegalModal(data);
         }
 
         // --- PERSISTÊNCIA DA PARTIDA: retomar após recarregar/religar e guardar cópia no navegador ---
@@ -4262,7 +4582,7 @@ let clockExpiredShown = false;
             try {
                 if (!activeGameMeta || spectatorMode || activeGameMeta.gameType !== 'bot' || !userData.username) return;
                 const bot = activeGameMeta.botNumber;
-                if (!((bot >= 1 && bot <= 13) || bot >= 701)) return;  // Beta 295: Mendes
+                if (!((bot >= 1 && bot <= 13) || bot >= 701)) return;  // Beta 295: Rei da Lagoa
                 const whiteTime = playerColorChoice === 'white' ? playerTime : opponentTime;
                 const blackTime = playerColorChoice === 'white' ? opponentTime : playerTime;
                 localStorage.setItem(gameSnapshotKey(), JSON.stringify({
@@ -4411,6 +4731,7 @@ let clockExpiredShown = false;
             if(userData.showSeal) {
                 sealEl.innerText = userData.seal;
                 sealEl.title = (sealDescriptions[userData.seal] ? (currentLanguage === 'fr' ? (sealDescriptionsFr[userData.seal] || localizeSealDescription(sealDescriptions[userData.seal])) : localizeSealDescription(sealDescriptions[userData.seal])) : localizeStaticPhrase('Selo Premium'));  // Beta 277 (fatia 38): selo sem traducao fr nunca mostra 'undefined' no tooltip  // Beta 119: mesmo caminho das conquistas
+                sealEl.setAttribute('aria-label', sealEl.title);
                 sealEl.classList.remove('hidden');
             } else {
                 sealEl.classList.add('hidden');
@@ -4661,7 +4982,7 @@ let clockExpiredShown = false;
             try {
                 const response = await fetch('/account/google/unlink', {
                     method: 'POST', headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ password })
+                    body: JSON.stringify({ password, pin: privacyPin() })
                 });
                 const data = await response.json().catch(() => ({}));
                 if (!sessionStillCurrent(owner, generation)) return;  // Ciclo 16: nao alerta/desloga a conta seguinte
@@ -4687,11 +5008,17 @@ let clockExpiredShown = false;
                 if (password === null) return;
             }
             if (!sessionStillCurrent(owner, generation)) return;  // Ciclo 16: trocou no prompt de senha
+            let pin = '';
+            if (userData.is_child_account) {
+                pin = await uiPrompt(localizeStaticPhrase('Digite o PIN do responsável para excluir a conta de criança.'), { type: 'password', okText: localizeStaticPhrase('Excluir minha conta'), danger: true });
+                if (pin === null) return;
+                if (!sessionStillCurrent(owner, generation)) return;
+            }
             deletingAccount = true;
             deletingAccountGeneration = generation;  // Ciclo 16
             fetch('/account/delete', {
                 method: 'POST', headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ confirmation: typed.trim(), password })
+                body: JSON.stringify({ confirmation: typed.trim(), password, pin })
             })
             .then(async response => ({ ok: response.ok, data: await response.json().catch(() => ({})) }))
             .then(({ ok, data }) => {
@@ -4798,9 +5125,9 @@ let clockExpiredShown = false;
             // executa e a proxima abertura tenta de novo, igual ao
             // caminho sequencial -- sem modulo meio-carregado.
             const sources = [
-                '/static/capybara-puzzles.js?v=beta353',
-                '/static/capybara-gambits.js?v=beta353',
-                '/static/capybara-studies.js?v=beta353',  // Ciclo 9: re-fatia do teto desconta fast
+                '/static/capybara-puzzles.js?v=beta355',
+                '/static/capybara-gambits.js?v=beta355',
+                '/static/capybara-studies.js?v=beta355',  // Ciclo 9: re-fatia do teto desconta fast
             ];
             studiesLoadPromise = Promise.all(sources.map(src =>
                 fetch(src).then(response => {
@@ -4905,7 +5232,7 @@ let clockExpiredShown = false;
             if (window.CapybaraKids) { try { window.CapybaraKids.open(); } catch (e) { learningAreaState('kids-root', 'kids'); learningAreaError('kids-root'); } return; }
             learningAreaState('kids-root', 'kids');
             if (!kidsLoadPromise) {
-                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta353')
+                kidsLoadPromise = loadOneScript('/static/capybara-kids.js?v=beta355')
                     .then(() => { if (!window.CapybaraKids) throw new Error('kids'); })
                     .catch(error => { kidsLoadPromise = null; throw error; });
             }
@@ -4922,7 +5249,7 @@ let clockExpiredShown = false;
             if (window.CapybaraAbc) { try { window.CapybaraAbc.open(); } catch (e) { learningAreaState('abc-root', 'abc'); learningAreaError('abc-root'); } return; }
             learningAreaState('abc-root', 'abc');
             if (!abcLoadPromise) {
-                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta353')
+                abcLoadPromise = loadOneScript('/static/capybara-abc.js?v=beta355')
                     .then(() => { if (!window.CapybaraAbc) throw new Error('abc'); })
                     .catch(error => { abcLoadPromise = null; throw error; });
             }
@@ -5609,14 +5936,14 @@ let clockExpiredShown = false;
         // Ciclo 2: adesivos SVG do chat (stickers_penta ativo). Token
         // reservado montado pelo servidor; src sempre do mapa fechado.
         const STICKERS = {
-            capivara: ['/static/stickers/capivara.svg?v=beta353', 'Olá!'],
-            camargo: ['/static/stickers/camargo.svg?v=beta353', 'Pensando…'],
-            cavalo: ['/static/stickers/cavalo.svg?v=beta353', 'Boa jogada!'],
-            dama: ['/static/stickers/dama.svg?v=beta353', 'Xeque-mate!'],
-            rei: ['/static/stickers/rei.svg?v=beta353', 'GG'],  // Ciclo 9: adesivo refeito
-            peao: ['/static/stickers/peao.svg?v=beta353', 'Ops!'],
-            torre: ['/static/stickers/torre.svg?v=beta353', 'Defendi!'],
-            penta: ['/static/stickers/penta.svg?v=beta353', 'Premium']
+            capivara: ['/static/stickers/capivara.svg?v=beta355', 'Olá!'],
+            camargo: ['/static/stickers/camargo.svg?v=beta355', 'Pensando…'],
+            cavalo: ['/static/stickers/cavalo.svg?v=beta355', 'Boa jogada!'],
+            dama: ['/static/stickers/dama.svg?v=beta355', 'Xeque-mate!'],
+            rei: ['/static/stickers/rei.svg?v=beta355', 'GG'],  // Ciclo 9: adesivo refeito
+            peao: ['/static/stickers/peao.svg?v=beta355', 'Ops!'],
+            torre: ['/static/stickers/torre.svg?v=beta355', 'Defendi!'],
+            penta: ['/static/stickers/penta.svg?v=beta355', 'Premium']
         };
         function stickerIdOf(content) {
             const match = /^\[sticker:([a-z0-9_]{1,32})\]$/.exec(String(content ?? '').trim());
@@ -6120,7 +6447,7 @@ let clockExpiredShown = false;
                 results.innerHTML = users.length ? users.map(user => {
                         const isSelfSearch = user.username === userData.username;
                         return `<div${bannerRowStyle(user.active_banner)} class="bg-slate-900 border border-slate-700 rounded-lg p-2 flex flex-wrap items-center justify-between gap-2"><button onclick="openPlayerProfile('${inlineArg(user.username)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: playerDisplayName(user)}))}" class="min-h-[44px] min-w-0 flex-1 truncate text-left text-xs"><span class="text-sky-300">${escapeHtml(user.formatted_id)}</span> ${escapeHtml(playerDisplayName(user))} <small class="text-slate-300">${safeNum(user.rating)} Elo</small></button><span class="text-xs shrink-0 ${user.online ? 'text-emerald-300' : 'text-slate-400'}">${user.online ? localizeStaticPhrase('Online') : localizeStaticPhrase('Offline')}  <!-- Beta 87 (E7) --></span>${isSelfSearch ? `<span class="text-xs px-1 rounded bg-amber-600/60 text-amber-200 font-bold shrink-0">${escapeHtml(localizeStaticPhrase('Você'))}</span>` : `<button onclick="sendFriendRequest('${inlineArg(user.username)}')" class="text-xs text-amber-300 hover:text-amber-100">${localizeStaticPhrase('Adicionar')}</button>  <!-- Beta 100 -->`}</div>`;
-                    }).join('') : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta353', 'Nenhum usuário encontrado.', '', '', true);
+                    }).join('') : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta355', 'Nenhum usuário encontrado.', '', '', true);
                 })
                 .catch(() => {  // Beta 121: sem catch, falha de rede era rejeição muda
                     if (seq !== userSearchSeq) return;
@@ -6296,7 +6623,7 @@ let clockExpiredShown = false;
                         return `<div class="flex flex-col gap-1 border-b border-slate-800 pb-2">
                             <span class="text-fuchsia-200">${escapeHtml(translateFeaturePhrase('{name} enviou {item}', {name: gift.display_name || gift.sender, item: giftLabel}))}${gift.item_id === '__camarcoins__' || gift.item_id === '__pentacoins__' ? '' : ` · ${giftTotal} ${giftCurrency}`}</span>
                             ${gift.message ? `<span class="break-words text-slate-300">“${escapeHtml(gift.message)}”</span>` : ''}
-                            <div class="flex justify-end gap-2"><button onclick="respondToGift(${safeId(gift.id)}, false)" class="min-h-[44px] rounded bg-slate-700 px-2 py-1 text-slate-200">${escapeHtml(localizeStaticPhrase('Recusar'))}</button><button onclick="respondToGift(${safeId(gift.id)}, true)" class="min-h-[44px] rounded btn btn-secondary px-2 py-1 text-white">${escapeHtml(localizeStaticPhrase('Aceitar'))}</button></div>
+                            <div class="flex justify-end gap-2"><button onclick="openReportModal('gift', ${safeId(gift.id)}, '')" class="min-h-[44px] rounded bg-slate-700 px-2 py-1 text-slate-200">${escapeHtml(localizeStaticPhrase('Denunciar'))}</button><button onclick="respondToGift(${safeId(gift.id)}, false)" class="min-h-[44px] rounded bg-slate-700 px-2 py-1 text-slate-200">${escapeHtml(localizeStaticPhrase('Recusar'))}</button><button onclick="respondToGift(${safeId(gift.id)}, true)" class="min-h-[44px] rounded btn btn-secondary px-2 py-1 text-white">${escapeHtml(localizeStaticPhrase('Aceitar'))}</button></div>
                         </div>`;
                     }).join('');
                     const updateMarkup = updates.map(update => `<span class="text-xs ${update.status === 'accepted' ? 'text-emerald-300' : 'text-slate-400'}">${escapeHtml(localizeStaticPhrase(update.status === 'accepted' ? 'Revanche aceita.' : 'Pedido de revanche recusado.'))}</span>`).join('');
@@ -6328,7 +6655,7 @@ let clockExpiredShown = false;
                     const markup = giftsSection + directMarkup + clubMarkup + clubChallengeMarkup + friendMarkup + rematchMarkup + updateMarkup;
                     // Beta 44: só troca o conteúdo se ele mudou (antes os botões eram
                     // recriados sob o dedo a cada consulta, a cada 60 s).
-                    const newMarkup = markup || emptyStateHtml('/static/empty/empty_dormindo.svg?v=beta353', 'Nenhuma notificação nova.', '', '', true);  // Beta 85: traduzido
+                    const newMarkup = markup || emptyStateHtml('/static/empty/empty_dormindo.svg?v=beta355', 'Nenhuma notificação nova.', '', '', true);  // Beta 85: traduzido
                     if (list.dataset.markup !== newMarkup) { list.dataset.markup = newMarkup; list.innerHTML = newMarkup; }
                     for (const update of updates) {
                         const alreadyLaunched = update.game_id && (
@@ -6424,7 +6751,7 @@ let clockExpiredShown = false;
                 const selected = giftSelectedItem === id
                     && giftSelectedCurrency === currency;
                 const priceHtml = premium
-                    ? `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta353" alt="" class="h-4 w-4">${price} Pentacoin</span>`
+                    ? `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta355" alt="" class="h-4 w-4">${price} Pentacoin</span>`
                     : `<span class="text-xs font-bold text-amber-400">${price} Camarcoins</span>`;
                 return `<button type="button" onclick="selectGiftItem('${id}', '${currency}')" aria-pressed="${selected}" class="flex min-h-[44px] flex-col gap-1 rounded-xl border p-2 text-left ${selected ? 'border-amber-400 bg-amber-950/40 ring-1 ring-amber-400' : 'border-slate-700 bg-slate-900/80'}">
                     <span class="flex h-16 items-center justify-center overflow-hidden rounded bg-slate-800">${giftItemPreviewHtml(id)}</span>
@@ -6497,21 +6824,51 @@ let clockExpiredShown = false;
             const total = item[2] + (penta ? 1 : feeWaived ? 0 : 50);
             giftSending = true; // trava toques repetidos enquanto o diálogo está aberto
             giftSendingGeneration = generation;  // Ciclo 15
-            // Ciclo 5: confirmacao com a moeda real (premium/duplo
-            // escolhido cobra Pentacoin, nao Camarcoins).
-            const confirmPhrase = penta
-                ? 'Enviar {item} para {recipient} por {total} Pentacoin?'
-                : 'Enviar {item} para {recipient} por {total} Camarcoins?';
-            if (!(await uiConfirm(translateFeaturePhrase(confirmPhrase, {item: item[1], recipient, total}), { okText: 'Enviar presente' }))) { if (giftSendingGeneration === generation) giftSending = false; return; }
-            if (!sessionStillCurrent(owner, generation)) { if (giftSendingGeneration === generation) giftSending = false; return; }  // Ciclo 15: trocou de conta no confirm, nao envia pela seguinte
+            // (C) confirmacao com quote do servidor: item + taxa +
+            // total e saldo antes/depois; idempotencia no envio.
+            let quote;
+            try {
+                const quoteRes = await fetch('/gifts/quote', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        recipient, item_id: itemId,
+                        currency: penta ? 'pentacoins' : 'camarcoins' })
+                });
+                const quoteData = await quoteRes.json().catch(() => ({}));
+                if (!quoteRes.ok || !quoteData.quote) {
+                    throw new Error(quoteData.error || 'Não foi possível enviar o presente.');
+                }
+                quote = quoteData.quote;
+            } catch (error) {
+                if (giftSendingGeneration === generation) giftSending = false;
+                if (sessionStillCurrent(owner, generation)) alert(localizeStaticPhrase(error.message));
+                return;
+            }
+            const currencyName = quote.currency === 'pentacoins'
+                ? 'Pentacoin' : 'Camarcoins';
+            const confirmMessage = [
+                translateFeaturePhrase('Enviar {item} para {recipient} por {total} {currency}?',
+                    { item: item[1], recipient, total: quote.total, currency: currencyName }),
+                translateFeaturePhrase('Item {price} + taxa {fee} = {total} {currency}.',
+                    { price: quote.price, fee: quote.fee, total: quote.total, currency: currencyName }),
+                translateFeaturePhrase('Saldo: {before} para {after} {currency}.',
+                    { before: quote.balance_before, after: quote.balance_after, currency: currencyName }),
+            ].join('\n');
+            if (!(await uiConfirm(confirmMessage, { okText: 'Enviar presente' }))) { if (giftSendingGeneration === generation) giftSending = false; return; }
+            if (!sessionStillCurrent(owner, generation)) { if (giftSendingGeneration === generation) giftSending = false; return; }
+            const giftIdempotencyKey = (window.crypto && crypto.randomUUID)
+                ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
             fetch('/gifts', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({
                     recipient,
                     item_id: itemId,
-                    currency: penta ? 'pentacoins' : 'camarcoins',
-                    message
+                    currency: quote.currency,
+                    message,
+                    quote_token: quote.quote_token,
+                    idempotency_key: giftIdempotencyKey
                 })
             })
             .then(async response => {
@@ -6721,7 +7078,7 @@ let clockExpiredShown = false;
                             <button onclick="openChat('${inlineArg(friend)}')" class="min-h-[44px] shrink-0 rounded-lg bg-slate-800/80 px-3 text-xs font-bold text-sky-300 hover:bg-slate-700">${escapeHtml(localizeStaticPhrase('Conversar'))}</button>
                             <button onclick="removeFriend('${inlineArg(friend)}')" aria-label="${escapeHtml(localizeStaticPhrase('Desfazer amizade'))}" class="min-h-[44px] min-w-[44px] shrink-0 rounded-lg bg-slate-800/80 px-2 text-xs font-bold text-red-300 hover:bg-slate-700">${escapeHtml(localizeStaticPhrase('Desfazer'))}</button>
                         </div>`;
-                    }).join('') : emptyStateHtml('/static/empty/empty_amigos.svg?v=beta353', 'Você ainda não tem amigos por aqui.', 'Buscar', "document.getElementById('friend-search').focus()", false);
+                    }).join('') : emptyStateHtml('/static/empty/empty_amigos.svg?v=beta355', 'Você ainda não tem amigos por aqui.', 'Buscar', "document.getElementById('friend-search').focus()", false);
                     const incomingDetails = {};
                     safeArray(data && data.incoming_details).forEach(detail => {
                         if (detail && typeof detail.username === 'string') incomingDetails[detail.username] = detail;
@@ -6730,7 +7087,7 @@ let clockExpiredShown = false;
                         const detail = incomingDetails[sender] || {};
                         const label = detail.display_name || sender;
                         return `<div${bannerRowStyle(detail.active_banner)} class="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs"><button onclick="openPlayerProfile('${inlineArg(sender)}')" aria-label="${escapeHtml(translateFeaturePhrase('Abrir perfil de {name}', {name: label}))}" class="min-h-[44px] break-all text-left font-bold text-slate-100 hover:text-amber-300">${escapeHtml(label)}</button><div class="flex flex-wrap gap-2 mt-2"><button onclick="respondToRequest('${inlineArg(sender)}', true)" class="min-h-[44px] px-2 text-emerald-300">${escapeHtml(localizeStaticPhrase('Aceitar'))}</button><button onclick="respondToRequest('${inlineArg(sender)}', false)" class="min-h-[44px] px-2 text-red-400">${escapeHtml(localizeStaticPhrase('Recusar'))}</button><button onclick="toggleBlockUser('${inlineArg(sender)}')" class="min-h-[44px] px-2 text-red-300">${escapeHtml(localizeStaticPhrase('Bloquear'))}</button></div></div>`;  <!-- Beta 80 -->
-                    }).join('') : emptyStateHtml('/static/empty/empty_caixa.svg?v=beta353', 'Sem pedidos pendentes.', '', '', true);
+                    }).join('') : emptyStateHtml('/static/empty/empty_caixa.svg?v=beta355', 'Sem pedidos pendentes.', '', '', true);
                     return Promise.all([refreshNotifications(), loadFriendActiveGames()]);
                 })
                 .catch(error => {  // Beta 121: fallback localizado sem apagar lista boa
@@ -6767,7 +7124,7 @@ let clockExpiredShown = false;
                     container.replaceChildren();
                     if (!games.length) {
                         container.appendChild(emptyStateNode(
-                            '/static/empty/empty_dormindo.svg?v=beta353',
+                            '/static/empty/empty_dormindo.svg?v=beta355',
                             'Nenhuma partida ao vivo agora.'));
                         return;
                     }
@@ -6968,7 +7325,7 @@ let clockExpiredShown = false;
                 list.replaceChildren();
                 if (!names.length) {
                     list.appendChild(emptyStateNode(
-                        '/static/empty/empty_amigos.svg?v=beta353',
+                        '/static/empty/empty_amigos.svg?v=beta355',
                         'Ninguém bloqueado.'));
                 }
                 names.forEach(name => {
@@ -7348,7 +7705,7 @@ let clockExpiredShown = false;
                         list.appendChild(empty);
                     } else {
                         list.appendChild(emptyStateNode(
-                            '/static/empty/empty_dormindo.svg?v=beta353',
+                            '/static/empty/empty_dormindo.svg?v=beta355',
                             'Ninguém silenciado.'));
                     }
                 }
@@ -7735,7 +8092,7 @@ let clockExpiredShown = false;
             if (!accountSessionsKnown) return;  // aviso acima explica
             if (!accountSessions.length) {
                 list.appendChild(emptyStateNode(
-                    '/static/empty/empty_dormindo.svg?v=beta353',
+                    '/static/empty/empty_dormindo.svg?v=beta355',
                     'Nenhum aparelho conectado encontrado.'));
                 return;
             }
@@ -8077,6 +8434,7 @@ let clockExpiredShown = false;
                     document.getElementById('player-profile-add-friend').classList.toggle('hidden', !profileBaseActions.add);
                     document.getElementById('player-profile-send-gift').classList.toggle('hidden', !profileBaseActions.gift);
                     document.getElementById('player-profile-challenge').classList.toggle('hidden', !profileBaseActions.challenge);
+                    document.getElementById('player-profile-report')?.classList.toggle('hidden', data.friend_status === 'self');
                     updateBlockButtons();
                     document.getElementById('player-profile-challenge-feedback').innerText = data.online ? localizeStaticPhrase('Online agora') : localizeStaticPhrase('Offline');  // Beta 80
 
@@ -8085,7 +8443,7 @@ let clockExpiredShown = false;
                     history.innerHTML = data.history.length
                         ? data.history.map(profileHistoryRowHtml).join('')
                             + (data.history.length >= 25 ? profileHistoryMoreButtonHtml() : '')
-                        : emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta353', 'Nenhuma partida concluída.', '', '', true);  // Beta 80
+                        : emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta355', 'Nenhuma partida concluída.', '', '', true);  // Beta 80
                     showTranslated('player-profile-modal');
                 })
                 .catch(error => {
@@ -8301,7 +8659,7 @@ let clockExpiredShown = false;
                 'excelente', 'melhor', 'bom', 'ok', 'imprecisao',
                 'erro', 'gafe', 'capivara'];
             const id = known.includes(category) ? category : 'ok';
-            return `<img src="/static/minerals/mineral_${id}.svg?v=beta353" width="22" height="22" alt="" aria-hidden="true" loading="lazy">`;
+            return `<img src="/static/minerals/mineral_${id}.svg?v=beta355" width="22" height="22" alt="" aria-hidden="true" loading="lazy">`;
         }
 
         
@@ -8393,7 +8751,7 @@ let clockExpiredShown = false;
             const mineralRows = MINERAL_ORDER.map(cat =>
                 `<button type="button" onclick="showMineralMeaning('${cat}')" aria-label="${escapeHtml(catLabel(cat))}" class="grid min-h-[44px] w-full grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 rounded-lg px-2 py-1 text-left hover:bg-slate-800"><span class="flex items-center gap-2">${mineralSvg(cat)}<span>${escapeHtml(catLabel(cat))}</span></span><span class="w-14 text-right font-bold tabular-nums">${data.counts.white[cat]}</span><span class="w-14 text-right font-bold tabular-nums">${data.counts.black[cat]}</span></button>`).join('');
             summary.innerHTML =
-                `<div class="flex items-center gap-3"><img src="/static/camargo-bust.svg?v=beta353" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
+                `<div class="flex items-center gap-3"><img src="/static/camargo-bust.svg?v=beta355" alt="" aria-hidden="true" class="h-12 w-12 shrink-0"><div class="min-w-0"><h3 class="text-base font-extrabold text-amber-300">${escapeHtml(text.result)}</h3>${openingLine}</div></div>`
                 + `<div class="mt-3 grid grid-cols-[minmax(0,1fr)_3.5rem_3.5rem] items-center gap-3 border-b border-slate-700 pb-1 text-xs font-bold text-slate-300"><span>${escapeHtml(text.precision)}</span><span class="w-14 truncate text-right">${escapeHtml(whiteName)}</span><span class="w-14 truncate text-right">${escapeHtml(blackName)}</span></div>`
                 + phaseRow(text.phases.opening, data.phases.white.opening, data.phases.black.opening)
                 + phaseRow(text.phases.middle, data.phases.white.middle, data.phases.black.middle)
@@ -8873,35 +9231,234 @@ let clockExpiredShown = false;
             }
         }
 
-        // Beta 147 (500#258): denunciar mensagem recebida (rota da Beta
-        // 146 guarda snapshot; repetir e idempotente no servidor).
-        // Motivo opcional de ate 200 caracteres, sem truncar em silencio.
-        const reportingMessageIds = new Set();
-        async function reportMessage(messageId) {
-            const mid = Number(messageId);
-            if (!Number.isSafeInteger(mid) || mid <= 0 || reportingMessageIds.has(mid)) return;
-            reportingMessageIds.add(mid);  // trava ja no prompt, igual a edicao
+        // (C) Denuncia unica p/ todos os canais: modal com categoria
+        // + detalhe; snapshot e protocolo sao do servidor.
+        const REPORT_CATEGORIES = [
+            ['child_safety', 'Segurança de criança'],
+            ['sexual', 'Conteúdo sexual'],
+            ['harassment', 'Assédio ou ameaça'],
+            ['hate', 'Discurso de ódio'],
+            ['doxxing', 'Expôs dados pessoais'],
+            ['spam', 'Spam'],
+            ['cheating', 'Trapaça com programa'],
+            ['account_sale', 'Venda de conta ou moedas'],
+            ['impersonation', 'Imitação de outra pessoa'],
+            ['other', 'Outro motivo'],
+        ];
+        let reportTarget = null;
+        function openReportModal(targetType, targetId, field) {
+            reportTarget = { target_type: targetType,
+                             target_id: targetId, field: field || '' };
+            let modal = document.getElementById('report-modal');
+            if (!modal) {
+                modal = document.createElement('div');
+                modal.id = 'report-modal';
+                modal.style.cssText = 'position:fixed;inset:0;z-index:90;background:rgba(2,6,23,0.82);display:flex;align-items:center;justify-content:center;padding:16px;';
+                modal.innerHTML = `
+                    <div style="background:#1e293b;color:#f8fafc;border:1px solid #475569;border-radius:16px;max-width:440px;width:100%;max-height:92vh;overflow:auto;padding:20px;display:flex;flex-direction:column;gap:10px;">
+                        <h3 id="report-modal-title" style="margin:0;font-size:17px;"></h3>
+                        <label id="report-field-wrap" style="font-size:13px;display:none;"><span id="report-field-label"></span>
+                            <select id="report-field" style="margin-top:4px;width:100%;min-height:44px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:8px;"></select>
+                        </label>
+                        <label style="font-size:13px;"><span id="report-category-label"></span>
+                            <select id="report-category" style="margin-top:4px;width:100%;min-height:44px;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:8px;"></select>
+                        </label>
+                        <label style="font-size:13px;"><span id="report-detail-label"></span>
+                            <textarea id="report-detail" maxlength="500" rows="3" style="margin-top:4px;width:100%;background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:8px;"></textarea>
+                        </label>
+                        <div style="display:flex;gap:8px;">
+                            <button type="button" id="report-cancel-btn" style="flex:1;min-width:0;min-height:44px;border:none;border-radius:10px;background:#334155;color:#fff;font-weight:700;cursor:pointer;"></button>
+                            <button type="button" id="report-submit-btn" style="flex:1;min-width:0;min-height:44px;border:none;border-radius:10px;background:#b91c1c;color:#fff;font-weight:700;cursor:pointer;"></button>
+                        </div>
+                    </div>`;
+                document.body.appendChild(modal);
+                document.getElementById('report-cancel-btn')
+                    .addEventListener('click', () => {
+                        modal.style.display = 'none';
+                    });
+                document.getElementById('report-submit-btn')
+                    .addEventListener('click', submitReport);
+            }
+            document.getElementById('report-modal-title').textContent =
+                localizeStaticPhrase('Denunciar');
+            document.getElementById('report-category-label').textContent =
+                localizeStaticPhrase('Motivo da denúncia');
+            document.getElementById('report-detail-label').textContent =
+                localizeStaticPhrase('Detalhes (opcional)');
+            document.getElementById('report-cancel-btn').textContent =
+                localizeStaticPhrase('Cancelar');
+            document.getElementById('report-submit-btn').textContent =
+                localizeStaticPhrase('Enviar denúncia');
+            const select = document.getElementById('report-category');
+            select.innerHTML = REPORT_CATEGORIES.map(([value, label]) =>
+                `<option value="${value}">${escapeHtml(localizeStaticPhrase(label))}</option>`).join('');
+            document.getElementById('report-detail').value = '';
+            // Juiz 2 (13): perfil/clube escolhe o campo denunciado.
+            const fieldOptions = {
+                profile: [['avatar', 'Foto de perfil'],
+                    ['display_name', 'Nome exibido'], ['status', 'Status'],
+                    ['bio', 'Bio'], ['title', 'Título'],
+                    ['showcase', 'Vitrine']],
+                club: [['name', 'Nome do clube'],
+                    ['description', 'Descrição'],
+                    ['announcement', 'Anúncio do clube'],
+                    ['slogan', 'Slogan do clube'],
+                    ['rules', 'Regras do clube'],
+                    ['welcome_message', 'Mensagem de boas-vindas'],
+                    ['tag', 'Tag do clube']],
+            }[targetType] || null;
+            const fieldWrap = document.getElementById('report-field-wrap');
+            const fieldSelect = document.getElementById('report-field');
+            if (fieldOptions) {
+                document.getElementById('report-field-label').textContent =
+                    localizeStaticPhrase('O que você está denunciando?');
+                fieldSelect.innerHTML = fieldOptions.map(([value, label]) =>
+                    `<option value="${value}">${escapeHtml(localizeStaticPhrase(label))}</option>`).join('');
+                if (fieldOptions.some(([value]) => value === field)) {
+                    fieldSelect.value = field;
+                }
+                fieldWrap.style.display = '';
+            } else {
+                fieldWrap.style.display = 'none';
+            }
+            modal.style.display = 'flex';
+        }
+        async function submitReport() {
+            if (!reportTarget) return;
+            const btn = document.getElementById('report-submit-btn');
+            btn.disabled = true;
             try {
-                const typed = await uiPrompt(localizeStaticPhrase('Motivo da denúncia (opcional):'), { okText: 'Denunciar', danger: true });
-                if (typed === null) return;  // cancelou
-                const reason = typed.trim();
-                if ([...reason].length > 200) { alert(localizeStaticPhrase('Mensagem inválida.')); return; }
-                const response = await fetch(`/messages/${encodeURIComponent(mid)}/report`, {
-                    method: 'POST', headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ reason })
+                const response = await fetch('/moderation/reports', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        ...reportTarget,
+                        field: (['profile', 'club'].includes(reportTarget.target_type)
+                            ? document.getElementById('report-field').value
+                            : reportTarget.field),
+                        category: document.getElementById('report-category').value,
+                        detail: document.getElementById('report-detail').value.trim(),
+                    })
                 });
                 const data = await response.json().catch(() => ({}));
                 if (!response.ok || data.success === false) {
-                    alert(localizeStaticPhrase(data.error || 'Não foi possível denunciar a mensagem.'));
+                    alert(localizeStaticPhrase(data.error || 'Não foi possível enviar a denúncia.'));
                     return;
                 }
-                uiToast(data.already_reported
-                    ? 'Você já denunciou esta mensagem.'
-                    : 'Mensagem denunciada. Obrigado por avisar.', 'ok');
+                document.getElementById('report-modal').style.display = 'none';
+                uiToast(translateFeaturePhrase(
+                    'Denúncia registrada. Protocolo {protocol}.',
+                    { protocol: data.protocol || '' }), 'ok');
             } catch (e) {
-                alert(localizeStaticPhrase('Não foi possível denunciar a mensagem.'));
+                alert(localizeStaticPhrase('Não foi possível enviar a denúncia.'));
             } finally {
-                reportingMessageIds.delete(mid);
+                btn.disabled = false;
+            }
+        }
+        function reportMessage(messageId) {
+            openReportModal('dm', Number(messageId), '');
+        }
+        async function loadMyModeration(boxId) {
+            const box = document.getElementById(boxId || 'my-moderation-list');
+            if (!box) return;
+            box.textContent = localizeStaticPhrase('Carregando...');
+            try {
+                const [reportsRes, sanctionsRes] = await Promise.all([
+                    fetch('/moderation/reports/mine', { cache: 'no-store' }),
+                    fetch('/moderation/sanctions/mine', { cache: 'no-store' }),
+                ]);
+                const reportsData = await reportsRes.json().catch(() => ({}));
+                const sanctionsData = await sanctionsRes.json().catch(() => ({}));
+                const reports = safeArray(reportsData.reports);
+                const sanctions = safeArray(sanctionsData.sanctions);
+                let html = reports.length ? reports.map(r =>
+                    `<div>${escapeHtml(r.protocol)} · ${escapeHtml(localizeStaticPhrase('Denúncia'))} · ${escapeHtml(r.status)}</div>`).join('')
+                    : `<div>${escapeHtml(localizeStaticPhrase('Nenhuma denúncia ainda.'))}</div>`;
+                html += sanctions.map(sanction => `
+                    <div class="flex items-center justify-between gap-2">
+                        <span>${escapeHtml(sanction.kind)} · ${escapeHtml(sanction.reason || '')} · ${escapeHtml(sanction.status)}</span>
+                        ${sanction.can_appeal ? `<button type="button" onclick="appealSanction(${safeId(sanction.id)})" class="min-h-[44px] shrink-0 rounded-lg px-3 btn btn-secondary">${escapeHtml(localizeStaticPhrase('Pedir revisão'))}</button>` : ''}
+                    </div>`).join('');
+                box.innerHTML = html;
+            } catch (e) {
+                box.textContent = localizeStaticPhrase('Não foi possível carregar.');
+            }
+        }
+        async function appealSanction(sanctionId) {
+            const reason = await uiPrompt(
+                localizeStaticPhrase('Por que a sanção deve ser revista?'),
+                { okText: 'Pedir revisão' });
+            if (reason === null || !reason.trim()) return;
+            try {
+                const response = await fetch('/moderation/appeals', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ sanction_id: Number(sanctionId),
+                                           reason: reason.trim() })
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || data.success === false) {
+                    alert(localizeStaticPhrase(data.error || 'Não foi possível pedir revisão.'));
+                    return;
+                }
+                uiToast(localizeStaticPhrase('Pedido de revisão registrado.'), 'ok');
+                loadMyModeration();
+            } catch (e) {
+                alert(localizeStaticPhrase('Não foi possível pedir revisão.'));
+            }
+        }
+        async function loadWalletLedger() {
+            const box = document.getElementById('wallet-ledger-list');
+            if (!box) return;
+            box.textContent = localizeStaticPhrase('Carregando...');
+            try {
+                const response = await fetch('/wallet/ledger', { cache: 'no-store' });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || !data.success) {
+                    box.textContent = localizeStaticPhrase(data.error || 'Não foi possível carregar.');
+                    return;
+                }
+                const purchases = safeArray(data.purchases);
+                const entries = safeArray(data.entries);
+                let html = purchases.filter(p => p.can_undo).map(p => `
+                    <div class="flex items-center justify-between gap-2">
+                        <span>${escapeHtml(localizeStaticPhrase('Compra recente'))}: ${escapeHtml(p.item_id)} · ${safeNum(p.price)} ${p.currency === 'pentacoins' ? 'Pentacoin' : 'Camarcoins'}</span>
+                        <button type="button" onclick="undoPurchase(${safeId(p.id)})" class="min-h-[44px] shrink-0 rounded-lg px-3 btn btn-secondary">${escapeHtml(localizeStaticPhrase('Desfazer compra'))}</button>
+                    </div>`).join('');
+                html += entries.length ? entries.map(entry => `
+                    <div class="flex items-center justify-between gap-2">
+                        <span>${escapeHtml(entry.detail || entry.kind)}</span>
+                        <span>${entry.delta > 0 ? '+' : ''}${safeNum(entry.delta)} ${entry.currency === 'pentacoins' ? 'Pentacoin' : 'Camarcoins'} · ${safeNum(entry.balance_after)}</span>
+                    </div>`).join('')
+                    : `<div>${escapeHtml(localizeStaticPhrase('Nenhum movimento ainda.'))}</div>`;
+                box.innerHTML = html;
+            } catch (e) {
+                box.textContent = localizeStaticPhrase('Não foi possível carregar.');
+            }
+        }
+        async function undoPurchase(purchaseId) {
+            if (!(await uiConfirm(localizeStaticPhrase('Desfazer esta compra e receber as moedas de volta?'),
+                    { okText: 'Desfazer compra' }))) return;
+            try {
+                const response = await fetch(
+                    `/shop/purchases/${encodeURIComponent(purchaseId)}/undo`,
+                    { method: 'POST',
+                      headers: {'Content-Type': 'application/json'},
+                      body: '{}' });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok || data.success === false) {
+                    alert(localizeStaticPhrase(data.error || 'Não foi possível desfazer a compra.'));
+                    return;
+                }
+                if (data.currency === 'pentacoins') userData.pentacoins = data.balance;
+                else userData.coins = data.balance;
+                if (Array.isArray(data.inventory)) inventory = normalizeInventory(data.inventory);
+                updateLobbyUI();
+                renderShop();
+                loadWalletLedger();
+                uiToast(localizeStaticPhrase('Compra desfeita. Moedas devolvidas.'), 'ok');
+            } catch (e) {
+                alert(localizeStaticPhrase('Não foi possível desfazer a compra.'));
             }
         }
 
@@ -9078,7 +9635,7 @@ let clockExpiredShown = false;
             authIsLogin = false;
             updateAuthCopy();
             updatePasswordFeedback();
-            const _terms = document.getElementById('terms-check');
+            const _terms = document.getElementById('terms-check'); const _privacy = document.getElementById('privacy-check'); if (_privacy) _privacy.checked = false; const _birth = document.getElementById('reg-birthdate'); if (_birth) _birth.value = '';
             if (_terms) _terms.checked = false;
             ['current-password-input', 'new-password-input'].forEach(id => {
                 const el = document.getElementById(id);
@@ -9135,7 +9692,7 @@ let clockExpiredShown = false;
         }
 
         // Bandeiras dos bots (SVG em static/flags). Código vazio = sem bandeira.
-        const OFFICIAL_BOT_COUNTRIES = { 1: 'BR', 2: 'BR', 3: 'BR', 4: 'BR', 5: 'BR', 6: 'BR', 7: 'BR', 8: 'BR', 9: '', 10: 'BR', 11: '', 12: 'BR', 13: 'BR' };  // Beta 295: Mendes
+        const OFFICIAL_BOT_COUNTRIES = { 1: 'BR', 2: 'BR', 3: 'BR', 4: 'BR', 5: 'BR', 6: 'BR', 7: 'BR', 8: 'BR', 9: '', 10: 'BR', 11: '', 12: 'BR', 13: 'BR' };  // Beta 295: Rei da Lagoa
         function flagUrl(code) {
             return /^[A-Za-z]{2}$/.test(code || '') ? `${document.body.dataset.flagAssetBase}${code.toLowerCase()}.svg` : '';
         }
@@ -9145,57 +9702,57 @@ let clockExpiredShown = false;
         }
 
         // Avatares dos bots extras (701+), na ordem de CLASSIC_BONUS_BOTS em core/constants.py.
-        const BONUS_BOT_AVATARS = { 701: 'guilhermao', 702: 'kri_kri', 703: 'supi', 704: 'leitao', 705: 'fier', 706: 'molina',
-            707: 'lucas_mito', 708: 'alien_gotham', 709: 'julia_alvoredo', 710: 'dama_safira', 711: 'rainha_brasil' };
+        const BONUS_BOT_AVATARS = { 701: 'capivara_do_grau', 702: 'grilo_do_tabuleiro', 703: 'capivara_alegre', 704: 'javali_de_ataque', 705: 'relampago_do_tabuleiro', 706: 'capivara_veloz',
+            707: 'mito_da_lagoa', 708: 'alienigena_do_tabuleiro', 709: 'dama_da_lagoa', 710: 'dama_de_cristal', 711: 'rainha_da_lagoa' };
 
         function getBotAvatar(botNumber, botName = '', seal = '') {
             const num = Number(botNumber) || 0;
             const nameLower = (botName || '').toLowerCase();
-            if (BONUS_BOT_AVATARS[num]) return `/static/avatars/${BONUS_BOT_AVATARS[num]}.svg?v=beta353`;  // Ciclo 8: avatares refeitos
+            if (BONUS_BOT_AVATARS[num]) return `/static/avatars/${BONUS_BOT_AVATARS[num]}.svg?v=beta355`;  // Ciclo 8: avatares refeitos
 
             if (num === 1 || nameLower.includes('capivarão') || nameLower.includes('capivarao')) {
-                return '/static/avatars/capivara_king.svg?v=beta353';
+                return '/static/avatars/capivara_king.svg?v=beta355';
             }
             if (num === 2 || nameLower.includes('pirata')) {
-                return '/static/avatars/pirate.svg?v=beta353';
+                return '/static/avatars/pirate.svg?v=beta355';
             }
             if (num === 3 || nameLower.includes('marinheiro')) {
-                return '/static/avatars/sailor.svg?v=beta353';
+                return '/static/avatars/sailor.svg?v=beta355';
             }
             if (num === 4 || nameLower.includes('governador')) {
-                return '/static/avatars/governor.svg?v=beta353';
+                return '/static/avatars/governor.svg?v=beta355';
             }
             if (num === 5 || nameLower.includes('imperador')) {
-                return '/static/avatars/emperor.svg?v=beta353';
+                return '/static/avatars/emperor.svg?v=beta355';
             }
-            if (num === 6 || nameLower.includes('pedro')) {
-                return '/static/avatars/pedro.svg?v=beta353';
+            if (num === 6 || nameLower.includes('capitão pedra')) {
+                return '/static/avatars/capitao_pedra.svg?v=beta355';
             }
-            if (num === 7 || nameLower.includes('dill')) {
-                return '/static/avatars/dill.svg?v=beta353';
+            if (num === 7 || nameLower.includes('mestre do rio')) {
+                return '/static/avatars/mestre_do_rio.svg?v=beta355';
             }
-            if (num === 8 || nameLower.includes('erick')) {
-                return '/static/avatars/erick.svg?v=beta353';
+            if (num === 8 || nameLower.includes('cavalo elétrico')) {
+                return '/static/avatars/cavalo_eletrico.svg?v=beta355';
             }
             if (num === 9 || nameLower.includes('anonimus')) {
-                return '/static/avatars/anonimus.svg?v=beta353';
+                return '/static/avatars/anonimus.svg?v=beta355';
             }
             if (num === 10 || nameLower.includes('camargo')) {
-                return '/static/avatars/camargo.svg?v=beta353';  // Ciclo 7: busto sem texto
+                return '/static/avatars/camargo.svg?v=beta355';  // Ciclo 7: busto sem texto
             }
             if (num === 11 || nameLower.includes('fish') || nameLower.includes('stockfish')) {
-                return '/static/avatars/fish.svg?v=beta353';
+                return '/static/avatars/fish.svg?v=beta355';
             }
-            if (num === 12 || nameLower.includes('rafachess')) {
-                return '/static/avatars/rafachess.svg?v=beta353';
+            if (num === 12 || nameLower.includes('capivara carinhosa')) {
+                return '/static/avatars/capivara_carinhosa.svg?v=beta355';
             }
-            if (num === 13 || nameLower.includes('mendes')) {
-                return '/static/avatars/mendes.svg?v=beta353';
+            if (num === 13 || nameLower.includes('rei da lagoa')) {
+                return '/static/avatars/rei_da_lagoa.svg?v=beta355';
             }
             if (num > 0 && num <= 30) {
-                return '/static/avatars/gm_legend.svg?v=beta353';
+                return '/static/avatars/gm_legend.svg?v=beta355';
             }
-            return '/static/avatars/bot_generic.svg?v=beta353';
+            return '/static/avatars/bot_generic.svg?v=beta355';
         }
 
         // Beta 51: ranking clássico com uma consulta por vez (o timer de 15 s e o
@@ -9725,15 +10282,15 @@ let clockExpiredShown = false;
         const SEAL_MEDAL = {
             C: ['capivara_king', 'bronze'], P: ['pirate', 'bronze'],
             M: ['sailor', 'bronze'], G: ['governor', 'prata'],
-            I: ['emperor', 'prata'], NM: ['pedro', 'ouro'],
-            FM: ['dill', 'ouro'], IM: ['erick', 'ouro'],
+            I: ['emperor', 'prata'], NM: ['capitao_pedra', 'ouro'],
+            FM: ['mestre_do_rio', 'ouro'], IM: ['cavalo_eletrico', 'ouro'],
             GM: ['anonimus', 'epico'], SP: ['camargo', 'epico'],
             ST: ['fish', 'lendario']  // Beta 346: RF/MD fora dos titulos
         };
         function sealMedalHtml(seal, unlocked, extraClass) {
             const meta = SEAL_MEDAL[seal] || ['capivara_king', 'bronze'];
             return `<span class="rd-medal rd-medal--${meta[1]}${unlocked ? '' : ' is-locked'}${extraClass ? ' ' + extraClass : ''}">` +
-                `<img src="/static/avatars/${meta[0]}.svg?v=beta353" alt="" loading="lazy" draggable="false">` +
+                `<img src="/static/avatars/${meta[0]}.svg?v=beta355" alt="" loading="lazy" draggable="false">` +
                 (unlocked ? '' : `<span class="rd-medal-lock">${rdIcon('lock', 'rd-medal-lock-icon')}</span>`) +
                 `</span>`;
         }
@@ -10148,7 +10705,7 @@ let clockExpiredShown = false;
                 const shelfHtml = `<div class="rd-shelf-head"><span class="rd-shelf-count">${escapeHtml(translateFeaturePhrase('{pinned} de {limit} fixados', { pinned: pinnedItems.length, limit: showcaseLimit }))}</span><span class="rd-shelf-hint">${escapeHtml(texts.showcaseHint.replace('3', String(showcaseLimit)))}</span></div>` +
                     `<div class="rd-shelf">${niches.join('')}</div>` +
                     (pinnedItems.length ? ''
-                        : `<div class="rd-showcase-empty"><img src="/static/empty/empty_caixa.svg?v=beta353" alt="" loading="lazy"><p>${escapeHtml(localizeStaticPhrase('Fixe uma conquista para ela aparecer aqui no seu perfil.'))}</p></div>`);
+                        : `<div class="rd-showcase-empty"><img src="/static/empty/empty_caixa.svg?v=beta355" alt="" loading="lazy"><p>${escapeHtml(localizeStaticPhrase('Fixe uma conquista para ela aparecer aqui no seu perfil.'))}</p></div>`);
                 const diplomaByItem = item => item.startsWith('diploma:')
                     ? diplomas.find(d => d.key === item.slice(8)) : null;
                 const claimableFirst = earnedItems.slice().sort((a, b) => {
@@ -10609,11 +11166,11 @@ let clockExpiredShown = false;
                     document.getElementById('missions-daily-title').textContent = dailyText.daily;
                     const mainMissions = sortMissionsForDisplay(missions);
                     list.innerHTML = mainMissions.map(missionRow).join('')
-                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta353', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
+                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta355', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
                     const doneList = document.getElementById('missions-done-list');
                     const doneMissions = missions.filter(mission => mission && mission.claimed);
                     doneList.innerHTML = doneMissions.map(missionRow).join('')
-                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta353', dailyText.emptyDone, '', '', true, true);
+                        || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta355', dailyText.emptyDone, '', '', true, true);
                     const dailyList = document.getElementById('missions-daily-list');
                     const dailyMissions = safeArray(data && data.daily && data.daily.missions).slice().sort((a,b)=>((b.completed&&!b.claimed)?1:0)-((a.completed&&!a.claimed)?1:0)); // Beta 347: diaria pronta primeiro
                     dailyList.innerHTML = dailyMissions.map(mission => {
@@ -10626,7 +11183,7 @@ let clockExpiredShown = false;
                             claimed: !!mission.claimed,
                             claimOnclick: `claimDailyMission('${escapeHtml(mission.key)}', this)`
                         });
-                    }).join('') || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta353', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
+                    }).join('') || emptyStateHtml('/static/empty/empty_caixa.svg?v=beta355', 'Nenhuma missão disponível.', 'Estudos', "showLobbyArea('studies', true)", false);
                     setMissionSectionCount('missions-daily-count', dailyMissions.length);
                     setMissionSectionCount('missions-main-count', mainMissions.length);
                     setMissionSectionCount('missions-done-count', doneMissions.length);
@@ -10837,7 +11394,7 @@ let clockExpiredShown = false;
         }
 
         // Beta 346: Camargo e o guia (etiqueta no cartao dele);
-        // Rafachess/Mendes sem selo mostram traco de personalidade
+        // Capivara Carinhosa/Rei da Lagoa sem selo mostram traco de personalidade
         // no lugar, sem buraco na grade.
         const GUIDE_BOT_NUMBER = 10;
         function botCardHtml(option, index, selected) {
@@ -11061,19 +11618,21 @@ let clockExpiredShown = false;
             return '<span class="rounded-2xl bg-violet-700 px-3 py-2 text-sm font-black text-white">Xeque-mate!</span>';
         }
         function pentaBadgeHtml(price) {
-            return `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta353" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
+            return `<span class="flex items-center gap-1 text-xs font-bold text-amber-200"><img src="/static/pentacoin.svg?v=beta355" alt="" class="h-4 w-4">${price} Pentacoin</span><span class="rounded bg-violet-600 px-1.5 py-0.5 text-xs font-black uppercase tracking-wide text-white">Premium</span>`;
         }
 
-        const SHOP_PACKS_FALLBACK = [
-            ['camar_500','camarcoins',500,490],['camar_1100','camarcoins',1100,990],
-            ['camar_2400','camarcoins',2400,1990],['camar_5200','camarcoins',5200,3990],
-            ['penta_5','pentacoins',5,490],['penta_11','pentacoins',11,990],
-            ['penta_24','pentacoins',24,1990],['penta_52','pentacoins',52,3990],
-            ['penta_110','pentacoins',110,7990]
-        ];
+        // (C) compra real desligada: sem pacotes/precos em R$ na tela.
+        const SHOP_PACKS_FALLBACK = [];
         function renderShopPacks(packs) {
             const list = document.getElementById('shop-packs-list');
             if (!list) return;
+            const section = document.getElementById('shop-packs');
+            if (!packs || !packs.enabled || !safeArray(packs.items).length) {
+                if (section) section.classList.add('hidden');
+                list.innerHTML = '';
+                return;
+            }
+            if (section) section.classList.remove('hidden');
             const items = ((packs && packs.items) || SHOP_PACKS_FALLBACK.map(
                 ([id, currency, amount, price_cents]) => ({ id, currency, amount, price_cents })))
                 .slice().sort((a, b) =>
@@ -11358,27 +11917,78 @@ let clockExpiredShown = false;
             }).join('');
         }
 
-        function purchaseItem(item, currency) {
-            const owner = userData.username, generation = sessionGeneration;  // Ciclo 15
+        async function purchaseItem(item, currency) {
+            const owner = userData.username, generation = sessionGeneration;
             if (shopActionBusy && shopActionBusyGeneration === generation) return;
             shopActionBusy = true;
-            shopActionBusyGeneration = generation;  // Ciclo 15
+            shopActionBusyGeneration = generation;
             playEffect('menu');
-            fetch('/purchase', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ username: owner, item, currency: currency || '' }) })
-                .then(res => res.json())
-                .then(data => {
-                    if (!sessionStillCurrent(owner, generation)) return;  // Ciclo 15
-                    if (!data.success) return alert(localizeStaticPhrase(data.error));
-                    if (data.coins !== undefined) userData.coins = data.coins;
-                    if (data.pentacoins !== undefined) userData.pentacoins = data.pentacoins;  // Beta 294
-                    if (data.utilities && utilitiesState) utilitiesState.utilities = data.utilities;
-                    inventory = normalizeInventory(data.inventory);
-                    updateLobbyUI();
-                    renderShop();
-                    playEffect('purchase');
-                })
-                .catch(() => { if (sessionStillCurrent(owner, generation)) alert(localizeStaticPhrase('Erro ao comprar item.')); })  // Ciclo 15
-                .finally(() => { if (shopActionBusyGeneration === generation) shopActionBusy = false; });  // Ciclo 15
+            try {
+                // (C) confirmacao obrigatoria: quote do servidor
+                // (natureza/preco/moeda/saldo) + modal + idempotencia.
+                const quoteRes = await fetch('/shop/quote', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ item, currency: currency || '' })
+                });
+                const quoteData = await quoteRes.json().catch(() => ({}));
+                if (!sessionStillCurrent(owner, generation)) return;
+                if (!quoteRes.ok || !quoteData.quote) {
+                    alert(localizeStaticPhrase(quoteData.error || 'Erro ao comprar item.'));
+                    return;
+                }
+                const quote = quoteData.quote;
+                const itemEntry = shopCatalog.find(entry => entry[0] === item);
+                const itemName = quote.item_name
+                    ? localizeStaticPhrase(quote.item_name)
+                    : (itemEntry ? localizeStaticPhrase(itemEntry[1]) : item);
+                const currencyName = quote.currency === 'pentacoins'
+                    ? 'Pentacoin' : 'Camarcoins';
+                const natureText = quote.nature === 'charge'
+                    ? translateFeaturePhrase('Consumível: 1 carga (máximo {cap}).', { cap: quote.cap })
+                    : quote.nature === 'days'
+                    ? translateFeaturePhrase('Temporário: {days} dias (máximo {cap} dias acumulados).', { days: quote.days, cap: quote.cap })
+                    : localizeStaticPhrase('Item permanente.');
+                const message = [
+                    translateFeaturePhrase('Comprar {item} por {total} {currency}?',
+                        { item: itemName, total: quote.total, currency: currencyName }),
+                    natureText,
+                    translateFeaturePhrase('Saldo: {before} para {after} {currency}.',
+                        { before: quote.balance_before, after: quote.balance_after, currency: currencyName }),
+                    localizeStaticPhrase('Você pode desfazer em até 10 minutos se não usar o item.'),
+                ].join('\n');
+                if (!(await uiConfirm(message, { okText: 'Confirmar compra' }))) return;
+                if (!sessionStillCurrent(owner, generation)) return;
+                const idempotencyKey = (window.crypto && crypto.randomUUID)
+                    ? crypto.randomUUID()
+                    : `${Date.now()}-${Math.random()}`;
+                const res = await fetch('/purchase', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        username: owner, item,
+                        currency: quote.currency,
+                        quote_token: quote.quote_token,
+                        idempotency_key: idempotencyKey })
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!sessionStillCurrent(owner, generation)) return;
+                if (!data.success) {
+                    alert(localizeStaticPhrase(data.error || 'Erro ao comprar item.'));
+                    return;
+                }
+                if (data.coins !== undefined) userData.coins = data.coins;
+                if (data.pentacoins !== undefined) userData.pentacoins = data.pentacoins;
+                if (data.utilities && utilitiesState) utilitiesState.utilities = data.utilities;
+                inventory = normalizeInventory(data.inventory);
+                updateLobbyUI();
+                renderShop();
+                playEffect('purchase');
+            } catch (e) {
+                if (sessionStillCurrent(owner, generation)) alert(localizeStaticPhrase('Erro ao comprar item.'));
+            } finally {
+                if (shopActionBusyGeneration === generation) shopActionBusy = false;
+            }
         }
 
 
@@ -11545,7 +12155,7 @@ let clockExpiredShown = false;
                         `<button type="button" onclick="openPlayerProfile('${inlineArg(r.username)}')" class="flex min-h-[44px] items-center justify-between gap-2 rounded-lg border border-slate-700 px-3 py-2 text-left text-sm"${bannerRowStyle(r.active_banner)}>
                             <span class="font-bold text-slate-100">#${safeNum(r.rank)} ${escapeHtml(r.display_name || r.username)}</span>
                             <span class="font-mono text-amber-300">${safeNum(r.rating)} Elo</span></button>`).join('')
-                        : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta353', 'Nenhum jogador com esse nick.', '', '', true);
+                        : emptyStateHtml('/static/empty/empty_procurando.svg?v=beta355', 'Nenhum jogador com esse nick.', '', '', true);
                 })
                 .catch(() => {
                     box.innerHTML = `<p class="text-xs text-red-300">${escapeHtml(localizeStaticPhrase('Erro de conexão. Tente novamente.'))}</p>`;
@@ -11677,21 +12287,21 @@ let clockExpiredShown = false;
                                         <div class="flex items-center gap-1.5">
                                             <button onclick="openPlayerProfile('${inlineArg(player.username)}')" class="min-h-[44px] max-w-40 truncate text-left text-xs font-bold ${isMe ? 'text-amber-300' : 'text-slate-200 hover:text-amber-300'}">${escapeHtml(player.display_name || player.username)}</button>
                                             ${isMe ? `<span class="text-xs px-1 rounded bg-amber-600/60 text-amber-200 font-bold shrink-0">${escapeHtml(localizeStaticPhrase('Você'))}</span>` : ''}
-                                            ${player.seal ? `<span class="text-xs px-1 rounded bg-red-600 font-bold text-white shrink-0">${escapeHtml(player.seal)}</span>` : ''}
+                                            ${player.seal ? `<span class="text-xs px-1 rounded bg-red-600 font-bold text-white shrink-0" title="${escapeHtml(sealDescriptions[player.seal] ? (currentLanguage === 'fr' ? (sealDescriptionsFr[player.seal] || localizeSealDescription(sealDescriptions[player.seal])) : localizeSealDescription(sealDescriptions[player.seal])) : localizeStaticPhrase('Selo interno do jogo ativo'))}" aria-label="${escapeHtml(sealDescriptions[player.seal] ? (currentLanguage === 'fr' ? (sealDescriptionsFr[player.seal] || localizeSealDescription(sealDescriptions[player.seal])) : localizeSealDescription(sealDescriptions[player.seal])) : localizeStaticPhrase('Selo interno do jogo ativo'))}">${escapeHtml(player.seal)}</span>` : ''}
                                         </div>
                                         <span class="text-xs text-slate-400">${escapeHtml(player.formatted_id)} · ${escapeHtml(localizeStaticPhrase(player.online ? 'Online' : 'Offline'))}</span>
                                     </div>
                                 </div>
                                 <div class="text-right">
                                     <span class="font-mono font-bold text-xs text-emerald-400">${Math.floor(safeNum(player.rating))}</span>
-                                    <span class="block text-xs text-slate-400">Elo FIDE</span>
+                                    <span class="block text-xs text-slate-400">Elo Capybara Chess</span>
                                 </div>
                             </div>
                         `;
                     }).join('');
                     // Beta 121: assinatura do markup — poll de 15 s sem mudança
                     // não recria os botões nem rouba o foco de quem navega.
-                    const finalOnlineMarkup = onlineRankingMarkup || emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta353', 'Nenhum jogador na classificação ainda.', 'Jogar uma partida', "showLobbyArea('play', true)", false);
+                    const finalOnlineMarkup = onlineRankingMarkup || emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta355', 'Nenhum jogador na classificação ainda.', 'Jogar uma partida', "showLobbyArea('play', true)", false);
                     onlineRankCache[onlineMode] = finalOnlineMarkup;
                     onlineRankCacheOwner[onlineMode] = username;
                     if (!modeIsCurrent) return;
@@ -11781,7 +12391,7 @@ let clockExpiredShown = false;
                 setPreMatchTime('180,2', '3+2 Blitz');
             }
             if (type === 'pvp') updateLinkRatingKindUI();
-            else document.getElementById('play-pvp-description').innerText = localizeStaticPhrase('A fila pareia jogadores online com ratings próximos. A partida atualiza o rating FIDE.');
+            else document.getElementById('play-pvp-description').innerText = localizeStaticPhrase('A fila pareia jogadores online com ratings próximos. A partida atualiza o rating Capybara Chess.');
             document.getElementById('ranked-rating-note').innerText = localizeStaticPhrase('Rating atual: {rating} Elo. O pareamento respeita a faixa escolhida.').replace('{rating}', String(userData.rating));
 
             const icon = document.getElementById('btn-start-game-icon');
@@ -11811,7 +12421,7 @@ let clockExpiredShown = false;
             const descriptions = {
                 friendly: 'Crie um link casual para convidar alguém diretamente; essa partida não altera nenhum rating.',
                 bermuda: 'Partida por link que vale no rating Bermuda do ritmo escolhido (Bullet, Blitz ou Rápida) para os dois jogadores.',
-                ranked: 'Partida por link que vale no rating oficial (FIDE) dos dois jogadores. Os dois precisam ter concluído a calibração.'
+                ranked: 'Partida por link que vale no rating Capybara Chess dos dois jogadores. Os dois precisam ter concluído a calibração.'
             };
             document.getElementById('play-pvp-description').innerText = localizeStaticPhrase(descriptions[linkRatingKind]);
         }
@@ -12631,7 +13241,8 @@ let clockExpiredShown = false;
             const oppSealEl = document.getElementById('match-opp-seal');
             if (!spectatorMode && state.game_type === 'bot' && state.bot_seal) {
                 oppSealEl.innerText = state.bot_seal;
-                oppSealEl.title = translateFeaturePhrase('Selo Oficial {seal}', { seal: state.bot_seal });  // Beta 125
+                oppSealEl.title = sealDescriptions[state.bot_seal] ? (currentLanguage === 'fr' ? (sealDescriptionsFr[state.bot_seal] || localizeSealDescription(sealDescriptions[state.bot_seal])) : localizeSealDescription(sealDescriptions[state.bot_seal])) : translateFeaturePhrase('Selo interno do jogo {seal}', { seal: state.bot_seal });
+                oppSealEl.setAttribute('aria-label', oppSealEl.title);
                 oppSealEl.classList.remove('hidden');
             } else {
                 oppSealEl.classList.add('hidden');
@@ -12640,7 +13251,8 @@ let clockExpiredShown = false;
             const pSealEl = document.getElementById('match-player-seal');
             if (!spectatorMode && userData.showSeal && userData.seal) {
                 pSealEl.innerText = userData.seal;
-                pSealEl.title = translateFeaturePhrase('Seu Selo Ativo: {seal}', { seal: userData.seal });  // Beta 125
+                pSealEl.title = translateFeaturePhrase('Seu selo interno ativo: {seal}', { seal: userData.seal });
+                pSealEl.setAttribute('aria-label', pSealEl.title);
                 pSealEl.classList.remove('hidden');
             } else {
                 pSealEl.classList.add('hidden');
@@ -13181,6 +13793,7 @@ let clockExpiredShown = false;
                     dragState = null;
                     tapCandidate = null;
                     boardDragActive = false;
+                    if (typeof scheduleBoardResize === 'function') scheduleBoardResize();
                     drag.el.classList.remove('board-piece-dragging');
                     drag.el.style.willChange = '';
                     suppressBoardTapUntil = performance.now() + 700;
@@ -13217,6 +13830,7 @@ let clockExpiredShown = false;
                     dragState.el.style.transform = 'none';
                     if (dragState.active) clearSelectedSquare();
                     dragState = null; boardDragActive = false;
+                    if (typeof scheduleBoardResize === 'function') scheduleBoardResize();
                 }
             }, true);
             boardElement.addEventListener('mousedown', event => { lastBoardButton = event.button; }, true);
@@ -14092,6 +14706,8 @@ let clockExpiredShown = false;
                             // ja removem a classe na proxima partida/saida.
                             document.body.classList.add('beta-game-over');
                             refreshMenuPosLabel();
+                            requestAnimationFrame(() => { if (typeof scheduleBoardResize === 'function') scheduleBoardResize(); });
+                            if (window.innerWidth <= 1023) window.scrollTo(0, 0);
                             closeGameChat();
                             document.getElementById('game-panel-title').innerText = localizeStaticPhrase('Partida encerrada');
                             document.getElementById('game-live-indicator').className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
@@ -14383,7 +14999,11 @@ let clockExpiredShown = false;
             }
             document.body.classList.add('beta-game-over');
             refreshMenuPosLabel();
-            // Peças de quem perdeu caem no tabuleiro (sugestão do Erick).
+            // Beta 355: redesenha no tamanho novo e volta ao topo
+            // (celular/tablet) p/ tabuleiro inteiro sem corte.
+            requestAnimationFrame(() => { if (typeof scheduleBoardResize === 'function') scheduleBoardResize(); });
+            if (window.innerWidth <= 1023) window.scrollTo(0, 0);
+            // Peças de quem perdeu caem no tabuleiro (sugestão registrada).
             // Beta 290: a queda comeca DEPOIS do overlay da espada
             // (2,8 s) -- antes rodava 0,9 s escondida atras dele e o
             // jogador nem via. skip_animation tambem pula a queda.
@@ -15057,6 +15677,15 @@ let clockExpiredShown = false;
                 if (sticker) bubble.innerHTML = sticker;
                 else bubble.textContent = item.message;
                 row.append(name, bubble);
+                if (!mine && item.id) {
+                    const reportBtn = document.createElement('button');
+                    reportBtn.type = 'button';
+                    reportBtn.className = 'min-h-[44px] text-xs text-slate-400 hover:text-red-300';
+                    reportBtn.textContent = localizeStaticPhrase('Denunciar');
+                    reportBtn.addEventListener('click', () =>
+                        openReportModal('game_chat', Number(item.id), ''));
+                    row.appendChild(reportBtn);
+                }
                 box.appendChild(row);
             });
             // Beta 131 (500#463): poda o DOM p/ ~200 mensagens; sem isso
@@ -15404,7 +16033,7 @@ let clockExpiredShown = false;
             let data;
             try {
                 const res = await fetch('/account/password', { method: 'POST', headers: {'Content-Type':'application/json'},
-                    body: JSON.stringify({ current_password: cur, new_password: nxt }) });
+                    body: JSON.stringify({ current_password: cur, new_password: nxt, pin: privacyPin() }) });
                 data = await res.json().catch(() => ({}));
             } catch (err) {
                 // Beta 353: falha de rede nao pode ficar sem aviso nem
@@ -15924,19 +16553,28 @@ let clockExpiredShown = false;
             startCoordinatesRound();
         }
         function closeCoordinatesStudy() {
+            if (coordsState.timer) { clearTimeout(coordsState.timer); coordsState.timer = null; }
+            document.getElementById('coords-status').textContent = '';
             document.getElementById('study-coords-view').classList.add('hidden');
             document.getElementById('study-menu-view').classList.remove('hidden');
         }
         function startCoordinatesRound() {
+            if (coordsState.timer) { clearTimeout(coordsState.timer); coordsState.timer = null; }
+            coordsState.locked = false;
+            document.getElementById('coords-status').textContent = '';
             coordsState.round = 0; coordsState.hits = 0;
             coordsState.streak = 0; coordsState.bestStreak = 0;
             nextCoordinateTarget();
         }
         function flipCoordinates() {
+            if (coordsState.locked) return; // nao apaga o feedback
             coordsState.orientation = coordsState.orientation === 'white' ? 'black' : 'white';
             renderCoordinatesBoard(); renderCoordinatesHud();
         }
         function toggleCoordinateLabels() {
+            if (coordsState.locked) return;
+            const btn = document.getElementById('coords-labels');
+            if (btn) btn.setAttribute('aria-pressed', coordsState.labels ? 'false' : 'true');
             coordsState.labels = !coordsState.labels;
             renderCoordinatesBoard();
         }
@@ -15965,15 +16603,17 @@ let clockExpiredShown = false;
                     const feedback = square === feedbackSquare
                         ? (feedbackOk ? 'bg-emerald-400' : 'bg-red-500')
                         : (dark ? 'bg-[#b58863]' : 'bg-[#f0d9b5]');
-                    // Rotulos no canto da propria casa: numero no
-                    // topo esquerdo da fileira, letra embaixo a
-                    // direita da coluna (antes os dois iam para o
-                    // canto inferior e o numero parecia da casa de
-                    // baixo).
-                    const labelColor = dark ? 'text-[#f0d9b5]' : 'text-[#b58863]';
+                    // Beta 355 (Gabriel cobrou 3x): numeros das
+                    // fileiras do lado DIREITO do tabuleiro (ultima
+                    // coluna visual, topo direito da casa), letras
+                    // embaixo a direita da coluna. Vale nas duas
+                    // visoes: f===7 e sempre a coluna da direita.
+                    const labelColor = square === feedbackSquare
+                        ? (feedbackOk ? 'coord-ok' : 'coord-erro')
+                        : (dark ? 'coord-escura' : 'coord-clara'); // Beta 355: CSS real
                     const label = coordsState.labels
-                        ? (f === 0 ? `<span class="pointer-events-none absolute left-1 top-0.5 text-[clamp(10px,3vw,13px)] font-black leading-none ${labelColor}">${ranks[r]}</span>` : '')
-                          + (r === 7 ? `<span class="pointer-events-none absolute bottom-0.5 right-1 text-[clamp(10px,3vw,13px)] font-black leading-none ${labelColor}">${files[f]}</span>` : '')
+                        ? (f === 7 ? `<span class="coord-label coord-rank ${labelColor}">${ranks[r]}</span>` : '')
+                          + (r === 7 ? `<span class="coord-label coord-file ${labelColor}">${files[f]}</span>` : '')
                         : '';
                     html += `<button type="button" role="gridcell" aria-label="${square}" onclick="answerCoordinate('${square}')" class="relative aspect-square ${feedback}">${label}</button>`;
                 }
@@ -16008,7 +16648,8 @@ let clockExpiredShown = false;
             renderCoordinatesBoard(coordsState.target, ok);
             renderCoordinatesHud();
             if (typeof playEffect === 'function') playEffect(ok ? 'move' : 'error');
-            setTimeout(() => {
+            coordsState.timer = setTimeout(() => {
+                coordsState.timer = null;
                 if (coordsState.round >= 20) {
                     const best = Math.max(Number(safeStorageGet(coordsBestKey())) || 0, coordsState.hits);
                     safeStorageSet(coordsBestKey(), String(best));
@@ -16457,7 +17098,7 @@ let clockExpiredShown = false;
                 .then(data => {
                     if (seq !== clubsListSeq) return;  // Beta 87 (E4)
                     if (!data || !data.success || !Array.isArray(data.clubs) || !data.clubs.length) {  // Beta 115
-                        container.innerHTML = emptyStateHtml('/static/empty/empty_procurando.svg?v=beta353', 'Nenhum clube encontrado. Seja o primeiro a fundar um!', 'Recomendados', "loadClubs('', 'recommended')", false);  // Beta 80
+                        container.innerHTML = emptyStateHtml('/static/empty/empty_procurando.svg?v=beta355', 'Nenhum clube encontrado. Seja o primeiro a fundar um!', 'Recomendados', "loadClubs('', 'recommended')", false);  // Beta 80
                         return;
                     }
                     container.innerHTML = data.clubs.map(c => `
@@ -16745,7 +17386,7 @@ let clockExpiredShown = false;
                     </div>
                 `).join('');
             } else {
-                chContainer.innerHTML = emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta353', 'Nenhum desafio aberto no momento.', '', '', true);  // Ciclo 6: vazio ilustrado
+                chContainer.innerHTML = emptyStateHtml('/static/empty/empty_tabuleiro.svg?v=beta355', 'Nenhum desafio aberto no momento.', '', '', true);  // Ciclo 6: vazio ilustrado
             }
 
             // Chat
@@ -16766,6 +17407,7 @@ let clockExpiredShown = false;
                     <span class="inline-block bg-slate-900 border border-slate-800 rounded px-2 py-0.5 text-xs text-slate-200">${stickerHtml(m.content) || escapeHtml(m.content)}</span>
                     <button onclick="clubAction('/clubs/${safeId(activeClubId)}/messages/${safeId(m.id)}/like')" class="min-h-[44px] min-w-[44px] text-xs text-amber-300 font-bold px-1.5" aria-label="${escapeHtml(localizeStaticPhrase('Curtir'))}"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20s-7-4.5-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.5-9 9-9 9z"/></svg> ${Math.floor(safeNum(m.likes))}</button>
                     ${clubIsOfficer() ? `<button onclick="clubAction('/clubs/${safeId(activeClubId)}/pin', {message_id: ${safeId(m.id)}})" class="min-h-[44px] min-w-[44px] text-xs text-slate-400 font-bold px-1.5">${escapeHtml(ct('pin'))}</button>` : ''}
+                    ${m.sender !== userData.username ? `<button onclick="openReportModal('club_chat', ${safeId(m.id)}, '')" class="min-h-[44px] min-w-[44px] text-xs text-slate-400 font-bold px-1.5">${escapeHtml(localizeStaticPhrase('Denunciar'))}</button>` : ''}
                     ${(m.sender === userData.username || clubIsOfficer()) ? `<button onclick="clubAction('/clubs/${safeId(activeClubId)}/messages/${safeId(m.id)}/delete')" class="min-h-[44px] min-w-[44px] text-xs text-red-300 font-bold px-1.5" aria-label="${escapeHtml(localizeStaticPhrase('Excluir mensagem'))}">×</button>` : ''}
                 </div>
             `).join('');
@@ -17733,7 +18375,7 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
                 }
                 html += '</div>';
                 html += `<div id="club-war-messages" class="flex flex-col gap-1 max-h-40 overflow-y-auto">${war.messages.map(m =>
-                    `<span class="text-xs text-slate-300 break-words"><button onclick="openPlayerProfile('${inlineArg(m.sender)}')" class="min-h-[44px] font-bold hover:text-amber-300">${escapeHtml(m.sender_display_name || m.sender)}:</button> ${stickerHtml(m.content, 'sm') || escapeHtml(m.content)}</span>`).join('')}</div>
+                    `<span class="text-xs text-slate-300 break-words"><button onclick="openPlayerProfile('${inlineArg(m.sender)}')" class="min-h-[44px] font-bold hover:text-amber-300">${escapeHtml(m.sender_display_name || m.sender)}:</button> ${stickerHtml(m.content, 'sm') || escapeHtml(m.content)}${m.sender !== userData.username && m.id ? ` <button onclick="openReportModal('war_chat', ${safeId(m.id)}, '')" class="min-h-[44px] text-xs text-slate-400 font-bold px-1.5">${escapeHtml(localizeStaticPhrase('Denunciar'))}</button>` : ''}</span>`).join('')}</div>
                     <div class="relative flex gap-2">
                         <div id="sticker-panel-war" class="hidden grid grid-cols-4 gap-2 absolute left-0 right-0 z-20 rounded-lg border border-slate-700 bg-slate-900 p-2 shadow-xl"></div>
                         <button type="button" id="sticker-btn-war" onclick="toggleStickerPanel('war')" aria-label="Adesivos" aria-expanded="false" class="hidden min-h-[44px] min-w-[44px] shrink-0 rounded-lg bg-slate-800 px-2 text-amber-300"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/><path d="m12 7 1.2 2.6L16 10l-2 2 .5 2.8L12 13.4 9.5 14.8 10 12 8 10l2.8-.4z"/></svg></button>
@@ -18859,7 +19501,12 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
         function scheduleBoardResize() {
             clearTimeout(boardResizeTimer);
             boardResizeTimer = setTimeout(() => {
-                if (!board || !matchActive || boardDragActive) return;
+                // Beta 355 (print do Gabriel): no pos-partida o
+                // tabuleiro encolhe no CSS; sem redesenhar, a grade
+                // em px fixo ficava cortada (fileiras 3-1 sumidas).
+                // Resize vale tambem com a partida encerrada.
+                if (!board || boardDragActive) return;
+                if (!matchActive && !document.body.classList.contains('beta-game-over')) return;
                 const width = document.getElementById('board')?.clientWidth || 0;
                 if (Math.abs(width - lastBoardWidth) <= 1) return;
                 lastBoardWidth = width;
@@ -18898,7 +19545,7 @@ function ct(key) { return (clubTexts[currentLanguage] || clubTexts.pt)[key] || c
     <!-- Beta 350: depois do script principal (CSRF, Chess.js e
          funcoes da pagina ja existem). Cartao/banner do torneio se
          automontam; a central abre pelo menu "Central de imersao". -->
-    <script src="/static/js/tournament.js?v=beta353"></script>
-    <script src="/static/js/immersao.js?v=beta353"></script>
+    <script src="/static/js/tournament.js?v=beta355"></script>
+    <script src="/static/js/immersao.js?v=beta355"></script>
 </body>
 </html>
